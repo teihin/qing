@@ -4,8 +4,4 @@
 
 ## 2026-11-27 取消「每俱乐部可投放 N 台」限制
 
-- 用户要求去掉投放数量限制。前端 `AutomationDeployPage`：树里删「还可投 N 台」、匹配提示只留「已投放 X 台 / 每房最多 Y 台」、
-  删超配额警告与按钮禁用；后端 `ensureAutomationRobotQuota` 直接 `return ""` 放行（函数保留，调用点不变）。
-- 列表页里「已投放 / 上限」的统计列保留（只是不再拦截）。已部署测试服。
-
-
+前端去掉「还可投 N 台」与超配额拦截，后端 `ensureAutomationRobotQuota` 直接放行。见 [`归档`](archive/2026-11-27/current-no-quota.md)。

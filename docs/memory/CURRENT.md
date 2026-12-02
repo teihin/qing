@@ -1,18 +1,18 @@
 # qing 当前状态
 
-更新时间：2026-11-26
+更新时间：2026-11-29
 
 规则见 `AGENTS.md`；版本与 UI 见 [决策](DECISIONS.md)、[专题](topics/v7-ui.md)。未发布与待验证汇总见[剩余问题清单](handoffs/2026-10-28-open-issues-backlog.md)。
 
-## 2026-11-27 投放树改懒加载（联盟→盟主→代理→俱乐部）
+## 2026-11-27 投放树（懒加载 + 按成员取码）
 
-- 新接口 `GET /api/automation/deploy/club-tree`：`level=unions|leaders|agents|clubs`，按需逐级查；
-  数据源 `mgr_agent_reward_member`(role/upper_id) + 俱乐部/联盟/邀请码表。
-- 前端 `DeployClubTree`：默认展开到盟主（只拉一级），点代理才查下级，点俱乐部回填邀请码。只部署测试服。
+- 接口 `GET /api/automation/deploy/club-tree` 逐级查（unions/leaders/agents/clubs）；展开只列下级代理，
+  无 `club_id` 的成员不返回；邀请码按「成员自己+自己俱乐部」取。
+- **整条自动化线路的进度、已知问题、部署状态见[自动化机器人交接](handoffs/2026-11-29-automation-robots.md)。**
 
-## 2026-11-27 取消「每俱乐部可投放 N 台」限制
+## 2026-11-27 取消投放数量限制
 
-前端去掉「还可投 N 台」与超配额拦截，后端 `ensureAutomationRobotQuota` 直接放行。见 [`归档`](archive/2026-11-27/current-no-quota.md)。
+前端去掉「还可投 N 台」与超配额拦截，后端放行。见 [`归档`](archive/2026-11-27/current-no-quota.md)。
 
 ## 2026-11-27 投放「选择俱乐部」改树形（联盟 → 俱乐部）
 
