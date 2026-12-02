@@ -434,6 +434,7 @@ type DeployTreeNode = {
   name: string;
   subtitle?: string;
   inviteCode?: string;
+  clubId?: string;
   children: number;
   unionId?: string;
   memberId?: string;
@@ -490,12 +491,9 @@ function DeployClubTree({ keyword, pickedClubId, onPick }: {
       return fetchLevel({ level: "leaders", unionId: node.unionId || node.id, keyword: keyword.trim() });
     }
     if (node.type === "leader" || node.type === "agent") {
+      // 展开只列「下级代理」：玩家/俱乐部不单独占节点（它们没有独立邀请码，选中靠上层的 clubId）。
       const memberId = node.memberId || node.id;
-      const [agents, clubs] = await Promise.all([
-        fetchLevel({ level: "agents", memberId }).catch(() => []),
-        fetchLevel({ level: "clubs", memberId }).catch(() => []),
-      ]);
-      return [...agents, ...clubs];
+      return fetchLevel({ level: "agents", memberId });
     }
     return [];
   };
@@ -522,30 +520,36 @@ function DeployClubTree({ keyword, pickedClubId, onPick }: {
     const key = nodeKey(node);
     const expanded = open.includes(key);
     const isClub = node.type === "club";
-    const active = isClub && pickedClubId === node.id;
+    // 盟主 / 代理 本身也有俱乐部和邀请码，都能直接选；没有邀请码的才只能展开。
+    const selectable = Boolean(node.inviteCode);
+    const active = selectable && pickedClubId === (node.clubId || node.id);
     const canExpand = node.children > 0;
     return <div key={key}>
-      <button type="button"
-        onClick={() => (isClub ? onPick(node) : void toggle(node))}
-        disabled={!isClub && !canExpand}
+      <div
+        onClick={() => (selectable ? onPick(node) : (canExpand ? void toggle(node) : undefined))}
         style={{
           display: "flex", width: "100%", alignItems: "center", gap: 6,
           padding: `7px 10px 7px ${10 + depth * 18}px`,
-          border: 0, borderBottom: "1px solid #f5f7fa",
+          borderBottom: "1px solid #f5f7fa",
           background: active ? "#ecfdf5" : depth === 0 ? "#f8fafc" : "transparent",
-          cursor: isClub || canExpand ? "pointer" : "default",
+          cursor: selectable || canExpand ? "pointer" : "default",
           fontSize: 13, textAlign: "left",
           color: active ? "#047857" : "#0f172a",
           fontWeight: depth === 0 || active ? 600 : 400,
         }}>
-        <span style={{ width: 12, color: "#94a3b8" }}>{isClub || !canExpand ? "" : (expanded ? "▾" : "▸")}</span>
-        {isClub && <span style={{ width: 6, height: 6, borderRadius: 3, background: active ? "#10b981" : "#cbd5e1" }} />}
+        <span
+          onClick={(event) => { if (canExpand) { event.stopPropagation(); void toggle(node); } }}
+          style={{ width: 12, color: "#94a3b8", cursor: canExpand ? "pointer" : "default" }}>
+          {canExpand ? (expanded ? "▾" : "▸") : ""}
+        </span>
+        <span style={{ width: 6, height: 6, borderRadius: 3, background: active ? "#10b981" : selectable ? "#cbd5e1" : "#e2e8f0" }} />
         <span>{node.name}</span>
         {node.subtitle && <span style={{ color: "#64748b", fontWeight: 400 }}>· {node.subtitle}</span>}
-        {!isClub && canExpand && <span style={{ marginLeft: "auto", color: "#94a3b8", fontWeight: 400 }}>{loading === key ? "读取中…" : ""}</span>}
-      </button>
+        {node.inviteCode && <span style={{ color: "#059669", fontWeight: 500 }}>· {node.inviteCode}</span>}
+        {canExpand && <span style={{ marginLeft: "auto", color: "#94a3b8", fontWeight: 400 }}>{loading === key ? "读取中…" : ""}</span>}
+      </div>
       {expanded && children[key] && renderNodes(children[key], depth + 1)}
-      {expanded && !children[key] && loading !== key && <div style={{ padding: `6px 10px 6px ${28 + depth * 18}px`, fontSize: 12, color: "#94a3b8" }}>没有下级</div>}
+      {expanded && !children[key] && loading !== key && <div style={{ padding: `6px 10px 6px ${28 + depth * 18}px`, fontSize: 12, color: "#94a3b8" }}>没有下级代理</div>}
     </div>;
   });
 
@@ -769,7 +773,7 @@ function DeployRobotModal({ notify, fixedClubId, fixedInviteCode, onClose, onDep
           <input value={clubKeyword} onChange={(event) => setClubKeyword(event.target.value)} placeholder="搜索联盟 / 盟主 / 俱乐部名称或邀请码" />
         </div>
         <DeployClubTree keyword={clubKeyword} pickedClubId={pickedClubId} onPick={(node) => {
-          setPickedClubId(node.id);
+          setPickedClubId(node.clubId || node.id);
           setPickedClubName(node.name);
           if (node.inviteCode) setInviteCode(node.inviteCode);
         }} />

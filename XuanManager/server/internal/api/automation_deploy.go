@@ -940,6 +940,7 @@ type deployTreeNode struct {
 	Name       string `json:"name"`
 	Subtitle   string `json:"subtitle,omitempty"`
 	InviteCode string `json:"inviteCode,omitempty"`
+	ClubID     string `json:"clubId,omitempty"`
 	Children   int    `json:"children"` // >0 表示还能继续展开
 	// 展开下一级用的参数
 	UnionID  string `json:"unionId,omitempty"`
@@ -996,10 +997,11 @@ ORDER BY u.union_id DESC LIMIT 200`, keyword, like, like)
 			writeError(w, http.StatusBadRequest, "INVALID_PARAM", "缺少 unionId")
 			return
 		}
-		where := "m.union_id = ? AND m.role = 'leader'"
+		// 只列「能投放」的节点：必须绑定了俱乐部（才有邀请码）。没绑俱乐部的玩家/空代理不显示。
+		where := "m.union_id = ? AND m.role = 'leader' AND COALESCE(m.club_id, '') <> ''"
 		args := []any{unionID}
 		if unionID == "__indep__" {
-			where = "(COALESCE(m.union_id, '') = '' OR m.union_id IS NULL) AND m.role = 'leader'"
+			where = "(COALESCE(m.union_id, '') = '' OR m.union_id IS NULL) AND m.role = 'leader' AND COALESCE(m.club_id, '') <> ''"
 			args = []any{}
 		}
 		if keyword != "" {
@@ -1007,6 +1009,13 @@ ORDER BY u.union_id DESC LIMIT 200`, keyword, like, like)
 			args = append(args, like, like)
 		}
 		query := `SELECT m.agent_id, COALESCE(NULLIF(m.name, ''), m.agent_id),
+  COALESCE(m.club_id, ''),
+  COALESCE((SELECT i.invite_code FROM kbedm.club_invite_code_info i
+    WHERE i.user_guuid = m.agent_id AND i.club_guuid = m.club_id AND i.status = 'used' ORDER BY i.id DESC LIMIT 1),
+  (SELECT i.invite_code FROM kbedm.club_invite_code_info i
+    WHERE i.user_guuid = m.agent_id AND i.status = 'used' ORDER BY i.id DESC LIMIT 1),
+  (SELECT i.invite_code FROM kbedm.club_invite_code_info i
+    WHERE i.club_guuid = m.club_id AND i.status = 'used' ORDER BY i.id DESC LIMIT 1), ''),
   (SELECT COUNT(*) FROM mgr_agent_reward_member c WHERE c.upper_id = m.agent_id),
   (SELECT COUNT(*) FROM mgr_agent_reward_member c WHERE c.upper_id = m.agent_id AND COALESCE(c.club_id, '') <> '')
 FROM mgr_agent_reward_member m WHERE ` + where + ` ORDER BY m.agent_id LIMIT 200`
@@ -1020,7 +1029,7 @@ FROM mgr_agent_reward_member m WHERE ` + where + ` ORDER BY m.agent_id LIMIT 200
 		for rows.Next() {
 			var node deployTreeNode
 			var childAgents, childClubs int
-			if err := rows.Scan(&node.ID, &node.Name, &childAgents, &childClubs); err != nil {
+			if err := rows.Scan(&node.ID, &node.Name, &node.ClubID, &node.InviteCode, &childAgents, &childClubs); err != nil {
 				continue
 			}
 			node.Type = "leader"
@@ -1036,8 +1045,17 @@ FROM mgr_agent_reward_member m WHERE ` + where + ` ORDER BY m.agent_id LIMIT 200
 			return
 		}
 		rows, err := s.db.QueryContext(ctx, `SELECT m.agent_id, COALESCE(NULLIF(m.name, ''), m.agent_id), COALESCE(m.role, ''),
+  COALESCE(m.club_id, ''),
+  COALESCE((SELECT i.invite_code FROM kbedm.club_invite_code_info i
+    WHERE i.user_guuid = m.agent_id AND i.club_guuid = m.club_id AND i.status = 'used' ORDER BY i.id DESC LIMIT 1),
+  (SELECT i.invite_code FROM kbedm.club_invite_code_info i
+    WHERE i.user_guuid = m.agent_id AND i.status = 'used' ORDER BY i.id DESC LIMIT 1),
+  (SELECT i.invite_code FROM kbedm.club_invite_code_info i
+    WHERE i.club_guuid = m.club_id AND i.status = 'used' ORDER BY i.id DESC LIMIT 1), ''),
   (SELECT COUNT(*) FROM mgr_agent_reward_member c WHERE c.upper_id = m.agent_id)
-FROM mgr_agent_reward_member m WHERE m.upper_id = ? ORDER BY m.agent_id LIMIT 200`, memberID)
+FROM mgr_agent_reward_member m
+WHERE m.upper_id = ? AND COALESCE(m.club_id, '') <> ''
+ORDER BY m.agent_id LIMIT 200`, memberID)
 		if err != nil {
 			s.logger.Error("deploy tree agents", "error", err, "memberId", memberID)
 			writeError(w, http.StatusInternalServerError, "QUERY_ERROR", "读取下级代理失败")
@@ -1048,7 +1066,7 @@ FROM mgr_agent_reward_member m WHERE m.upper_id = ? ORDER BY m.agent_id LIMIT 20
 			var node deployTreeNode
 			var role string
 			var children int
-			if err := rows.Scan(&node.ID, &node.Name, &role, &children); err != nil {
+			if err := rows.Scan(&node.ID, &node.Name, &role, &node.ClubID, &node.InviteCode, &children); err != nil {
 				continue
 			}
 			node.Type = "agent"
@@ -1063,6 +1081,10 @@ FROM mgr_agent_reward_member m WHERE m.upper_id = ? ORDER BY m.agent_id LIMIT 20
 		rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT m.club_id,
   COALESCE(c.club_name, ''), COALESCE(c.club_status, ''),
   COALESCE((SELECT i.invite_code FROM kbedm.club_invite_code_info i
+    WHERE i.user_guuid = m.agent_id AND i.club_guuid = m.club_id AND i.status = 'used' ORDER BY i.id DESC LIMIT 1),
+  (SELECT i.invite_code FROM kbedm.club_invite_code_info i
+    WHERE i.user_guuid = m.agent_id AND i.status = 'used' ORDER BY i.id DESC LIMIT 1),
+  (SELECT i.invite_code FROM kbedm.club_invite_code_info i
     WHERE i.club_guuid = m.club_id AND i.status = 'used' ORDER BY i.id DESC LIMIT 1), '')
 FROM mgr_agent_reward_member m
 LEFT JOIN kbedm.club_guuid_info c ON c.club_guuid = m.club_id
