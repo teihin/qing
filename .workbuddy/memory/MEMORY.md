@@ -16,6 +16,17 @@
 - 推送被 22 端口掐断：`GIT_SSH_COMMAND="ssh -i ~/.ssh/id_ed25519_github_qing -o IdentitiesOnly=yes -p 443"` +
   `ssh://git@ssh.github.com:443/teihin/qing.git <branch>`；任何分支同理，之后 `git update-ref` 对齐本地 origin。
 
+## 文档归属（重要）
+- **所有改动文档写项目侧 `docs/memory/`**（CURRENT/handoffs/topics/archive），其他模型才看得到；
+  本目录只是本机速查，**不得作为唯一副本**。`SERVER-NOTES.md`/`ART-NOTES.md` 已镜像到
+  `docs/memory/topics/server-notes.md` / `art-notes.md`，以项目侧为准。
+
+## 自动化 / 机器人（每次改动必更文档）
+- **机器人相关改动（后台 XuanManager + `agent-client`）完成后必须更新
+  `docs/memory/handoffs/2026-11-29-automation-robots.md`**，并同步 `CURRENT.md` 索引；只改代码不更文档视为没做完。
+- 后台/前端只发测试服（`154.37.155.17`，`/www/html/.xuanmanager`），**正式服 `8.153.70.197` 不碰**，除非主人明说。
+- 客户端 `agent-client` 是本地文件，改完让主人 `pkill -x xuanagent` 重启 worker 才生效。
+
 ## 服务器（细节见 `SERVER-NOTES.md`）
 - **测试服 `154.37.155.17`** = `/www/html/.xuanmanager`（本地 MySQL，有 mysql/mysqldump）；
   **正式服 `8.153.70.197`** = `/www/.xuanmanager`（Caddy `:28800`，MySQL 远程 `172.22.161.126`，本机无 mysql 客户端 → pymysql，

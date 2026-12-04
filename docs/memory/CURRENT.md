@@ -6,17 +6,53 @@
 
 ## 2026-11-27 投放树（懒加载 + 按成员取码）
 
-- 接口 `GET /api/automation/deploy/club-tree` 逐级查（unions/leaders/agents/clubs）；展开只列下级代理，
-  无 `club_id` 的成员不返回；邀请码按「成员自己+自己俱乐部」取。
-- **整条自动化线路的进度、已知问题、部署状态见[自动化机器人交接](handoffs/2026-11-29-automation-robots.md)。**
+逐级查、展开只列下级代理、按「成员自己+自己俱乐部」取码。见[`归档`](archive/2026-11-27/current-deploy-tree.md)。
+
+## 2026-12-04 节点承载数可设可改
+
+- 启动弹窗「每节点承载」（默认 20）；列表「改承载」→ 更新 `max_robots` + 下发 `SET_CAPACITY`（agent 改内存并写回配置）。
+
+## 2026-12-04 配牌：争赢才申请大牌
+
+- 发现 `applyPairing` 与意图无关、后端也没透传 `XUAN_PAIR_CLICK` → 配牌从没生效，「争赢」只是打法倾向。
+- 全自动并**按预测牌决策**：先用 `next_order` 预测下一局原始手牌（§2.4.3），牌已符合意图就不配、
+  不符合才配（争赢 `1` / 争输 `99`）；发牌后用 `now_pai` 比对验证。click 语义以接口文档为准（98 大牌/99 小牌）。
+
+
+## 2026-12-04 机器人昵称改用真实名字池
+
+- 名单 `server/internal/api/data/robot_names.txt`（791 行，`go:embed`），过滤后 **762 个**，创建时随机取；
+  旧拼接写法只兜底。两台服务器已部署，只影响新建。
+
+## 2026-12-04 正式服机器人不进游戏服（根因）
+
+agent `gameHost` 空 → 连了测试服（已改 127.0.0.1:20013）；正式服 `kbedm.tbl_Account` 没有 worker002~005；远程库慢致心跳超时。见[`归档`](archive/2026-12-04/prod-not-in-game.md)。
+
+## 2026-12-04 节点列表唯一化
+
+上面只留「启动节点」，查看/关闭统一在下方列表。见[`归档`](archive/2026-12-04/local-worker-ui.md)。
+
+## 2026-12-04 部署到正式服（8.153.70.197）
+
+- 后端 `bin/xuanmanager` + `web/` 已替换（11:22 重启，health 200）；备份：`bin/xuanmanager.bak-prod-*`、`web-backup-*.tgz`。
+
+## 2026-12-02 新增两条策略（后台可配）
+
+- **休芒保护**：`xiu_mang_count >= xiuMangCountMin(5)` 且（含 2/8/Q 或两牌牌型分 ≥ `xiuMangPairFenMin(9)`）→ 不休，改最低注/跟。
+- **赢家留房**：本局赢且房里只剩自己 → 不续入不换桌，留座等解散（`stayWhenLastWinner`）。
+- 字段已进后端 struct + 白名单、前端表单与类型。客户端读 `payload.xiu_mang_count`（待实测确认字段名）。
+
+## 2026-12-02 动作节奏更像真人
+
+见[`归档`](archive/2026-12-02/rhythm.md)。
+
+## 2026-12-02 分牌卡死
+
+见[`归档`](archive/2026-12-02/split-fix.md)。
 
 ## 2026-11-27 取消投放数量限制
 
 前端去掉「还可投 N 台」与超配额拦截，后端放行。见 [`归档`](archive/2026-11-27/current-no-quota.md)。
-
-## 2026-11-27 投放「选择俱乐部」改树形（联盟 → 俱乐部）
-
-`deployClubOption` 加 `unionId/unionName`（优先 `kbedm.club_union_info.union_name`），前端改可折叠树。详见 [`归档`](archive/2026-11-27/current-club-tree.md)。
 
 ## 2026-11-26 额度不足：直接报警停手（用户确认）
 
@@ -163,18 +199,9 @@
 
 原文见 [`archive/2026-11-26/current-robot-club-gold.md`](archive/2026-11-26/current-robot-club-gold.md)。要点：`POST /api/automation/robots/club-gold`，上分走 `异步_发放_玩家_奖励`、下分走 `添加_俱乐部_成员_积分`（回 1280 需回读余额校验）；未加入俱乐部的跳过，多俱乐部必须选一个。
 
-## 2026-11-26 自动输赢平衡：名单回包多一层数组 + 候选状态列（两台已部署）
+## 2026-11-26 自动输赢平衡：名单回包 + 候选状态列
 
-- 根因：游戏服 4 条异步名单命令回包被包成数组（实测 `异步_查询_伙牌名单` →
-  `{"ret_code":512,"ret_result":[{"teams":[],"members":[]}]}`），后台 `decodeGameObject` 只认对象 → 空 map → 伙牌名单永远空白、导入回来全 0。
-- 后端 `auto_balance.go` 新增 `decodeAutoBalancePayload`（字符串外壳 → 数组取首元素 → `result` 包装，最多 6 层），
-  4 条异步命令共用；候选结构补 `existingTargetValue/Man/Time`。
-- 前端状态列按文档 §4.3 显示 `已有目标（补偿 +800 · 手工）`/`（压制 -1,200 · 自动）`，值 0 或来源空 → `方向未知`；
-  动作下拉按 §4.4 加「未命中」。
-- 测试服二进制 `8877b0fa…`；正式服 `5ceb18b1…`（干净 HEAD + 上次 6 个文件 + 本次改动；先验证基线构建 sha 与线上 `b5cc11ee…` 逐字节一致）。
-  前端两台 `index-DmOggmZr.js` / `index-D0Wf5v9H.css`，health 200、单实例。**正式服游戏服侧已可用**（名单有 8 个团队真实数据）。
-  回滚点 `bin/xuanmanager.20261126-1643-rollback`、`web.previous-ab-balance-20261126/`，详见[交接](handoffs/2026-11-25-auto-balance-admin.md)。
-
+两台已部署。见[`归档`](archive/2026-11-26/current-balance-list.md)。
 ## 2026-11-25 机器人设备绑定 + Worker 离线即时转移（测试服已部署）
 
 原文见 [`archive/2026-11-25/current-device-and-offline.md`](archive/2026-11-25/current-device-and-offline.md)。要点：机器人账号统一绑 `xuanagent-worker-fleet-v1`（`anti_theft_on=1`），只有 worker 能登录，冒名设备回 2563；节点离线（正常退出/断链 6 秒/巡检）立即把机器人收回并重新分配，Worker 列表默认只显示在线。
@@ -192,14 +219,9 @@
 - 实现：`panelMain` 打开面板时透传 `is_union_owner = IsUnionOwnerOfClub(clubId)`（只认服务端结论、不落盘）；`panelQuotaGrantRecord.ReadEntry/GetRecords` 按该标记决定发不发 `club_id`，**大盟主但 `union_id` 为空时仍退回带 `club_id`** 兜底。
 - 仅语法自检 0 诊断；待 Creator 编译后实机抓报文确认。
 
-## 2026-11-26 客服站：admin999 专用「服务端调用日志」（测试服 + 正式服均已上）
+## 2026-11-26 客服站 admin999「服务端调用日志」
 
-- 数据源是后台游戏命令日志：XuanManager 新增服务通道 `GET /api/service/game-call-logs`（Bearer + 仅本机，按 `contextPrefix` 过滤）；ChatTool 同名客服接口代理它，只留 `cs-hosted-gold-` 的调用/回包/异常行。
-- 同批次：客服上分「同步增加盟主额度」只走 `后台_授信_盟主_额度`（`club_id`/`quota_fen`/`context`，写 `额度联盟授信`；`异步_` 是错名，游戏服返回空 769），**不回退老命令**。**额度是「分」，金额是「元」，换算 ×100**（少乘导致 11 元只加 0.11 元，已修）；下分同一命令传负 `quota_fen`（测试服实测 512 生效，正式服待验）。回包超过全局 6 秒 → 单独用 12 秒客户端，超时后回读额度自证到账，避免重复提交。
-- 同批次：客服消息区「贴底才跟随」，轮询不再把上翻查记录的客服拉回底部；托管面板同一套逻辑。
-- 日志页倒序（最新在最上），参数/返回完整显示，只留 时间/类型/命令/参数/返回/ret_code 六列。上下分结果改走绿色浮层（带告警是橙色，4 秒自动消失），红条只留真失败。
-- 仅 `username=admin999` 可见（前端按钮 + 后端 403）。两台均已发布：测试服 xuan `f32e56d2…`；正式服 xuan `b5cc11ee…`（干净 HEAD + 本次改动编译，避开他人未提交的 automation 改动）+ chat `ee7e409a…` + 前端 `index-D6GZXvNu.js`。
-
+测试服 + 正式服均已上线。见[`归档`](archive/2026-11-26/current-cs-serverlog.md)。
 ## 2026-11-25 自动输赢平衡：后台完整版（已上正式服；游戏服命令未部署，功能暂不可用，详见[交接](handoffs/2026-11-25-auto-balance-admin.md)）
 
 - 新增独立模块「自动输赢平衡」`/game/auto-balance`（`parent_id=20`、`sort_order=72`、icon `balance`），配置 / 候选 / 名单三个 Tab；迁移 `075_auto_balance.sql`（模块 id 66、权限 5841-5844 授权 role 1）。

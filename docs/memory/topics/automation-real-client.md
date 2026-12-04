@@ -116,7 +116,10 @@ PoC 代码：`XuanManager/tools/kbe-poc/explore.js`（可直接跑）。
 | 每条消息都按收件人裁剪，要跟自己的 guuid/座位比对（§3 开头） | `onServerPlay` 先算 `mine = player_number==座位 或 player_name==guuid`，别人的倒计时只用来撤掉我超时的动作 |
 | 局号以 `结算_结束_消息.room_round` 为准（§3.5 / §4.4） | `trackRound()` 统一从 `持有_手牌` / `发牌_结束` / `结算_结束` / PlayerList 的 `round_count` 收局号，`lastRoundId = roomId-局号` 去重后发 `GameStarted` |
 | `结算_信息_消息` 与 `RoundScore` 是同一局的两种汇报（§3.4） | `settleRound()` 按局号只上报一次；分数优先取 `RoundScore`，取不到就取 `结算_信息.round_score` 第一段（本局分） |
-| 配牌命令是 `执行检查_命令`（`reqGameCommand`，发牌前登记，§2.1） | 可选：`XUAN_PAIR_CLICK`（1~8/11~18/98/99）在每次结算后为下一局申请一次；默认不申请 |
+| 配牌命令是 `执行检查_命令`（`reqGameCommand`，发牌前登记，§2.1） | 争赢时按 `pairClickWin` 在结算后申请下一局；见下方 click 语义表 |
+| **click 语义（以 `服务器文档整理/多人代打接口方案-客户端调用说明.md` §2.3 为准，别再猜）** | `0` 撤销 / `1~8` 软模式第 N 好（被占只往更差退）/ `11~18` 严格第 N 好（**仅满员房**，被占即失败）/ `98` **大牌最多 maxmax** / `99` **小牌最多 maxmin**；`9、10、19~97` 非法返 `GC_FAILED` |
+| 配牌回执 | 无接口。`GC_OK` 只代表登记成功；是否真配到要拿 `next_order` 预测原始发牌再和 `now_pai` 比对（客户端 `checkPairApplied()` 已实现并打日志） |
+| `执行安全_命令`（must 模式） | `{style:"TH"/"DH"/"DD"}` 独占天杠/地杠/地打，must 优先于 click；门禁看 `RoomGameInfo.reward_nopai_on`；**客户端尚未接入** |
 | `查询_房间_游戏_信息` 只回 `GC_OK {}`，数据走 `RoomGameInfo` 推送；`next_order` 是类 Python 字面量字符串（§2.2 / §2.4） | 配牌开启时每局发牌后拉一次，`parseNextOrder()` 按结构切并打一行「在局 N 人 / 下一局 32 张 / 我的牌」；未开通在 `onHallCommand` 打一次警告 |
 | `BOT_` 系列不再存在 | 客户端不引用任何 `BOT_` 命令 |
 
