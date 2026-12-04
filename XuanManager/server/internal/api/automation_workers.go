@@ -447,7 +447,8 @@ func (s *Server) handleAutomationWorkerAction(w http.ResponseWriter, r *http.Req
 		return
 	}
 	var input struct {
-		Action string `json:"action"`
+		Action   string `json:"action"`
+		Capacity int    `json:"capacity"`
 	}
 	if !decodeJSON(w, r, &input) {
 		return
@@ -462,6 +463,7 @@ func (s *Server) handleAutomationWorkerAction(w http.ResponseWriter, r *http.Req
 		return
 	}
 	action := strings.ToLower(strings.TrimSpace(input.Action))
+	s.logger.Info("worker action requested", "workerId", id, "action", action, "node", nodeCode, "status", status)
 	message := ""
 	switch action {
 	case "enable":
@@ -484,6 +486,41 @@ SET status = 'disabled', lease_token_hash = '', lease_expires_at = NULL WHERE id
 			return
 		}
 		message = "节点已停用并踢下线，需要重新注册才能接入"
+	case "capacity":
+		// 实时调整这个节点最多承载几个终端：先改库（分配立刻按新值算），再让节点把本地容量也改掉。
+		capacity := clampInt(input.Capacity, 1, 200, 20)
+		if _, err := s.db.ExecContext(r.Context(), "UPDATE mgr_automation_worker SET max_robots = ? WHERE id = ?", capacity, id); err != nil {
+			writeError(w, http.StatusInternalServerError, "UPDATE_ERROR", "更新承载数失败")
+			return
+		}
+		if _, err := s.enqueueWorkerCommand(r.Context(), id, nil, "SET_CAPACITY",
+			map[string]any{"capacity": capacity}, "", 2*time.Minute, automationOperator(p)); err != nil {
+			s.logger.Error("enqueue capacity command", "error", err, "workerId", id)
+		}
+		message = "承载数已改为 " + strconv.Itoa(capacity) + "（节点下一次心跳同步，旧版 agent 需重启后生效）"
+	case "shutdown":
+		// 只有跑在后台服务器上的节点（srv-xx）才能被后台关掉；远端节点要在那台机器上停。
+		// 先扫一遍 /proc：后台重启过、或用户没刷新过卡片时，内存表可能是空的。
+		recoverLocalWorkers()
+		var nodeCode string
+		_ = s.db.QueryRowContext(r.Context(), "SELECT COALESCE(node_code, '') FROM mgr_automation_worker WHERE id = ?", id).Scan(&nodeCode)
+		if s.stopLocalWorkerByCode(nodeCode) {
+			// 本机：进程已结束，直接把节点置离线并清理记录。
+			_, _ = s.db.ExecContext(r.Context(), `UPDATE mgr_automation_worker
+SET status = 'offline', lease_token_hash = '', lease_expires_at = NULL, last_heartbeat = NOW() WHERE id = ?`, id)
+			message = "已关闭本机节点 " + nodeCode
+			break
+		}
+		// 远端节点：下发 SHUTDOWN_AGENT，节点收到后停掉所有终端再退出进程。
+		if _, err := s.enqueueWorkerCommand(r.Context(), id, nil, "SHUTDOWN_AGENT",
+			map[string]any{"reason": "operator"}, "", 2*time.Minute, automationOperator(p)); err != nil {
+			s.logger.Error("enqueue shutdown command", "error", err, "workerId", id)
+			writeError(w, http.StatusInternalServerError, "COMMAND_ERROR", "下发关闭指令失败："+err.Error())
+			return
+		}
+		_, _ = s.db.ExecContext(r.Context(), `UPDATE mgr_automation_worker
+SET status = 'draining', desired_status = 'stopped' WHERE id = ?`, id)
+		message = "已向节点 " + nodeCode + " 下发关闭指令，节点会在几秒内退出（若一直没退出，说明那个节点跑的是旧版 xuanagent，需要更新后重启）"
 	case "restart":
 		if status == "disabled" {
 			writeError(w, http.StatusConflict, "WORKER_DISABLED", "节点已停用，请先恢复调度")

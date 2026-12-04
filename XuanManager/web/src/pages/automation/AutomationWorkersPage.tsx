@@ -96,6 +96,8 @@ export default function AutomationWorkersPage({ can, notify }: AutomationPagePro
 
     {canManage && <AgentTokenCard notify={notify} />}
 
+    <LocalWorkersCard notify={notify} canManage={canManage} onStarted={() => void load(true)} />
+
     <section className="automation-mini-stats">
       <div><span>在线节点</span><strong>{summary.online} <em>/ {summary.total}</em></strong></div>
       <div><span>终端承载</span><strong>{summary.robots} <em>/ {summary.capacity}</em></strong></div>
@@ -139,6 +141,8 @@ export default function AutomationWorkersPage({ can, notify }: AutomationPagePro
                   {canManage && worker.status !== "draining" && worker.status !== "disabled" && <button type="button" onClick={() => setPending({ worker, action: "drain" })}>排空</button>}
                   {canManage && (worker.status === "draining" || worker.status === "disabled") && <button type="button" onClick={() => setPending({ worker, action: "enable" })}>恢复</button>}
                   {canManage && worker.status !== "disabled" && <button type="button" onClick={() => setPending({ worker, action: "restart" })}>重启</button>}
+                  {canManage && <button type="button" onClick={() => setPending({ worker, action: "capacity" })}>改承载</button>}
+                  {canManage && worker.status !== "disabled" && <button type="button" className="is-danger" onClick={() => setPending({ worker, action: "shutdown" })}>关闭</button>}
                   {canManage && worker.status !== "disabled" && <button type="button" className="is-danger" onClick={() => setPending({ worker, action: "disable" })}>停用</button>}
                   {canManage && worker.status === "disabled" && <button type="button" className="is-danger" onClick={() => setPending({ worker, action: "delete" })}>删除</button>}
                 </div></td>
@@ -150,13 +154,22 @@ export default function AutomationWorkersPage({ can, notify }: AutomationPagePro
     </section>
 
     {detailId !== null && <WorkerDetailModal workerId={detailId} canManage={canManage} notify={notify} onClose={() => setDetailId(null)} onChanged={() => load(true)} />}
-    {pending && <WorkerActionModal worker={pending.worker} action={pending.action} onClose={() => setPending(null)} onDone={(message) => { setPending(null); notify(message); void load(true); }} />}
+    {pending && <WorkerActionModal worker={pending.worker} action={pending.action} notify={notify} onClose={() => setPending(null)} onDone={(message) => { setPending(null); notify(message); void load(true); }} />}
   </div>;
 }
 
-type WorkerAction = "enable" | "drain" | "disable" | "restart" | "delete";
+type WorkerAction = "enable" | "drain" | "disable" | "restart" | "delete" | "shutdown" | "capacity";
 
 const actionMeta: Record<WorkerAction, { title: string; note: string; danger?: boolean }> = {
+  capacity: {
+    title: "调整承载数",
+    note: "这个节点最多带几个终端。改完立即影响分配；节点本地下一次心跳同步（旧版 agent 需重启后生效）。",
+  },
+  shutdown: {
+    title: "关闭节点进程",
+    note: "本机节点（srv-xx）直接结束进程；远端节点会下发 SHUTDOWN_AGENT，节点停掉所有终端后自己退出（旧版 xuanagent 需更新后重启才会响应）。",
+    danger: true,
+  },
   enable: { title: "恢复节点调度", note: "恢复后节点重新接收新终端，并收到一条对账命令把本地终端拉回后台期望状态。" },
   drain: { title: "排空节点", note: "不再给这个节点分配新终端，已有终端打完当前牌局后离座，随后可以安全下线。" },
   restart: { title: "重启节点终端", note: "下发对账命令，节点会重新拉起终端进程；正在进行的一局会中断。" },
@@ -267,23 +280,30 @@ function AgentTokenCard({ notify }: { notify: AutomationPageProps["notify"] }) {
   </section>;
 }
 
-function WorkerActionModal({ worker, action, onClose, onDone }: {
+function WorkerActionModal({ worker, action, notify, onClose, onDone }: {
   worker: AutomationWorkerRow;
   action: WorkerAction;
+  notify: AutomationPageProps["notify"];
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [capacity, setCapacity] = useState(String(worker.maxRobots || 20));
   const meta = actionMeta[action];
 
   const submit = async () => {
     setBusy(true); setError("");
     try {
-      const result = await api<{ message: string }>(`/api/automation/workers/${worker.id}/action`, { method: "POST", ...jsonBody({ action }) });
+      const result = await api<{ message: string }>(`/api/automation/workers/${worker.id}/action`, {
+        method: "POST",
+        ...jsonBody(action === "capacity" ? { action, capacity: Math.max(1, Math.min(200, Number(capacity) || 20)) } : { action }),
+      });
       onDone(result.message);
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : "节点操作失败");
+      const message = reason instanceof ApiError ? reason.message : "节点操作失败";
+      setError(message);
+      notify(message, "error");
     } finally {
       setBusy(false);
     }
@@ -297,6 +317,9 @@ function WorkerActionModal({ worker, action, onClose, onDone }: {
         <div><span>当前状态</span><strong className="automation-detail-text"><AutomationBadge value={worker.status} /></strong></div>
         <div><span>承载终端</span><strong>{worker.robotCount} / {worker.maxRobots}</strong></div>
       </div>
+      {action === "capacity" && <Field label="承载终端数" hint="1~200，默认 20；改完立即影响新的分配">
+        <input value={capacity} onChange={(event) => setCapacity(event.target.value.replace(/\D/g, ""))} placeholder="20" />
+      </Field>}
       <div className="operation-warning"><strong>{meta.title}</strong><p>{meta.note}</p></div>
       <div className="automation-modal-actions">
         <Button type="button" variant="secondary" onClick={onClose}>取消</Button>
@@ -531,4 +554,66 @@ function WorkerCommandModal({ worker, robots, onClose, onDone }: {
       </div>
     </form>
   </Modal>;
+}
+
+
+// 只负责「在后台服务器上一键启动节点」：节点列表统一由下面的 Worker 列表展示，
+// 避免两处列表不同步（关掉之后上面还留着一条）。
+function LocalWorkersCard({ notify, canManage, onStarted }: {
+  notify: AutomationPageProps["notify"];
+  canManage: boolean;
+  onStarted: () => void;
+}) {
+  const [count, setCount] = useState("1");
+  const [capacity, setCapacity] = useState("20");
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+
+  const start = async () => {
+    const value = Math.max(1, Math.min(10, Number(count) || 1));
+    setBusy(true);
+    try {
+      const response = await api<{ started: { code: string }[]; failed: string[] }>("/api/automation/local-workers/start", {
+        method: "POST",
+        ...jsonBody({ count: value, capacity: Math.max(1, Math.min(200, Number(capacity) || 20)) }),
+      });
+      const started = response.started?.length ?? 0;
+      const codes = (response.started ?? []).map((item) => item.code).join("、");
+      notify(
+        started > 0
+          ? `已在服务器启动 ${started} 个节点（${codes}）${response.failed?.length ? `；失败 ${response.failed.length} 个：${response.failed.join("；")}` : ""}`
+          : `启动失败：${response.failed?.join("；") || "未知原因"}`,
+        started > 0 ? "success" : "error",
+      );
+      if (started > 0) onStarted();
+    } catch (reason) {
+      notify(reason instanceof ApiError ? reason.message : "启动失败", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return <section className="panel">
+    <header className="panel__header"><div><span className="eyebrow">LOCAL WORKERS</span><h2>在本机启动节点</h2></div></header>
+    <div className="automation-panel-pad">
+      <div className="automation-form-note">在后台这台服务器上直接拉起 xuanagent 节点（编号自动 srv-01、srv-02…），启动后会出现在下面的 Worker 列表里，关闭也在那里操作。</div>
+      <div className="automation-filter-row" style={{ marginTop: 8 }}>
+        <label>启动数量<input value={count} onChange={(event) => setCount(event.target.value.replace(/\D/g, ""))} style={{ width: 70 }} /></label>
+        <label>每节点承载<input value={capacity} onChange={(event) => setCapacity(event.target.value.replace(/\D/g, ""))} style={{ width: 70 }} placeholder="20" /></label>
+        <Button onClick={() => setConfirming(true)} disabled={busy || !canManage}>{busy ? "启动中…" : "启动节点"}</Button>
+      </div>
+    </div>
+    {confirming && <Modal title="确认启动节点" eyebrow="LOCAL WORKERS" onClose={() => setConfirming(false)}>
+      <div className="form-grid">
+        <div className="operation-warning">
+          <strong>将在后台服务器启动 {Math.max(1, Math.min(10, Number(count) || 1))} 个 xuanagent 节点（每个承载 {Math.max(1, Math.min(200, Number(capacity) || 20))} 个终端）</strong>
+          <p>编号会按 srv-01、srv-02… 自动顺延，启动后节点会连上后台并开始接受机器人指派。确认现在启动？</p>
+        </div>
+        <div className="automation-modal-actions">
+          <Button type="button" variant="secondary" onClick={() => setConfirming(false)}>取消</Button>
+          <Button type="button" onClick={() => { setConfirming(false); void start(); }} disabled={busy}>确认启动</Button>
+        </div>
+      </div>
+    </Modal>}
+  </section>;
 }

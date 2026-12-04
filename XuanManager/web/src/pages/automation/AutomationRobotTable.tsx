@@ -52,6 +52,10 @@ export type AutomationTable = {
   seats: AutomationTableSeat[];
   nextOrderCount?: number;
   updatedAt?: number;
+  /** 本局意图：win 争赢 / lose 争输 / neutral 常规（客户端 planRound 算出来的） */
+  intent?: string;
+  intentReason?: string;
+  gap?: number;
 };
 
 type TableResponse = { table: AutomationTable | null; receivedAt: string | null };
@@ -59,6 +63,7 @@ type TableResponse = { table: AutomationTable | null; receivedAt: string | null 
 const SUIT_SYMBOLS: Record<number, string> = { 0: "♦", 1: "♣", 2: "♥", 3: "♠" };
 const RANKS = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 const PHASE_LABELS: Record<string, string> = { waiting: "等待开局", playing: "对局中", settled: "本局已结算" };
+const INTENT_LABELS: Record<string, string> = { win: "争赢", lose: "争输", neutral: "常规" };
 const STATE_LABELS: Record<string, string> = { running: "游戏中", ready: "已准备", init: "等待中", offline: "已离线", leave: "已离开" };
 
 // RobotTablePanel 展示机器人当前牌桌：座位、自己的手牌和其他玩家已下发的手牌。
@@ -121,6 +126,7 @@ export function RobotTablePanel({ robotId }: { robotId: number }) {
           {` · ${seatedCount}${room?.maxSeats ? `/${room.maxSeats}` : ""} 人在座`}
           {` · ${spectatorCount} 人观战`}
           {table?.round ? ` · 第 ${table.round} 局` : ""}
+          {table?.intent ? ` · 本局 ${INTENT_LABELS[table.intent] ?? table.intent}${typeof table.gap === "number" && table.gap !== 0 ? `（距目标 ${table.gap > 0 ? "+" : ""}${table.gap}）` : ""}` : ""}
           {typeof table?.nextOrderCount === "number" && table.nextOrderCount > 0 ? ` · 下一局 ${table.nextOrderCount} 张牌` : ""}
         </small>
       </div>

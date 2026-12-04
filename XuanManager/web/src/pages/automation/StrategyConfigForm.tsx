@@ -27,6 +27,15 @@ export const emptyStrategyConfig: AutomationStrategyConfig = {
   weakLowFen: 7,
   protectPairFen: 10,
   protectBothFen: 8,
+  // 配牌：按意图自动（争赢 1 / 争输 99）
+  autoPair: true,
+  pairClickWin: 0,
+  pairClickLose: 0,
+  // 休芒保护 / 赢家留房
+  xiuMangProtectEnabled: true,
+  xiuMangCountMin: 5,
+  xiuMangPairFenMin: 9,
+  stayWhenLastWinner: true,
   // 输赢控制
   winStreakPause: 3,
   deadbandRatio: 0.2,
@@ -116,6 +125,27 @@ export function StrategyConfigForm({ config, onChange, disabled = false }: {
     <Field label="小门改扯线" hint="小门 ≤ 该值时改扯大大，1–21">{numberInput(config.weakLowFen, (value) => patch({ weakLowFen: value }), { min: 1, max: 21 })}</Field>
     <Field label="单门保护线" hint="最后一圈任一门达标就不硬丢">{numberInput(config.protectPairFen, (value) => patch({ protectPairFen: value }), { min: 1, max: 21 })}</Field>
     <Field label="双门保护线" hint="两门都达标也不硬丢">{numberInput(config.protectBothFen, (value) => patch({ protectBothFen: value }), { min: 1, max: 21 })}</Field>
+
+    <div className="automation-form-note automation-form-note--wide">配牌（按本局意图自动申请）</div>
+    <Field label="自动配牌" hint="按下一局预判自动登记：争赢要第 1 好、争输要第 2 好（牌看着不错但打不过第一名，输得自然）；满员房用严格 11/12，人不够退软模式 1/2">
+      <label className="automation-switch"><input type="checkbox" checked={config.autoPair !== false} onChange={(event) => patch({ autoPair: event.target.checked })} /> 开启</label>
+    </Field>
+    <Field label="争赢 click（可选）" hint="0 = 自动（满员房 11 第 1 好 / 非满员 1）；11~18 是严格第 N 好，被占即失败">
+      {numberInput(config.pairClickWin ?? 0, (value) => patch({ pairClickWin: value }), { min: 0, max: 99 })}
+    </Field>
+    <Field label="争输 click（可选）" hint="0 = 自动（满员房 12 第 2 好 / 非满员 2）；要更烂的牌才填 8（最差，多人抢只有第一个成功）">
+      {numberInput(config.pairClickLose ?? 0, (value) => patch({ pairClickLose: value }), { min: 0, max: 99 })}
+    </Field>
+
+    <div className="automation-form-note automation-form-note--wide">休芒保护 / 留房</div>
+    <Field label="强牌不休" hint="休芒次数够多时，手上有强牌就别跟着休（改最低注或跟）">
+      <label className="automation-switch"><input type="checkbox" checked={config.xiuMangProtectEnabled !== false} onChange={(event) => patch({ xiuMangProtectEnabled: event.target.checked })} /> 开启</label>
+    </Field>
+    <Field label="休芒次数阈值" hint="当局休芒次数 ≥ 该值时触发，默认 5（即超过 4 次）">{numberInput(config.xiuMangCountMin ?? 5, (value) => patch({ xiuMangCountMin: value }), { min: 1, max: 50 })}</Field>
+    <Field label="强牌牌型线" hint="两张牌牌型分 ≥ 该值也算强牌，默认 9">{numberInput(config.xiuMangPairFenMin ?? 9, (value) => patch({ xiuMangPairFenMin: value }), { min: 0, max: 21 })}</Field>
+    <Field label="赢家等人走" hint="本局赢且房里只剩自己：不续入不换桌，等房间解散">
+      <label className="automation-switch"><input type="checkbox" checked={config.stayWhenLastWinner !== false} onChange={(event) => patch({ stayWhenLastWinner: event.target.checked })} /> 开启</label>
+    </Field>
 
     <div className="automation-form-note automation-form-note--wide">输赢控制</div>
     <Field label="连赢降级局数" hint="连赢这么多局后本局不主动争赢">{numberInput(config.winStreakPause, (value) => patch({ winStreakPause: value }), { min: 0, max: 20 })}</Field>

@@ -47,6 +47,8 @@ var agentCommandTypes = map[string]string{
 	"CANCEL_TASK":     "取消任务",
 	"APPLY_STRATEGY":  "应用策略",
 	"RECONCILE_STATE": "对账状态",
+	"SHUTDOWN_AGENT":  "关闭节点进程",
+	"SET_CAPACITY":    "调整承载数",
 }
 
 var agentEventTypes = map[string]bool{

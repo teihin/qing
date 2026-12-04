@@ -169,6 +169,15 @@ export interface AutomationStrategyConfig {
   weakLowFen: number;
   protectPairFen: number;
   protectBothFen: number;
+  // 配牌：按预判意图自动申请（autoPair 缺省视为开启）
+  autoPair?: boolean;
+  pairClickWin: number;
+  pairClickLose?: number;
+  // 休芒保护 / 赢家留房
+  xiuMangProtectEnabled: boolean;
+  xiuMangCountMin: number;
+  xiuMangPairFenMin: number;
+  stayWhenLastWinner: boolean;
   // 输赢控制
   winStreakPause: number;
   deadbandRatio: number;

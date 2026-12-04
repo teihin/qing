@@ -451,8 +451,9 @@ func normalizeRobotStrategyOverride(raw json.RawMessage) (string, string) {
 		"actionDelayMinMs": true, "actionDelayMaxMs": true, "decideTimeoutMs": true,
 		"bigPairFen": true, "weakLowFen": true, "protectPairFen": true, "protectBothFen": true,
 		"winStreakPause": true, "deadbandRatio": true, "addMoreChance": true,
+		"xiuMangCountMin": true, "xiuMangPairFenMin": true, "pairClickWin": true, "pairClickLose": true,
 	}
-	boolKeys := map[string]bool{"allowWaitingRoom": true}
+	boolKeys := map[string]bool{"allowWaitingRoom": true, "xiuMangProtectEnabled": true, "stayWhenLastWinner": true, "autoPair": true}
 	clean := map[string]any{}
 	for key, value := range input {
 		switch {

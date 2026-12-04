@@ -63,6 +63,10 @@ func (s *Server) registerAutomationRoutes() {
 	s.mux.Handle("GET /api/automation/sessions/{id}", s.authorized("automation.session.view", false, s.handleGetAutomationSession))
 
 	s.mux.Handle("GET /api/automation/workers", s.authorized("automation.worker.view", false, s.handleListAutomationWorkers))
+	// 本机（后台服务器）节点：一键启动多个 / 单独停止
+	s.mux.Handle("GET /api/automation/local-workers", s.authorized("automation.worker.view", false, s.handleListLocalWorkers))
+	s.mux.Handle("POST /api/automation/local-workers/start", s.authorized("automation.worker.manage", true, s.handleStartLocalWorkers))
+	s.mux.Handle("POST /api/automation/local-workers/{code}/stop", s.authorized("automation.worker.manage", true, s.handleStopLocalWorker))
 	s.mux.Handle("GET /api/automation/workers/{id}", s.authorized("automation.worker.view", false, s.handleGetAutomationWorker))
 	s.mux.Handle("POST /api/automation/workers/{id}/action", s.authorized("automation.worker.manage", true, s.handleAutomationWorkerAction))
 	s.mux.Handle("POST /api/automation/workers/{id}/commands", s.authorized("automation.worker.manage", true, s.handleCreateAutomationWorkerCommand))
@@ -114,6 +118,18 @@ type automationStrategyConfig struct {
 	WeakLowFen     int `json:"weakLowFen"`
 	ProtectPairFen int `json:"protectPairFen"`
 	ProtectBothFen int `json:"protectBothFen"`
+
+	// 配牌：按下一局预判意图自动申请。autoPair 缺省（nil）视为开启；
+	// pairClickWin/Lose 为可选覆盖（0 = 用自动值：争赢 1 最好一手、争输 99 小牌最多）。
+	AutoPair      *bool `json:"autoPair"`
+	PairClickWin  int   `json:"pairClickWin"`
+	PairClickLose int   `json:"pairClickLose"`
+
+	// 休芒保护 / 赢家留房（默认值见 strategy.js DEFAULT_TUNING）
+	XiuMangProtectEnabled bool `json:"xiuMangProtectEnabled"`
+	XiuMangCountMin       int  `json:"xiuMangCountMin"`
+	XiuMangPairFenMin     int  `json:"xiuMangPairFenMin"`
+	StayWhenLastWinner    bool `json:"stayWhenLastWinner"`
 
 	// 输赢控制
 	WinStreakPause int     `json:"winStreakPause"`

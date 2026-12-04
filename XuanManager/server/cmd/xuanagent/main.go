@@ -562,6 +562,31 @@ func (a *agent) handleCommand(item command) (any, string, string) {
 			return nil, "TERMINAL_NOT_FOUND", "节点上没有这个终端"
 		}
 		return map[string]any{"terminal": item.TerminalNo, "state": "stopped"}, "", ""
+	case "SET_CAPACITY":
+		// 后台「改承载数」：改内存里的容量并写回配置文件，重启也保持。
+		var params struct {
+			Capacity int `json:"capacity"`
+		}
+		if len(item.Params) > 0 {
+			_ = json.Unmarshal(item.Params, &params)
+		}
+		if params.Capacity < 1 || params.Capacity > 200 {
+			return nil, "INVALID_CAPACITY", "承载数需要在 1~200 之间"
+		}
+		a.cfg.capacity = params.Capacity
+		if file, _, err := loadOrInitConfig(configPath()); err == nil {
+			file.Capacity = params.Capacity
+			_ = writeConfig(configPath(), file)
+		}
+		return map[string]any{"capacity": params.Capacity}, "", ""
+	case "SHUTDOWN_AGENT":
+		// 后台「关闭节点」：先停掉本机所有终端，再退出进程（连接断开后后台自动置离线）。
+		go func() {
+			time.Sleep(300 * time.Millisecond) // 让命令回执先发出去
+			a.shutdown()
+			os.Exit(0)
+		}()
+		return map[string]any{"state": "shutting_down"}, "", ""
 	case "RECONCILE_STATE":
 		a.reconcile(a.lastAssignments)
 		return map[string]any{"terminals": len(a.lastAssignments), "active": a.activeTerminalCount()}, "", ""

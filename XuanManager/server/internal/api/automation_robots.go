@@ -1,6 +1,7 @@
 package api
 
 import (
+	_ "embed"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -537,10 +538,36 @@ var (
 	robotNicknameLasts    = []string{"轩", "尘", "风", "月", "川", "山", "舟", "客", "君", "生", "影", "歌", "城", "野", "云", "海", "江", "天", "星", "霜", "雪", "松", "竹", "兰"}
 )
 
+//go:embed data/robot_names.txt
+var robotNicknameData string
+
+// robotNicknamePool 是运营给的真实昵称池（data/robot_names.txt，一行一个）：
+// 创建机器人时从这里随机取，不再用「姓+名」拼接的假名。
+var robotNicknamePool = func() []string {
+	seen := make(map[string]struct{}, 800)
+	out := make([]string, 0, 800)
+	for _, line := range strings.Split(robotNicknameData, "\n") {
+		name := strings.TrimSpace(line)
+		// 昵称太长游戏服会拒（英文超 8 字符的信息量也低），只保留 2~8 个字符的。
+		if name == "" || len([]rune(name)) < 2 || len([]rune(name)) > 8 {
+			continue
+		}
+		if _, dup := seen[name]; dup {
+			continue
+		}
+		seen[name] = struct{}{}
+		out = append(out, name)
+	}
+	return out
+}()
+
 func randomRobotNickname() string {
-	return robotNicknameSurnames[rand.IntN(len(robotNicknameSurnames))] +
-		robotNicknameMiddles[rand.IntN(len(robotNicknameMiddles))] +
-		robotNicknameLasts[rand.IntN(len(robotNicknameLasts))]
+	if len(robotNicknamePool) == 0 {
+		return robotNicknameSurnames[rand.IntN(len(robotNicknameSurnames))] +
+			robotNicknameMiddles[rand.IntN(len(robotNicknameMiddles))] +
+			robotNicknameLasts[rand.IntN(len(robotNicknameLasts))]
+	}
+	return robotNicknamePool[rand.IntN(len(robotNicknamePool))]
 }
 
 func randomRobotAvatar() int {
