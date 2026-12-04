@@ -78,6 +78,11 @@ const DEFAULT_TUNING = {
   deadbandRatio: 0.2,  // 目标死区 = |目标| × 该比例（不小于最低带入）
   winStreakPause: 3,   // 连赢该局数后本局不主动争赢
   addMoreChance: 0.34, // 已超目标时主动加注的概率
+  // 休芒保护：本局已经休过很多次，手上又有强牌时别再休
+  xiuMangProtectEnabled: true,
+  xiuMangCountMin: 5,        // 命中条件：当局休芒次数 >= 该值（默认 > 4）
+  xiuMangPairFenMin: 9,      // 两张牌牌型分 >= 该值也算强牌
+  stayWhenLastWinner: true,  // 本局赢且房里只剩自己：不续入不换桌，等房间解散
   // 出牌节奏
   actionDelayMinMs: 1200,
   actionDelayMaxMs: 2500,
@@ -96,6 +101,10 @@ function mergeTuning(input) {
   });
   return {
     tiers: { 1: tier(1), 2: tier(2), 5: tier(5) },
+    xiuMangProtectEnabled: source.xiuMangProtectEnabled === undefined ? base.xiuMangProtectEnabled : Boolean(source.xiuMangProtectEnabled),
+    xiuMangCountMin: pick(source.xiuMangCountMin, base.xiuMangCountMin),
+    xiuMangPairFenMin: pick(source.xiuMangPairFenMin, base.xiuMangPairFenMin),
+    stayWhenLastWinner: source.stayWhenLastWinner === undefined ? base.stayWhenLastWinner : Boolean(source.stayWhenLastWinner),
     bigPairFen: pick(source.bigPairFen, base.bigPairFen),
     weakLowFen: pick(source.weakLowFen, base.weakLowFen),
     protectPairFen: pick(source.protectPairFen, base.protectPairFen),
@@ -167,20 +176,23 @@ function bestSplit(cards, opts) {
     [[cards[0], cards[2]], [cards[1], cards[3]]],
     [[cards[0], cards[3]], [cards[1], cards[2]]],
   ];
-  let maxmax = null;
-  let maxmin = null;
+  let maxmax = null; // 大大方案：high 门最大（四张取自同一个排列）
+  let maxmin = null; // 小大方案：low 门最大（四张同样取自同一个排列）
   for (const [first, second] of arrangements) {
     const s1 = pairScore(first, opts);
     const s2 = pairScore(second, opts);
     const high = s1 >= s2 ? first : second;
     const low = s1 >= s2 ? second : first;
-    const highScore = Math.max(s1, s2);
-    const lowScore = Math.min(s1, s2);
-    if (!maxmax || highScore > maxmax.score) {
-      maxmax = { cards: high, score: highScore, fen: pairFen(high[0], high[1], opts), name: pairName(high[0], high[1], opts) };
+    const highFen = pairFen(high[0], high[1], opts);
+    const lowFen = pairFen(low[0], low[1], opts);
+    // 关键：四张牌必须来自同一个排列。以前 maxmax 取全局最大 high、maxmin 取全局最大 low，
+    // 两者可能来自不同排列 → 拼出来会有牌重复（服务端直接 769 拒掉分牌）。
+    const four = [high[0], high[1], low[0], low[1]];
+    if (!maxmax || highFen > maxmax.fen) {
+      maxmax = { cards: four, fen: highFen, otherFen: lowFen, name: pairName(high[0], high[1], opts) };
     }
-    if (!maxmin || lowScore > maxmin.score) {
-      maxmin = { cards: low, score: lowScore, fen: pairFen(low[0], low[1], opts), name: pairName(low[0], low[1], opts) };
+    if (!maxmin || lowFen > maxmin.fen) {
+      maxmin = { cards: four, fen: lowFen, otherFen: highFen, name: pairName(low[0], low[1], opts) };
     }
   }
   return { maxmax, maxmin };
@@ -191,6 +203,19 @@ function bestSplit(cards, opts) {
 function hasMangCard(cards) {
   const target = [2, 8, 9, 12];
   return (cards || []).some((card) => Array.isArray(card) && target.includes(Number(card[1])));
+}
+
+// 休芒保护：休芒次数已经很多，手上又有强牌（含 2/8/Q 或两张牌牌型分够高）→ 不该继续休。
+function shouldSkipXiu(cards, opts, xiuMangCount) {
+  const tuning = tuningOf(opts);
+  if (!tuning.xiuMangProtectEnabled) return false;
+  if (Number(xiuMangCount || 0) < tuning.xiuMangCountMin) return false;
+  const list = Array.isArray(cards) ? cards : [];
+  if (list.length < 2) return false;
+  const strongSingles = [2, 8, 12]; // 2 / 8 / Q
+  const hasStrong = list.some((card) => Array.isArray(card) && strongSingles.includes(Number(card[1])));
+  if (hasStrong) return true;
+  return pairFen(list[0], list[1], opts) >= tuning.xiuMangPairFenMin;
 }
 
 function handIsBig(cards, opts) {
@@ -222,8 +247,9 @@ function chooseSplit(cards, opts, table) {
     }
   }
   const chosen = useMax ? maxmax : maxmin;
+  // 直接给同排列的 4 张（chosen.cards 已是 high+low），不要再和另一组拼接。
   return {
-    cards: [chosen.cards[0], chosen.cards[1], ...(useMax ? maxmin.cards : maxmax.cards)],
+    cards: chosen.cards.slice(0, 4),
     reason: reason + '（' + chosen.name + '）',
   };
 }
@@ -360,6 +386,13 @@ function decide(ctx) {
     if (flags.da) return act('da', mangAmount, '芒果 x' + mangTimes + ' ' + mangAmount + '（≥ 剩余分 或 3 倍）：直接下注芒果金额');
   }
 
+  // 休芒保护：休芒次数已经很多、手上还有强牌时，别跟着休（改最低注 / 跟）。
+  if (flags.xiu && shouldSkipXiu(hand, opts, ctx.xiuMangCount)) {
+    const count = Number(ctx.xiuMangCount || 0);
+    if (flags.da && betUnits.length > 0) return act('da', betUnits[0], '休芒已 ' + count + ' 次但手上有强牌：下最低注');
+    if (flags.gen) return act('gen', null, '休芒已 ' + count + ' 次但手上有强牌：跟');
+  }
+
   if (intent === 'win') {
     if (flags.qiaoOnly) return act('qiao', null, '敲牌轮：要赢就敲');
     // 老客户端：没有可加注档位（arParam 为空）时不能大，直接敲。
@@ -374,6 +407,17 @@ function decide(ctx) {
   if (intent === 'lose') {
     if (flags.qiaoOnly) return act('diu', null, '敲牌轮：要输就丢');
     if (money > 0 && money < thresholds.minG) return act('qiao', null, '余额低于 ' + thresholds.minG + '，敲了出局');
+    // 牌型确实够大时不要一上来就弃：像真有好牌一样跟/最小加注，最后被打败，
+    // 比「逢输必丢/休」自然得多（用户 2026-12-04：输也要像在打牌，不能一看就弃）。
+    // 小注为主，不做大额加注，控制这局的损失规模。
+    if (bigHand && handCount < 4) {
+      if (flags.gen && genScore > 0 && genScore <= thresholds.safeGen) {
+        return act('gen', null, '要输但牌够大：跟（打得像好牌）');
+      }
+      if (flags.da && betUnits.length > 0) {
+        return act('da', betUnits[0], '要输但牌够大：最小加注（打得像好牌）');
+      }
+    }
 
     if (ctx.addMore) {
       // 有休且没人下注：最后一圈休，其余加注。

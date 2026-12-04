@@ -313,6 +313,7 @@ const state = {
   genScore: 0,
   mangAmount: 0,
   mangTimes: 0,
+  xiuMangCount: 0,
   buyInMin: 0,
   buyInMax: 0,
   buyInDefault: 0,
@@ -644,6 +645,7 @@ function settleRound(delta) {
   if (state.roomRound <= 0) return;
   if (state.settledRound === state.roomRound) return;
   state.settledRound = state.roomRound;
+  state.lastRoundDelta = value;
   state.netPending += value;
   if (value > 0) {
     state.winStreak += 1;
@@ -685,13 +687,97 @@ function settleRound(delta) {
 
 const PAIR_CLICKS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 98, 99]);
 
+// 决定「下一局要不要配牌、配哪一档」：不是无脑配，而是先按 next_order 预测下一局原始手牌，
+// 牌已经符合意图就不浪费配额（接口文档 §2.4.4 的用法）。
+//   争赢 + 原始牌不够大 → click=1（最好的一手）
+//   争赢 + 原始牌已经够大 → 不配
+//   争输 + 原始牌偏强     → click=99（小牌最多，不抢唯一的"最差"）
+//   争输 + 原始牌已经够差 → 不配
+// 预测不到（阵容/庄家变了、没拉到 next_order）时按保守值配，不放弃机会。
+function pairDecisionForNextRound() {
+  const strategyCfg = cfg.strategy || {};
+  if (strategyCfg.autoPair === false) return { click: 0, reason: '自动配牌已关闭' };
+
+  const opts = strategyOptions();
+  const base = strategy.profitIntent({
+    target: cfg.profitTarget,
+    net: currentNet(),
+    minBuyin: currentMinBuyin(),
+    mode: cfg.profitMode,
+    periodStart: cfg.periodStart,
+    periodEnd: cfg.periodEnd,
+    today: todayText(),
+    opts,
+  });
+  const predicted = predictNextHand();
+  const predText = predicted ? predicted.map((card) => card[0] + ':' + card[1]).join(' ') : '未预测到';
+  const predictedBig = predicted ? strategy.handIsBig(predicted, opts) : null;
+
+  // 严格模式（11~18）能精确拿「第 N 好」的牌组，是让输得不假的关键：
+  // 争赢要第 1 好（11），争输要第 2 好（12）——牌看着不错会下注，但就是打不过第一名，输得自然。
+  // 严格模式只在满员房有效，人不够就退回软模式（1 / 2，被占可往差退）。
+  const players = (Array.isArray(state.players) ? state.players : [])
+    .filter((item) => item && item.id && String(item.id) !== 'init' && String(item.status || '') !== 'leave');
+  // 严格模式只在「坐满」的房生效：优先拿房间座位数比，取不到时按 4 人以上近似。
+  const maxSeats = Number((state.roomMeta && state.roomMeta.maxSeats) || 0) || 0;
+  const fullTable = maxSeats > 0 ? players.length >= maxSeats : players.length >= 4;
+  const winClick = Number(strategyCfg.pairClickWin || 0) || (fullTable ? 11 : 1);
+  const loseClick = Number(strategyCfg.pairClickLose || 0) || (fullTable ? 12 : 2);
+
+  if (base.intent === 'win') {
+    if (Number(state.winStreak || 0) >= strategyOptions().tuning.winStreakPause) {
+      return { click: 0, reason: '连赢缓冲，本局不配牌' };
+    }
+    if (predictedBig === true) {
+      return { click: 0, reason: '争赢但原始牌已经够大（' + predText + '），不浪费配额' };
+    }
+    const allHands = predictAllHands();
+    const picked = allHands ? pickWinClick(allHands, opts) : null;
+    if (picked) return { click: picked.click, reason: '争赢：' + picked.reason };
+    return {
+      click: PAIR_CLICKS.has(winClick) ? winClick : 0,
+      reason: '争赢且原始牌不够大（' + predText + '）',
+    };
+  }
+  if (base.intent === 'lose') {
+    // 先按全桌推演挑「能打但会输」的名次（避开第 1 好前两张太烂、他会丢的情况）。
+    const allHands = predictAllHands();
+    const picked = allHands ? pickLoseClick(allHands, opts) : null;
+    if (picked) {
+      return { click: picked.click, reason: '争输：' + picked.reason };
+    }
+    if (predictedBig === false) {
+      return { click: 0, reason: '争输且原始牌已经够差（' + predText + '），不配' };
+    }
+    return {
+      click: PAIR_CLICKS.has(loseClick) ? loseClick : 0,
+      reason: '争输但原始牌偏强（' + predText + '），按默认名次配',
+    };
+  }
+  return { click: 0, reason: '常规打，不需要配牌' };
+}
+
 // 配牌必须在发牌前登记，所以在结算后为下一局申请（§1 / §4.1）。
+// 现在按「下一局预判争赢」决定：只有真要赢的局才申请大牌，不再无条件申请。
 function applyPairing(account) {
-  if (!PAIR_CLICKS.has(cfg.pairClick) || !account || !state.roomId) return;
+  if (!account || !state.roomId) return;
   if (state.roomRound <= 0 || state.pairAppliedRound === state.roomRound) return;
+  const decision = pairDecisionForNextRound();
+  if (!decision.click) {
+    terminalLog('info', '下一局不配牌：' + decision.reason);
+    return;
+  }
   state.pairAppliedRound = state.roomRound;
-  account.reqGameCommand(JSON.stringify({ header: '执行检查_命令', click_count: cfg.pairClick }), 'P@执行检查_命令');
-  log('info', '为下一局申请配牌 click=' + cfg.pairClick);
+  // click 语义（接口文档 §2.3）：1~8 软模式第 N 好（被占往更差退）、98 大牌最多(maxmax)、
+  // 99 小牌最多(maxmin)。登记成功不代表配到牌，结果仍以 now_pai 为准（§4.2）。
+  // 注意：文档 2026-12-04 v3 把 11~18 改为「严格组：按发牌顺序第 click-10 组」，
+  // 而 pickWinClick/pickLoseClick 仍按牌力排名换算 click，两套语义尚未对齐。
+  const click = decision.click;
+  account.reqGameCommand(JSON.stringify({ header: '执行检查_命令', click_count: click }), 'P@执行检查_命令');
+  const clickText = click >= 98 ? (click === 98 ? '大牌最多' : '小牌最多')
+    : click >= 11 ? ('严格第 ' + (click - 10) + ' 组')
+      : ('第 ' + click + ' 好（软）');
+  terminalLog('info', '下一局配牌：' + decision.reason + ' → click=' + click + '（' + clickText + '）');
 }
 
 function requestRoomGameInfo(account) {
@@ -757,18 +843,23 @@ function boolish(value) {
 
 function emitTableState(seats, phase, source, extra) {
   const round = state.roomRound;
+  const plan = state.roundPlan || {};
   const payload = Object.assign({
     roomId: state.roomId,
     round,
     phase,
     source,
+    // 本局意图：争赢 / 争输 / 常规，后台「当前牌局」直接显示，不用翻日志
+    intent: plan.intent || 'neutral',
+    intentReason: plan.reason || '',
+    gap: Number(plan.gap || 0),
     ownSeat: state.seatNo,
     room: roomSnapshot(),
     seats: (seats || []).slice().sort((a, b) => a.seat - b.seat),
     updatedAt: Date.now(),
   }, extra || {});
   // 房间轮询/观战刷新会重复推送同样的内容，内容没变就不落库，避免事件表被刷屏。
-  const sig = JSON.stringify({ phase: payload.phase, room: payload.room, seats: payload.seats });
+  const sig = JSON.stringify({ phase: payload.phase, intent: payload.intent, room: payload.room, seats: payload.seats });
   if (sig === state.lastTableSig) return;
   state.lastTableSig = sig;
   emit('TableState', payload, { roomId: state.roomId, roundId: state.lastRoundId || '' });
@@ -946,6 +1037,112 @@ function seatsFromRoomInfo(payload) {
 }
 
 // 在座名单以 PlayerList 为准（能反映有人进/出座），手牌和战绩沿用最近一次房间信息。
+// 按文档 §2.4.3 用 next_order 预测「下一局我会拿到的 4 张原始牌」：
+// 从庄家开始、座位号升序绕圈、每人每轮 1 张、共 4 轮 → 我的第 i 张 = deck[i*N + idx]。
+// 预测不准就返回 null（阵容/庄家变了、next_order 没拿到、张数不够）。
+function predictNextHand() {
+  const deck = state.nextOrder;
+  if (!Array.isArray(deck) || deck.length < 8) return null;
+  // 只信「本局拉取」的那份：过期牌（上一局拉的）预测出来的不是下一局，宁可不预测。
+  if (state.nextOrderRound !== state.roomRound) return null;
+  const players = (Array.isArray(state.players) ? state.players : [])
+    .filter((item) => item && item.id && String(item.id) !== 'init' && String(item.status || '') !== 'leave');
+  const n = players.length;
+  if (n < 2 || deck.length < 4 * n) return null;
+  const sorted = players.slice().sort((a, b) => Number(a.num) - Number(b.num));
+  const bankerID = String(state.bankerGuuid || '');
+  const start = sorted.findIndex((item) => String(item.id) === bankerID);
+  const order = start >= 0 ? sorted.slice(start).concat(sorted.slice(0, start)) : sorted;
+  const myIndex = order.findIndex((item) => String(item.id) === String(state.guuid));
+  if (myIndex < 0) return null;
+  const hand = [0, 1, 2, 3].map((i) => deck[i * n + myIndex]).filter(Boolean);
+  return hand.length === 4 ? hand : null;
+}
+
+// 用 next_order 推出「全桌每个人下一局的 4 张牌」，并给出两档牌力：
+//   openFen 前两张的牌型分（决定他会不会进局/愿不愿意跟）
+//   fullFen 整手最强一门的牌型分（决定最后谁赢）
+// 争输时只按「整手排名」挑是不够的：第 1 好的人前两张可能很烂，他会直接丢，
+// 我拿第 2 好反而没人对抗、白赢。所以要选「前两张够强 + 整手输给某个也进局的人」的名次。
+function predictAllHands() {
+  const deck = state.nextOrder;
+  if (!Array.isArray(deck) || deck.length < 8) return null;
+  if (state.nextOrderRound !== state.roomRound) return null;
+  const players = (Array.isArray(state.players) ? state.players : [])
+    .filter((item) => item && item.id && String(item.id) !== 'init' && String(item.status || '') !== 'leave');
+  const n = players.length;
+  if (n < 2 || deck.length < 4 * n) return null;
+  const sorted = players.slice().sort((a, b) => Number(a.num) - Number(b.num));
+  const bankerID = String(state.bankerGuuid || '');
+  const start = sorted.findIndex((item) => String(item.id) === bankerID);
+  const order = start >= 0 ? sorted.slice(start).concat(sorted.slice(0, start)) : sorted;
+  const opts = strategyOptions();
+  const hands = [];
+  order.forEach((player, idx) => {
+    const cards = [0, 1, 2, 3].map((i) => deck[i * n + idx]).filter(Boolean);
+    if (cards.length < 4) return;
+    const split = strategy.bestSplit(cards, opts);
+    const fullFen = split ? Math.max(split.maxmax.fen, split.maxmin.fen) : 0;
+    hands.push({
+      guuid: String(player.id),
+      isSelf: String(player.id) === String(state.guuid),
+      cards,
+      openFen: strategy.pairFen(cards[0], cards[1], opts),
+      fullFen,
+    });
+  });
+  return hands.length >= 2 ? hands : null;
+}
+
+// 争输挑名次：找一个「我前两张够强（敢跟、别人也愿意跟）+ 整手存在更强且前两张也强的人」的位置。
+function pickLoseClick(hands, opts) {
+  const strongOpen = Number((opts && opts.tuning && opts.tuning.bigPairFen) || 9) || 9;
+  const ranked = hands.slice().sort((a, b) => b.fullFen - a.fullFen);
+  for (let i = 1; i < ranked.length; i++) {
+    const me = ranked[i];
+    if (me.isSelf !== true) continue;
+    if (me.openFen < strongOpen) continue; // 我前两张太烂 → 我也会被自己丢掉，换一名
+    const beater = ranked.slice(0, i).find((item) => item.openFen >= strongOpen);
+    if (!beater) continue; // 前面的人前两张都不强，他们会丢，我照样赢
+    const click = 10 + (i + 1); // 严格第 (i+1) 好
+    if (click > 18) continue;
+    return { click, reason: '第 ' + (i + 1) + ' 好：前两张够强会跟，但打不过 ' + beater.guuid };
+  }
+  return null;
+}
+
+// 争赢挑名次：整手最强、而且前两张也够强（否则自己会弃，拿第 1 好也是浪费）。
+function pickWinClick(hands, opts) {
+  const strongOpen = Number((opts && opts.tuning && opts.tuning.bigPairFen) || 9) || 9;
+  const ranked = hands.slice().sort((a, b) => b.fullFen - a.fullFen);
+  for (let i = 0; i < ranked.length; i++) {
+    const me = ranked[i];
+    if (me.isSelf !== true) continue;
+    if (me.openFen < strongOpen) continue;
+    return { click: 10 + (i + 1), reason: '第 ' + (i + 1) + ' 好且前两张够强' };
+  }
+  return null;
+}
+
+// 用 next_order 预测「不配牌时应发的 4 张」，和实际 now_pai 比对：
+// 换过的牌只能说明「牌被动了」，方向上变好才算自己中标（文档 §4.2，目前唯一的回执手段）。
+function checkPairApplied() {
+  if (!Array.isArray(state.nextOrder) || state.nextOrder.length < 8) return;
+  if (state.pairCheckedRound === state.roomRound) return;
+  if (!Array.isArray(state.hand) || state.hand.length < 4) return;
+  const expect = predictNextHand();
+  if (!expect) return;
+  state.pairCheckedRound = state.roomRound;
+  const key = (card) => (card ? card[0] + '-' + card[1] : '');
+  const expectText = expect.map(key).sort().join(' ');
+  const actualText = state.hand.slice(0, 4).map(key).sort().join(' ');
+  if (expectText === actualText) {
+    terminalLog('info', '配牌校验：本局手牌＝原始发牌（没被配牌）');
+    return;
+  }
+  terminalLog('info', '配牌校验：本局手牌 ≠ 原始发牌 → 发生过配牌/换牌（原始 ' + expectText + ' ⇒ 实得 ' + actualText + '）');
+}
+
 function seatsCurrent() {
   const base = seatsFromPlayerList();
   if (state.tableSeats.length === 0) return base;
@@ -973,8 +1170,16 @@ function onRoomGameInfo(payload) {
   if (seats.length === 0) return;
   state.tableSeats = seats;
   state.tableInfoRound = state.roomRound;
+  // 缓存整副「下一局牌」，用于预测原始发牌、判断配牌是否生效（接口文档 §2.4 / §4.2）
+  const deck = parseNextOrder(payload.next_order);
+  if (deck.length >= 8) {
+    state.nextOrder = deck;
+    state.nextOrderRound = state.roomRound; // 本局拉到的 next_order 才对应「下一局」
+  }
   const phase = currentPhase();
   emitTableState(seats, phase, 'room-info', { nextOrderCount: parseNextOrder(payload.next_order).length });
+  // next_order 比手牌晚到的情况：拿到牌面后再补一次配牌校验
+  checkPairApplied();
   const visible = seats.filter((seat) => seat.hand.length > 0).length;
   terminalLog('info', '牌桌快照：第 ' + state.roomRound + ' 局，' + seats.length + ' 人，'
     + visible + ' 人手牌可见（' + (phase === 'settled' ? '已结算' : '对局中') + '）');
@@ -1688,6 +1893,14 @@ function tryBuyin(reason) {
 // 一轮结算后的去留判断：
 //   已超目标（该输）→ 留在原房继续带入来输，最多 stayBuyinTimes 次；
 //   否则（还没到目标 / 连续带入次数用完）→ 离房换桌。
+// 房间里是否只剩自己（PlayerList 里有效玩家只有我）
+function onlyMeInRoom() {
+  const list = Array.isArray(state.players) ? state.players : [];
+  const valid = list.filter((item) => item && item.id && String(item.id) !== 'init');
+  if (valid.length !== 1) return false;
+  return String(valid[0].id) === String(state.guuid || '');
+}
+
 function afterSettle(reason) {
   if (state.stopping || !state.roomId) return;
   // 刚进房时服务端会推一堆历史提示（含「已结算」字样），不能当成本轮结束去补带入，
@@ -1715,6 +1928,13 @@ function afterSettle(reason) {
   // 俱乐部模式的房间不会结束：默认留在原房重新带入继续打，
   // 否则几台机器人一结算就集体走人，房间直接空掉（服务端会「人数不足，房间关闭」）。
   // 只有这两种情况才换桌：分不够下一次带入、或者同房续入次数用满（避免长期占同一桌）。
+  // 本局赢 + 房里只剩自己：不续入也不换桌，留座等房间超时解散（真人赢家也这么干）。
+  const stayTuning = strategy.mergeTuning(cfg.strategy);
+  if (stayTuning.stayWhenLastWinner && Number(state.lastRoundDelta || 0) > 0 && onlyMeInRoom()) {
+    terminalLog('info', '本局赢 +' + state.lastRoundDelta + ' 且房里只剩我：留座等房间解散（不续入不换桌）');
+    state.needBuyin = false;
+    return;
+  }
   const funds = availableFunds(player()).value;
   const min = currentMinBuyin();
   if (min > 0 && funds < min) {
@@ -2016,6 +2236,7 @@ function onServerPlay(payload) {
   if (payload.buy_in_max !== undefined) state.buyInMax = Number(payload.buy_in_max) || 0;
   if (payload.buy_in_default !== undefined) state.buyInDefault = Number(payload.buy_in_default) || 0;
   if (payload.buy_in_step !== undefined) state.buyInStep = Number(payload.buy_in_step) || 0;
+  if (payload.xiu_mang_count !== undefined) state.xiuMangCount = Number(payload.xiu_mang_count) || 0;
   if (payload.mang_pi_current !== undefined) state.mangTimes = Number(payload.mang_pi_current) || 0;
   if (payload.mang_show_pool_amount !== undefined) state.mangAmount = Number(payload.mang_show_pool_amount) || 0;
   if (payload.bei_shu_unit !== undefined) {
@@ -2024,6 +2245,7 @@ function onServerPlay(payload) {
       .filter((item) => Number.isFinite(item) && item > 0);
   }
   if (msg === '持有_手牌_消息') {
+    if (payload.first_deal_name) state.bankerGuuid = String(payload.first_deal_name);
     // now_pai 可能是数组也可能是字符串，统一走 cardList，解析失败时保留上一份手牌。
     const cards = cardList(payload.now_pai);
     if (cards.length > 0) {
@@ -2041,6 +2263,7 @@ function onServerPlay(payload) {
       state.handCount = state.hand.length;
     }
   }
+  if (msg === '持有_手牌_消息') checkPairApplied();
   // 每局只做一次计划：拿到手牌时按当时的净分决定这一局争赢、争输还是常规打。
   if (msg === '持有_手牌_消息' && state.roomRound > 0 && state.plannedRound !== state.roomRound) {
     state.plannedRound = state.roomRound;
@@ -2139,6 +2362,10 @@ function onServerPlay(payload) {
     }
     return;
   }
+  // 本局已经有人动过（别人先下注）→ 取消「首个动作」的额外延迟。
+  if (String(payload.state || '').includes('已经') && String(payload.state || '').includes('押牌')) {
+    state.roundFirstActionDone = true;
+  }
   // 只有正式决策态「…_决策_看牌_状态」才发看牌确认；
   // 「搓牌_决策_…」「搓牌_等待_…」只是搓牌动画的中间态，在那里发事件服务端不认，
   // 而且会把 actedTurnKey 提前占掉，导致真正的「决策_看牌」窗口被跳过（之前就卡在这）。
@@ -2149,6 +2376,28 @@ function onServerPlay(payload) {
     state.lastDecisionAt = Date.now();
     state.pendingActionAt = Date.now();
     state.turnKey = [String(payload.state || ''), String(payload.count_times ?? ''), String(payload.player_number || ''), String(payload.role || '')].join('|');
+    // 「决策_看牌_状态」在 4 张牌阶段其实就是**分牌（选组合）**：真实客户端点「确定扯牌」发的是 reqShow。
+    // 手牌还不齐时才需要发搓牌事件翻牌。
+    const handSize = Array.isArray(state.hand) ? state.hand.length : 0;
+    if (handSize >= 4) {
+      if (state.actedTurnKey !== state.turnKey) {
+        state.actedTurnKey = state.turnKey;
+        const splitKey = state.turnKey;
+        // 真人要看牌、拖组合再点确认：分牌至少等 2 秒（2.0~3.5 秒随机），瞬间分太假。
+        const splitDelay = 2000 + Math.floor(Math.random() * 1500);
+        terminalLog('info', '看牌阶段手牌已齐（' + JSON.stringify(state.hand) + '），' + splitDelay + 'ms 后分牌');
+        later(splitDelay, () => {
+          if (state.stopping || state.paused) return;
+          if (state.turnKey !== splitKey) return;
+          const splitAccount = player();
+          if (!splitAccount) return;
+          const splitCtx = strategyContext('扯牌');
+          submitAction(splitAccount, safeDecide(splitCtx), state.captureId, splitCtx.role);
+        });
+      }
+      return;
+    }
+    terminalLog('info', '看牌阶段手牌 ' + handSize + ' 张（' + JSON.stringify(state.hand) + '），先搓牌翻牌');
     if (state.actedTurnKey !== state.turnKey) {
       const account = player();
       const kanpaiKey = state.turnKey;
@@ -2249,6 +2498,8 @@ function planCurrentRound() {
   const handText = state.hand.length
     ? state.hand.map((card) => card[0] + ':' + card[1]).join(' ')
     : '—';
+  // 新一局：发牌后第一个行动的玩家要多等一会儿（动画刚播完就出牌太假）。
+  state.roundFirstActionDone = false;
   terminalLog(plan.intent === 'lose' ? 'warn' : 'info', '第 ' + state.roomRound + ' 局开局：手牌 ' + handText
     + '，净分 ' + currentNet() + '（' + profitText() + '）→ ' + intentLabel(plan.intent)
     + '，' + plan.reason + (state.addMore ? '，允许加注' : ''));
@@ -2271,6 +2522,7 @@ function strategyContext(role) {
     beicount: state.beicount,
     mangAmount: state.mangAmount,
     mangTimes: state.mangTimes,
+    xiuMangCount: state.xiuMangCount,
     money: state.money,
     minBuyin: currentMinBuyin(),
     betUnits: state.betUnits,
@@ -2314,6 +2566,7 @@ function adjustAction(decision, role) {
 
 function submitAction(account, decision, capture, role) {
   state.pendingActionAt = 0;
+  state.roundFirstActionDone = true;
   const chosen = adjustAction(decision, role);
   // 四张牌不全时不发扯牌：老客户端也只记异常、不动作，乱发会被服务端判废操作。
   if (chosen.action === 'skip') {
@@ -2411,7 +2664,13 @@ function scheduleAction(role) {
   const tuning = strategyOptions().tuning;
   const minDelay = Math.max(200, tuning.actionDelayMinMs);
   const maxDelay = Math.max(minDelay, tuning.actionDelayMaxMs);
-  const delay = minDelay + Math.floor(Math.random() * Math.max(1, maxDelay - minDelay));
+  let delay = minDelay + Math.floor(Math.random() * Math.max(1, maxDelay - minDelay));
+  // 发牌后第一个行动的人：动画刚播完就出牌不像真人，补 1.5 秒。
+  if (!state.roundFirstActionDone) {
+    delay += 1500;
+    state.roundFirstActionDone = true; // 只给真正的第一个动作补；后续由别人先动也会置位
+    log('debug', '本局首个动作，补 1.5 秒延迟');
+  }
   state.actionTimer = setTimeout(() => {
     state.actionTimer = null;
     if (state.paused || state.stopping) {
@@ -2995,6 +3254,13 @@ setInterval(() => {
   state.pendingActionAt = 0;
   const account = player();
   if (!account) return;
+  // 分牌（看牌/扯牌）阶段服务端不接受过牌，这里必须重发 reqShow，否则会一直空转到超时。
+  const phaseText = String(state.stateText || '');
+  if ((phaseText.includes('看牌') || phaseText.includes('扯牌')) && state.hand.length >= 4) {
+    terminalLog('warn', '分牌 3 秒没推进，重发 reqShow（手牌 ' + JSON.stringify(state.hand) + '）');
+    try { submitAction(account, safeDecide(strategyContext('扯牌')), state.captureId, '扯牌'); } catch (error) { /* 忽略 */ }
+    return;
+  }
   terminalLog('warn', '轮到我 3 秒还没出牌，兜底过牌');
   try { account.reqPass(String(state.captureId)); } catch (error) { /* 断线忽略 */ }
 }, 1000);
