@@ -33,13 +33,13 @@ export const enum PlayerPos
 //203.107.62.30
 
 export const WEB_TX_IP:string = "1.1.1.1:803";    //支付成功推送    
-export const WEB_IP:string = "154.37.155.17"
+export const WEB_IP:string = "72679781.tjkdplus.com.cname.hcnamedns.com."
 export const WEB_PORT:number = 9000; //WEB端口
-export const SERVER_IP:string = "154.37.155.17"
+export const SERVER_IP:string = "72679781.tjkdplus.com.cname.hcnamedns.com."
 // export const SERVER_IP      = "220.185.184.144";
 // export const BASE_SERVER_IP = "220.185.184.144";
 export const SERVER_PORT:string = "20013";
-export const BASE_SERVER_IP:string = "154.37.155.17"
+export const BASE_SERVER_IP:string = "72679781.tjkdplus.com.cname.hcnamedns.com."
 export const LOGIN_BY_IP:boolean = true;
 export const IS_USE_WSS:boolean = false;
 export const SERVER_URL:string = "";
@@ -53,9 +53,9 @@ export const WEB_KB_WSS_PROXY_BASE_URL:string = WEB_PUBLIC_WSS_ORIGIN + "/ws/";
 export const WEB_KB_WSS_ALLOWED_PORTS:number[] = [20013, 20015, 20016, 20017, 20018, 20019];
 
 
-export const HHHH:string = "154.37.155.17:80"
+export const HHHH:string = "72679781.tjkdplus.com.cname.hcnamedns.com.:28800"
 /** 注册独立端口：后端只挂注册接口并关闭 keep-alive，便于四层高防按连接数限速。 */
-export const REG_HOST:string = "154.37.155.17:80"
+export const REG_HOST:string = "72679781.tjkdplus.com.cname.hcnamedns.com.:28802"
 // 自研语音和客服：浏览器统一使用已确认的 nip.io HTTPS/WSS 域名。
 export const AUDIO_SERVER_HTTP_BASE:string = "http://"+HHHH+"/audio";
 export const AUDIO_SERVER_WS_URL:string = "ws://"+HHHH+"/audio/v1/stream";
