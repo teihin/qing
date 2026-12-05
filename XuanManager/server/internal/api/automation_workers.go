@@ -392,7 +392,7 @@ func (s *Server) handleGetAutomationRobotTable(w http.ResponseWriter, r *http.Re
 FROM mgr_automation_worker_event WHERE robot_id = ? AND event_type = 'TableState'
 ORDER BY id DESC LIMIT 1`, id).Scan(&raw, &receivedAt)
 	if errors.Is(err, sql.ErrNoRows) {
-		writeData(w, http.StatusOK, map[string]any{"table": nil, "receivedAt": nil})
+		writeData(w, http.StatusOK, map[string]any{"table": nil, "receivedAt": nil, "rounds": s.queryRobotRecentRounds(r.Context(), id, 10)})
 		return
 	}
 	if err != nil {
@@ -404,7 +404,58 @@ ORDER BY id DESC LIMIT 1`, id).Scan(&raw, &receivedAt)
 	if strings.TrimSpace(raw) != "" && json.Unmarshal([]byte(raw), &table) != nil {
 		table = nil
 	}
-	writeData(w, http.StatusOK, map[string]any{"table": table, "receivedAt": receivedAt})
+	writeData(w, http.StatusOK, map[string]any{"table": table, "receivedAt": receivedAt, "rounds": s.queryRobotRecentRounds(r.Context(), id, 10)})
+}
+
+// robotRoundItem 是「最近 N 局」的一条：局号、本局输赢、累计净分和当局意图。
+type robotRoundItem struct {
+	Round  int       `json:"round"`
+	Delta  float64   `json:"delta"`
+	Net    float64   `json:"net"`
+	Intent string    `json:"intent"`
+	Reason string    `json:"reason"`
+	At     time.Time `json:"at"`
+}
+
+// queryRobotRecentRounds 读机器人最近的结算事件，给全桌牌面板展示输赢曲线。
+func (s *Server) queryRobotRecentRounds(ctx context.Context, robotID int64, limit int) []robotRoundItem {
+	items := []robotRoundItem{}
+	rows, err := s.db.QueryContext(ctx, `SELECT round_id, COALESCE(payload_json, ''), received_at
+FROM mgr_automation_worker_event WHERE robot_id = ? AND event_type = 'GameSettled'
+ORDER BY id DESC LIMIT ?`, robotID, limit)
+	if err != nil {
+		s.logger.Error("query robot rounds", "error", err, "robotId", robotID)
+		return items
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var roundID, payloadRaw string
+		var received time.Time
+		if rows.Scan(&roundID, &payloadRaw, &received) != nil {
+			continue
+		}
+		var payload struct {
+			RoundID string  `json:"roundId"`
+			Delta   float64 `json:"delta"`
+			Net     float64 `json:"net"`
+			Intent  string  `json:"intent"`
+			Reason  string  `json:"reason"`
+		}
+		_ = json.Unmarshal([]byte(payloadRaw), &payload)
+		id := payload.RoundID
+		if id == "" {
+			id = roundID
+		}
+		round := 0
+		if idx := strings.LastIndex(id, "-"); idx >= 0 && idx+1 < len(id) {
+			round, _ = strconv.Atoi(id[idx+1:])
+		}
+		items = append(items, robotRoundItem{
+			Round: round, Delta: payload.Delta, Net: payload.Net,
+			Intent: payload.Intent, Reason: payload.Reason, At: received,
+		})
+	}
+	return items
 }
 
 func (s *Server) queryRobotEvents(ctx context.Context, robotID int64, limit int) ([]automationWorkerEventItem, error) {

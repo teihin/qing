@@ -270,6 +270,12 @@ const state = {
   lastRoundId: '',
   settledRound: 0,
   pairAppliedRound: -1,
+  // 最近一次配牌申请：click=1~8 软模式第 N 好 / 11~18 严格第 N 组 / 98、99 大牌或小牌最多。
+  // appliedRound 是「发申请时正在进行的那一局」，所以它作用在下一局（round > appliedRound 即已生效）。
+  pairPlan: null,
+  // 同桌「赢家名额」被别人拿走的那一局：这一局不再争赢。
+  // 同一个房间每局只允许一个机器人争赢、申请第 1 好，其余人拿一般牌硬争只会送分。
+  pairSlotDeniedRound: -1,
   roomInfoRound: -1,
   roomInfoDenied: false,
   presitSeat: -1,
@@ -687,17 +693,16 @@ function settleRound(delta) {
 
 const PAIR_CLICKS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 98, 99]);
 
-// 决定「下一局要不要配牌、配哪一档」：不是无脑配，而是先按 next_order 预测下一局原始手牌，
-// 牌已经符合意图就不浪费配额（接口文档 §2.4.4 的用法）。
-//   争赢 + 原始牌不够大 → click=1（最好的一手）
-//   争赢 + 原始牌已经够大 → 不配
-//   争输 + 原始牌偏强     → click=99（小牌最多，不抢唯一的"最差"）
-//   争输 + 原始牌已经够差 → 不配
-// 预测不到（阵容/庄家变了、没拉到 next_order）时按保守值配，不放弃机会。
+// 决定「下一局谁争赢、要不要配牌」：不是无脑配，而是先按 next_order 预测下一局原始手牌。
+//   争赢 → 必须申请第 1 好：自然牌「前两张够大」不代表全桌最强，只拿一般牌硬争就会输。
+//   争输 → 申请最差的一手（click=8）：服务端的「第 2 好」实际可能排到全场最好，
+//          争输拿到好牌反而会赢，和投放目标相反；8 是软模式最差（4 人房等价 4）。
+// 返回的 intent 决定「下一局谁占赢家名额」，和自动配牌开关无关：关了自动配牌也照样只让一个人争。
+// 2026-12-04 修正：文档 §2.3 里 11~18 是「按发牌顺序的第 N 组」，不是「第 N 好」。
+// 之前按牌力排名换算成 11/12 会申请到别人那一组牌，自动档改成只用软模式 1/8；
+// 11~18 想用仍可在后台手填（按 next_order 的组号），但不再自动猜。
 function pairDecisionForNextRound() {
   const strategyCfg = cfg.strategy || {};
-  if (strategyCfg.autoPair === false) return { click: 0, reason: '自动配牌已关闭' };
-
   const opts = strategyOptions();
   const base = strategy.profitIntent({
     target: cfg.profitTarget,
@@ -709,70 +714,152 @@ function pairDecisionForNextRound() {
     today: todayText(),
     opts,
   });
+  if (base.intent === 'win' && Number(state.winStreak || 0) >= opts.tuning.winStreakPause) {
+    return { intent: 'neutral', click: 0, reason: '连赢缓冲，本局不争赢' };
+  }
+  if (strategyCfg.autoPair === false) {
+    return { intent: base.intent, click: 0, reason: '自动配牌已关闭' };
+  }
+
   const predicted = predictNextHand();
   const predText = predicted ? predicted.map((card) => card[0] + ':' + card[1]).join(' ') : '未预测到';
-  const predictedBig = predicted ? strategy.handIsBig(predicted, opts) : null;
-
-  // 严格模式（11~18）能精确拿「第 N 好」的牌组，是让输得不假的关键：
-  // 争赢要第 1 好（11），争输要第 2 好（12）——牌看着不错会下注，但就是打不过第一名，输得自然。
-  // 严格模式只在满员房有效，人不够就退回软模式（1 / 2，被占可往差退）。
-  const players = (Array.isArray(state.players) ? state.players : [])
-    .filter((item) => item && item.id && String(item.id) !== 'init' && String(item.status || '') !== 'leave');
-  // 严格模式只在「坐满」的房生效：优先拿房间座位数比，取不到时按 4 人以上近似。
-  const maxSeats = Number((state.roomMeta && state.roomMeta.maxSeats) || 0) || 0;
-  const fullTable = maxSeats > 0 ? players.length >= maxSeats : players.length >= 4;
-  const winClick = Number(strategyCfg.pairClickWin || 0) || (fullTable ? 11 : 1);
-  const loseClick = Number(strategyCfg.pairClickLose || 0) || (fullTable ? 12 : 2);
 
   if (base.intent === 'win') {
-    if (Number(state.winStreak || 0) >= strategyOptions().tuning.winStreakPause) {
-      return { click: 0, reason: '连赢缓冲，本局不配牌' };
-    }
-    if (predictedBig === true) {
-      return { click: 0, reason: '争赢但原始牌已经够大（' + predText + '），不浪费配额' };
-    }
-    const allHands = predictAllHands();
-    const picked = allHands ? pickWinClick(allHands, opts) : null;
-    if (picked) return { click: picked.click, reason: '争赢：' + picked.reason };
-    return {
-      click: PAIR_CLICKS.has(winClick) ? winClick : 0,
-      reason: '争赢且原始牌不够大（' + predText + '）',
-    };
+    const override = Number(strategyCfg.pairClickWin || 0);
+    if (PAIR_CLICKS.has(override)) return { intent: 'win', click: override, reason: '争赢：后台指定 click=' + override };
+    return { intent: 'win', click: 1, reason: '争赢：申请第 1 好（' + predText + '）' };
   }
   if (base.intent === 'lose') {
-    // 先按全桌推演挑「能打但会输」的名次（避开第 1 好前两张太烂、他会丢的情况）。
-    const allHands = predictAllHands();
-    const picked = allHands ? pickLoseClick(allHands, opts) : null;
-    if (picked) {
-      return { click: picked.click, reason: '争输：' + picked.reason };
-    }
-    if (predictedBig === false) {
-      return { click: 0, reason: '争输且原始牌已经够差（' + predText + '），不配' };
-    }
-    return {
-      click: PAIR_CLICKS.has(loseClick) ? loseClick : 0,
-      reason: '争输但原始牌偏强（' + predText + '），按默认名次配',
-    };
+    const override = Number(strategyCfg.pairClickLose || 0);
+    if (PAIR_CLICKS.has(override)) return { intent: 'lose', click: override, reason: '争输：后台指定 click=' + override };
+    return { intent: 'lose', click: 8, reason: '争输：申请最差的一手（click=8，避免拿好牌反而赢）' };
   }
-  return { click: 0, reason: '常规打，不需要配牌' };
+  return { intent: 'neutral', click: 0, reason: '常规打，不需要配牌' };
+}
+
+// 同一个房间每局只允许一个机器人「争赢」：多个机器人同桌时都争赢，
+// 服务端只会把第 1 好给其中一个人，其余就是拿一般牌硬争、白送分。
+// 用抢文件（O_EXCL）做跨进程原子占位：抢到名额的才申请第 1 好，其他人这一局按常规打。
+// 目录固定在部署根 runtime/pair，同一台机器上的 agent 进程共用；换到多台机器部署时要改成服务端统一分配。
+const PAIR_SLOT_DIR = path.join(__dirname, '..', 'runtime', 'pair');
+// 一局通常 1~2 分钟，5 分钟足够覆盖慢局；只用于崩溃/换房后回收死文件。
+const PAIR_SLOT_TTL_MS = 5 * 60 * 1000;
+
+function robotAccount() {
+  return String((cfg && cfg.account) || 'unknown');
+}
+
+function winSlotFile(roomId, round) {
+  return path.join(PAIR_SLOT_DIR, roomId + '-' + round + '.claim');
+}
+
+function claimWinSlot(roomId, targetRound) {
+  const owner = robotAccount();
+  try {
+    fs.mkdirSync(PAIR_SLOT_DIR, { recursive: true });
+  } catch (error) {
+    return { ok: true, owner, reason: 'no-slot-dir' };
+  }
+  const file = winSlotFile(roomId, targetRound);
+  const write = () => {
+    const fd = fs.openSync(file, 'wx');
+    try { fs.writeSync(fd, owner + ' ' + process.pid + ' ' + Date.now()); } finally { fs.closeSync(fd); }
+  };
+  try {
+    write();
+    return { ok: true, owner };
+  } catch (error) {
+    if (error.code !== 'EEXIST') return { ok: true, owner, reason: error.code || 'unknown' };
+  }
+  try {
+    const info = fs.statSync(file);
+    const holder = String(fs.readFileSync(file, 'utf8')).split(' ')[0] || '';
+    // 同一账号重启/回房又抢自己占的位：算抢到，不然会被自己的旧文件挡住。
+    if (holder === owner) return { ok: true, owner, reused: true };
+    // 已经有人占了：超过 TTL 就当作过期（进程崩了/换房重来），删掉再抢一次。
+    if (Date.now() - info.mtimeMs > PAIR_SLOT_TTL_MS) {
+      fs.unlinkSync(file);
+      write();
+      return { ok: true, owner };
+    }
+    return { ok: false, holder: holder || '其他机器人' };
+  } catch (error) {
+    return { ok: true, owner, reason: error.code || 'unknown' };
+  }
+}
+
+// 读本局赢家名额：谁在争赢。没有文件 / 已过期都算没人占。
+function readWinSlot(roomId, round) {
+  try {
+    const file = winSlotFile(roomId, round);
+    const info = fs.statSync(file);
+    if (Date.now() - info.mtimeMs > PAIR_SLOT_TTL_MS) {
+      try { fs.unlinkSync(file); } catch (error) { /* 删不掉就等 TTL 自然失效 */ }
+      return null;
+    }
+    const holder = String(fs.readFileSync(file, 'utf8')).split(' ')[0] || '';
+    return holder ? { holder, at: info.mtimeMs } : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+// 本局打完就删掉本局的名额文件，避免 runtime/pair 越积越多。
+function dropWinSlot(roomId, round) {
+  try { fs.unlinkSync(winSlotFile(roomId, round)); } catch (error) { /* 已经没了 */ }
+}
+
+// 启动时清一次过期占位，避免上一轮崩掉留下的文件把名额永久占死。
+function cleanPairSlots() {
+  try {
+    for (const name of fs.readdirSync(PAIR_SLOT_DIR)) {
+      const file = path.join(PAIR_SLOT_DIR, name);
+      try {
+        if (Date.now() - fs.statSync(file).mtimeMs > PAIR_SLOT_TTL_MS) fs.unlinkSync(file);
+      } catch (error) { /* 单个文件读不到就跳过 */ }
+    }
+  } catch (error) { /* 目录还不存在，第一次配牌时再建 */ }
 }
 
 // 配牌必须在发牌前登记，所以在结算后为下一局申请（§1 / §4.1）。
-// 现在按「下一局预判争赢」决定：只有真要赢的局才申请大牌，不再无条件申请。
+// 顺序：先定「下一局谁争赢」，再决定要不要配牌；同桌只有一个人能占赢家名额。
 function applyPairing(account) {
   if (!account || !state.roomId) return;
   if (state.roomRound <= 0 || state.pairAppliedRound === state.roomRound) return;
+  state.pairAppliedRound = state.roomRound;
+  // 本局已经结算完，名额文件不再有用。
+  dropWinSlot(state.roomId, state.roomRound);
+
+  const targetRound = state.roomRound + 1;
   const decision = pairDecisionForNextRound();
+
+  if (decision.intent === 'win') {
+    // 同桌多个机器人：只有抢到名额的那个才争赢、申请第 1 好，避免互相顶掉。
+    const slot = claimWinSlot(state.roomId, targetRound);
+    if (!slot.ok) {
+      state.pairPlan = null;
+      state.pairSlotDeniedRound = targetRound;
+      terminalLog('info', '下一局不争赢也不配牌：同桌 ' + slot.holder + ' 已占赢家名额（同一桌每局只让一个人争赢）');
+      return;
+    }
+    state.pairSlotDeniedRound = -1;
+    terminalLog('info', '下一局赢家名额：' + robotAccount() + '（同桌每局只让一个人争赢）');
+  } else {
+    state.pairSlotDeniedRound = -1;
+  }
+
   if (!decision.click) {
+    // 这一局不配牌：清掉上一局的记录，否则后台会一直显示旧的「配牌 第 N 好」。
+    state.pairPlan = null;
     terminalLog('info', '下一局不配牌：' + decision.reason);
     return;
   }
-  state.pairAppliedRound = state.roomRound;
   // click 语义（接口文档 §2.3）：1~8 软模式第 N 好（被占往更差退）、98 大牌最多(maxmax)、
   // 99 小牌最多(maxmin)。登记成功不代表配到牌，结果仍以 now_pai 为准（§4.2）。
-  // 注意：文档 2026-12-04 v3 把 11~18 改为「严格组：按发牌顺序第 click-10 组」，
-  // 而 pickWinClick/pickLoseClick 仍按牌力排名换算 click，两套语义尚未对齐。
+  // 11~18 是「严格组：按发牌顺序第 click-10 组」，与牌力名次无关；
+  // 自动档只用软模式 1/2，不会猜组号（要严格组请在后台手填）。
   const click = decision.click;
+  state.pairPlan = { click, appliedRound: state.roomRound, accepted: false, at: Date.now() };
   account.reqGameCommand(JSON.stringify({ header: '执行检查_命令', click_count: click }), 'P@执行检查_命令');
   const clickText = click >= 98 ? (click === 98 ? '大牌最多' : '小牌最多')
     : click >= 11 ? ('严格第 ' + (click - 10) + ' 组')
@@ -841,6 +928,27 @@ function boolish(value) {
   return value === true || value === 1 || String(value).toLowerCase() === 'true' || String(value) === '1';
 }
 
+// [0,0] 是服务端「还没翻开的暗牌」占位，算真实牌张数时不算。
+// 本地手牌经常只有 2 张真牌 + 2 张暗牌，而 RoomGameInfo.take_pai 已经有完整 4 张。
+function realCardCount(cards) {
+  return (Array.isArray(cards) ? cards : []).filter((card) => Array.isArray(card) && Number(card[1]) > 0).length;
+}
+
+// 自己这一局是否真的参局：
+//   - 不在 PlayerList / 状态是 leave（离座）→ 没在游戏中；
+//   - 留座倒计时 site_countdown > 0 → 已结算、等重新带入，没在游戏中；
+//   - 本局没有收到过发牌/手牌消息（plannedRound 不跟着局号走）→ 留座或观众。
+// 参局的人一定有本局消息；没消息就不要把上一局/别人的牌当当前局展示。
+function inRoundNow() {
+  if (!state.roomId) return false;
+  const self = (state.players || []).find((item) => String(item.id) === String(state.guuid));
+  if (!self) return false;
+  const status = String(self.status || '').toLowerCase();
+  if (status === 'leave' || status === 'init') return false;
+  if (Number(state.siteCountdown || 0) > 0) return false;
+  return state.roomRound > 0 && state.plannedRound === state.roomRound;
+}
+
 function emitTableState(seats, phase, source, extra) {
   const round = state.roomRound;
   const plan = state.roundPlan || {};
@@ -854,12 +962,19 @@ function emitTableState(seats, phase, source, extra) {
     intentReason: plan.reason || '',
     gap: Number(plan.gap || 0),
     ownSeat: state.seatNo,
+    // 自己这一局是否真的参局；false 时前端不展示全桌牌。
+    inRound: inRoundNow(),
+    // 下一局整副发牌顺序（next_order）：后台按「庄家起、座位升序、每人每轮 1 张」还原每家的 4 张。
+    banker: state.bankerGuuid || '',
+    nextOrder: Array.isArray(state.nextOrder) ? state.nextOrder : [],
+    // 本局（或下一局，看 appliedRound）申请的是第几档配牌，以及服务端有没有受理。
+    pair: state.pairPlan,
     room: roomSnapshot(),
     seats: (seats || []).slice().sort((a, b) => a.seat - b.seat),
     updatedAt: Date.now(),
   }, extra || {});
   // 房间轮询/观战刷新会重复推送同样的内容，内容没变就不落库，避免事件表被刷屏。
-  const sig = JSON.stringify({ phase: payload.phase, intent: payload.intent, room: payload.room, seats: payload.seats });
+  const sig = JSON.stringify({ phase: payload.phase, intent: payload.intent, inRound: payload.inRound, room: payload.room, seats: payload.seats, nextOrder: payload.nextOrder, banker: payload.banker, pair: payload.pair });
   if (sig === state.lastTableSig) return;
   state.lastTableSig = sig;
   emit('TableState', payload, { roomId: state.roomId, roundId: state.lastRoundId || '' });
@@ -1011,7 +1126,8 @@ function seatsFromRoomInfo(payload) {
     const isSelf = guuid === state.guuid;
     let hand = cardList(item.take_pai);
     // take_pai 是四张原始手牌；自己摸到活牌后本地手牌更长，以本地为准。
-    if (isSelf && ownHand.length > hand.length) hand = ownHand;
+    // 不能比数组长度：本地可能是 2 张真牌 + 2 张 [0,0] 暗牌，按真牌张数比才不会把自己压回 2 张。
+    if (isSelf && realCardCount(ownHand) > realCardCount(hand)) hand = ownHand;
     const known = (state.players || []).find((one) => String(one.id) === guuid);
     seats.push({
       seat: Number(item.number) || (known ? Number(known.num) || 0 : 0),
@@ -1038,8 +1154,9 @@ function seatsFromRoomInfo(payload) {
 
 // 在座名单以 PlayerList 为准（能反映有人进/出座），手牌和战绩沿用最近一次房间信息。
 // 按文档 §2.4.3 用 next_order 预测「下一局我会拿到的 4 张原始牌」：
-// 从庄家开始、座位号升序绕圈、每人每轮 1 张、共 4 轮 → 我的第 i 张 = deck[i*N + idx]。
-// 预测不准就返回 null（阵容/庄家变了、next_order 没拿到、张数不够）。
+// 发牌顺序（已用连续对局实测）：从庄家本人开始、按座位号升序绕圈，每人每轮 1 张、共 4 轮
+// → 我的第 i 张 = deck[i*N + idx]，idx 是在「庄家起」队列里的位置。
+// 预测的是「没人配牌时」的原始发牌；有人 click/配牌、换人或换庄时，实际手牌会变。
 function predictNextHand() {
   const deck = state.nextOrder;
   if (!Array.isArray(deck) || deck.length < 8) return null;
@@ -1059,70 +1176,8 @@ function predictNextHand() {
   return hand.length === 4 ? hand : null;
 }
 
-// 用 next_order 推出「全桌每个人下一局的 4 张牌」，并给出两档牌力：
-//   openFen 前两张的牌型分（决定他会不会进局/愿不愿意跟）
-//   fullFen 整手最强一门的牌型分（决定最后谁赢）
-// 争输时只按「整手排名」挑是不够的：第 1 好的人前两张可能很烂，他会直接丢，
-// 我拿第 2 好反而没人对抗、白赢。所以要选「前两张够强 + 整手输给某个也进局的人」的名次。
-function predictAllHands() {
-  const deck = state.nextOrder;
-  if (!Array.isArray(deck) || deck.length < 8) return null;
-  if (state.nextOrderRound !== state.roomRound) return null;
-  const players = (Array.isArray(state.players) ? state.players : [])
-    .filter((item) => item && item.id && String(item.id) !== 'init' && String(item.status || '') !== 'leave');
-  const n = players.length;
-  if (n < 2 || deck.length < 4 * n) return null;
-  const sorted = players.slice().sort((a, b) => Number(a.num) - Number(b.num));
-  const bankerID = String(state.bankerGuuid || '');
-  const start = sorted.findIndex((item) => String(item.id) === bankerID);
-  const order = start >= 0 ? sorted.slice(start).concat(sorted.slice(0, start)) : sorted;
-  const opts = strategyOptions();
-  const hands = [];
-  order.forEach((player, idx) => {
-    const cards = [0, 1, 2, 3].map((i) => deck[i * n + idx]).filter(Boolean);
-    if (cards.length < 4) return;
-    const split = strategy.bestSplit(cards, opts);
-    const fullFen = split ? Math.max(split.maxmax.fen, split.maxmin.fen) : 0;
-    hands.push({
-      guuid: String(player.id),
-      isSelf: String(player.id) === String(state.guuid),
-      cards,
-      openFen: strategy.pairFen(cards[0], cards[1], opts),
-      fullFen,
-    });
-  });
-  return hands.length >= 2 ? hands : null;
-}
 
-// 争输挑名次：找一个「我前两张够强（敢跟、别人也愿意跟）+ 整手存在更强且前两张也强的人」的位置。
-function pickLoseClick(hands, opts) {
-  const strongOpen = Number((opts && opts.tuning && opts.tuning.bigPairFen) || 9) || 9;
-  const ranked = hands.slice().sort((a, b) => b.fullFen - a.fullFen);
-  for (let i = 1; i < ranked.length; i++) {
-    const me = ranked[i];
-    if (me.isSelf !== true) continue;
-    if (me.openFen < strongOpen) continue; // 我前两张太烂 → 我也会被自己丢掉，换一名
-    const beater = ranked.slice(0, i).find((item) => item.openFen >= strongOpen);
-    if (!beater) continue; // 前面的人前两张都不强，他们会丢，我照样赢
-    const click = 10 + (i + 1); // 严格第 (i+1) 好
-    if (click > 18) continue;
-    return { click, reason: '第 ' + (i + 1) + ' 好：前两张够强会跟，但打不过 ' + beater.guuid };
-  }
-  return null;
-}
 
-// 争赢挑名次：整手最强、而且前两张也够强（否则自己会弃，拿第 1 好也是浪费）。
-function pickWinClick(hands, opts) {
-  const strongOpen = Number((opts && opts.tuning && opts.tuning.bigPairFen) || 9) || 9;
-  const ranked = hands.slice().sort((a, b) => b.fullFen - a.fullFen);
-  for (let i = 0; i < ranked.length; i++) {
-    const me = ranked[i];
-    if (me.isSelf !== true) continue;
-    if (me.openFen < strongOpen) continue;
-    return { click: 10 + (i + 1), reason: '第 ' + (i + 1) + ' 好且前两张够强' };
-  }
-  return null;
-}
 
 // 用 next_order 预测「不配牌时应发的 4 张」，和实际 now_pai 比对：
 // 换过的牌只能说明「牌被动了」，方向上变好才算自己中标（文档 §4.2，目前唯一的回执手段）。
@@ -1150,6 +1205,9 @@ function seatsCurrent() {
   return base.map((seat) => {
     const info = known.get(seat.guuid);
     if (!info) return seat;
+    // 自己这一行不能固定用本地手牌：看牌阶段本地只有 2 张真牌，
+  // 而 RoomGameInfo.take_pai 已经是完整 4 张。按真牌张数取更全的那份。
+    const ownHand = seat.isSelf && realCardCount(info.hand) > realCardCount(seat.hand) ? info.hand : seat.hand;
     return Object.assign({}, info, {
       seat: seat.seat || info.seat,
       name: seat.name || info.name,
@@ -1157,9 +1215,9 @@ function seatsCurrent() {
       status: seat.status || info.status,
       overType: info.overType || seat.overType,
       gold: seat.gold || info.gold || 0,
-      hand: seat.isSelf ? seat.hand : info.hand,
+      hand: seat.isSelf ? ownHand : info.hand,
       chedPai: info.chedPai,
-      handVisible: seat.isSelf ? seat.handVisible : info.handVisible,
+      handVisible: seat.isSelf ? ownHand.length > 0 : info.handVisible,
     });
   });
 }
@@ -1358,6 +1416,8 @@ function enterRoom(account, room) {
   state.lastRoundId = '';
   state.settledRound = 0;
   state.pairAppliedRound = -1;
+  state.pairPlan = null;
+  state.pairSlotDeniedRound = -1;
   state.roomInfoRound = -1;
   state.hand = [];
   state.handCount = 0;
@@ -2464,7 +2524,7 @@ function currentRoomType() {
 function buildPlan() {
   // 先同步房间设置（最小带入/底皮），策略的底皮档位判断依赖它。
   const minBuyin = currentMinBuyin();
-  return strategy.planRound({
+  const plan = strategy.planRound({
     target: cfg.profitTarget,
     net: currentNet(),
     minBuyin,
@@ -2476,6 +2536,25 @@ function buildPlan() {
     opts: strategyOptions(),
     winStreak: state.winStreak,
   });
+  // 同一个房间每局只让一个机器人争赢：名额被别人占了的这一局按常规打，
+  // 否则就是拿一般牌硬争、白送分（服务端只会给占名额的那个人第 1 好）。
+  if (plan && plan.intent === 'win') {
+    if (state.pairSlotDeniedRound === state.roomRound) {
+      return Object.assign({}, plan, {
+        intent: 'neutral',
+        reason: (plan.reason ? plan.reason + '；' : '') + '同桌已有别人争赢，本局不争',
+      });
+    }
+    const slot = readWinSlot(state.roomId, state.roomRound);
+    if (slot && slot.holder !== robotAccount()) {
+      state.pairSlotDeniedRound = state.roomRound;
+      return Object.assign({}, plan, {
+        intent: 'neutral',
+        reason: (plan.reason ? plan.reason + '；' : '') + '本局赢家名额是 ' + slot.holder + '，本局不争赢',
+      });
+    }
+  }
+  return plan;
 }
 
 function intentLabel(intent) {
@@ -2488,6 +2567,8 @@ function intentLabel(intent) {
 function planCurrentRound() {
   const plan = buildPlan();
   state.roundPlan = plan;
+  // 已经拿到本局手牌，留座倒计时必然已结束；避免旧的 site_countdown 把这一局误判成未参局。
+  state.siteCountdown = '0';
   state.addMore = strategy.shouldAddMore({
     intent: plan.intent,
     net: currentNet(),
@@ -3080,8 +3161,15 @@ function onEvent(name, args) {
         return;
       }
       if (param.includes('执行检查_命令')) {
-        if (code === 0x200 || code === 512) log('info', '配牌申请已受理');
-        else log('warn', '配牌申请失败：' + errorText(code) + ' ' + param.slice(0, 100));
+        if (code === 0x200 || code === 512) {
+          log('info', '配牌申请已受理');
+          if (state.pairPlan) state.pairPlan.accepted = true;
+          // 受理状态要马上同步到后台，否则「全桌牌」里一直显示未受理。
+          emitTableState(state.players.length > 0 ? seatsCurrent() : state.tableSeats, currentPhase(), 'pair-ack');
+        } else {
+          log('warn', '配牌申请失败：' + errorText(code) + ' ' + param.slice(0, 100));
+          if (state.pairPlan) state.pairPlan.accepted = false;
+        }
         return;
       }
       log('debug', '游戏命令返回 ' + code + ' ' + param.slice(0, 120));
@@ -3194,6 +3282,9 @@ function shutdown(reason) {
     later(300, () => process.exit(0));
   });
 }
+
+// 启动先清掉上一轮留下的配牌占位（3 分钟前的），避免名额被死文件占住。
+cleanPairSlots();
 
 readline.createInterface({ input: process.stdin }).on('line', (line) => {
   const text = line.trim();

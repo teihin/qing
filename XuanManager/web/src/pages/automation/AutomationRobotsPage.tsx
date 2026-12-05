@@ -3,7 +3,7 @@ import { api, ApiError, jsonBody } from "../../api";
 import { Button, EmptyState, Field, FormActions, LoadingBlock, Modal, PageHeader } from "../../components/ui";
 import { GroupManagerModal } from "./AutomationGroupModals";
 import { RobotAddModal, RobotDeleteModal, RobotEditModal, RobotQuickToggle } from "./AutomationRobotModals";
-import { RobotLogList } from "./AutomationRobotLogs";
+import { WorkerAccountConsole } from "./AutomationWorkerConsole";
 import { RobotTablePanel } from "./AutomationRobotTable";
 import {
   AutomationBadge,
@@ -453,7 +453,16 @@ function RobotDetailModal({ robotId, initialTab, canOperate, notify, onClose, on
         </div>
       </div>}
 
-      {tab === "runtime" && <div className="automation-worker-stream"><RobotLogList robotId={robotId} /></div>}
+      {tab === "runtime" && (robot.workerId
+        ? <div className="automation-worker-stream">
+          <WorkerAccountConsole
+            workerId={robot.workerId}
+            accounts={[{ account: robot.account, terminalNo: robot.terminalNo, nickname: robot.nickname, status: robot.status }]}
+            defaultAccount={robot.account}
+            onlyAccounts={[robot.account]}
+          />
+        </div>
+        : <EmptyState title="这台机器人还没分配 Worker" description="分配到节点并启动后，这里会显示和 Worker 节点一样的控制台日志。" />)}
 
       {tab === "sessions" && (data?.sessions.length === 0 ? <EmptyState title="还没有对局记录" description="机器人进房并开局后，这里会显示每次会话的局数、带入和净分。" /> : <div className="table-wrap">
         <table className="automation-table">

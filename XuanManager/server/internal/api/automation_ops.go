@@ -68,6 +68,9 @@ func (s *Server) registerAutomationRoutes() {
 	s.mux.Handle("POST /api/automation/local-workers/start", s.authorized("automation.worker.manage", true, s.handleStartLocalWorkers))
 	s.mux.Handle("POST /api/automation/local-workers/{code}/stop", s.authorized("automation.worker.manage", true, s.handleStopLocalWorker))
 	s.mux.Handle("GET /api/automation/workers/{id}", s.authorized("automation.worker.view", false, s.handleGetAutomationWorker))
+	// 节点控制台日志：按账号切出「账号 时:分:秒: 内容」的行，和 ssh 上去看控制台一致。
+	s.mux.Handle("GET /api/automation/workers/{id}/log-accounts", s.authorized("automation.worker.view", false, s.handleWorkerLogAccounts))
+	s.mux.Handle("GET /api/automation/workers/{id}/account-log", s.authorized("automation.worker.view", false, s.handleWorkerAccountLog))
 	s.mux.Handle("POST /api/automation/workers/{id}/action", s.authorized("automation.worker.manage", true, s.handleAutomationWorkerAction))
 	s.mux.Handle("POST /api/automation/workers/{id}/commands", s.authorized("automation.worker.manage", true, s.handleCreateAutomationWorkerCommand))
 	s.mux.Handle("GET /api/automation/agent-token", s.authorized("automation.worker.manage", false, s.handleGetAutomationAgentToken))
@@ -120,7 +123,7 @@ type automationStrategyConfig struct {
 	ProtectBothFen int `json:"protectBothFen"`
 
 	// 配牌：按下一局预判意图自动申请。autoPair 缺省（nil）视为开启；
-	// pairClickWin/Lose 为可选覆盖（0 = 用自动值：争赢 1 最好一手、争输 99 小牌最多）。
+	// pairClickWin/Lose 为可选覆盖（0 = 用自动值：争赢 1 第 1 好、争输 2 第 2 好）。
 	AutoPair      *bool `json:"autoPair"`
 	PairClickWin  int   `json:"pairClickWin"`
 	PairClickLose int   `json:"pairClickLose"`

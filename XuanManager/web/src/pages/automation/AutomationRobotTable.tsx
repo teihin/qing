@@ -56,6 +56,8 @@ export type AutomationTable = {
   intent?: string;
   intentReason?: string;
   gap?: number;
+  /** 自己这一局是否真的参局；false = 留座/观战，全桌牌不可信 */
+  inRound?: boolean;
 };
 
 type TableResponse = { table: AutomationTable | null; receivedAt: string | null };

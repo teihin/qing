@@ -1038,10 +1038,6 @@ func (s *Server) handleAutomationRobotAction(w http.ResponseWriter, r *http.Requ
 			writeError(w, http.StatusConflict, "ROBOT_NOT_JOINED", "该终端还没有加入俱乐部，请检查邀请码")
 			return
 		}
-		if errors.Is(err, errAutomationRobotInRoom) {
-			writeError(w, http.StatusConflict, "ROBOT_IN_ROOM", "机器人正在房间中，请先召回后再撤回投放")
-			return
-		}
 		s.logger.Error("automation robot action", "error", err, "robotId", id, "action", action)
 		writeError(w, http.StatusInternalServerError, "ACTION_ERROR", "终端操作失败")
 		return
@@ -1053,7 +1049,6 @@ func (s *Server) handleAutomationRobotAction(w http.ResponseWriter, r *http.Requ
 var (
 	errAutomationRobotDisabled  = errors.New("robot is disabled")
 	errAutomationRobotNotJoined = errors.New("robot has not joined the club")
-	errAutomationRobotInRoom    = errors.New("robot is in a room")
 )
 
 func validRobotAction(action string) bool {
@@ -1073,9 +1068,16 @@ func (s *Server) performAutomationRobotAction(r *http.Request, id int64, action 
 		return message, err
 	}
 	if workerID > 0 && action != "activate" {
-		s.enqueueRobotActionCommand(r.Context(), workerID, id, action)
-		// 撤回投放会把账号从节点上摘下来，日志里要留一条「退出账号」。
 		if action == "release" {
+			var pending int
+			_ = s.db.QueryRowContext(r.Context(), "SELECT release_pending FROM mgr_automation_robot WHERE id = ?", id).Scan(&pending)
+			if pending == 1 {
+				// 在房中的测回：先下发 drain，打完当前局退出后由事件回调完成撤回。
+				s.enqueueRobotActionCommand(r.Context(), workerID, id, "drain")
+				return message, nil
+			}
+			// 不在房间：立即撤回，同时让节点停掉终端。
+			s.enqueueRobotActionCommand(r.Context(), workerID, id, "release")
 			var account, terminalNo string
 			_ = s.db.QueryRowContext(r.Context(), "SELECT account, terminal_no FROM mgr_automation_robot WHERE id = ?", id).
 				Scan(&account, &terminalNo)
@@ -1084,7 +1086,9 @@ func (s *Server) performAutomationRobotAction(r *http.Request, id int64, action 
 				"terminalNo": terminalNo,
 				"message":    "撤回投放，收回账号 " + account,
 			})
+			return message, nil
 		}
+		s.enqueueRobotActionCommand(r.Context(), workerID, id, action)
 	}
 	return message, nil
 }
@@ -1094,8 +1098,9 @@ func (s *Server) performAutomationRobotActionDirect(r *http.Request, id int64, a
 	var roomID sql.NullInt64
 	var activatedAt sql.NullTime
 	var enabled bool
-	if err := s.db.QueryRowContext(r.Context(), "SELECT status, room_id, enabled, join_status, COALESCE(schedule_state, ''), activated_at FROM mgr_automation_robot WHERE id = ?", id).
-		Scan(&status, &roomID, &enabled, &joinStatus, &scheduleState, &activatedAt); err != nil {
+	var releasePending int
+	if err := s.db.QueryRowContext(r.Context(), "SELECT status, room_id, enabled, join_status, COALESCE(schedule_state, ''), activated_at, release_pending FROM mgr_automation_robot WHERE id = ?", id).
+		Scan(&status, &roomID, &enabled, &joinStatus, &scheduleState, &activatedAt, &releasePending); err != nil {
 		return "", err
 	}
 	switch action {
@@ -1113,12 +1118,20 @@ WHERE id = ? AND activated_at IS NULL`, id); err != nil {
 		if joinStatus == "" || joinStatus == "unassigned" {
 			return "机器人当前未投放", nil
 		}
+		if releasePending == 1 {
+			return "已在测回中：打完当前局后会自动退出并回到机器人池", nil
+		}
 		if roomID.Valid {
-			return "", errAutomationRobotInRoom
+			// 在房间里：先让节点排空，打完当前局退出后再由事件回调完成撤回。
+			if _, err := s.db.ExecContext(r.Context(), `UPDATE mgr_automation_robot
+SET release_pending = 1, desired_status = 'draining', last_error = '', last_heartbeat = NOW() WHERE id = ?`, id); err != nil {
+				return "", err
+			}
+			return "已提交测回：打完当前局后退出，再从俱乐部撤回机器人池", nil
 		}
 		if _, err := s.db.ExecContext(r.Context(), `UPDATE mgr_automation_robot
 SET club_id = '', invite_code = '', join_status = 'unassigned', joined_at = NULL, worker_id = NULL,
-status = 'idle', desired_status = 'stopped', schedule_window = '', window_net = 0, schedule_state = '',
+status = 'idle', desired_status = 'stopped', release_pending = 0, schedule_window = '', window_net = 0, schedule_state = '',
 last_heartbeat = NOW() WHERE id = ?`, id); err != nil {
 			return "", err
 		}

@@ -97,6 +97,16 @@ interface DeployDetail {
   history: { sessions: number; rounds: number; net: number; since: string | null; lastActiveAt: string | null };
 }
 
+interface BatchItemResult { id: number; terminalNo: string; ok: boolean; message: string }
+interface BatchResponse {
+  results?: BatchItemResult[];
+  succeeded?: number;
+  failed?: number;
+  approvalRequired?: boolean;
+  approvalId?: number;
+  message?: string;
+}
+
 interface DeployLookup {
   clubId: string;
   name: string;
@@ -234,6 +244,12 @@ function DeployClubDetail({ clubId, can, notify, onBack }: {
   const [releasing, setReleasing] = useState<DeployRobotItem | null>(null);
   const [configuring, setConfiguring] = useState<DeployRobotItem | null>(null);
   const [dispatching, setDispatching] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [draining, setDraining] = useState(false);
+  const [drainReason, setDrainReason] = useState("");
+  const [drainBusy, setDrainBusy] = useState(false);
+  const [drainError, setDrainError] = useState("");
+  const [drainResult, setDrainResult] = useState<BatchResponse | null>(null);
 
   const load = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true);
@@ -297,6 +313,35 @@ function DeployClubDetail({ clubId, can, notify, onBack }: {
   const club = data?.club;
   const canManage = can("automation.deploy.manage") || can("automation.robot.operate");
   const canEditRobot = can("automation.robot.update");
+  const robots = data?.robots ?? [];
+  const selected = robots.filter((robot) => selectedIds.includes(robot.id));
+  const selectedInRoom = selected.filter((robot) => robot.roomId !== null).length;
+  const allSelected = robots.length > 0 && robots.every((robot) => selectedIds.includes(robot.id));
+
+  const toggleSelectAll = () => setSelectedIds(allSelected ? [] : robots.map((robot) => robot.id));
+  const toggleSelect = (id: number) => setSelectedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+  const openDrain = () => { setDrainReason(""); setDrainError(""); setDraining(true); };
+  const submitDrain = async () => {
+    if (selected.length === 0) return;
+    setDrainBusy(true);
+    setDrainError("");
+    try {
+      const result = await api<BatchResponse>("/api/automation/robots/batch", {
+        method: "POST",
+        ...jsonBody({ ids: selected.map((robot) => robot.id), action: "release", reason: drainReason.trim() }),
+      });
+      setDraining(false);
+      setDrainResult(result);
+      if (!result.approvalRequired) {
+        setSelectedIds([]);
+        await load(true);
+      }
+    } catch (reason) {
+      setDrainError(reason instanceof ApiError ? reason.message : "批量测回失败");
+    } finally {
+      setDrainBusy(false);
+    }
+  };
 
   return <div className="page-stack">
     <PageHeader
@@ -371,11 +416,18 @@ function DeployClubDetail({ clubId, can, notify, onBack }: {
       </section>
 
       <section className="panel">
-        <header className="panel__header"><div><span className="eyebrow">DEPLOYED ROBOTS</span><h2>已投放机器人</h2></div><span>{data.robots.length} 台</span></header>
+        <header className="panel__header">
+          <div><span className="eyebrow">DEPLOYED ROBOTS</span><h2>已投放机器人</h2></div>
+          <div className="automation-header-actions">
+            <span>{data.robots.length} 台</span>
+            {canManage && <Button variant="secondary" disabled={selected.length === 0} onClick={openDrain}>批量测回{selected.length > 0 ? `（${selected.length}）` : ""}</Button>}
+          </div>
+        </header>
         {data.robots.length === 0 ? <EmptyState title="这个俱乐部还没有机器人" description="点击右上角「投放机器人」，用邀请码投放。" /> : <div className="table-wrap">
           <table className="automation-table">
-            <thead><tr><th>机器人</th><th>组 / 策略</th><th>智力</th><th>房间 / 座位</th><th>状态</th><th>加入</th><th>Worker</th><th>今日</th><th>周期净分</th><th>操作</th></tr></thead>
+            <thead><tr><th className="automation-checkbox-cell"><input type="checkbox" checked={allSelected} onChange={toggleSelectAll} aria-label="全选本俱乐部机器人" /></th><th>机器人</th><th>组 / 策略</th><th>智力</th><th>房间 / 座位</th><th>状态</th><th>加入</th><th>Worker</th><th>今日</th><th>周期净分</th><th>操作</th></tr></thead>
             <tbody>{data.robots.map((robot) => <tr key={robot.id}>
+              <td className="automation-checkbox-cell"><input type="checkbox" checked={selectedIds.includes(robot.id)} onChange={() => toggleSelect(robot.id)} aria-label={`选择 ${robot.account}`} /></td>
               <td><div className="robot-name-cell"><span className="robot-avatar-chip">{robot.avatar}</span><div><button type="button" className="link-button" onClick={() => setConfiguring(robot)}>{robot.nickname || robot.account}</button><small className="cell-subtitle">{robot.account} · {robot.terminalNo}</small></div></div></td>
               <td>{robot.groupName || "未分组"}<small className="cell-subtitle">{robot.strategyName || "未绑定策略"}</small>{robot.profitSchedule && <small className="automation-schedule-cell" title={profitScheduleText(parseProfitSchedule(robot.profitSchedule))}>按周 {profitScheduleText(parseProfitSchedule(robot.profitSchedule))}</small>}</td>
               <td>{robot.intelligence}</td>
@@ -412,6 +464,38 @@ function DeployClubDetail({ clubId, can, notify, onBack }: {
       onSaved={(message) => { setConfiguring(null); notify(message); void load(true); }}
     />}
     {releasing && <ReleaseModal robot={releasing} onClose={() => setReleasing(null)} onDone={(message) => { setReleasing(null); notify(message); void load(true); }} />}
+    {draining && <Modal title="批量测回" eyebrow="BATCH RECALL" onClose={() => setDraining(false)} wide>
+      <form className="form-grid" onSubmit={(event) => { event.preventDefault(); void submitDrain(); }}>
+        <ErrorBanner message={drainError} />
+        <div className="automation-form-note automation-form-note--wide">选中的机器人会打完当前局后退出，从该俱乐部撤回并回到机器人池，等待下次投放；游戏内俱乐部和积分不变。</div>
+        <div className="automation-detail-metrics">
+          <div><span>影响机器人</span><strong>{selected.length} 台</strong></div>
+          <div><span>当前在房</span><strong>{selectedInRoom} 台</strong></div>
+        </div>
+        {selectedInRoom > 0 && <div className="operation-warning"><strong>有 {selectedInRoom} 台在房间内</strong><p>会先打完当前这一局再离座退出，不会中途掀桌。</p></div>}
+        <Field label="操作原因（选填）" hint="会写入操作审计，便于事后追查">
+          <textarea value={drainReason} maxLength={200} rows={3} onChange={(event) => setDrainReason(event.target.value)} />
+        </Field>
+        <FormActions onCancel={() => setDraining(false)} busy={drainBusy} submitText="确认测回" disabled={selected.length === 0} />
+      </form>
+    </Modal>}
+    {drainResult && <Modal title="批量测回结果" eyebrow="BATCH RESULT" onClose={() => setDrainResult(null)} wide>
+      {drainResult.approvalRequired
+        ? <div className="operation-warning"><strong>已转为审批单 #{drainResult.approvalId}</strong><p>{drainResult.message || "等待另一名管理员在任务中心审批后执行。"}</p></div>
+        : <>
+          <div className="automation-detail-metrics">
+            <div><span>成功</span><strong>{drainResult.succeeded ?? 0} 台</strong></div>
+            <div><span>失败</span><strong className={(drainResult.failed ?? 0) > 0 ? "automation-warn-text" : ""}>{drainResult.failed ?? 0} 台</strong></div>
+          </div>
+          <p className="automation-form-note">已提交的机器人会在当前局打完后退出，并从俱乐部撤回机器人池；游戏内俱乐部和积分保持不变。</p>
+          {(drainResult.results ?? []).some((item) => !item.ok) && <div className="table-wrap automation-picker-list">
+            <table className="automation-table">
+              <thead><tr><th>终端</th><th>结果</th></tr></thead>
+              <tbody>{(drainResult.results ?? []).filter((item) => !item.ok).map((item) => <tr key={item.id}><td>{item.terminalNo}</td><td className="automation-warn-text">{item.message}</td></tr>)}</tbody>
+            </table>
+          </div>}
+        </>}
+    </Modal>}
   </div>;
 }
 
@@ -440,6 +524,14 @@ type DeployTreeNode = {
   memberId?: string;
 };
 
+// 展开后一条都没有时也要说句话：空数组以前被当成「已加载」，直接渲染成空白，看着像点了没反应。
+function emptyTreeText(node: DeployTreeNode): string {
+  if (node.type === "union") {
+    return node.id === "__indep__" ? "没有可投放的独立俱乐部（要已启用且有可用邀请码）" : "这个联盟下没有可投放的盟主";
+  }
+  return "没有下级代理";
+}
+
 // 投放弹窗的俱乐部树：联盟 → 盟主 → 代理 → 俱乐部，逐级懒加载（点开才查）。
 function DeployClubTree({ keyword, pickedClubId, onPick }: {
   keyword: string;
@@ -450,6 +542,7 @@ function DeployClubTree({ keyword, pickedClubId, onPick }: {
   const [children, setChildren] = useState<Record<string, DeployTreeNode[]>>({});
   const [open, setOpen] = useState<string[]>([]);
   const [loading, setLoading] = useState<string>("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const nodeKey = (node: DeployTreeNode) => `${node.type}:${node.id}`;
 
@@ -465,20 +558,24 @@ function DeployClubTree({ keyword, pickedClubId, onPick }: {
     setRoots(null);
     setChildren({});
     setOpen([]);
+    setErrors({});
     const timer = setTimeout(async () => {
       try {
         const items = await fetchLevel({ level: "unions", keyword: keyword.trim() });
         if (cancelled) return;
         setRoots(items);
-        // 默认只展开到「盟主」这一级：联盟自动展开并拉一次盟主；更深的代理点开才查。
+        // 默认展开到「盟主」这一级；逐级懒加载，每个联盟单独拉，谁先回来先显示，失败可点重试。
         const expandable = items.filter((node) => node.children > 0);
-        const pairs = await Promise.all(expandable.map(async (node) => {
-          const list = await loadChildren(node).catch(() => [] as DeployTreeNode[]);
-          return [nodeKey(node), list] as const;
-        }));
-        if (cancelled) return;
-        setChildren(Object.fromEntries(pairs));
         setOpen(expandable.map(nodeKey));
+        expandable.forEach(async (node) => {
+          const key = nodeKey(node);
+          try {
+            const list = await loadChildren(node);
+            if (!cancelled) setChildren((prev) => ({ ...prev, [key]: list }));
+          } catch (reason) {
+            if (!cancelled) setErrors((prev) => ({ ...prev, [key]: reason instanceof ApiError ? reason.message : "读取盟主失败" }));
+          }
+        });
       } catch {
         if (!cancelled) setRoots([]);
       }
@@ -508,9 +605,27 @@ function DeployClubTree({ keyword, pickedClubId, onPick }: {
     if (children[key]) return;
     if (node.children === 0) return;
     setLoading(key);
+    setErrors((prev) => { const next = { ...prev }; delete next[key]; return next; });
     try {
       const items = await loadChildren(node);
       setChildren((prev) => ({ ...prev, [key]: items }));
+    } catch (reason) {
+      setErrors((prev) => ({ ...prev, [key]: reason instanceof ApiError ? reason.message : "读取失败" }));
+    } finally {
+      setLoading("");
+    }
+  };
+
+  const retry = async (node: DeployTreeNode) => {
+    const key = nodeKey(node);
+    setErrors((prev) => { const next = { ...prev }; delete next[key]; return next; });
+    setChildren((prev) => { const next = { ...prev }; delete next[key]; return next; });
+    setLoading(key);
+    try {
+      const items = await loadChildren(node);
+      setChildren((prev) => ({ ...prev, [key]: items }));
+    } catch (reason) {
+      setErrors((prev) => ({ ...prev, [key]: reason instanceof ApiError ? reason.message : "读取失败" }));
     } finally {
       setLoading("");
     }
@@ -548,14 +663,17 @@ function DeployClubTree({ keyword, pickedClubId, onPick }: {
         {node.inviteCode && <span style={{ color: "#059669", fontWeight: 500 }}>· {node.inviteCode}</span>}
         {canExpand && <span style={{ marginLeft: "auto", color: "#94a3b8", fontWeight: 400 }}>{loading === key ? "读取中…" : ""}</span>}
       </div>
-      {expanded && children[key] && renderNodes(children[key], depth + 1)}
-      {expanded && !children[key] && loading !== key && <div style={{ padding: `6px 10px 6px ${28 + depth * 18}px`, fontSize: 12, color: "#94a3b8" }}>没有下级代理</div>}
+      {expanded && (children[key]?.length ?? 0) > 0 && renderNodes(children[key], depth + 1)}
+      {expanded && errors[key] && <div style={{ padding: `6px 10px 6px ${28 + depth * 18}px`, fontSize: 12, color: "#b45309" }}>
+        <span style={{ cursor: "pointer" }} onClick={() => void retry(node)}>读取失败：{errors[key]}（点此重试）</span>
+      </div>}
+      {expanded && !errors[key] && children[key] && children[key].length === 0 && loading !== key && <div style={{ padding: `6px 10px 6px ${28 + depth * 18}px`, fontSize: 12, color: "#94a3b8" }}>{emptyTreeText(node)}</div>}
     </div>;
   });
 
   return <div style={{ marginTop: 8, maxHeight: 300, overflowY: "auto", border: "1px solid var(--line, #e5e7eb)", borderRadius: 10, background: "#fff" }}>
     {roots === null ? <div style={{ padding: 12, fontSize: 13, color: "#6b7280" }}>正在读取联盟…</div>
-      : roots.length === 0 ? <div style={{ padding: 12, fontSize: 13, color: "#6b7280" }}>没有匹配的联盟或盟主</div>
+      : roots.length === 0 ? <div style={{ padding: 12, fontSize: 13, color: "#6b7280" }}>没有匹配的联盟、盟主或俱乐部</div>
       : renderNodes(roots, 0)}
   </div>;
 }
@@ -657,12 +775,16 @@ function DeployRobotModal({ notify, fixedClubId, fixedInviteCode, onClose, onDep
     return () => { cancelled = true; clearTimeout(timer); };
   }, [clubKeyword, fixedInviteCode]);
 
-  // 手输邀请码命中候选时，把下拉选中项也同步过去，避免两处显示不一致。
+  // 手输邀请码命中候选时，把选中项也同步过去，避免两处显示不一致。
+  // 只同步、不清空：从树上点选俱乐部时候选列表（按搜索词拉的）里未必有它，
+  // 以前这里会把刚选中的俱乐部清掉，「已选」一行随即消失。
   useEffect(() => {
     const code = inviteCode.trim();
     if (!/^\d{6}$/.test(code)) return;
     const matched = clubOptions.find((option) => option.inviteCode === code);
-    setPickedClubId(matched ? matched.clubId : "");
+    if (!matched) return;
+    setPickedClubId(matched.clubId);
+    setPickedClubName(matched.name);
   }, [inviteCode, clubOptions]);
 
   useEffect(() => {
@@ -780,7 +902,7 @@ function DeployRobotModal({ notify, fixedClubId, fixedInviteCode, onClose, onDep
         {pickedClubId && <div style={{ marginTop: 6, fontSize: 12, color: "#059669" }}>已选：{pickedClubName || pickedClubId}</div>}
       </Field>}
       <Field label="俱乐部邀请码" hint={fixedInviteCode ? "从俱乐部详情进入时已锁定当前俱乐部" : "也可以只填这里，6 位数字"}>
-        <input value={inviteCode} maxLength={6} disabled={Boolean(fixedInviteCode)} placeholder="例如 880101" onChange={(event) => setInviteCode(event.target.value.replace(/\D/g, ""))} />
+        <input value={inviteCode} maxLength={6} disabled={Boolean(fixedInviteCode)} placeholder="例如 880101" onChange={(event) => { const code = event.target.value.replace(/\D/g, ""); setInviteCode(code); if (code.trim() !== inviteCode.trim()) { setPickedClubId(""); setPickedClubName(""); } }} />
       </Field>
 
       {looking && <div className="automation-form-note automation-form-note--wide">正在按邀请码查询俱乐部…</div>}
@@ -905,7 +1027,7 @@ function ReleaseModal({ robot, onClose, onDone }: { robot: DeployRobotItem; onCl
   return <Modal title={`撤回 ${robot.account}`} eyebrow="RELEASE ROBOT" onClose={onClose}>
     <form className="form-grid" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       <ErrorBanner message={error} />
-      <div className="operation-warning"><strong>撤回后账号回到机器人池</strong><p>账号会从当前俱乐部移除并停止调度，历史对局和账号配置保留。机器人在房间内时需要先召回。</p></div>
+      <div className="operation-warning"><strong>撤回后账号回到机器人池</strong><p>账号会从当前俱乐部撤回并释放 Worker，等待下次投放；游戏内俱乐部和积分不受影响。在房间里的机器人会打完当前局再退出，不会中途掀桌。</p></div>
       <FormActions onCancel={onClose} busy={busy} submitText="确认撤回" />
     </form>
   </Modal>;

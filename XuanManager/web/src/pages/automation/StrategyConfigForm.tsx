@@ -27,7 +27,7 @@ export const emptyStrategyConfig: AutomationStrategyConfig = {
   weakLowFen: 7,
   protectPairFen: 10,
   protectBothFen: 8,
-  // 配牌：按意图自动（争赢 1 / 争输 99）
+  // 配牌：按意图自动（争赢 1 / 争输 2）
   autoPair: true,
   pairClickWin: 0,
   pairClickLose: 0,
@@ -127,13 +127,13 @@ export function StrategyConfigForm({ config, onChange, disabled = false }: {
     <Field label="双门保护线" hint="两门都达标也不硬丢">{numberInput(config.protectBothFen, (value) => patch({ protectBothFen: value }), { min: 1, max: 21 })}</Field>
 
     <div className="automation-form-note automation-form-note--wide">配牌（按本局意图自动申请）</div>
-    <Field label="自动配牌" hint="按下一局预判自动登记：争赢要第 1 好、争输要第 2 好（牌看着不错但打不过第一名，输得自然）；满员房用严格 11/12，人不够退软模式 1/2">
+    <Field label="自动配牌" hint="按下一局预判自动登记：争赢要第 1 好、争输要第 2 好（牌看着能下注但打不过第 1，输得自然）；原始牌已经符合意图就不申请">
       <label className="automation-switch"><input type="checkbox" checked={config.autoPair !== false} onChange={(event) => patch({ autoPair: event.target.checked })} /> 开启</label>
     </Field>
-    <Field label="争赢 click（可选）" hint="0 = 自动（满员房 11 第 1 好 / 非满员 1）；11~18 是严格第 N 好，被占即失败">
+    <Field label="争赢 click（可选）" hint="0 = 自动（软模式第 1 好，被占会自动往更差退）；11~18 是按发牌顺序的第 N 组，跟牌力无关，慎填">
       {numberInput(config.pairClickWin ?? 0, (value) => patch({ pairClickWin: value }), { min: 0, max: 99 })}
     </Field>
-    <Field label="争输 click（可选）" hint="0 = 自动（满员房 12 第 2 好 / 非满员 2）；要更烂的牌才填 8（最差，多人抢只有第一个成功）">
+    <Field label="争输 click（可选）" hint="0 = 自动（软模式第 2 好）；填 8 = 要最差的一手，多人抢只有第一个成功">
       {numberInput(config.pairClickLose ?? 0, (value) => patch({ pairClickLose: value }), { min: 0, max: 99 })}
     </Field>
 

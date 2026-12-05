@@ -77,9 +77,9 @@ type deployRobotItem struct {
 	// 周计划：非空表示这台机器人按周时段跑，界面上直接展示人话。
 	ProfitSchedule string `json:"profitSchedule"`
 	ScheduleState  string `json:"scheduleState"`
-	WorkerID     *int64     `json:"workerId"`
-	WorkerName   string     `json:"workerName"`
-	DispatchNote string     `json:"dispatchNote"` // 当前卡在哪个环节，直接给界面显示
+	WorkerID       *int64 `json:"workerId"`
+	WorkerName     string `json:"workerName"`
+	DispatchNote   string `json:"dispatchNote"` // 当前卡在哪个环节，直接给界面显示
 }
 
 type deployHistory struct {
@@ -935,7 +935,7 @@ func joinInt64List(values []int64) string {
 
 // deployTreeNode 投放树的一个节点：联盟 / 盟主 / 代理 / 俱乐部。
 type deployTreeNode struct {
-	Type       string `json:"type"`  // union | leader | agent | club
+	Type       string `json:"type"` // union | leader | agent | club
 	ID         string `json:"id"`
 	Name       string `json:"name"`
 	Subtitle   string `json:"subtitle,omitempty"`
@@ -948,8 +948,8 @@ type deployTreeNode struct {
 }
 
 // handleDeployClubTree 投放弹窗的树形数据。按需逐级查：联盟 → 盟主 → 代理 → 俱乐部。
-// level=unions            根：联盟 + 独立俱乐部
-// level=leaders&unionId=  某个联盟下的盟主
+// level=unions            根：联盟 + 独立俱乐部；带关键词时直接平铺命中的联盟 / 盟主 / 俱乐部
+// level=leaders&unionId=  某个联盟下的盟主；unionId=__indep__ 时列「无联盟的俱乐部」本身
 // level=agents&unionId=&memberId= 某盟主/代理下的下级代理 + 直挂俱乐部
 // level=clubs&unionId=&memberId=  某个成员名下的俱乐部
 func (s *Server) handleDeployClubTree(w http.ResponseWriter, r *http.Request, p principal) {
@@ -961,82 +961,95 @@ func (s *Server) handleDeployClubTree(w http.ResponseWriter, r *http.Request, p 
 	unionID := strings.TrimSpace(q.Get("unionId"))
 	memberID := strings.TrimSpace(q.Get("memberId"))
 	keyword := strings.TrimSpace(q.Get("keyword"))
-	like := "%" + keyword + "%"
 	ctx := r.Context()
 	items := make([]deployTreeNode, 0, 32)
 
 	switch level {
 	case "unions":
-		rows, err := s.db.QueryContext(ctx, `SELECT u.union_id, COALESCE(NULLIF(ui.union_name, ''), u.union_id)
-FROM (SELECT DISTINCT union_id FROM kbedm.club_guuid_info WHERE COALESCE(union_id, '') <> '') u
-LEFT JOIN (SELECT union_id, MAX(union_name) AS union_name FROM kbedm.club_union_info GROUP BY union_id) ui
-  ON ui.union_id = u.union_id
-WHERE (? = '' OR u.union_id LIKE ? OR COALESCE(ui.union_name, '') LIKE ?)
-ORDER BY u.union_id DESC LIMIT 200`, keyword, like, like)
+		unions, err := s.queryDeployUnionNodes(ctx, keyword)
 		if err != nil {
 			s.logger.Error("deploy tree unions", "error", err)
 			writeError(w, http.StatusInternalServerError, "QUERY_ERROR", "读取联盟失败")
 			return
 		}
-		defer rows.Close()
-		for rows.Next() {
-			var node deployTreeNode
-			if err := rows.Scan(&node.ID, &node.Name); err != nil {
-				continue
-			}
-			node.Type = "union"
-			node.UnionID = node.ID
-			node.Children = 1 // 具体数量展开时才知道
-			items = append(items, node)
+		items = append(items, unions...)
+		if keyword == "" {
+			// 独立俱乐部：没有联盟的那些，作为一个可展开的虚拟根（点开再查）。俱乐部表近百万行，
+			// 绝大多数是没启用的占位行，不能整表列出来，展开时只取「已启用 + 有可用邀请码」的。
+			items = append(items, deployTreeNode{Type: "union", ID: "__indep__", Name: "独立俱乐部（无联盟）", UnionID: "__indep__", Children: 1})
+			break
 		}
-		// 独立俱乐部：没有联盟的那些，作为一个可展开的虚拟根（点开再按关键词查）
-		items = append(items, deployTreeNode{Type: "union", ID: "__indep__", Name: "独立俱乐部（无联盟）", UnionID: "__indep__", Children: 1})
+		// 带关键词时按「名称 / 编号 / 邀请码」平铺命中结果：联盟下面还套着盟主和俱乐部，
+		// 只按联盟名匹配会让搜俱乐部名或邀请码的人一条都看不到。
+		leaders, err := s.queryDeployLeaderNodes(ctx, "", keyword, 50)
+		if err != nil {
+			s.logger.Error("deploy tree matched leaders", "error", err, "keyword", keyword)
+			writeError(w, http.StatusInternalServerError, "QUERY_ERROR", "读取盟主失败")
+			return
+		}
+		clubs, err := s.queryDeployClubNodes(ctx, keyword, "", "", 50)
+		if err != nil {
+			s.logger.Error("deploy tree matched clubs", "error", err, "keyword", keyword)
+			writeError(w, http.StatusInternalServerError, "QUERY_ERROR", "读取俱乐部失败")
+			return
+		}
+		items = append(items, leaders...)
+		if len(leaders) > 0 {
+			// 盟主节点本身就代表他那个俱乐部，同一个俱乐部不用再出一条俱乐部节点。
+			picked := make(map[string]bool, len(leaders))
+			for _, node := range leaders {
+				picked[node.ClubID] = true
+			}
+			filtered := clubs[:0]
+			for _, node := range clubs {
+				if !picked[node.ClubID] {
+					filtered = append(filtered, node)
+				}
+			}
+			clubs = filtered
+		}
+		items = append(items, clubs...)
 
 	case "leaders":
 		if unionID == "" {
 			writeError(w, http.StatusBadRequest, "INVALID_PARAM", "缺少 unionId")
 			return
 		}
-		// 只列「能投放」的节点：必须绑定了俱乐部（才有邀请码）。没绑俱乐部的玩家/空代理不显示。
-		where := "m.union_id = ? AND m.role = 'leader' AND COALESCE(m.club_id, '') <> ''"
-		args := []any{unionID}
 		if unionID == "__indep__" {
-			where = "(COALESCE(m.union_id, '') = '' OR m.union_id IS NULL) AND m.role = 'leader' AND COALESCE(m.club_id, '') <> ''"
-			args = []any{}
+			// 独立俱乐部直接列俱乐部本身：这些俱乐部大多没有代理层级（线上一条无联盟的盟主记录都没有），
+			// 按「盟主」查永远是空的，展开自然什么都看不到。
+			clubs, err := s.queryDeployClubNodes(ctx, keyword, "indep", "", 200)
+			if err != nil {
+				s.logger.Error("deploy tree indep clubs", "error", err)
+				writeError(w, http.StatusInternalServerError, "QUERY_ERROR", "读取独立俱乐部失败")
+				return
+			}
+			items = append(items, clubs...)
+			break
 		}
-		if keyword != "" {
-			where += " AND (m.name LIKE ? OR m.agent_id LIKE ?)"
-			args = append(args, like, like)
-		}
-		query := `SELECT m.agent_id, COALESCE(NULLIF(m.name, ''), m.agent_id),
-  COALESCE(m.club_id, ''),
-  COALESCE((SELECT i.invite_code FROM kbedm.club_invite_code_info i
-    WHERE i.user_guuid = m.agent_id AND i.club_guuid = m.club_id AND i.status = 'used' ORDER BY i.id DESC LIMIT 1),
-  (SELECT i.invite_code FROM kbedm.club_invite_code_info i
-    WHERE i.user_guuid = m.agent_id AND i.status = 'used' ORDER BY i.id DESC LIMIT 1),
-  (SELECT i.invite_code FROM kbedm.club_invite_code_info i
-    WHERE i.club_guuid = m.club_id AND i.status = 'used' ORDER BY i.id DESC LIMIT 1), ''),
-  (SELECT COUNT(*) FROM mgr_agent_reward_member c WHERE c.upper_id = m.agent_id),
-  (SELECT COUNT(*) FROM mgr_agent_reward_member c WHERE c.upper_id = m.agent_id AND COALESCE(c.club_id, '') <> '')
-FROM mgr_agent_reward_member m WHERE ` + where + ` ORDER BY m.agent_id LIMIT 200`
-		rows, err := s.db.QueryContext(ctx, query, args...)
+		// 只列「能投放」的节点：必须绑定了俱乐部（才有邀请码）。没绑俱乐部的玩家/空代理不显示。
+		leaders, err := s.queryDeployLeaderNodes(ctx, unionID, keyword, 200)
 		if err != nil {
 			s.logger.Error("deploy tree leaders", "error", err, "unionId", unionID)
 			writeError(w, http.StatusInternalServerError, "QUERY_ERROR", "读取盟主失败")
 			return
 		}
-		defer rows.Close()
-		for rows.Next() {
-			var node deployTreeNode
-			var childAgents, childClubs int
-			if err := rows.Scan(&node.ID, &node.Name, &node.ClubID, &node.InviteCode, &childAgents, &childClubs); err != nil {
-				continue
+		items = append(items, leaders...)
+		// 补齐：联盟里没有盟主记录、但已有俱乐部（带 used 邀请码）时，直接列俱乐部，
+		// 否则「扯旋联盟」这类只有俱乐部的联盟展开会误显示「没有可投放的盟主」。
+		clubs, err := s.queryDeployClubNodes(ctx, keyword, "union", unionID, 200)
+		if err != nil {
+			s.logger.Error("deploy tree union clubs", "error", err, "unionId", unionID)
+		} else if len(clubs) > 0 {
+			seen := make(map[string]bool, len(leaders))
+			for _, node := range leaders {
+				seen[node.ClubID] = true
 			}
-			node.Type = "leader"
-			node.MemberID = node.ID
-			node.Subtitle = "盟主 · " + node.ID
-			node.Children = childAgents + childClubs
-			items = append(items, node)
+			for _, node := range clubs {
+				if node.ClubID != "" && !seen[node.ClubID] {
+					items = append(items, node)
+				}
+			}
 		}
 
 	case "agents":
@@ -1046,12 +1059,6 @@ FROM mgr_agent_reward_member m WHERE ` + where + ` ORDER BY m.agent_id LIMIT 200
 		}
 		rows, err := s.db.QueryContext(ctx, `SELECT m.agent_id, COALESCE(NULLIF(m.name, ''), m.agent_id), COALESCE(m.role, ''),
   COALESCE(m.club_id, ''),
-  COALESCE((SELECT i.invite_code FROM kbedm.club_invite_code_info i
-    WHERE i.user_guuid = m.agent_id AND i.club_guuid = m.club_id AND i.status = 'used' ORDER BY i.id DESC LIMIT 1),
-  (SELECT i.invite_code FROM kbedm.club_invite_code_info i
-    WHERE i.user_guuid = m.agent_id AND i.status = 'used' ORDER BY i.id DESC LIMIT 1),
-  (SELECT i.invite_code FROM kbedm.club_invite_code_info i
-    WHERE i.club_guuid = m.club_id AND i.status = 'used' ORDER BY i.id DESC LIMIT 1), ''),
   (SELECT COUNT(*) FROM mgr_agent_reward_member c WHERE c.upper_id = m.agent_id)
 FROM mgr_agent_reward_member m
 WHERE m.upper_id = ? AND COALESCE(m.club_id, '') <> ''
@@ -1062,16 +1069,18 @@ ORDER BY m.agent_id LIMIT 200`, memberID)
 			return
 		}
 		defer rows.Close()
+		invites := s.loadDeployInviteIndex(ctx)
 		for rows.Next() {
 			var node deployTreeNode
 			var role string
 			var children int
-			if err := rows.Scan(&node.ID, &node.Name, &role, &node.ClubID, &node.InviteCode, &children); err != nil {
+			if err := rows.Scan(&node.ID, &node.Name, &role, &node.ClubID, &children); err != nil {
 				continue
 			}
 			node.Type = "agent"
 			node.MemberID = node.ID
-			node.Subtitle = roleLabel(role) + " · " + node.ID
+			node.InviteCode = invites.code(node.ID, node.ClubID)
+			node.Subtitle = roleLabel(role)
 			node.Children = children
 			items = append(items, node)
 		}
@@ -1079,13 +1088,7 @@ ORDER BY m.agent_id LIMIT 200`, memberID)
 	case "clubs":
 		// 某个成员名下（agent_id = memberID）的俱乐部，带邀请码
 		rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT m.club_id,
-  COALESCE(c.club_name, ''), COALESCE(c.club_status, ''),
-  COALESCE((SELECT i.invite_code FROM kbedm.club_invite_code_info i
-    WHERE i.user_guuid = m.agent_id AND i.club_guuid = m.club_id AND i.status = 'used' ORDER BY i.id DESC LIMIT 1),
-  (SELECT i.invite_code FROM kbedm.club_invite_code_info i
-    WHERE i.user_guuid = m.agent_id AND i.status = 'used' ORDER BY i.id DESC LIMIT 1),
-  (SELECT i.invite_code FROM kbedm.club_invite_code_info i
-    WHERE i.club_guuid = m.club_id AND i.status = 'used' ORDER BY i.id DESC LIMIT 1), '')
+  COALESCE(c.club_name, ''), COALESCE(c.club_status, '')
 FROM mgr_agent_reward_member m
 LEFT JOIN kbedm.club_guuid_info c ON c.club_guuid = m.club_id
 WHERE m.agent_id = ? AND COALESCE(m.club_id, '') <> ''
@@ -1096,17 +1099,19 @@ ORDER BY c.club_name LIMIT 200`, memberID)
 			return
 		}
 		defer rows.Close()
+		invites := s.loadDeployInviteIndex(ctx)
 		for rows.Next() {
 			var node deployTreeNode
 			var status string
-			if err := rows.Scan(&node.ID, &node.Name, &status, &node.InviteCode); err != nil {
+			if err := rows.Scan(&node.ID, &node.Name, &status); err != nil {
 				continue
 			}
 			node.Type = "club"
+			node.ClubID = node.ID
+			node.InviteCode = invites.code(memberID, node.ID)
 			if strings.TrimSpace(node.Name) == "" {
 				node.Name = node.ID
 			}
-			node.Subtitle = node.InviteCode + " · " + node.ID
 			items = append(items, node)
 		}
 
@@ -1114,8 +1119,197 @@ ORDER BY c.club_name LIMIT 200`, memberID)
 		writeError(w, http.StatusBadRequest, "INVALID_PARAM", "未知的 level")
 		return
 	}
-	s.logger.Info("deploy club tree", "level", level, "unionId", unionID, "memberId", memberID, "count", len(items))
+	s.logger.Info("deploy club tree", "level", level, "unionId", unionID, "memberId", memberID, "keyword", keyword, "count", len(items))
 	writeData(w, http.StatusOK, map[string]any{"items": items})
+}
+
+// queryDeployUnionNodes 投放树根部的联盟列表（关键词匹配联盟编号 / 名称）。
+func (s *Server) queryDeployUnionNodes(ctx context.Context, keyword string) ([]deployTreeNode, error) {
+	like := "%" + keyword + "%"
+	rows, err := s.db.QueryContext(ctx, `SELECT u.union_id, COALESCE(NULLIF(ui.union_name, ''), u.union_id)
+FROM (SELECT DISTINCT union_id FROM kbedm.club_guuid_info WHERE COALESCE(union_id, '') <> '') u
+LEFT JOIN (SELECT union_id, MAX(union_name) AS union_name FROM kbedm.club_union_info GROUP BY union_id) ui
+  ON ui.union_id = u.union_id
+WHERE (? = '' OR u.union_id LIKE ? OR COALESCE(ui.union_name, '') LIKE ?)
+ORDER BY u.union_id DESC LIMIT 200`, keyword, like, like)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	nodes := make([]deployTreeNode, 0, 8)
+	for rows.Next() {
+		var node deployTreeNode
+		if err := rows.Scan(&node.ID, &node.Name); err != nil {
+			continue
+		}
+		node.Type = "union"
+		node.UnionID = node.ID
+		node.Children = 1 // 具体数量展开时才知道
+		nodes = append(nodes, node)
+	}
+	return nodes, rows.Err()
+}
+
+// queryDeployLeaderNodes 盟主节点：本身就是可投放的俱乐部（群主拿自己的邀请码就能投）。
+// unionID 为空表示不限联盟（根节点搜索用）；关键词同时匹配盟主名/ID、名下俱乐部名和邀请码。
+func (s *Server) queryDeployLeaderNodes(ctx context.Context, unionID, keyword string, limit int) ([]deployTreeNode, error) {
+	where := "m.role = 'leader' AND COALESCE(m.club_id, '') <> ''"
+	args := make([]any, 0, 8)
+	if unionID != "" {
+		where += " AND m.union_id = ?"
+		args = append(args, unionID)
+	}
+	if keyword != "" {
+		// 不能用「相关 EXISTS + 前导通配符」查邀请码：线上 club_invite_code_info 有 90 万行，
+		// 每行成员都会退化成一次全表扫描（实测 13.7 秒，超过数据库读超时，整棵树卡在「正在读取联盟…」）。
+		// 改成不带相关条件的 IN 子查询，只扫 status='used' 的 150 多条码，10ms 内返回。
+		// 俱乐部名称命中不再在这里判断：俱乐部节点自己会按名称命中，同样可直接点选。
+		like := "%" + keyword + "%"
+		where += ` AND (m.name LIKE ? OR m.agent_id LIKE ?
+  OR m.club_id IN (SELECT ki.club_guuid FROM kbedm.club_invite_code_info ki
+    WHERE ki.status = 'used' AND ki.invite_code LIKE ?))`
+		args = append(args, like, like, like)
+	}
+	args = append(args, limit)
+	// 邀请码不再逐个盟主做相关子查询（user_guuid 没有前导索引，15 个盟主实测 8.5 秒）；
+	// 先查盟主本身，再在内存里从 used 码表（约 150 条）匹配。
+	rows, err := s.db.QueryContext(ctx, `SELECT m.agent_id, COALESCE(NULLIF(m.name, ''), m.agent_id),
+  COALESCE(m.club_id, ''),
+  (SELECT COUNT(*) FROM mgr_agent_reward_member c WHERE c.upper_id = m.agent_id),
+  (SELECT COUNT(*) FROM mgr_agent_reward_member c WHERE c.upper_id = m.agent_id AND COALESCE(c.club_id, '') <> '')
+FROM mgr_agent_reward_member m WHERE `+where+` ORDER BY m.agent_id LIMIT ?`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	invites := s.loadDeployInviteIndex(ctx)
+	nodes := make([]deployTreeNode, 0, 16)
+	for rows.Next() {
+		var node deployTreeNode
+		var childAgents, childClubs int
+		if err := rows.Scan(&node.ID, &node.Name, &node.ClubID, &childAgents, &childClubs); err != nil {
+			continue
+		}
+		node.Type = "leader"
+		node.MemberID = node.ID
+		node.InviteCode = invites.code(node.ID, node.ClubID)
+		node.Subtitle = "盟主"
+		node.Children = childAgents + childClubs
+		nodes = append(nodes, node)
+	}
+	return nodes, rows.Err()
+}
+
+// deployInviteIndex 是所有「已使用」邀请码的内存索引（线上约 150 条）。
+// 树的盟主/代理/俱乐部节点都从这里取码，避免逐行对 90 万行的邀请码表做相关子查询。
+type deployInviteIndex struct {
+	byClub     map[string]string
+	byUser     map[string]string
+	byUserClub map[string]string
+}
+
+func (s *Server) loadDeployInviteIndex(ctx context.Context) deployInviteIndex {
+	idx := deployInviteIndex{
+		byClub:     make(map[string]string, 256),
+		byUser:     make(map[string]string, 256),
+		byUserClub: make(map[string]string, 256),
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT club_guuid, user_guuid, invite_code
+FROM kbedm.club_invite_code_info
+WHERE status = 'used' AND COALESCE(club_guuid, '') <> '' AND COALESCE(user_guuid, '') <> ''
+ORDER BY id DESC`)
+	if err != nil {
+		s.logger.Error("deploy invite index", "error", err)
+		return idx
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var clubID, userID, code string
+		if rows.Scan(&clubID, &userID, &code) != nil {
+			continue
+		}
+		if _, ok := idx.byClub[clubID]; !ok {
+			idx.byClub[clubID] = code
+		}
+		if _, ok := idx.byUser[userID]; !ok {
+			idx.byUser[userID] = code
+		}
+		if key := userID + "|" + clubID; idx.byUserClub[key] == "" {
+			idx.byUserClub[key] = code
+		}
+	}
+	return idx
+}
+
+func (idx deployInviteIndex) code(userID, clubID string) string {
+	if userID != "" && clubID != "" {
+		if code := idx.byUserClub[userID+"|"+clubID]; code != "" {
+			return code
+		}
+	}
+	if clubID != "" {
+		if code := idx.byClub[clubID]; code != "" {
+			return code
+		}
+	}
+	return idx.byUser[userID]
+}
+
+// queryDeployClubNodes 直接按「已启用、有可用邀请码」的俱乐部出节点，一个俱乐部只出一条（取最新的码）。
+// scope 为空表示不限；indep 只要没有联盟的；union 只要已入盟的。
+// 走邀请码表倒查（used 的码只有几百条），避免扫俱乐部表近百万行。
+func (s *Server) queryDeployClubNodes(ctx context.Context, keyword, scope, unionID string, limit int) ([]deployTreeNode, error) {
+	like := "%" + keyword + "%"
+	filter := ""
+	args := []any{}
+	switch scope {
+	case "indep":
+		filter = " AND COALESCE(c.union_id, '') = ''"
+	case "union":
+		filter = " AND COALESCE(c.union_id, '') <> ''"
+	}
+	if unionID != "" {
+		filter += " AND c.union_id = ?"
+		args = append(args, unionID)
+	}
+	args = append(args, keyword, like, like, like, limit*4)
+	rows, err := s.db.QueryContext(ctx, `SELECT i.invite_code, i.club_guuid,
+  COALESCE(NULLIF(c.club_name, ''), i.club_guuid),
+  COALESCE(c.union_id, ''), COALESCE(cu.union_name, '')
+FROM kbedm.club_invite_code_info i
+LEFT JOIN kbedm.club_guuid_info c ON c.club_guuid = i.club_guuid
+LEFT JOIN kbedm.club_union_info cu ON cu.union_id = c.union_id AND cu.status = 'used'
+WHERE i.status = 'used' AND COALESCE(i.club_guuid, '') <> ''
+  AND COALESCE(c.club_status, '') = 'used'`+filter+`
+  AND (? = '' OR i.invite_code LIKE ? OR i.club_guuid LIKE ? OR c.club_name LIKE ?)
+ORDER BY i.id DESC LIMIT ?`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	nodes := make([]deployTreeNode, 0, limit)
+	seen := make(map[string]bool, limit)
+	for rows.Next() {
+		var code, clubID, name, unionID, unionName string
+		if err := rows.Scan(&code, &clubID, &name, &unionID, &unionName); err != nil {
+			continue
+		}
+		if seen[clubID] {
+			continue
+		}
+		seen[clubID] = true
+		node := deployTreeNode{Type: "club", ID: clubID, ClubID: clubID, Name: name, InviteCode: code}
+		if strings.TrimSpace(unionName) != "" {
+			node.Subtitle = unionName + " 联盟"
+		} else {
+			node.Subtitle = "独立俱乐部"
+		}
+		nodes = append(nodes, node)
+		if len(nodes) >= limit {
+			break
+		}
+	}
+	return nodes, rows.Err()
 }
 
 func roleLabel(role string) string {

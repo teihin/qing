@@ -658,10 +658,10 @@ WHERE terminal_no = ? AND worker_id = ?`, terminalNo, workerID).Scan(&id); err =
 // 其它字段（余额等）以节点上报为准，后台不重复推算。
 func (s *Server) applyAgentEventToRobot(ctx context.Context, robotID int64, eventType string, payload json.RawMessage) {
 	var data struct {
-		SeatNo int   `json:"seatNo"`
-		Net    int64 `json:"net"`
-		Delta  int64 `json:"delta"`
-		RoomID int64 `json:"roomId"`
+		SeatNo int    `json:"seatNo"`
+		Net    *int64 `json:"net"`
+		Delta  *int64 `json:"delta"`
+		RoomID int64  `json:"roomId"`
 	}
 	if len(payload) > 0 {
 		_ = json.Unmarshal(payload, &data)
@@ -722,9 +722,13 @@ SET status = 'seated', room_id = ?, seat_no = ?, last_error = '', last_heartbeat
 	case "GameStarted", "TurnStarted":
 		_, _ = s.db.ExecContext(ctx, "UPDATE mgr_automation_robot SET status = 'playing', last_heartbeat = NOW() WHERE id = ?", robotID)
 	case "GameSettled":
-		delta := data.Delta
-		if delta == 0 {
-			delta = data.Net
+		// 0 分结算必须按 0 累计；只有旧客户端不带 delta 字段时才退回用累计 net。
+		// 之前把 delta=0 当成「没带 delta」用 net 累加，导致每个 0 分结算都把累计净分翻一倍。
+		var delta int64
+		if data.Delta != nil {
+			delta = *data.Delta
+		} else if data.Net != nil {
+			delta = *data.Net
 		}
 		_, _ = s.db.ExecContext(ctx, `UPDATE mgr_automation_robot
 SET today_rounds = today_rounds + 1, today_net = today_net + ?, period_net = period_net + ?,
@@ -792,6 +796,67 @@ SET status = IF(status = 'shortage', 'shortage', 'idle'), room_id = NULL, seat_n
 			}
 		}
 		_, _ = s.db.ExecContext(ctx, "UPDATE mgr_automation_robot SET last_error = ? WHERE id = ?", message, robotID)
+	}
+	// 测回：客户端离房/退出后，把账号从俱乐部撤回机器人池（游戏内俱乐部与积分不动）。
+	switch eventType {
+	case "TerminalStopped", "LogoutSucceeded", "RoomLeft", "RoomClosed":
+		completePendingRobotRelease(ctx, s.db, s.logger, robotID)
+	}
+}
+
+// completePendingRobotRelease 完成「测回」：终端已经离房/退出后，把账号从俱乐部撤回机器人池。
+// 只清后台投放关系与 Worker 占用；不调用游戏服离会，游戏内俱乐部和积分保持不动。
+func completePendingRobotRelease(ctx context.Context, db *sql.DB, logger *slog.Logger, robotID int64) bool {
+	var pending int
+	var workerID sql.NullInt64
+	var account, terminalNo, clubID string
+	if err := db.QueryRowContext(ctx, `SELECT release_pending, worker_id, account, terminal_no, COALESCE(club_id, '')
+FROM mgr_automation_robot WHERE id = ?`, robotID).Scan(&pending, &workerID, &account, &terminalNo, &clubID); err != nil || pending != 1 {
+		return false
+	}
+	result, err := db.ExecContext(ctx, `UPDATE mgr_automation_robot
+SET club_id = '', invite_code = '', join_status = 'unassigned', joined_at = NULL, worker_id = NULL,
+status = 'idle', desired_status = 'stopped', room_id = NULL, seat_no = 0, release_pending = 0,
+schedule_window = '', window_net = 0, schedule_state = '', last_error = '', last_heartbeat = NOW()
+WHERE id = ? AND release_pending = 1`, robotID)
+	if err != nil {
+		if logger != nil {
+			logger.Error("complete pending robot release", "error", err, "robotId", robotID)
+		}
+		return false
+	}
+	if affected, _ := result.RowsAffected(); affected == 0 {
+		return false
+	}
+	if workerID.Valid {
+		recordWorkerEvent(ctx, db, workerID.Int64, workerEventRobotReleased, robotID, terminalNo, map[string]any{
+			"account":    account,
+			"terminalNo": terminalNo,
+			"clubId":     clubID,
+			"message":    "测回：打完当前局退出，从俱乐部 " + clubID + " 撤回机器人池，等待下次投放",
+		})
+	}
+	refreshWorkerLoad(ctx, db)
+	return true
+}
+
+// sweepPendingRobotReleases 兜底：终端已经不在房里、状态也停了，但 release_pending 还没清掉时补一次撤回。
+func sweepPendingRobotReleases(ctx context.Context, db *sql.DB, logger *slog.Logger) {
+	rows, err := db.QueryContext(ctx, `SELECT id FROM mgr_automation_robot
+WHERE release_pending = 1 AND room_id IS NULL AND status IN ('idle', 'stopped', 'faulted')`)
+	if err != nil {
+		return
+	}
+	ids := []int64{}
+	for rows.Next() {
+		var id int64
+		if rows.Scan(&id) == nil {
+			ids = append(ids, id)
+		}
+	}
+	rows.Close()
+	for _, id := range ids {
+		completePendingRobotRelease(ctx, db, logger, id)
 	}
 }
 
@@ -984,6 +1049,8 @@ SET status = 'EXPIRED', finished_at = NOW()
 WHERE status = 'DELIVERED' AND attempts >= 3 AND delivered_at < DATE_SUB(NOW(), INTERVAL 120 SECOND)`); err != nil {
 		logger.Error("worker janitor expire stuck commands", "error", err)
 	}
+	// 测回：把已经退出/停下的机器人从俱乐部正式撤回（正常走事件，这里兜底防漏）。
+	sweepPendingRobotReleases(ctx, db, logger)
 	// 先按周计划收敛（该排空的排空、该让出的让出、该恢复的解除挂牌），再统一分配。
 	SweepAutomationSchedules(ctx, db, logger)
 	// 兜底分配：新投放的机器人、刚空出来的容量，都在这里自动落位。

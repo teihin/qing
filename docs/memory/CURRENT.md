@@ -1,22 +1,59 @@
 # qing 当前状态
 
-更新时间：2026-11-29
+更新时间：2026-12-04
 
 规则见 `AGENTS.md`；版本与 UI 见 [决策](DECISIONS.md)、[专题](topics/v7-ui.md)。未发布与待验证汇总见[剩余问题清单](handoffs/2026-10-28-open-issues-backlog.md)。
+
+## 2026-12-05 机器人详情日志
+
+- 详情「运行日志」改为 Worker 同款控制台日志；见[`交接`](handoffs/2026-12-05-robot-detail-console-log.md)。
+
+## 2026-12-05 投放弹窗联盟树提速
+
+- 盟主查询逐行做邀请码相关子查询（90 万行、user 无前导索引）实测 8.5 秒，前端超时把错误吞成「没有盟主」。
+  改为一次性读 153 条 used 邀请码在内存匹配（2.9ms），联盟树逐个渐进加载，失败显示重试；树里只显示邀请码、不显示 ID；
+  联盟没有盟主记录时回退列出其下俱乐部。已上正式服。见[`交接`](handoffs/2026-12-05-deploy-tree-speed.md)。
+
+## 2026-12-05 投放管理批量测回
+
+- 俱乐部投放详情支持勾选多台「批量测回」：在房中的打完当前局再退出，随后从俱乐部撤回、释放 Worker、回到机器人池，
+  等待下次投放；游戏内俱乐部和积分不动。后端新增 `release_pending`（迁移 078）与延迟撤回，前后端已上正式服。
+  见[`交接`](handoffs/2026-12-05-deploy-batch-drain.md)。
+
+## 2026-12-05 同桌机器人每局只允许一个人争赢
+
+- 同房多个机器人同桌时，只有抢到「赢家名额」的那个争赢并 `click=1`；其余争赢者本局常规打、不配牌。
+  名额用 `runtime/pair` 文件锁（同机有效），每局结算后删除。
+- 争赢一律申请第 1 好；争输改为 `click=8` 申请最差（`click=2` 实测会拿到地九王这类好牌反而赢）。
+- 已部署正式服（12-05 01:11），实测争输拿 7 点/6 点弱牌。见[`交接`](handoffs/2026-12-05-pair-win-slot.md)。
+- 「全桌牌」新增「最近 10 局」输赢 + 每局意图：table 接口加 `rounds`，前后端已上线。
+  见[`交接`](handoffs/2026-12-05-account-cards-panel.md)。
+- 12-05 01:16 修后台净分翻倍（0 分结算误把累计 `net` 当 `delta` 累加），已回填 4 台机器人净分；
+  见[`交接`](handoffs/2026-12-05-net-doubling-fix.md)。
 
 ## 2026-11-27 投放树（懒加载 + 按成员取码）
 
 逐级查、展开只列下级代理、按「成员自己+自己俱乐部」取码。见[`归档`](archive/2026-11-27/current-deploy-tree.md)。
 
+## 2026-12-04 账号日志 / 投放树补漏
+
+- 节点详情新增「账号日志」：按账号切控制台原文（`logs/local-worker-<节点>.log`），3 秒刷新、搜索高亮+跳转；
+  接口 `workers/{id}/log-accounts|account-log`，只读本机文件。见[`交接`](handoffs/2026-12-04-worker-account-logs.md)。
+- 投放树：搜邀请码/编号/名称平铺命中俱乐部；`__indep__` 改列无联盟俱乐部，不再查线上恒空的盟主表。
+  已上正式服（23:28/23:46），需强刷。见[`交接`](handoffs/2026-12-04-deploy-club-tree-indep.md)。
+- 搜索：搜索中冻结 3 秒轮询，刷新按命中原文锚回；`↑/↓` 切换。
+- 日志右侧新增「全桌牌」：当局全桌手牌 + 下一局预测（`next_order` 按庄家起每人 4 张），牌面走 `/assets` 用 `pk2` 美术图，并标本局意图与名次；
+  `client.js` 的 TableState 增报 `nextOrder`/`banker`，12-05 00:17 重启节点生效。见[`交接`](handoffs/2026-12-05-account-cards-panel.md)。
+- 12-05 01:00 修「全桌牌」自己只显示 2 张：按真牌张数取本地/`take_pai` 更全的一份，已上正式服。
+
 ## 2026-12-04 节点承载数可设可改
 
 - 启动弹窗「每节点承载」（默认 20）；列表「改承载」→ 更新 `max_robots` + 下发 `SET_CAPACITY`（agent 改内存并写回配置）。
 
-## 2026-12-04 配牌：争赢才申请大牌
+## 2026-12-04 配牌：改为主动申请（click 语义修正）
 
-- 发现 `applyPairing` 与意图无关、后端也没透传 `XUAN_PAIR_CLICK` → 配牌从没生效，「争赢」只是打法倾向。
-- 全自动并**按预测牌决策**：先用 `next_order` 预测下一局原始手牌（§2.4.3），牌已符合意图就不配、
-  不符合才配（争赢 `1` / 争输 `99`）；发牌后用 `now_pai` 比对验证。click 语义以接口文档为准（98 大牌/99 小牌）。
+- 11~18 是「按发牌顺序第 N 组」不是「第 N 好」，自动档改用软模式 `争赢 1 / 争输 2`（只有软模式生效才换牌）；
+  日志 `click=1` / `配牌申请已受理`（512=0x200）/ `配牌校验≠原始发牌`。见[`交接`](handoffs/2026-12-04-pair-command-semantics.md)。
 
 
 ## 2026-12-04 机器人昵称改用真实名字池
@@ -34,7 +71,7 @@ agent `gameHost` 空 → 连了测试服（已改 127.0.0.1:20013）；正式服
 
 ## 2026-12-04 部署到正式服（8.153.70.197）
 
-- 后端 `bin/xuanmanager` + `web/` 已替换（11:22 重启，health 200）；备份：`bin/xuanmanager.bak-prod-*`、`web-backup-*.tgz`。
+- `bin/xuanmanager` + `web/` 已替换（11:22，health 200）；备份 `bin/xuanmanager.bak-prod-*`、`web-backup-*.tgz`。
 
 ## 2026-12-02 新增两条策略（后台可配）
 
@@ -56,15 +93,7 @@ agent `gameHost` 空 → 连了测试服（已改 127.0.0.1:20013）；正式服
 
 ## 2026-11-26 额度不足：直接报警停手（用户确认）
 
-- 用户确认「就是额度不够才坐不下」。改：`坐下_事件` 回 **769 / 301** → 直接 `markFundShortage()`
-  （后台 FundShortage 告警 + 停止一切坐下动作 + 60s~300s 退避重探），**不再换座/加码重试**；
-  `sendSit` 增加 `fundShortage` 守卫（缺额期间不发任何坐下）；告警文案改为「俱乐部额度/积分不足」。
-- 另：预坐回包走 `onGameCommand`，已按 200/0x200/512 判成功并设 `presitOk`。
-- 状态展示：机器人状态新增 **`shortage`（额度不足）**。后端 `FundShortage` 事件 → 不在座时 `status='shortage'`，
-  `FundRestored` → 回 `idle` 并清 last_error；前端 `shared.tsx` 加 `shortage: "额度不足"`、机器人筛选也加该项；
-  客户端事件的 60 秒节流改为 10 秒（否则重启后可能一次都不上报）。后端与 `web/` 已部署到测试服。
-  **补丁**：`RoomLeft/RoomClosed` 会把 status 刷回 `idle`，导致列表看不出额度不足 → 改为 `IF(status='shortage','shortage','idle')`；
-  已把现存的 3 台回填成 `shortage`。前端需强刷（Ctrl+Shift+R）才能看到新的状态标签。
+- 细节见[`归档`](archive/2026-12-05/quota-shortage.md)。
 
 ## 2026-11-26 只有 0 号位坐得上（769 对照）
 
@@ -224,11 +253,7 @@ agent `gameHost` 空 → 连了测试服（已改 127.0.0.1:20013）；正式服
 测试服 + 正式服均已上线。见[`归档`](archive/2026-11-26/current-cs-serverlog.md)。
 ## 2026-11-25 自动输赢平衡：后台完整版（已上正式服；游戏服命令未部署，功能暂不可用，详见[交接](handoffs/2026-11-25-auto-balance-admin.md)）
 
-- 新增独立模块「自动输赢平衡」`/game/auto-balance`（`parent_id=20`、`sort_order=72`、icon `balance`），配置 / 候选 / 名单三个 Tab；迁移 `075_auto_balance.sql`（模块 id 66、权限 5841-5844 授权 role 1）。
-- 后端 `auto_balance.go` 9 条路由，全走 8890 `/hall/command`；4 权限 `view/config/execute/team`；`mode=auto` 强制 `confirm:true`；写操作串行锁 + 审计；分组下拉只读 `club_player_group_info`。
-- 两台已部署（15:36/15:43），二进制 `77f44df7…`、health 200、新路由 401；回滚点见交接。测试服仅 role 1 有玩家控制权限，故只授权 role 1。
-- 16:46–17:01 前端调整：隐藏「生效玩法」；排除玩家标签输入 + 后台核对玩家存在（新接口 `GET /auto-balance/player`）；底皮只能下拉选 9 档；文案全中文化。二进制 `e0744d9b…`。
-- **阻塞**：正式服游戏服没这套实现 —— 无 `auto_balance.py`、`Hall.py` 无 8 条命令、两张表都不存在，`查询_自动平衡_配置` 实测 769。页面打开显示「接口未注册」，需游戏服部署 + reload。代码已提交推送（`codex/club-ui`）。
+- 模块、接口、部署与阻塞细节见[`归档`](archive/2026-12-05/auto-balance-admin.md)。
 
 ## 2026-11-19 实时战绩头像框：环不再缩在头像里（Prefab 就绪，未导入/构建/热更/真机）
 

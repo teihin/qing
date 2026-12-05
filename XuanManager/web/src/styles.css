@@ -3388,3 +3388,85 @@ input.totp-code-input:focus { border-color: #55bdb5; background: #fff; box-shado
 .registration-quota.is-reached .registration-quota__bar i { background: linear-gradient(90deg, #e0674f, #b2432f); }
 .registration-quota.is-reached .registration-quota__headline strong { color: #b2432f; }
 .registration-quota__hint { color: #70868c; font-size: 12px; }
+
+/* 节点控制台日志：左边账号列表，右边终端原文 */
+.automation-console-wrap { display: grid; grid-template-columns: 200px minmax(0, 1fr) 300px; gap: 12px; margin-top: 12px; align-items: start; }
+.automation-console-accounts { display: flex; flex-direction: column; max-height: min(66vh, 820px); border: 1px solid #e3edef; border-radius: 10px; background: #fbfdfd; overflow: hidden; }
+.automation-console-accounts header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 9px 11px; border-bottom: 1px solid #eef4f4; }
+.automation-console-accounts header strong { color: #23454d; font-size: 13px; }
+.automation-console-accounts header small { color: #82979b; font-size: 11px; }
+.automation-console-accounts__list { overflow-y: auto; }
+.automation-console-account { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; width: 100%; padding: 8px 11px; border: 0; border-bottom: 1px solid #f1f6f6; background: transparent; text-align: left; cursor: pointer; }
+.automation-console-account:hover { background: #f2faf8; }
+.automation-console-account.is-active { background: #e9f7f4; box-shadow: inset 3px 0 0 #1a7b73; }
+.automation-console-account strong { display: block; color: #23454d; font-size: 12px; }
+.automation-console-account small { display: block; color: #82979b; font-size: 11px; line-height: 1.5; }
+.automation-console-account__meta { text-align: right; }
+.automation-console-account__meta em { display: block; color: #0b6f68; font-size: 12px; font-style: normal; font-weight: 700; }
+.automation-console-account__meta em.is-empty { color: #b3c2c4; }
+.automation-console-account__preview { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.automation-console { display: flex; flex-direction: column; border: 1px solid #e3edef; border-radius: 10px; overflow: hidden; }
+.automation-console__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 11px; border-bottom: 1px solid #eef4f4; background: #fff; }
+.automation-console__head strong { display: block; color: #23454d; font-size: 13px; }
+.automation-console__head small { display: block; max-width: 420px; overflow: hidden; color: #82979b; font-family: ui-monospace, monospace; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.automation-console__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.automation-console__tools label { display: flex; align-items: center; gap: 4px; color: #6e858a; font-size: 12px; }
+.automation-console__tools select { width: auto; min-height: 30px; padding: 0 6px; border: 1px solid #dbe6e7; border-radius: 7px; background: #fff; font-size: 12px; }
+.automation-console__tools input { width: 200px; min-height: 30px; padding: 0 8px; border: 1px solid #dbe6e7; border-radius: 7px; font-size: 12px; }
+.automation-console__tools button { min-height: 30px; padding: 0 10px; border: 1px solid #dbe6e7; border-radius: 7px; color: #5a7479; background: #fff; font-size: 12px; cursor: pointer; }
+.automation-console__tools button:hover { border-color: #9fd6cf; color: #0b6f68; background: #eef8f6; }
+.automation-console__tools button:disabled { opacity: .6; cursor: not-allowed; }
+.automation-console__body { height: min(56vh, 560px); padding: 10px 12px; background: #0b1220; color: #d7e3e8; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.65; overflow: auto; }
+.automation-console__line { white-space: pre-wrap; word-break: break-all; }
+.automation-console__line.is-warn { color: #ffc46b; }
+.automation-console__empty { margin: 12px 0; color: #7c8f99; }
+.automation-console__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 6px 11px; border-top: 1px solid #eef4f4; background: #fff; color: #82979b; font-size: 11px; }
+@media (max-width: 1180px) { .automation-console-wrap { grid-template-columns: 200px minmax(0, 1fr); } .automation-cards { grid-column: 1 / -1; max-height: none; } }
+@media (max-width: 720px) { .automation-console-wrap { grid-template-columns: 1fr; } .automation-console-accounts { max-height: 220px; } }
+/* 控制台日志搜索：命中行整行淡黄底 + 关键字高亮 */
+.automation-console__search { width: 260px !important; }
+.automation-console__counter { color: #0b6f68; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.automation-console__tools .automation-console__check { display: flex; align-items: center; gap: 4px; color: #5a7479; font-size: 12px; cursor: pointer; }
+.automation-console__tools .automation-console__check input { width: 14px; min-width: 14px; min-height: 0; height: 14px; margin: 0; padding: 0; accent-color: #1a7b73; }
+.automation-console__line.is-hit-current { background: rgba(250, 204, 21, .14); box-shadow: inset 2px 0 0 #facc15; }
+.automation-console__hit { padding: 0 1px; border-radius: 2px; background: #facc15; color: #111827; font-weight: 700; }
+
+/* 账号日志右侧：全桌牌（当局 / 下一局），牌面用客户端同一套美术图 */
+.automation-cards { display: flex; flex-direction: column; max-height: min(66vh, 820px); border: 1px solid #e3edef; border-radius: 10px; background: #fbfdfd; overflow: hidden; }
+.automation-cards__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 9px 11px; border-bottom: 1px solid #eef4f4; }
+.automation-cards__head strong { color: #23454d; font-size: 13px; }
+.automation-cards__head small { display: block; color: #82979b; font-size: 11px; }
+.automation-cards__body { overflow-y: auto; padding: 4px 0 10px; }
+.automation-cards__body h4 { display: flex; align-items: baseline; gap: 6px; margin: 8px 11px 4px; color: #23454d; font-size: 12px; }
+.automation-cards__tip { color: #9db1b4; font-size: 10px; font-weight: 400; }
+.automation-cards__seat { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 6px; padding: 3px 11px; }
+.automation-cards__seat.is-self { background: #eef8f6; }
+.automation-cards__who { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.automation-cards__who small { overflow: hidden; color: #4d6a70; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.automation-cards__who em { flex: none; padding: 0 3px; border-radius: 3px; font-size: 10px; font-style: normal; line-height: 15px; }
+.automation-cards__who em.is-zhuang { background: #fde68a; color: #7c4a03; }
+.automation-cards__who em.is-self { background: #cdeee8; color: #0b6f68; }
+.automation-cards__seatno { flex: none; width: 16px; height: 16px; border-radius: 50%; background: #e7f1f1; color: #58787d; font-size: 10px; line-height: 16px; text-align: center; }
+.automation-cards-row { display: flex; gap: 3px; }
+.automation-card-face { width: 38px; height: 49px; border-radius: 3px; box-shadow: 0 1px 2px rgba(15, 40, 45, .18); object-fit: contain; }
+.automation-card-face.is-back { opacity: .55; }
+.automation-cards-hint { color: #a6b7b9; font-size: 11px; }
+.automation-cards__note { margin: 2px 11px 6px; color: #9db1b4; font-size: 11px; line-height: 1.6; }
+.automation-cards__empty { padding: 10px; }
+/* 全桌牌：本局意图 / 手牌名次 */
+.automation-cards__head small { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.automation-cards__intent { padding: 0 4px; border-radius: 3px; font-size: 10px; font-style: normal; line-height: 15px; }
+.automation-cards__intent.is-win { background: #fde2e2; color: #b42318; }
+.automation-cards__intent.is-lose { background: #e0ecff; color: #1d4ed8; }
+.automation-cards__intent.is-neutral { background: #eef1f2; color: #5a7479; }
+.automation-cards__who em.is-rank { background: #fef3c7; color: #92400e; font-weight: 700; }
+.automation-cards__body h4 { flex-wrap: wrap; }
+.automation-cards__body h4 .automation-cards__tip { line-height: 1.5; }
+.automation-cards__intent.is-pair { background: #dcfce7; color: #166534; }
+.automation-cards__intent.is-pair-wait { background: #fef9c3; color: #854d0e; }
+.automation-cards__rounds { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; padding: 2px 11px 6px; }
+.automation-cards__round { display: flex; align-items: center; gap: 5px; padding: 3px 0; border-bottom: 1px dashed #eef4f4; font-size: 11px; }
+.automation-cards__roundno { min-width: 46px; color: #82979b; }
+.automation-cards__round b { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+.automation-cards__round b.is-plus { color: #0f766e; }
+.automation-cards__round b.is-minus { color: #b42318; }

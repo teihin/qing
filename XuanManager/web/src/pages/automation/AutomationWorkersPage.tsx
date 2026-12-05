@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError, jsonBody } from "../../api";
 import { Button, EmptyState, Field, LoadingBlock, Modal, PageHeader, formatDate } from "../../components/ui";
 import { RobotLogList } from "./AutomationRobotLogs";
+import { WorkerAccountConsole } from "./AutomationWorkerConsole";
 import { useAutomationStream } from "./useAutomationStream";
 import {
   AutomationBadge,
@@ -400,6 +401,7 @@ function WorkerDetailModal({ workerId, canManage, notify, onClose, onChanged }: 
         <Tabs
           items={[
             { key: "robots", label: "终端", count: robots.length },
+            { key: "console", label: "账号日志", count: robots.length },
             { key: "commands", label: "命令", count: commands.length },
             { key: "events", label: "事件", count: events.length },
             ...(logRobot ? [{ key: "robotLog", label: "机器人日志" }] : []),
@@ -407,7 +409,9 @@ function WorkerDetailModal({ workerId, canManage, notify, onClose, onChanged }: 
           value={tab}
           onChange={(next) => { if (next !== "robotLog") setLogRobot(null); setTab(next); }}
         />
-        {tab === "robotLog" && logRobot ? <div>
+        {tab === "console" ? <div className="automation-worker-stream__console">
+          <WorkerAccountConsole workerId={workerId} accounts={robots} />
+        </div> : tab === "robotLog" && logRobot ? <div>
           <div className="automation-robot-log-head">
             <button type="button" className="link-button" onClick={() => { setLogRobot(null); setTab("robots"); }}>← 返回终端列表</button>
             <strong>{logRobot.nickname || logRobot.account}</strong>
