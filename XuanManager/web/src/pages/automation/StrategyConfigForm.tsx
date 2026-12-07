@@ -27,6 +27,7 @@ export const emptyStrategyConfig: AutomationStrategyConfig = {
   weakLowFen: 7,
   protectPairFen: 10,
   protectBothFen: 8,
+  weakBetMinFen: 7,
   // 配牌：按意图自动（争赢 1 / 争输 2）
   autoPair: true,
   pairClickWin: 0,
@@ -125,6 +126,7 @@ export function StrategyConfigForm({ config, onChange, disabled = false }: {
     <Field label="小门改扯线" hint="小门 ≤ 该值时改扯大大，1–21">{numberInput(config.weakLowFen, (value) => patch({ weakLowFen: value }), { min: 1, max: 21 })}</Field>
     <Field label="单门保护线" hint="最后一圈任一门达标就不硬丢">{numberInput(config.protectPairFen, (value) => patch({ protectPairFen: value }), { min: 1, max: 21 })}</Field>
     <Field label="双门保护线" hint="两门都达标也不硬丢">{numberInput(config.protectBothFen, (value) => patch({ protectBothFen: value }), { min: 1, max: 21 })}</Field>
+    <Field label="弱牌下注门槛" hint="牌型分 ≤ 该值、无对子且不含 2/8/Q 时不主动下注；0 表示关闭，默认 7">{numberInput(config.weakBetMinFen ?? 7, (value) => patch({ weakBetMinFen: value }), { min: 0, max: 21 })}</Field>
 
     <div className="automation-form-note automation-form-note--wide">配牌（按本局意图自动申请）</div>
     <Field label="自动配牌" hint="按下一局预判自动登记：争赢要第 1 好、争输要第 2 好（牌看着能下注但打不过第 1，输得自然）；原始牌已经符合意图就不申请">

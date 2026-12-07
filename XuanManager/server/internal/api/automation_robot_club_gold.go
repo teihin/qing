@@ -450,6 +450,7 @@ func normalizeRobotStrategyOverride(raw json.RawMessage) (string, string) {
 		"sitTimeoutMs": true, "reinstateDelayMs": true, "roomRetryMs": true,
 		"actionDelayMinMs": true, "actionDelayMaxMs": true, "decideTimeoutMs": true,
 		"bigPairFen": true, "weakLowFen": true, "protectPairFen": true, "protectBothFen": true,
+		"weakBetMinFen":  true,
 		"winStreakPause": true, "deadbandRatio": true, "addMoreChance": true,
 		"xiuMangCountMin": true, "xiuMangPairFenMin": true, "pairClickWin": true, "pairClickLose": true,
 	}

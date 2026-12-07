@@ -121,6 +121,8 @@ type automationStrategyConfig struct {
 	WeakLowFen     int `json:"weakLowFen"`
 	ProtectPairFen int `json:"protectPairFen"`
 	ProtectBothFen int `json:"protectBothFen"`
+	// v6 金额策略：牌型分 <= 该值、无对子且不含 2/8/Q 时不主动下注；0 表示关闭。
+	WeakBetMinFen int `json:"weakBetMinFen"`
 
 	// 配牌：按下一局预判意图自动申请。autoPair 缺省（nil）视为开启；
 	// pairClickWin/Lose 为可选覆盖（0 = 用自动值：争赢 1 第 1 好、争输 2 第 2 好）。
@@ -276,6 +278,9 @@ func validateAutomationStrategyConfig(config *automationStrategyConfig) string {
 	}
 	if config.ProtectBothFen != 0 && (config.ProtectBothFen < 1 || config.ProtectBothFen > 21) {
 		return "双门保护线必须在 1 到 21 之间"
+	}
+	if config.WeakBetMinFen < 0 || config.WeakBetMinFen > 21 {
+		return "弱牌下注门槛必须在 0 到 21 之间"
 	}
 	// 输赢控制
 	if config.WinStreakPause < 0 || config.WinStreakPause > 20 {

@@ -74,6 +74,7 @@ const DEFAULT_TUNING = {
   weakLowFen: 7,       // 小门 ≤ 该值改扯大大
   protectPairFen: 10,  // 最后一圈：任一门 ≥ 该值不硬丢
   protectBothFen: 8,   // 最后一圈：两门都 ≥ 该值不硬丢
+  weakBetMinFen: 7,    // 牌型分 ≤ 该值且无对子/2/8/Q 时不主动下注
   // 输赢控制
   deadbandRatio: 0.2,  // 目标死区 = |目标| × 该比例（不小于最低带入）
   winStreakPause: 3,   // 连赢该局数后本局不主动争赢
@@ -109,6 +110,7 @@ function mergeTuning(input) {
     weakLowFen: pick(source.weakLowFen, base.weakLowFen),
     protectPairFen: pick(source.protectPairFen, base.protectPairFen),
     protectBothFen: pick(source.protectBothFen, base.protectBothFen),
+    weakBetMinFen: pick(source.weakBetMinFen, base.weakBetMinFen),
     deadbandRatio: pick(source.deadbandRatio, base.deadbandRatio),
     winStreakPause: pick(source.winStreakPause, base.winStreakPause),
     addMoreChance: pick(source.addMoreChance, base.addMoreChance),

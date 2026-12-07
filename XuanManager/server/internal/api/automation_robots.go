@@ -241,7 +241,7 @@ func (s *Server) handleListAutomationRobots(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	queryArgs := append(append([]any{}, args...), size, (page-1)*size)
-	rows, err := s.db.QueryContext(r.Context(), automationRobotSelect+` WHERE `+where+` ORDER BY FIELD(r.status, 'faulted', 'playing', 'seated', 'paused', 'idle', 'created', 'offline', 'stopped'), r.id LIMIT ? OFFSET ?`, queryArgs...)
+	rows, err := s.db.QueryContext(r.Context(), automationRobotSelect+` WHERE `+where+` ORDER BY r.id DESC LIMIT ? OFFSET ?`, queryArgs...)
 	if err != nil {
 		s.logger.Error("list automation robots", "error", err)
 		writeError(w, http.StatusInternalServerError, "QUERY_ERROR", "读取终端失败")

@@ -23,6 +23,26 @@ echo "关掉这个窗口（或按 Ctrl-C）就停止；要停全部 Worker 请�
 echo "-----------------------------------------------------------------------"
 
 export XUAN_AGENT_CODE="$CODE"
+
+# 真人决策器开关：改 agent-client/policy.env 后重启 Worker 生效。
+POLICY_ENV="$CLIENT_DIR/policy.env"
+if [[ -f "$POLICY_ENV" ]]; then
+    set -a
+    source "$POLICY_ENV"
+    set +a
+fi
+# 本地没有模型时，从 agent 配置里的后台地址下载；有本地模型就直接用本地文件。
+if [[ -z "${XUAN_POLICY_MODEL_URL:-}" && ! -f "$CLIENT_DIR/models/human_policy_v6.json" ]]; then
+    SERVER_URL=$(python3 -c 'import json;print(json.load(open("xuanagent.json"))["server"].rstrip("/"))' 2>/dev/null || true)
+    if [[ -n "$SERVER_URL" ]]; then
+        export XUAN_POLICY_MODEL_URL="$SERVER_URL/policy-model/human_policy_v6.json"
+    fi
+fi
+echo "真人决策：${XUAN_POLICY_MODE:-off}，弱牌门槛 ${XUAN_POLICY_WEAK_BET_MIN_FEN:-7}，人设 ${XUAN_POLICY_PERSONA:-1}"
+if [[ -n "${XUAN_POLICY_MODEL_URL:-}" ]]; then
+    echo "模型地址：$XUAN_POLICY_MODEL_URL"
+fi
+
 # 前台跑：窗口在，Worker 就在。Ctrl-C 走正常退出（会通知后台下线）。
 ./xuanagent 2>&1 | tee "$LOG_FILE"
 

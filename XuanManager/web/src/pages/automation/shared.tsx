@@ -169,6 +169,8 @@ export interface AutomationStrategyConfig {
   weakLowFen: number;
   protectPairFen: number;
   protectBothFen: number;
+  /** v6 金额策略：牌型分 <= 该值、无对子且不含 2/8/Q 时不主动下注；0 表示关闭。 */
+  weakBetMinFen: number;
   // 配牌：按预判意图自动申请（autoPair 缺省视为开启）
   autoPair?: boolean;
   pairClickWin: number;

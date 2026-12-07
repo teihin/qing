@@ -68,6 +68,7 @@ export default function AutomationStrategiesPage({ can, notify }: AutomationPage
           <div><dt>原房连输</dt><dd>{strategy.config.stayBuyinTimes ?? 0} 次</dd></div>
           <div><dt>换房避让</dt><dd>{strategy.config.roomAvoidMs ? `${Math.round(strategy.config.roomAvoidMs / 60000)} 分钟` : "不避让"}</dd></div>
           <div><dt>出牌延迟</dt><dd>{strategy.config.actionDelayMinMs}–{strategy.config.actionDelayMaxMs}ms</dd></div>
+          <div><dt>弱牌门槛</dt><dd>{strategy.config.weakBetMinFen ?? 7}</dd></div>
           <div><dt>安全线</dt><dd>{(strategy.config.tiers?.["1"]?.safeGen ?? 0)}/{(strategy.config.tiers?.["2"]?.safeGen ?? 0)}/{(strategy.config.tiers?.["5"]?.safeGen ?? 0)}</dd></div>
         </dl>
         <footer>
