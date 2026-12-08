@@ -372,7 +372,10 @@ function chooseSplit(cards, opts, table, threat) {
   const { maxmax, maxmin } = split;
   let useMax = false;
   let reason = '默认小大';
-  const other = highestOtherPair(table, opts);
+  let other = highestOtherPair(table, opts);
+  // 对手下注很重（≥2 倍“20 个底皮”的参考量）时，按“他手里能到 9 点”处理：
+  // 披露的牌只是冰山一角（客服 2026-12-08：要看别人怎么发招的）。
+  if (Number(threat) >= 2 && other > 0 && other < 9) other = 9;
   // 牌力不足（没有对子/杠/王，最大一门 <10）：外面没有明牌时才“扯最平”；
   // 有明牌就交给下面的规则，别把能压过对面的 9 点拆成 8/6
   // （客服 2026-12-08：清欢 9,7,Q,6 对面上 14 点，该 6+9 / 7+Q）。
@@ -613,7 +616,7 @@ function decide(ctx) {
   // 只有真正的扯牌（分牌）阶段才拆牌；「看牌」是翻牌确认，不是分牌。
   if (role.includes('扯') || role.includes('分牌')) {
     const splitUnit = Math.max(1, unitOfCtx(ctx));
-    const splitThreat = Math.max(0, Number(ctx.tableBet || 0)) / (20 * splitUnit);
+    const splitThreat = Math.max(0, Number(ctx.genScore || 0), Number(ctx.tableBet || 0)) / (20 * splitUnit);
     const split = chooseSplit(hand, opts, ctx.table, splitThreat);
     return { action: 'show', cards: split.cards, amount: null, reason: split.reason };
   }

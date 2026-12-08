@@ -932,6 +932,13 @@ function refineDecision(input) {
     if (p) return Object.assign(p, { note: '弱牌不敲' });
   }
   if (call > 0) {
+    // 对手下注很重（≥3 个“20 底皮参考量”）且我们牌力不足：直接弃，别硬跟
+    // （客服 2026-12-08：要看别人怎么发招来判断去不去）。
+    const press = Math.max(num(ctx.genScore, 0), num(ctx.tableBet, 0)) / (20 * Math.max(1, unitOf(ctx)));
+    if (press >= 3 && Number(hand.tier) < 8 && !hand.strong && !potCommittedIn(input)) {
+      const p = passive();
+      if (p) return Object.assign(p, { note: '对手重注，弱牌不跟' });
+    }
     // 对面只是小注、芒果池很大：一般牌型以上可以直接加注抢芒果，
     // 不用慢慢跟（客服 2026-12-08：归鹤鸣 J+2 带主、对面都很短，芒果 380 该发招）。
     // 大芒果阈值按底皮换算：底皮 20 时 300（15 个底皮），1/2/5/10 的房间同步缩小。
