@@ -962,6 +962,13 @@ function refineDecision(input) {
       const p = passive();
       if (p) return Object.assign(p, { note: '对手重注，弱牌不跟' });
     }
+    // 对面亮出对子/杠（≥14）且我们压不过、跟注又超过一半余额：认亏弃，
+    // 不去送钱（客服 2026-12-08：德高望重 5/9 对 地对 19，被加到 1240 还跟）。
+    if (visNow > 0 && visNow >= 14 && Number(hand.tier) < visNow
+      && money > 0 && call >= 0.5 * money && !potCommittedIn(input)) {
+      const pv = passive();
+      if (pv) return Object.assign(pv, { note: '对面亮对子且注大，认亏' });
+    }
     // 三张牌时点数 ≤6、跟注又超过一半余额：牌小等不到第四张，直接弃
     // （客服 2026-12-08：陆青雪 5,9,6 第三张就该丢，第四张出 6 是运气）。
     if (Number(ctx.handCount) === 3 && Number(hand.tier) <= 6 && !hand.strong
