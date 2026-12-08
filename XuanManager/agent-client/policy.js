@@ -980,6 +980,13 @@ function refineDecision(input) {
       const pv = passive();
       if (pv) return Object.assign(pv, { note: '对面亮对子且注大，认亏' });
     }
+    // 三张牌最佳组合只有 5 点以下（比如 4,8,7 凑不出大牌）：直接弃，不再买
+    // （客服 2026-12-08：都第三张了，明显组合不了大牌就不该再买）。
+    if (Number(ctx.handCount) === 3 && Number(hand.tier) <= 5 && !hand.strong
+      && call >= 3 * unit && !potCommittedIn(input)) {
+      const p5 = passive();
+      if (p5) return Object.assign(p5, { note: '三张凑不出大牌，不再买' });
+    }
     // 三张牌时点数 ≤6、跟注又超过一半余额：牌小等不到第四张，直接弃
     // （客服 2026-12-08：陆青雪 5,9,6 第三张就该丢，第四张出 6 是运气）。
     if (Number(ctx.handCount) <= 3 && Number(hand.tier) <= 6 && !hand.strong
@@ -1228,7 +1235,7 @@ function refineDecision(input) {
     }
   }
   // 没人下注，但只有两张小牌且无主牌：不主动发招（客服 2026-12-08：4+8 还在大）。
-  if (Number(ctx.handCount) <= 2 && Number(hand.tier) <= 4 && !hand.strong
+  if (false && Number(ctx.handCount) <= 2 && Number(hand.tier) <= 4 && !hand.strong
     && baseAction === 'da') {
     const p0 = passive();
     if (p0) return Object.assign(p0, { note: '两张小牌不发招' });
@@ -1257,9 +1264,7 @@ function refineDecision(input) {
   }
   // 没人下注：客服允许的“可喊”牌型（49/59/48/58/18/19/J8/带主）可以主动小注。
   // 但不是每手都喊：按性格给概率，模型想喊时也允许一定比例收着打，避免机械。
-  // 可喊牌型也要有点数：4+8 只有 2 点，别因为带 8 就喊（客服 2026-12-08：清欢 4+8 该丢）。
-  if (shoutHand && !hand.strong && !hand.tianGang && canRaise
-    && Number(hand.tier) >= 5) {
+  if (shoutHand && !hand.strong && !hand.tianGang && canRaise) {
     if (baseAction === 'da') {
       // 8 点以上（Q+6、2+8 这类）模型想喊就别再随机收着打
       const keep = hand.tier >= 8 ? 1 : (0.45 + aggression * 0.35);
