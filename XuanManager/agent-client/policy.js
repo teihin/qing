@@ -1221,7 +1221,8 @@ function refineDecision(input) {
   // 没人下注：带主牌且牌力 ≥5，可以主动发招吃底皮芒果（客服：2+4 带主要发招）。
   if (hand.hasMain && hand.tier >= 5 && canRaise && (baseAction === 'xiu' || baseAction === 'diu')) {
     // 带主牌且 8 点以上（Q+6、2+8 这类）：发招概率提高，别老是休
-    const chance = hand.tier >= 8 ? 0.8 : (0.35 + aggression * 0.35);
+    // 带主牌且 8 点以上（地杠/9 点那种）：没人下注就直接发招，不再随机
+    const chance = hand.tier >= 8 ? 1 : (0.35 + aggression * 0.35);
     if (Math.random() < chance) {
       return { chosen: 'da', target: dynamicTargets[0], note: '带主发招' };
     }
