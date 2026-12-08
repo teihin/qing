@@ -202,7 +202,14 @@ function eightGrade(eightCard, otherNum) {
 function handGrade(cards) {
   const list = (Array.isArray(cards) ? cards : []).filter((c) => Array.isArray(c) && cardNum(c) > 0);
   if (list.length < 2) return { grade: 1, name: GRADE_NAMES[1] };
-  const a = list[0]; const b = list[1];
+  // 4 张牌按“最佳拆法的头门”判级，别只看前两张（8♣5♣ 后面配成 9/9 的情况）。
+  let a = list[0]; let b = list[1];
+  if (list.length >= 4) {
+    const split = bestSplit(list, {});
+    if (split && split.maxmax && Array.isArray(split.maxmax.cards) && split.maxmax.cards.length >= 2) {
+      a = split.maxmax.cards[0]; b = split.maxmax.cards[1];
+    }
+  }
   const na = cardNum(a); const nb = cardNum(b);
   // 丁皇：红 3（方块/红桃）+ 大王
   if ((isBigJoker(a) && isRedSuit(b) && nb === 3) || (isBigJoker(b) && isRedSuit(a) && na === 3)) {

@@ -926,7 +926,7 @@ function refineDecision(input) {
     if (legal.gen) return { chosen: 'gen', target: tableMaxOf(ctx), note: '手牌缺失先跟' };
   }
   // 烂牌/散牌不允许主动全下（敲）：三点的牌拿全部筹码去换一个底皮不值。
-  if (hand.gradeKnown && hand.grade <= 3 && !hand.strong
+  if (hand.gradeKnown && hand.grade <= 3 && !hand.strong && Number(hand.tier) < 9
     && baseAction === 'qiao' && !potCommittedIn(input)) {
     const p = passive();
     if (p) return Object.assign(p, { note: '弱牌不敲' });
@@ -980,6 +980,15 @@ function refineDecision(input) {
         }
       }
     }
+    // 9 点以上的双九/大牌，跟得起时可以直接敲，不要只跟（客服 2026-12-08：暮烟 9/9 该敲）。
+    if (Number(hand.tier) >= 9 && money > 0 && call <= 0.5 * money) {
+      // 有「敲」就直接敲；只有「大」时把注推到全下。
+      const q = shove();
+      if (q && Math.random() < 0.5) return Object.assign(q, { note: '九点以上敲' });
+      if (!q && legal.da && Math.random() < 0.4) {
+        return { chosen: 'da', target: allIn, note: '九点以上推' };
+      }
+    }
     // 已经投入、而且跟得起：不能白丢。客服 2026-12-08：归鹤鸣 下了 240、剩 720，
     // 对面加到 480 就弃了；只要余额够跟，就要跟（不是全下）。
     // 跟注占余额 70% 以上时不再算“跟得起就别丢”：2+3 这种小牌剩 460 跟 400 就该丢。
@@ -994,7 +1003,7 @@ function refineDecision(input) {
     }
     // 烂牌/散牌遇到接近全下的大注（跟注 ≥ 80% 余额）：不值得买，直接弃，
     // 不能拿 6 点去敲（客服 2026-12-08：洛子霜 6♦10♣ 跟 880 不该去）。
-    if (hand.gradeKnown && hand.grade <= 3 && !hand.strong
+    if (hand.gradeKnown && hand.grade <= 3 && !hand.strong && Number(hand.tier) < 9
       && money > 0 && call >= 0.8 * money) {
       const p = passive();
       if (p) return Object.assign(p, { note: '弱牌近全下不跟' });
@@ -1014,7 +1023,7 @@ function refineDecision(input) {
     }
     // 多家人买牌：烂牌组合默认不跟；2+7 只在很便宜时跟一下。
     const multiwayFold = hand.gradeKnown ? hand.trashGrade : isMultiwayFoldCombo(ctx.hand, hand);
-    if (multiway && multiwayFold && !hand.strong) {
+    if (multiway && multiwayFold && !hand.strong && Number(hand.tier) < 8) {
       const pattern = firstTwoPattern(ctx.hand) || hand.gradeName;
       const patternLoose = !hand.gradeKnown && pattern === '2+7' && call < 2 * unit;
       if (!patternLoose) {
