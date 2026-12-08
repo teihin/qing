@@ -962,9 +962,9 @@ function refineDecision(input) {
       const p = passive();
       if (p) return Object.assign(p, { note: '对手重注，弱牌不跟' });
     }
-    // 对面亮出对子/杠（≥14）且我们压不过、跟注又超过一半余额：认亏弃，
-    // 不去送钱（客服 2026-12-08：德高望重 5/9 对 地对 19，被加到 1240 还跟）。
-    if (visNow > 0 && visNow >= 14 && Number(hand.tier) < visNow
+    // 对面外面牌不小（≥7）、还一直在加，我们点力又压不过、跟注超过一半余额：认亏弃。
+    // 不只看对子（客服 2026-12-08：关键是对手牌不小还在加，我们牌不大就别送钱）。
+    if (visNow > 0 && visNow >= 7 && Number(hand.tier) < visNow
       && money > 0 && call >= 0.5 * money && !potCommittedIn(input)) {
       const pv = passive();
       if (pv) return Object.assign(pv, { note: '对面亮对子且注大，认亏' });
