@@ -971,7 +971,7 @@ function refineDecision(input) {
     }
     // 三张牌时点数 ≤6、跟注又超过一半余额：牌小等不到第四张，直接弃
     // （客服 2026-12-08：陆青雪 5,9,6 第三张就该丢，第四张出 6 是运气）。
-    if (Number(ctx.handCount) === 3 && Number(hand.tier) <= 6 && !hand.strong
+    if (Number(ctx.handCount) <= 3 && Number(hand.tier) <= 6 && !hand.strong
       && money > 0 && call >= 0.5 * money && !potCommittedIn(input)) {
       const p3 = passive();
       if (p3) return Object.assign(p3, { note: '三张牌小且注大，早弃' });
