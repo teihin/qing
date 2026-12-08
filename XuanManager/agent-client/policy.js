@@ -962,6 +962,17 @@ function refineDecision(input) {
       const p = passive();
       if (p) return Object.assign(p, { note: '对手重注，弱牌不跟' });
     }
+    // 两张牌又小又没主牌：不许主动发招；对面下注超过 2 个底皮就弃
+    // （客服 2026-12-08：清欢 4+8 两张 2 点还在大、还在跟）。
+    if (Number(ctx.handCount) <= 2 && Number(hand.tier) <= 4 && !hand.strong && !hand.hasMain) {
+      if (call <= 2 * unit) {
+        if (legal.xiu) return { chosen: 'xiu', target: null, note: '两张小牌先休' };
+        if (legal.gen) return { chosen: 'gen', target: tableMaxOf(ctx), note: '两张小牌便宜跟' };
+      } else {
+        const pw = passive();
+        if (pw) return Object.assign(pw, { note: '两张小牌不跟' });
+      }
+    }
     // 对面外面牌不小（≥7）、还一直在加，我们点力又压不过、跟注超过一半余额：认亏弃。
     // 不只看对子（客服 2026-12-08：关键是对手牌不小还在加，我们牌不大就别送钱）。
     if (visNow > 0 && visNow >= 7 && Number(hand.tier) < visNow
@@ -1216,6 +1227,12 @@ function refineDecision(input) {
       return { chosen: 'da', target: dynamicTargets[0], note: '九点发招' };
     }
   }
+  // 没人下注，但只有两张小牌且无主牌：不主动发招（客服 2026-12-08：4+8 还在大）。
+  if (Number(ctx.handCount) <= 2 && Number(hand.tier) <= 4 && !hand.strong
+    && baseAction === 'da') {
+    const p0 = passive();
+    if (p0) return Object.assign(p0, { note: '两张小牌不发招' });
+  }
   // 没人下注、芒果池很大（≥300）：一般牌型以上要主动发招抢芒果，
   // 不能因为“可喊牌型这手不喊”的随机收着打把大芒果让掉。
   const mangPool = num(ctx.mangAmount, 0);
@@ -1240,7 +1257,9 @@ function refineDecision(input) {
   }
   // 没人下注：客服允许的“可喊”牌型（49/59/48/58/18/19/J8/带主）可以主动小注。
   // 但不是每手都喊：按性格给概率，模型想喊时也允许一定比例收着打，避免机械。
-  if (shoutHand && !hand.strong && !hand.tianGang && canRaise) {
+  // 可喊牌型也要有点数：4+8 只有 2 点，别因为带 8 就喊（客服 2026-12-08：清欢 4+8 该丢）。
+  if (shoutHand && !hand.strong && !hand.tianGang && canRaise
+    && Number(hand.tier) >= 5) {
     if (baseAction === 'da') {
       // 8 点以上（Q+6、2+8 这类）模型想喊就别再随机收着打
       const keep = hand.tier >= 8 ? 1 : (0.45 + aggression * 0.35);
