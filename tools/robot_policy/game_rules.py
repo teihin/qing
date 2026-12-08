@@ -74,6 +74,69 @@ def fallback_name(left, right):
     return '%d点' % ((_normalized_num(left) + _normalized_num(right)) % 10)
 
 
+
+# 客服 2026-12-08 牌级表（含颜色），与客户端 strategy.handGrade 保持一致。
+RED_SUITS = (0, 2)
+BLACK_SUITS = (1, 3)
+BAD_SET = {'3+6', '3+9', '4+5', '4+9', '5+9', '9+10', '9+11'}
+SCATTER_SET = {
+    '3+10', '3+11', '3+4', '3+5', '3+7',
+    '4+10', '4+11', '4+6', '4+7',
+    '5+10', '5+11', '5+3', '5+6', '5+7',
+    '6+10', '6+11', '6+7', '6+9',
+    '7+10', '7+11', '7+4', '7+5', '7+6', '7+9',
+    '9+4', '9+5', '9+6', '9+7',
+    '10+3', '10+4', '10+5', '10+6', '10+7', '10+11',
+    '11+3', '11+4', '11+5', '11+6', '11+7',
+}
+
+
+def hand_grade(cards):
+    """两张牌牌级：9 顶级大牌 / 8 中豹对子 / 7 红对子 / 6 黑对子 /
+    5 一般好牌 / 4 一般牌型 / 3 烂牌 / 2 散牌 / 1 其他。"""
+    items = [c for c in (cards or []) if isinstance(c, (list, tuple)) and len(c) >= 2][:2]
+    if len(items) < 2:
+        return 1
+    (sa, na), (sb, nb) = (int(items[0][0]), int(items[0][1])), (int(items[1][0]), int(items[1][1]))
+    # 丁皇：红 3 + 大王
+    if (sa == 4 and na == 1 and sb in RED_SUITS and nb == 3) or \
+       (sb == 4 and nb == 1 and sa in RED_SUITS and na == 3):
+        return 9
+    if na == nb:
+        red = sa in RED_SUITS and sb in RED_SUITS
+        black = sa in BLACK_SUITS and sb in BLACK_SUITS
+        if red and na in (2, 4, 8, 12):
+            return 9
+        if black and na in (4, 6, 10):
+            return 8
+        if red:
+            return 7
+        if black:
+            return 6
+        return 3 if na == 8 else 2
+    key = '%d+%d' % (min(na, nb), max(na, nb))
+    has_q = 12 in (na, nb)
+    has_2 = 2 in (na, nb)
+    other = (na if nb in (2, 12) else nb) if (has_q or has_2) else 0
+    if (has_q or has_2) and other in (2, 8, 9, 12):
+        return 5
+    if (has_q or has_2) and other in (3, 4, 5, 6, 7, 10, 11):
+        return 4
+    if 8 in (na, nb):
+        eight_red = (sa in RED_SUITS) if na == 8 else (sb in RED_SUITS)
+        o = nb if na == 8 else na
+        if o == 8:
+            return 3
+        if o in (3, 4, 5, 9, 10, 11):
+            return 3
+        if o in (6, 7):
+            return 3 if eight_red else 2
+    if key in BAD_SET:
+        return 3
+    if key in SCATTER_SET:
+        return 2
+    return 1
+
 def pair_name(left, right):
     direct = NAME_MAP.get(card_key(left) + ':' + card_key(right))
     if not direct:
@@ -196,6 +259,8 @@ def hand_stats(cards):
         'first_has_q': 1 if 12 in first_nums else 0,
         'hand_is_big': 1 if (first_pair_fen >= 9 or any(x in (8, 9, 12, 2) for x in first_nums)) else 0,
         'protect_big': 1 if (n >= 4 and (fen_hi >= 10 or (fen_hi >= 8 and fen_lo >= 8))) else 0,
+        'grade': hand_grade(cards),
+        'main_count': sum(1 for x in nums if x in (2, 8, 12)),
         'hi_name_id': NAME_FEN.get(hi_name, 0),
         'lo_name_id': NAME_FEN.get(lo_name, 0),
     }

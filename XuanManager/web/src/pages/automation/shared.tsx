@@ -108,6 +108,8 @@ export interface AutomationRobotItem {
   passwordSet: boolean;
   passwordUpdatedAt: string | null;
   intelligence: number;
+  /** 性格：aggressive 激进 / conservative 保守 / veteran 老树子；空表示未设置（投放时随机）。 */
+  personality: string;
   groupIntelligence: number;
   profitMode: string;
   profitTarget: number;
@@ -687,6 +689,16 @@ export function RoomPiPicker({ value, onChange, disabled }: { value: string; onC
 
 export function effectiveIntelligence(robot: { intelligence: number; groupIntelligence: number }): number {
   return robot.intelligence > 0 ? robot.intelligence : robot.groupIntelligence;
+}
+
+export const ROBOT_PERSONALITIES = [
+  { value: "aggressive", label: "激进", hint: "大牌更愿意反招；短码主牌可小概率敲" },
+  { value: "conservative", label: "保守", hint: "中牌贵注不跟，反招更克制" },
+  { value: "veteran", label: "老树子", hint: "紧、少冒险，只有天杠以上才反招" },
+] as const;
+
+export function robotPersonalityLabel(value: string): string {
+  return ROBOT_PERSONALITIES.find((item) => item.value === value)?.label ?? "未设置";
 }
 
 export function statusLabel(value: string): string {

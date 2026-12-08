@@ -170,12 +170,13 @@ type assignment struct {
 	BuyinMultiple  int             `json:"buyinMultiple"`
 	RoomPi         string          `json:"roomPi"`
 	Intelligence   int             `json:"intelligence"`
+	Personality    string          `json:"personality"`
 	// 后台记录的当前房间号：节点重启后用它在启动时回原房（留座还在就继续打）。
-	RoomID         int64  `json:"roomId"`
-	DesiredStatus  string          `json:"desiredStatus"`
-	Status         string          `json:"status"`
-	JoinStatus     string          `json:"joinStatus"`
-	Enabled        bool            `json:"enabled"`
+	RoomID        int64  `json:"roomId"`
+	DesiredStatus string `json:"desiredStatus"`
+	Status        string `json:"status"`
+	JoinStatus    string `json:"joinStatus"`
+	Enabled       bool   `json:"enabled"`
 	// 账号还没首次登录：这次终端只做登录激活，登录成功后客户端自己退出。
 	LoginOnly    bool   `json:"loginOnly"`
 	Gps          string `json:"gps"`

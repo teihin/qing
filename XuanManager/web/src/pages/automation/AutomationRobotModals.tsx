@@ -7,6 +7,7 @@ import {
   AutomationBadge,
   ErrorBanner,
   ProfitTargetFields,
+  ROBOT_PERSONALITIES,
   RoomPiPicker,
   Tabs,
   formatSigned,
@@ -149,7 +150,7 @@ export function RobotAddModal({ groups, canCreateGroup, onGroupCreated, onClose,
     <form className="form-grid form-grid--two" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       <ErrorBanner message={error} />
       <div className="automation-form-note automation-form-note--wide">
-        会在游戏服真实创建 <strong>{countValue}</strong> 个游戏账号：登录名<strong>自动按 worker 往后编号</strong>（接着现有账号排，例如 worker003、worker004…），昵称和头像随机生成。密码以<strong>密文</strong>保存在后台（游戏服只存 MD5），Worker 拉起客户端时由后台解密后下发。
+        会在游戏服真实创建 <strong>{countValue}</strong> 个游戏账号：登录名<strong>自动按 worker 往后编号</strong>（接着现有账号排，例如 worker003、worker004…），昵称、头像和性格（激进/保守/老树子）随机生成。密码以<strong>密文</strong>保存在后台（游戏服只存 MD5），Worker 拉起客户端时由后台解密后下发。
       </div>
       <Field label="创建数量" hint="1–50 个"><input type="number" min={1} max={50} value={count} onChange={(event) => setCount(event.target.value)} /></Field>
       <Field label="登录密码" hint="6–32 个字符，密文保存在后台"><input type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} /></Field>
@@ -176,6 +177,7 @@ export function RobotEditModal({ robot, groups, canCreateGroup, onGroupCreated, 
   const [groupId, setGroupId] = useState(robot.groupId ? String(robot.groupId) : "");
   const [strategyId, setStrategyId] = useState(robot.strategyId ? String(robot.strategyId) : "");
   const [roomPi, setRoomPi] = useState(robot.roomPi ?? "");
+  const [personality, setPersonality] = useState(robot.personality ?? "");
   const [egressIp, setEgressIp] = useState(robot.egressIp);
   const [loginPassword, setLoginPassword] = useState("");
   const [enabled, setEnabled] = useState(robot.enabled);
@@ -202,6 +204,7 @@ export function RobotEditModal({ robot, groups, canCreateGroup, onGroupCreated, 
           buyinMultiple: robot.buyinMultiple,
           roomPi,
           intelligence: robot.intelligence,
+          personality,
           profitMode: keepProfitMode,
           profitTarget: robot.profitTarget,
           periodStart,
@@ -228,6 +231,12 @@ export function RobotEditModal({ robot, groups, canCreateGroup, onGroupCreated, 
         <input value={robot.clubId ? `${robot.clubName || robot.clubId}（${robot.inviteCode || "无邀请码"}）` : "未投放"} disabled />
       </Field>
       <GroupPicker value={groupId} onChange={setGroupId} groups={groups} canCreate={canCreateGroup} onGroupCreated={onGroupCreated} hint="保存后按新分组调度，可随时改回不分组" />
+      <Field label="性格" hint="投放时未设置会随机分配；修改后立即下发，不需要重拉终端">
+        <select value={personality} onChange={(event) => setPersonality(event.target.value)}>
+          <option value="">未设置（投放时随机）</option>
+          {ROBOT_PERSONALITIES.map((item) => <option key={item.value} value={item.value}>{item.label} · {item.hint}</option>)}
+        </select>
+      </Field>
       <Field label="绑定策略" hint="策略里的运行参数会覆盖机器人自身配置；不绑定就用自己的设置">
         <select value={strategyId} onChange={(event) => setStrategyId(event.target.value)}>
           <option value="">不绑定策略</option>

@@ -366,6 +366,8 @@ const state = {
   lastDecisionAt: 0,
   captureId: 100,
   lastActionCapture: 0,
+  turnSeq: 0,
+  lastTurnSeqAt: 0,
   actionTimer: null,
   actionTimerKey: '',
   timers: new Set(),
@@ -381,12 +383,21 @@ const state = {
   genScore: 0,
   mangAmount: 0,
   mangTimes: 0,
+  mangState: 0,
+  mangQuanCount: 0,
+  mangXiuCount: 0,
+  mangZouCount: 0,
+  mangXiuAmount: 0,
+  mangZouAmount: 0,
+  mangPiHandAmount: 0,
   xiuMangCount: 0,
   buyInMin: 0,
   buyInMax: 0,
   buyInDefault: 0,
   buyInStep: 0,
   beicount: 0,
+  potTotal: 0,
+  beiShuMax: 0,
   tableBet: 0,
   myBet: 0,
   money: 0,
@@ -406,13 +417,21 @@ const state = {
   // PlayerList 的原始行（含 id=init 的空座占位），找座位要用它。
   rawPlayers: [],
   sitRetry: 0,
+  seatWaitAt: 0,
   presitAt: 0,
   tableSeats: [],
+  // 本局服务端下发的自己四张牌（RoomGameInfo.take_pai）；只在 pai_number 说“发到第几张”时按序启用。
+  selfTakePai: [],
+  pendingHandCount: 0,
+  handFillRetry: 0,
   tableSettleRound: 0,
   tableInfoRound: 0,
   // 房间快照：房号/状态/底皮来自选房结果，观战名单来自 获取_游戏内旁观_信息_命令。
   roomMeta: null,
   roomGameStatus: '',
+  // 服务器已经提示「人数不足，房间关闭剩余 N 分钟」：先留座等补人，不要全员跟着离房。
+  roomClosing: false,
+  roomClosingAt: 0,
   spectators: [],
   spectatorCount: 0,
   spectatorSentAt: 0,
@@ -458,6 +477,8 @@ const state = {
   lastPlayerListReqAt: 0,
   // 轮到我但还没出牌的时间戳（0 表示没有待处理的动作）。
   pendingActionAt: 0,
+  handFillCheckedKey: '',
+  dealtCount: 0,
   // 已经处理过「留座回座」（避免每张座位表都发一次回座事件）。
   resumedSeat: false,
   // 最近一次收到牌局动静的时间（房间散了但服务端不推事件时用来兜底离房）。
@@ -644,6 +665,11 @@ function applyConfig(input) {
   } else {
     applyStrategyOverrides(input);
   }
+  if (typeof input.personality === 'string' && input.personality.trim()) {
+    if (policy.setPersonality(input.personality)) {
+      terminalLog('info', '性格更新：' + input.personality + '，激进值 ' + policy.aggression());
+    }
+  }
 
   // 净值是权威基线：只有净分本身变了才清本地待记增量，避免策略微调把未入账的分抹掉。
   if (previous.today !== cfg.netToday || previous.period !== cfg.netPeriod) {
@@ -701,14 +727,28 @@ function trackRound(roundNo, silent) {
   state.roomRound = value;
   const roundId = state.roomId + '-' + value;
   if (roundId === state.lastRoundId) return;
+  // 同一局重复收到手牌消息时不要清空手牌：会在决策窗口里把手牌清成 0 张，
+  // 导致拿着地对/天杠也按“无牌”弃掉（2026-12-08 豆豆 第153局）。
+  if (value === state.roomRound && state.hand.length >= 2 && (state.pendingActionAt || state.actionTimer)) return;
   state.lastRoundId = roundId;
   state.settledRound = 0;
   state.ownLastAction = 'none';
   state.ownActionCount = 0;
   state.foldedSeats = {};
+  state.hand = [];
+  state.handCount = 0;
+  state.selfTakePai = [];
+  state.pendingHandCount = 0;
+  state.handFillRetry = 0;
   state.roundPlayersStart = Math.max(state.players.length, state.tableSeats.length, 2);
   state.tableBet = 0;
   state.myBet = 0;
+  state.potTotal = 0;
+  state.table = [];
+  state.dealtCount = 0;
+  for (const key of Object.keys(state.seatViews || {})) {
+    if (state.seatViews[key]) state.seatViews[key].cards = null;
+  }
   // 每局决策窗口重新开始：turnKey 不带局号时，连续两局同一行动位会撞 key。
   state.turnKey = '';
   state.actedTurnKey = '';
@@ -1389,12 +1429,56 @@ function seatsCurrent() {
   });
 }
 
+// 发牌推进了但手牌值没到：先记下目标张数，向服务端要一次 RoomGameInfo，
+// 拿到 take_pai 后按序补齐；最多重试 3 次，避免整局都停在 2 张。
+function tryFillPendingHand() {
+  const need = Number(state.pendingHandCount) || 0;
+  if (need <= state.handCount) return true;
+  let snapshot = Array.isArray(state.selfTakePai) ? state.selfTakePai : [];
+  if (snapshot.length < need) {
+    const selfSeat = (state.tableSeats || []).find((seat) => seat && seat.isSelf);
+    if (selfSeat && Array.isArray(selfSeat.hand)) {
+      snapshot = selfSeat.hand.filter((card) => Array.isArray(card) && Number(card[1]) > 0);
+      if (snapshot.length > 0) state.selfTakePai = snapshot;
+    }
+  }
+  if (snapshot.length >= need) {
+    state.hand = snapshot.slice(0, Math.max(need, state.hand.length));
+    state.handCount = need;
+    state.pendingHandCount = 0;
+    state.handFillRetry = 0;
+    terminalLog('info', '补齐手牌 ' + need + ' 张：'
+      + state.hand.slice(0, need).map((card) => card[0] + ':' + card[1]).join(' '));
+    return true;
+  }
+  if (state.handFillRetry < 3) {
+    state.handFillRetry += 1;
+    const account = player();
+    if (account && !state.roomInfoDenied) requestRoomGameInfo(account);
+    later(350, tryFillPendingHand);
+  }
+  return false;
+}
+
 function onRoomGameInfo(payload) {
   if (!state.roomId) return;
   const seats = seatsFromRoomInfo(payload);
   if (seats.length === 0) return;
   state.tableSeats = seats;
   state.tableInfoRound = state.roomRound;
+  const selfSeatSnapshot = seats.find((seat) => seat && seat.isSelf);
+  if (selfSeatSnapshot && Array.isArray(selfSeatSnapshot.hand) && selfSeatSnapshot.hand.length > 0) {
+    state.selfTakePai = selfSeatSnapshot.hand.filter((card) => Array.isArray(card) && Number(card[1]) > 0);
+    tryFillPendingHand();
+  }
+  // 只取其他玩家最后两张公开牌；前两张是暗牌，机器人不能看、也不应该拿来做决策。
+  state.table = seats
+    .filter((seat) => seat && !seat.isSelf && Array.isArray(seat.hand))
+    .map((seat) => {
+      const cards = seat.hand.filter((card) => Array.isArray(card) && Number(card[1]) > 0).slice(-2);
+      return { seat: seat.seat, guuid: seat.guuid, cards };
+    })
+    .filter((item) => item.cards.length >= 2);
   const selfSeat = seats.find((seat) => seat.isSelf);
   if (selfSeat) state.myBet = Number(selfSeat.xiaZhu) || 0;
   // 缓存整副「下一局牌」，用于预测原始发牌、判断配牌是否生效（接口文档 §2.4 / §4.2）
@@ -1582,6 +1666,10 @@ function enterRoom(account, room) {
   state.sitSent = false;
   state.seated = false;
   state.roomRound = 0;
+  state.roomClosing = false;
+  state.roomClosingAt = 0;
+  state.seatWaitAt = 0;
+  state.sitRetry = 0;
   state.lastRoundId = '';
   state.settledRound = 0;
   state.pairAppliedRound = -1;
@@ -1590,11 +1678,18 @@ function enterRoom(account, room) {
   state.roomInfoRound = -1;
   state.hand = [];
   state.handCount = 0;
+  state.selfTakePai = [];
+  state.pendingHandCount = 0;
+  state.handFillRetry = 0;
   state.roundPlan = null;
   state.plannedRound = 0;
   state.addMore = false;
   state.role = '';
   state.roomMeta = roomMetaOf(room);
+  state.potTotal = 0;
+  state.beiShuMax = 0;
+  state.table = [];
+  state.betUnits = [];
   resetTable('waiting', 'enter-room');
   state.minBuyin = roomMinBuyin(room.raw);
   // 换房重新判定：新房间最低带入可能更低，缺钱标记不能沿用。
@@ -1684,13 +1779,19 @@ function resetSeat(reason) {
   // 座位都没了，本局的手牌和计划一并作废。
   state.hand = [];
   state.handCount = 0;
+  state.selfTakePai = [];
+  state.pendingHandCount = 0;
+  state.handFillRetry = 0;
   state.roundPlan = null;
   state.plannedRound = 0;
   state.addMore = false;
   state.role = '';
   state.genScore = 0;
   state.beicount = 0;
+  state.potTotal = 0;
+  state.beiShuMax = 0;
   state.myBet = 0;
+  state.table = [];
   state.betUnits = [];
   // 先告诉后台「已丢座」再报等待，后台的座位号不会停在旧值上。
   emit('PlayerUnseated', { reason, reinstateCount: state.reinstateCount }, { roomId: state.roomId });
@@ -1741,6 +1842,8 @@ function tryTakeSeat() {
     return;
   }
   if (state.stopping || state.paused || state.seated) return;
+  // 人数不足倒计时期间先不抢座/换位：这时候反复站起坐下最像机器人，等房间恢复或真正关闭。
+  if (state.roomClosing) return;
   // 余额不足：不抢座、不预坐，等观察器发现补分后再来。
   if (state.fundShortage) { watchFunds(); return; }
   if (state.stage !== 'room' || !state.roomId) return;
@@ -1802,7 +1905,18 @@ function tryTakeSeat() {
       later(1000, tryTakeSeat);
       return;
     }
-    // 这桌能坐的座位都试过了（或者服务端明确给了座位表但没有空位）：换房，别在这张桌上耗。
+    // 满座但房里有人：先观战等空位，不要立刻离房。
+    // 之前这里直接 leave，导致「人一走没人补位」；留一个观战机位，等人离桌就能补上。
+    const waitElapsed = state.enterAt ? Date.now() - state.enterAt : 0;
+    if (state.players.length > 0 && waitElapsed < 180000) {
+      if (!state.seatWaitAt || Date.now() - state.seatWaitAt > 4000) {
+        state.seatWaitAt = Date.now();
+        log('info', '房间 ' + state.roomId + ' 满座，先观战等空位（已等 ' + Math.round(waitElapsed / 1000) + ' 秒）');
+      }
+      later(5000 + Math.floor(Math.random() * 3000), tryTakeSeat);
+      return;
+    }
+    // 房里没人或已经等满 3 分钟：换房，别在这张空桌上耗。
     log('warn', '房间 ' + state.roomId + ' 没有可用空座（本房试过 ' + state.badSeats.size + ' 个座位），换房');
     state.sitRetry = 0;
     state.badSeats.clear();
@@ -1814,7 +1928,10 @@ function tryTakeSeat() {
     later(1500, () => requestRooms(player(), '本房无空座，换房'));
     return;
   }
-  const seat = candidates[0];
+  // 真人不会所有号都抢同一个最低空座：按账号稳定散开，减少 770 撞座和反复换位。
+  let seatHash = 0;
+  for (const ch of String(cfg.account || '')) seatHash = ((seatHash * 31) + ch.charCodeAt(0)) | 0;
+  const seat = candidates[Math.abs(seatHash) % candidates.length];
   if (state.presitSeat === seat) {
     if (state.presitOk) {
       // 预坐成功但还没坐进去（典型是当时余额不够）：借这次机会再试一次带入。
@@ -2211,8 +2328,16 @@ function onPrompt(source, raw) {
   // 服务端提示一律进后台日志，运营能看到到底提示了什么。
   terminalLog('info', '服务器提示：' + word + (context ? '（' + context + '）' : ''));
 
-  // 房间要解散了（人数不足倒计时 / 房主关闭 / 房间已关闭）：别在里面干等，直接换房。
-  if (word.includes('房间关闭') || word.includes('人数不足') || word.includes('房间已解散') || word.includes('房间已关闭')) {
+  // 人数不足只是关闭倒计时，不是立刻解散：先留座等补人/等人，不能全员跟着走。
+  // 真正关闭/解散才离房；否则 5 人走 2 人，机器人会集体退出把桌子打空。
+  if (word.includes('人数不足') && !word.includes('已关闭') && !word.includes('已解散')) {
+    state.roomClosing = true;
+    state.roomClosingAt = Date.now();
+    terminalLog('warn', '人数不足提示，先留座等补人（不离房）：' + word);
+    return;
+  }
+  // 房间确实关闭/解散了：别在里面干等，直接换房。
+  if (word.includes('房间关闭') || word.includes('房间已解散') || word.includes('房间已关闭')) {
     if (state.stage === 'room') {
       terminalLog('info', '房间要解散了（' + word + '），离房换桌');
       state.badSeats.clear();
@@ -2272,7 +2397,7 @@ function onPlayerList(payload) {
   const views = {};
   for (const item of players) {
     const num = Number(item && item.num) || 0;
-    if (num <= 0) continue;
+    if (num < 0) continue;
     views[num] = {
       seatNo: num,
       id: String(item.id || ''),
@@ -2362,12 +2487,22 @@ function onPlayerList(payload) {
     if (state.needBuyin) tryBuyin('player-list');
   } else if (state.stage === 'room' && !state.stopping && !state.paused) {
     // 自己不在座位上：时间到结算被下桌，或进房后还没坐上。
-    // 俱乐部房间不结束，正确动作是留在本房重新带入，而不是离房重找。
-    if (state.seated) resetSeat('seat-lost');
-    tryTakeSeat();
+    // 人数不足倒计时期间先不重新抢座，避免反复换位/待入座。
+    if (state.roomClosing) {
+      log('info', '房间人数不足倒计时中，先不重新抢座');
+    } else {
+      // 俱乐部房间不结束，正确动作是留在本房重新带入，而不是离房重找。
+      if (state.seated) resetSeat('seat-lost');
+      // 座位表连续刷新时不要每一条都抢；给服务端/座位表一个稳定窗口。
+      later(1200 + Math.floor(Math.random() * 1200), tryTakeSeat);
+    }
   }
 
   state.roomGameStatus = String(payload.GameStatus || '');
+  if (state.roomClosing && state.roomGameStatus === 'running') {
+    state.roomClosing = false;
+    terminalLog('info', '房间人数恢复/已开局，解除人数不足等待');
+  }
   const roundCount = Number(payload.round_count || 0);
   if (state.roomGameStatus === 'running' && state.seated) trackRound(roundCount);
   requestSpectators(false);
@@ -2381,6 +2516,56 @@ function onRoundScore(payload) {
   const self = (round.players || []).find((item) => String(item.user_guuid) === state.guuid);
   if (!self) return;
   settleRound(Number(self.score || 0));
+}
+
+// 手牌按「新到的牌合并」更新：服务端可能分多次只补 3/4 张里的新增牌，
+// 也可能一次给全套。按 type:num 去重、保留顺序，避免把 3 张覆盖回 2 张。
+function applyOwnHand(rawCards, rawCount) {
+  const incoming = cardList(rawCards);
+  if (incoming.length === 0) return 0;
+  const key = (card) => String(card[0]) + ':' + String(card[1]);
+  const seen = new Set();
+  const merged = [];
+  for (const card of (Array.isArray(state.hand) ? state.hand : [])) {
+    if (!Array.isArray(card) || Number(card[1]) <= 0) continue;
+    seen.add(key(card));
+    merged.push(card);
+  }
+  for (const card of incoming) {
+    if (!Array.isArray(card) || Number(card[1]) <= 0) continue;
+    if (seen.has(key(card))) continue;
+    seen.add(key(card));
+    merged.push(card);
+  }
+  if (merged.length < state.hand.length) {
+    // 服务端给的是完整手牌且比本地少：以服务端为准（重连/补发场景）。
+    state.hand = incoming.filter((card) => Number(card[1]) > 0);
+  } else {
+    state.hand = merged;
+  }
+  const count = Number(rawCount);
+  if (Number.isFinite(count) && count > 0) {
+    state.handCount = Math.max(state.handCount, Math.min(count, state.hand.length));
+  } else if (state.handCount === 0) {
+    state.handCount = Math.min(2, state.hand.length);
+  }
+  return state.hand.length;
+}
+
+// 从各座位的公开消息拼桌面明牌（只取最后两张真实牌），供没有 RoomGameInfo 权限的账号使用。
+function refreshPublicTable() {
+  const out = [];
+  const views = state.seatViews || {};
+  for (const key of Object.keys(views)) {
+    const view = views[key];
+    if (!view || Number(view.seatNo) === Number(state.seatNo)) continue;
+    // 只保留真实牌（暗牌占位是 [0,0]，会被过滤）；开牌后能拿到 4 张，拆牌时才能算准外面最大牌。
+    const cards = (Array.isArray(view.cards) ? view.cards : [])
+      .filter((card) => Array.isArray(card) && Number(card[1]) > 0)
+      .slice(-4);
+    if (cards.length >= 2) out.push({ seat: Number(view.seatNo), guuid: view.id, cards });
+  }
+  state.table = out;
 }
 
 function onServerPlay(payload) {
@@ -2400,6 +2585,11 @@ function onServerPlay(payload) {
     if (payload.state !== undefined) view.state = String(payload.state);
     if (payload.money_score !== undefined) view.money = Number(payload.money_score) || 0;
     if (payload.is_action !== undefined) view.acting = String(payload.is_action) === 'True';
+    const viewCards = cardList(payload.now_pai).filter((card) => Number(card[1]) > 0);
+    if (viewCards.length >= 2) {
+      view.cards = viewCards.slice(-4);
+      if (seatNo !== state.seatNo) refreshPublicTable();
+    }
     view.at = Date.now();
     if (seatNo >= 0) logRealDecision(payload, seatNo);
     if (seatNo >= 0 && String(payload.state || '').indexOf('弃牌') >= 0) {
@@ -2435,6 +2625,28 @@ function onServerPlay(payload) {
   // 特别注意：别人的倒计时不能用来取消我的排程 —— 以前这么做，等于我刚排出牌就被别人的广播清掉。
   if (!mine) return;
 
+  // 诊断：看自己手牌/台面字段什么时候带第三、第四张。
+  if (mine && (msg === '持有_手牌_消息' || msg === '当前_玩家_消息' || msg === '发牌_结束_消息')) {
+    const brief = JSON.stringify({
+      now_pai: payload.now_pai,
+      now_pai_count: payload.now_pai_count,
+      pai_number: payload.pai_number,
+      take: payload.take,
+      fapai_info: payload.fapai_info,
+      turn_pai: payload.turn_pai,
+    });
+    const key = msg + '|' + brief;
+    if (state.lastHandDiag !== key) {
+      state.lastHandDiag = key;
+      terminalLog('info', '手牌诊断 ' + msg + '：' + brief.slice(0, 300));
+    }
+  }
+  // 诊断：把没见过的游戏消息类型记一次（含字段名），用来定位第三/第四张牌到底走哪条消息。
+  if (!state.seenGameMsgs) state.seenGameMsgs = {};
+  if (!state.seenGameMsgs[msg]) {
+    state.seenGameMsgs[msg] = true;
+    terminalLog('info', '游戏消息类型：' + msg + ' 字段=' + Object.keys(payload).join(','));
+  }
   // 自己的「决策_倒计时_消息」= 轮到我操作（真实客户端收到它就会亮起操作区并开始倒计时）。
   // is_action 那条万一丢了/晚了，靠这条也能把动作排上。
   if (msg === '决策_倒计时_消息') {
@@ -2452,6 +2664,16 @@ function onServerPlay(payload) {
   if (msg === '持有_手牌_消息' || msg === '发牌_结束_消息') {
     trackRound(payload.room_round);
   }
+  // 服务端「已发到第几张」：fapai_info="False,3" 的第二段，或 pai_number 的最大下标+1。
+  if (msg === '当前_玩家_消息' && payload.fapai_info !== undefined) {
+    const parts = String(payload.fapai_info).split(',');
+    const dealt = Number(parts[1]);
+    if (Number.isFinite(dealt) && dealt > 0) state.dealtCount = Math.max(Number(state.dealtCount) || 0, dealt);
+  }
+  if (msg === '发牌_结束_消息' && Array.isArray(payload.pai_number)) {
+    const idx = payload.pai_number.map((v) => Number(v)).filter((v) => Number.isFinite(v));
+    if (idx.length) state.dealtCount = Math.max(Number(state.dealtCount) || 0, Math.max.apply(null, idx) + 1);
+  }
   // 结算结束才补到局号的不补发 GameStarted，否则后台会看到「结算→开始」的倒序。
   if (msg === '结算_结束_消息') {
     trackRound(payload.room_round, true);
@@ -2461,10 +2683,15 @@ function onServerPlay(payload) {
   if (payload.role !== undefined) state.role = String(payload.role);
   if (payload.gen_score !== undefined) state.genScore = Number(payload.gen_score) || 0;
   if (payload.money_score !== undefined) state.money = Number(payload.money_score) || 0;
-  const tableTimes = payload.table_times !== undefined ? payload.table_times : payload.all_bei_shu;
-  if (tableTimes !== undefined) state.beicount = Number(tableTimes) || 0;
+  // 底池以 all_bei_shu 为准；原客户端也是 all_bei_shu 覆盖 table_times（后者在单座位上下文是本人累计注）。
+  const potValue = payload.all_bei_shu !== undefined ? payload.all_bei_shu : payload.table_times;
+  if (potValue !== undefined) {
+    state.beicount = Number(potValue) || 0;
+    state.potTotal = state.beicount;
+  }
   if (payload.bei_shu !== undefined) state.tableBet = Number(payload.bei_shu) || 0;
   if (payload.xiazhu_score !== undefined) state.myBet = Number(payload.xiazhu_score) || 0;
+  if (payload.bei_shu_max !== undefined) state.beiShuMax = Number(payload.bei_shu_max) || 0;
   // 芒（界面上「揲芒 x5 47」）：xN 是倍数，后面的数字是金额。
   // 带入区间：服务端会随「当前_玩家_消息」下发允许带入的最小/最大/步长，
   // 超范围的金额会被拒（表现为 769「请先选择带入分数」）。
@@ -2474,22 +2701,58 @@ function onServerPlay(payload) {
   if (payload.buy_in_step !== undefined) state.buyInStep = Number(payload.buy_in_step) || 0;
   if (payload.xiu_mang_count !== undefined) state.xiuMangCount = Number(payload.xiu_mang_count) || 0;
   if (payload.mang_pi_current !== undefined) state.mangTimes = Number(payload.mang_pi_current) || 0;
+  // 牌桌中间「圈芒/休芒/揍芒 x几 数字」的新协议字段：
+  //   mang_show_state 0圈/1休/2揍；mang_show_pool_amount 是 x几 后面的数字；
+  //   mang_show_xiu_count / mang_show_zou_count 是 x几；旧 xiu_mang_count 不再代表新显示。
+  if (payload.mang_show_state !== undefined) state.mangState = Number(payload.mang_show_state) || 0;
   if (payload.mang_show_pool_amount !== undefined) state.mangAmount = Number(payload.mang_show_pool_amount) || 0;
+  if (payload.mang_show_quan_count !== undefined) state.mangQuanCount = Number(payload.mang_show_quan_count) || 0;
+  if (payload.mang_show_xiu_count !== undefined) state.mangXiuCount = Number(payload.mang_show_xiu_count) || 0;
+  if (payload.mang_show_zou_count !== undefined) state.mangZouCount = Number(payload.mang_show_zou_count) || 0;
+  if (payload.mang_show_xiu_amount !== undefined) state.mangXiuAmount = Number(payload.mang_show_xiu_amount) || 0;
+  if (payload.mang_show_zou_amount !== undefined) state.mangZouAmount = Number(payload.mang_show_zou_amount) || 0;
+  if (payload.mang_pi_hand_amount !== undefined) state.mangPiHandAmount = Number(payload.mang_pi_hand_amount) || 0;
   if (payload.bei_shu_unit !== undefined) {
     state.betUnits = String(payload.bei_shu_unit).split(',')
       .map((item) => Number(String(item).trim()))
       .filter((item) => Number.isFinite(item) && item > 0);
   }
-  if (msg === '持有_手牌_消息') {
-    if (payload.first_deal_name) state.bankerGuuid = String(payload.first_deal_name);
-    // now_pai 可能是数组也可能是字符串，统一走 cardList，解析失败时保留上一份手牌。
-    const cards = cardList(payload.now_pai);
-    if (cards.length > 0) {
-      state.hand = cards;
-      state.handCount = Number(payload.now_pai_count || cards.length) || cards.length;
+  if (msg === '持有_手牌_消息' || msg === '发牌_结束_消息') {
+    if (msg === '持有_手牌_消息' && payload.first_deal_name) state.bankerGuuid = String(payload.first_deal_name);
+    // 发牌结束消息只带「发到第几张」（pai_number），手牌值在 now_pai 里已经全部下发；
+    // 按最大下标推进已看张数，否则第二圈仍只按前两张决策，会漏掉第三张才成的对子（地对等）。
+    if (msg === '发牌_结束_消息' && Array.isArray(payload.pai_number)) {
+      const indexes = payload.pai_number.map((value) => Number(value)).filter((value) => Number.isFinite(value) && value >= 0);
+      const visible = indexes.length ? Math.max.apply(null, indexes) + 1 : 0;
+      if (visible > state.handCount) {
+        // 手牌值可能只在 RoomGameInfo.take_pai 里齐全：按发牌顺序从服务端快照补齐，
+        // 不提前多看（只有 pai_number 说发到第几张才启用）。
+        if (state.hand.length < visible && state.selfTakePai.length >= visible) {
+          state.hand = state.selfTakePai.slice(0, Math.max(visible, state.hand.length));
+        }
+        if (state.hand.length >= visible) {
+          state.handCount = visible;
+          terminalLog('info', '发牌推进到手牌 ' + visible + ' 张：'
+            + state.hand.slice(0, visible).map((card) => card[0] + ':' + card[1]).join(' '));
+        } else {
+          terminalLog('warn', '发到第 ' + visible + ' 张但手牌值不全（本地 '
+            + state.hand.length + ' 张，快照 ' + state.selfTakePai.length + ' 张），向服务端补拉');
+          state.pendingHandCount = Math.max(state.pendingHandCount, visible);
+          state.handFillRetry = 0;
+          tryFillPendingHand();
+        }
+      }
     }
-    // 新一局的牌都发下来了，说明原房继续带入已经生效。
-    state.needBuyin = false;
+    // now_pai 可能是数组也可能是字符串；有的服务端只在发牌结束消息里补第 3/4 张。
+    const before = state.hand.length;
+    const after = applyOwnHand(payload.now_pai, payload.now_pai_count);
+    if (after > 0 && after !== before) {
+      terminalLog('info', '手牌更新 ' + after + ' 张：' + state.hand.map((card) => card[0] + ':' + card[1]).join(' '));
+    }
+    if (after > 0) {
+      // 新一局的牌都发下来了，说明原房继续带入已经生效。
+      state.needBuyin = false;
+    }
   }
   // 摸到的活牌直接补进手牌，扯牌时才能按四张一起拆。
   if (msg === '一张_活牌_消息') {
@@ -2570,7 +2833,8 @@ function onServerPlay(payload) {
   if (isAction && needsSplit) {
     state.lastDecisionAt = Date.now();
     state.pendingActionAt = Date.now();
-    state.turnKey = [String(state.roomRound), String(payload.state || ''), String(payload.counter ?? payload.count_times ?? ''), String(payload.player_number || ''), 'split'].join('|');
+    nextTurnSeq();
+    state.turnKey = [String(state.roomRound), String(state.turnSeq), String(state.captureId), String(payload.state || ''), String(payload.counter ?? payload.count_times ?? ''), String(payload.player_number || ''), String(state.genScore), String(state.beicount), 'split'].join('|');
     if (state.actedTurnKey !== state.turnKey) {
       const account = player();
       // 有 4 张就提交：真实客户端也是把 handCardEx 里 4 张原样发（暗牌位置就是 [0,0]），
@@ -2611,7 +2875,8 @@ function onServerPlay(payload) {
     // reqGameCommand({"header":"玩家_搓牌_事件"})，不是 reqPass —— 照抄这一条。
     state.lastDecisionAt = Date.now();
     state.pendingActionAt = Date.now();
-    state.turnKey = [String(state.roomRound), String(payload.state || ''), String(payload.count_times ?? ''), String(payload.player_number || ''), String(payload.role || '')].join('|');
+    nextTurnSeq();
+    state.turnKey = [String(state.roomRound), String(state.turnSeq), String(state.captureId), String(payload.state || ''), String(payload.count_times ?? ''), String(payload.player_number || ''), String(payload.role || ''), String(state.genScore), String(state.beicount)].join('|');
     // 「决策_看牌_状态」在 4 张牌阶段其实就是**分牌（选组合）**：真实客户端点「确定扯牌」发的是 reqShow。
     // 手牌还不齐时才需要发搓牌事件翻牌。
     const handSize = Array.isArray(state.hand) ? state.hand.length : 0;
@@ -2677,7 +2942,8 @@ function onServerPlay(payload) {
     // 兜底用：轮到我之后 3 秒还没出牌就强制过牌（见下面的定时器）。
     state.pendingActionAt = Date.now();
     // 每个决策窗口一个标识：状态名 + 计次 + 我的座位。
-    state.turnKey = [String(state.roomRound), String(payload.state || ''), String(payload.count_times ?? ''), String(payload.player_number || ''), String(payload.role || '')].join('|');
+    nextTurnSeq();
+    state.turnKey = [String(state.roomRound), String(state.turnSeq), String(state.captureId), String(payload.state || ''), String(payload.count_times ?? ''), String(payload.player_number || ''), String(payload.role || ''), String(state.genScore), String(state.beicount)].join('|');
     terminalLog('info', '轮到我（' + (payload.state || '') + '）：手牌 ' + state.hand.length + ' 张，角色 '
       + (payload.role || state.role || '') + '，跟注 ' + state.genScore + '，底池 ' + state.beicount
       + '，加注上限 ' + (payload.bei_shu_max || '-'));
@@ -2803,10 +3069,19 @@ function strategyContext(role) {
     roomType,
     genScore: state.genScore,
     beicount: state.beicount,
+    potTotal: state.potTotal || state.beicount,
+    beiShuMax: state.beiShuMax,
     tableBet: state.tableBet,
     myBet: state.myBet,
     mangAmount: state.mangAmount,
     mangTimes: state.mangTimes,
+    mangState: state.mangState,
+    mangQuanCount: state.mangQuanCount,
+    mangXiuCount: state.mangXiuCount,
+    mangZouCount: state.mangZouCount,
+    mangXiuAmount: state.mangXiuAmount,
+    mangZouAmount: state.mangZouAmount,
+    mangPiHandAmount: state.mangPiHandAmount,
     xiuMangCount: state.xiuMangCount,
     money: state.money,
     minBuyin: currentMinBuyin(),
@@ -2970,8 +3245,46 @@ function safeDecide(ctx) {
   }
 }
 
-function scheduleAction(role) {
+// 每个新的决策窗口递增；同一窗口的多条 is_action 消息在 800ms 内复用，避免被去重。
+function nextTurnSeq() {
+  const now = Date.now();
+  if (!state.lastTurnSeqAt || now - state.lastTurnSeqAt > 800) {
+    state.turnSeq = (Number(state.turnSeq) || 0) + 1;
+  }
+  state.lastTurnSeqAt = now;
+  return state.turnSeq;
+}
+
+// 真人出手节奏：小注快、大注慢、偶尔长考，性格快慢不同；上限压在兜底阈值以内。
+function humanTurnDelay(tuning, role) {
+  const call = Math.max(0, Number(state.genScore) || 0);
+  const money = Math.max(0, Number(state.money) || 0);
+  const ratio = money > 0 ? call / money : 0;
+  const bigDecision = call > 0 && (ratio >= 0.3 || call >= 200);
+  let min = Math.max(400, tuning.actionDelayMinMs);
+  let max = Math.max(min + 200, tuning.actionDelayMaxMs);
+  if (bigDecision) {
+    min = Math.max(min, 2200);
+    max = Math.max(max, 4600);
+  } else if (call > 0 && ratio >= 0.1) {
+    min = Math.max(min, 1200);
+    max = Math.max(max, 2900);
+  } else if (call <= 0) {
+    // 没人下注时开口/休：真人往往先想一下再点。
+    min = Math.max(min, 900);
+    max = Math.max(max, 2100);
+  }
+  const aggression = Number(policy.aggression ? policy.aggression() : 0.5) || 0.5;
+  const pace = aggression >= 0.75 ? 0.85 : (aggression <= 0.45 ? 1.15 : 1);
+  let delay = Math.round((min + Math.random() * Math.max(1, max - min)) * pace);
+  // 6% 长考：真人遇到难局会多停 1.5–3.5 秒。
+  if (Math.random() < 0.06) delay += 1500 + Math.floor(Math.random() * 2000);
+  return Math.max(400, Math.min(delay, 6500));
+}
+
+function scheduleAction(role, retry) {
   if (!cfg.autoAction || state.paused || state.stopping) return;
+  if (!retry) state.handWaitTries = 0;
   const turnKey = state.turnKey;
   // 新的决策窗口直接顶掉旧的延迟定时器；否则中间态排的定时器会挡住真正下注，
   // 3 秒兜底就会把强牌过掉（2026-12-05 奋斗膏药对+9 的例子）。
@@ -2983,14 +3296,26 @@ function scheduleAction(role) {
     log('debug', '这个决策窗口已经出过牌（' + turnKey + '），跳过');
     return;
   }
+  // 第二圈（摸第三张之后）如果本地还只有两张，先补一次手牌再决策，
+  // 否则会把“第三张才成的天杠/地对”按两点评，出现该跟不跟（客服 2026-12-08 截图）。
+  if ((Number(state.dealtCount) || 0) > state.hand.length
+    && state.handFillCheckedKey !== turnKey) {
+    state.handFillCheckedKey = turnKey;
+    state.pendingHandCount = Math.max(Number(state.pendingHandCount) || 0, Number(state.dealtCount) || 3);
+    state.handFillRetry = 0;
+    if (!tryFillPendingHand()) {
+      setTimeout(() => {
+        if (state.turnKey === turnKey && !state.paused && !state.stopping) scheduleAction(role);
+      }, 800);
+      return;
+    }
+  }
   const capture = state.captureId;
   // 出牌延迟与决策超时都来自策略，默认 1200–2500ms、6 秒不决策放弃本轮。
   const tuning = strategyOptions().tuning;
-  const minDelay = Math.max(200, tuning.actionDelayMinMs);
-  const maxDelay = Math.max(minDelay, tuning.actionDelayMaxMs);
-  let delay = minDelay + Math.floor(Math.random() * Math.max(1, maxDelay - minDelay));
+  let delay = retry ? 350 : humanTurnDelay(tuning, role);
   // 发牌后第一个行动的人：动画刚播完就出牌不像真人，补 1.5 秒。
-  if (!state.roundFirstActionDone) {
+  if (!retry && !state.roundFirstActionDone) {
     delay += 1500;
     state.roundFirstActionDone = true; // 只给真正的第一个动作补；后续由别人先动也会置位
     log('debug', '本局首个动作，补 1.5 秒延迟');
@@ -3012,6 +3337,14 @@ function scheduleAction(role) {
       scheduleAction(role);
       return;
     }
+    // 时序问题：服务端可能先发「轮到我」，后推「持有_手牌」。手牌还差张时先等，
+    // 最多重排 4 次（约 1.4 秒），避免拿 2 张去算天杠/地对。
+    if ((Number(state.dealtCount) || 0) > state.hand.length && (Number(state.handWaitTries) || 0) < 4) {
+      state.handWaitTries = (Number(state.handWaitTries) || 0) + 1;
+      scheduleAction(role, true);
+      return;
+    }
+    state.handWaitTries = 0;
     if (Date.now() - state.lastDecisionAt > tuning.decideTimeoutMs) {
       // 明确记一条：这次是「决策窗口过期」而不是策略算不出动作。
       log('warn', '决策窗口已过（距轮到我 ' + (Date.now() - state.lastDecisionAt) + 'ms > ' + tuning.decideTimeoutMs + 'ms），本轮不动作');
@@ -3287,13 +3620,13 @@ function onEvent(name, args) {
         } else if (code === 770) {
           // 同样是 770，但服务端提示不是缺钱（例如「当前座位已有玩家」）：换下一个空座。
           log('warn', '预坐失败：770（' + (state.lastPromptText || '无提示') + '），换下一个空座');
-          if (state.presitSeat > 0) state.badSeats.add(state.presitSeat);
+          if (state.presitSeat >= 0) state.badSeats.add(state.presitSeat);
           state.presitSeat = -1;
           state.presitOk = false;
           later(700 + Math.round(Math.random() * 600), tryTakeSeat);
         } else {
           log('warn', '预坐失败：' + code);
-          if (state.presitSeat > 0) state.badSeats.add(state.presitSeat);
+          if (state.presitSeat >= 0) state.badSeats.add(state.presitSeat);
           state.presitSeat = -1;
           state.presitOk = false;
           later(700 + Math.round(Math.random() * 600), tryTakeSeat);
@@ -3566,11 +3899,39 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
 process.on('SIGTERM', () => shutdown('sigterm'));
 process.on('SIGINT', () => shutdown('sigint'));
 
+// 激进程度：默认按账号稳定散开，避免 18 台全是同一档；需要统一时在 policy.env 写数字。
+function policyAggression() {
+  const raw = String(env('XUAN_POLICY_AGGRESSION', 'auto')).trim().toLowerCase();
+  if (raw && raw !== 'auto') return Number(raw);
+  let hash = 0;
+  for (const ch of String(cfg.account || '')) hash = ((hash * 31) + ch.charCodeAt(0)) | 0;
+  return Math.round((0.35 + (Math.abs(hash) % 55) / 100) * 100) / 100;
+}
+
 policy.loadEnvFile(path.join(__dirname, 'policy.env'));
 policy.init({
   mode: env('XUAN_POLICY_MODE', 'off'),
   persona: Number(env('XUAN_POLICY_PERSONA', '1')),
+  personality: env('XUAN_POLICY_PERSONALITY', ''),
   weakBetMinFen: Number(env('XUAN_POLICY_WEAK_BET_MIN_FEN', '7')),
+  counterRaise: env('XUAN_POLICY_COUNTER_RAISE', '1') !== '0',
+  counterSmallUnits: Number(env('XUAN_POLICY_COUNTER_SMALL_UNITS', '1.5')),
+  counterMinTier: Number(env('XUAN_POLICY_COUNTER_MIN_TIER', '11')),
+  mainShoveChance: Number(env('XUAN_POLICY_MAIN_SHOVE_CHANCE', '0.10')),
+  callGate: env('XUAN_POLICY_CALL_GATE', '1') !== '0',
+  callGateUnits: Number(env('XUAN_POLICY_CALL_GATE_UNITS', '1.5')),
+  callGateStackRatio: Number(env('XUAN_POLICY_CALL_GATE_STACK_RATIO', '0.5')),
+  gambleMinUnits: Number(env('XUAN_POLICY_GAMBLE_MIN_UNITS', '3')),
+  gambleMaxStackRatio: Number(env('XUAN_POLICY_GAMBLE_MAX_STACK_RATIO', '0.35')),
+  gambleChance: Number(env('XUAN_POLICY_GAMBLE_CHANCE', '0.20')),
+  mangoEnabled: env('XUAN_POLICY_MANGO_ENABLED', '1') !== '0',
+  mangoBase: Number(env('XUAN_POLICY_MANGO_BASE', '1000')),
+  mangoMainMultiplier: Number(env('XUAN_POLICY_MANGO_MAIN_MULTIPLIER', '1.5')),
+  mangoXiuBase: Number(env('XUAN_POLICY_MANGO_XIU_BASE', '320')),
+  mangoCouBase: Number(env('XUAN_POLICY_MANGO_COU_BASE', '240')),
+  mangoTrashLimit: Number(env('XUAN_POLICY_MANGO_TRASH_LIMIT', '320')),
+  mangoTrashStackMax: Number(env('XUAN_POLICY_MANGO_TRASH_STACK_MAX', '600')),
+  aggression: policyAggression(),
   modelPath: env('XUAN_POLICY_MODEL_PATH', ''),
   modelUrl: env('XUAN_POLICY_MODEL_URL', ''),
   modelSha256: env('XUAN_POLICY_MODEL_SHA256', ''),
@@ -3599,19 +3960,25 @@ setInterval(() => {
   if (state.stopping || state.paused) return;
   // 已经排了出牌定时器就等它，别在延迟期间抢先过牌。
   if (state.actionTimer) return;
-  if (Date.now() - state.pendingActionAt < 5000) return;
+  if (Date.now() - state.pendingActionAt < 9500) return;
   state.pendingActionAt = 0;
   const account = player();
   if (!account) return;
   // 分牌（看牌/扯牌）阶段服务端不接受过牌，这里必须重发 reqShow，否则会一直空转到超时。
   const phaseText = String(state.stateText || '');
   if ((phaseText.includes('看牌') || phaseText.includes('扯牌')) && state.hand.length >= 4) {
-    terminalLog('warn', '分牌 5 秒没推进，重发 reqShow（手牌 ' + JSON.stringify(state.hand) + '）');
+    terminalLog('warn', '分牌 9.5 秒没推进，重发 reqShow（手牌 ' + JSON.stringify(state.hand) + '）');
     try { submitAction(account, safeDecide(strategyContext('扯牌')), state.captureId, '扯牌'); } catch (error) { /* 忽略 */ }
     return;
   }
-  terminalLog('warn', '轮到我 5 秒还没出牌，兜底过牌');
-  try { account.reqPass(String(state.captureId)); } catch (error) { /* 断线忽略 */ }
+  terminalLog('warn', '轮到我 9.5 秒还没出牌，兜底决策');
+  state.pendingActionAt = 0;
+  try {
+    const ctx = strategyContext(String(state.role || '丢休敲大跟不'));
+    submitAction(account, safeDecide(ctx), state.captureId, ctx.role);
+  } catch (error) {
+    try { account.reqPass(String(state.captureId)); } catch (passError) { /* 断线忽略 */ }
+  }
 }, 1000);
 
 // 查某个座位的最新状态（对应真实客户端里别人的 PlayerCtl 对象）。

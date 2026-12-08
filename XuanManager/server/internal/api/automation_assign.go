@@ -71,13 +71,14 @@ FROM mgr_automation_worker w WHERE w.id = ?`, workerID).Scan(&status, &maxRobots
 	}
 
 	type candidate struct {
-		id         int64
-		account    string
-		terminalNo string
-		clubID     string
-		clubName   string
+		id          int64
+		account     string
+		terminalNo  string
+		clubID      string
+		clubName    string
+		personality string
 	}
-	rows, err := db.QueryContext(ctx, `SELECT r.id, r.account, r.terminal_no, r.club_id, COALESCE(c.name, '')
+	rows, err := db.QueryContext(ctx, `SELECT r.id, r.account, r.terminal_no, r.club_id, COALESCE(c.name, ''), r.personality
 FROM mgr_automation_robot r
 LEFT JOIN mgr_automation_club c ON c.club_id = r.club_id
 WHERE r.worker_id IS NULL AND r.enabled = 1 AND r.join_status = 'joined'
@@ -92,7 +93,7 @@ ORDER BY r.id LIMIT ?`, free)
 	list := []candidate{}
 	for rows.Next() {
 		var item candidate
-		if err := rows.Scan(&item.id, &item.account, &item.terminalNo, &item.clubID, &item.clubName); err != nil {
+		if err := rows.Scan(&item.id, &item.account, &item.terminalNo, &item.clubID, &item.clubName, &item.personality); err != nil {
 			rows.Close()
 			if logger != nil {
 				logger.Error("assign robots scan waiting", "error", err, "workerId", workerID)
@@ -111,9 +112,13 @@ ORDER BY r.id LIMIT ?`, free)
 
 	assigned := 0
 	for _, item := range list {
+		personality := item.personality
+		if personality == "" {
+			personality = randomRobotPersonality()
+		}
 		result, err := db.ExecContext(ctx, `UPDATE mgr_automation_robot
-SET worker_id = ?, status = 'idle', desired_status = 'running', schedule_state = '', last_error = '', last_heartbeat = NOW()
-WHERE id = ? AND worker_id IS NULL`, workerID, item.id)
+SET worker_id = ?, status = 'idle', desired_status = 'running', schedule_state = '', last_error = '', last_heartbeat = NOW(), personality = ?
+WHERE id = ? AND worker_id IS NULL`, workerID, personality, item.id)
 		if err != nil {
 			if logger != nil {
 				logger.Error("assign robot update", "error", err, "workerId", workerID, "robotId", item.id)
@@ -125,11 +130,12 @@ WHERE id = ? AND worker_id IS NULL`, workerID, item.id)
 		}
 		assigned++
 		recordWorkerEvent(ctx, db, workerID, workerEventRobotAssigned, item.id, item.terminalNo, map[string]any{
-			"account":    item.account,
-			"terminalNo": item.terminalNo,
-			"clubId":     item.clubID,
-			"clubName":   item.clubName,
-			"message":    "分配账号 " + item.account,
+			"account":     item.account,
+			"terminalNo":  item.terminalNo,
+			"clubId":      item.clubID,
+			"clubName":    item.clubName,
+			"personality": personality,
+			"message":     "分配账号 " + item.account,
 		})
 	}
 	if assigned > 0 {
@@ -201,9 +207,9 @@ func releaseRobotsOfWorker(ctx context.Context, db *sql.DB, logger *slog.Logger,
 		return 0
 	}
 	type row struct {
-		id        int64
-		account   string
-		terminal  string
+		id       int64
+		account  string
+		terminal string
 	}
 	items := []row{}
 	rows, err := db.QueryContext(ctx, `SELECT id, account, terminal_no FROM mgr_automation_robot

@@ -57,6 +57,7 @@ type terminal struct {
 	buyinMultiple int
 	roomPi        string
 	intelligence  int
+	personality   string
 	// 只登录激活：拉起客户端后等它登录成功就退出，不进俱乐部房间。
 	loginOnly bool
 
@@ -236,6 +237,7 @@ func (a *agent) runRealTerminal(t *terminal) {
 	account, password := t.account, t.password
 	clubID, inviteCode, joinStatus := t.clubID, t.inviteCode, t.joinStatus
 	buyin, robotID, roomPi := t.buyinMultiple, t.robotID, t.roomPi
+	personality := t.personality
 	gps, profitMode, profitTarget := t.gps, t.profitMode, t.profitTarget
 	periodStart, periodEnd, todayNet, periodNet := t.periodStart, t.periodEnd, t.todayNet, t.periodNet
 	clubGold := t.clubGold
@@ -263,6 +265,9 @@ func (a *agent) runRealTerminal(t *terminal) {
 	)
 	if buyin > 0 {
 		env = append(env, "XUAN_BUYIN_MULTIPLE="+strconv.Itoa(buyin))
+	}
+	if personality != "" {
+		env = append(env, "XUAN_POLICY_PERSONALITY="+personality)
 	}
 	if roomPi != "" {
 		env = append(env, "XUAN_ROOM_PI="+roomPi)
@@ -581,6 +586,10 @@ func (a *agent) ensureTerminal(item assignment) {
 	// 身份与输赢目标跟着心跳走：客户端在跑时用控制行热更新，不重启进程（重启会离桌）。
 	configChanged := nextStrategy != t.strategy
 	t.strategy = nextStrategy
+	if item.Personality != "" && item.Personality != t.personality {
+		t.personality = item.Personality
+		configChanged = true
+	}
 	if item.Gps != "" && item.Gps != t.gps {
 		t.gps = item.Gps
 		configChanged = true
@@ -616,6 +625,7 @@ func (a *agent) ensureTerminal(item assignment) {
 		"todayNet":     t.todayNet,
 		"periodNet":    t.periodNet,
 		"clubGold":     t.clubGold,
+		"personality":  t.personality,
 	}
 	// 策略整份下发，客户端按需覆盖跑法参数与打牌阈值。
 	if t.strategy != "" {

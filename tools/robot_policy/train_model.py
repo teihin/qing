@@ -135,13 +135,13 @@ def feature_columns(df, runtime_safe=False, approx_mask=False, real_role=False):
         'max_single', 'min_single', 'is_pair', 'hi_is_special',
         'has_2', 'has_8', 'has_9', 'has_q',
         'first_has_2', 'first_has_8', 'first_has_9', 'first_has_q',
-        'hand_is_big', 'protect_big',
+        'hand_is_big', 'protect_big', 'grade', 'main_count',
         'bet_round', 'is_last_round', 'bet_amount', 'money_left', 'bet_ratio',
         'unit', 'bet_units', 'pot_amount', 'pot_ratio',
         'players_start', 'players_left', 'position', 'seat', 'is_banker',
         'action_index', 'is_first_to_act',
         'raises_so_far', 'folds_so_far', 'calls_so_far', 'rests_so_far', 'knocks_so_far',
-        'prev_actor_is_me', 'own_action_count', 'hour', 'weekday', 'round_number',
+        'prev_actor_is_me', 'own_action_count',
     ]
     cols = list(base)
     for col in ACTION_COLUMNS:
@@ -404,7 +404,7 @@ def main():
         reg_lambda=1.0,
         random_state=42,
         n_jobs=8,
-        class_weight='balanced',
+        class_weight=None,
     )
     fit_kwargs = {}
     if len(X_valid) > 0:

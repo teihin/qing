@@ -16,6 +16,7 @@ import {
   endReasonLabel,
   formatMoney,
   formatSigned,
+  robotPersonalityLabel,
   roomPiText,
   statusLabel,
   timeText,
@@ -282,7 +283,7 @@ export default function AutomationRobotsPage({ can, notify }: AutomationPageProp
           <table className="automation-table automation-table--robots">
             <thead><tr>
               {canOperate && <th className="automation-select-cell"><input type="checkbox" checked={allSelected} onChange={toggleSelectAll} aria-label="全选本页机器人" /></th>}
-              <th>机器人</th><th>用户ID</th><th>俱乐部 / 金币</th><th>智力</th><th>加入状态</th><th>状态 / 启用</th><th>房间 / 今日</th><th>心跳</th><th>操作</th>
+              <th>机器人</th><th>用户ID</th><th>俱乐部 / 金币</th><th>智力</th><th>性格</th><th>加入状态</th><th>状态 / 启用</th><th>房间 / 今日</th><th>心跳</th><th>操作</th>
             </tr></thead>
             <tbody>
               {pageItems.map((robot) => <tr key={robot.id} className={[robot.riskFlag ? "is-risk" : "", robot.activatedAt ? "" : "automation-row-inactive"].filter(Boolean).join(" ")}>
@@ -291,6 +292,7 @@ export default function AutomationRobotsPage({ can, notify }: AutomationPageProp
                 <td>{robot.playerId || <span className="automation-warn-text">未登录</span>}</td>
                 <td><RobotClubCell robot={robot} /></td>
                 <td>{effectiveIntelligence(robot)}<small className="cell-subtitle">{robot.intelligence > 0 ? "单独设置" : "跟随分组"}</small></td>
+                <td>{robotPersonalityLabel(robot.personality)}<small className="cell-subtitle">{robot.personality ? "已设置" : "投放时随机"}</small></td>
                 <td><AutomationBadge value={robot.joinStatus} /><small className="cell-subtitle">邀请码 {robot.inviteCode || "—"}</small></td>
                 <td><AutomationBadge value={robot.status} /> <AutomationBadge value={robot.enabled ? "enabled" : "disabled"} />{!robot.activatedAt && <AutomationBadge value="pending" label="未激活" />}{robot.riskFlag && <small className="automation-risk-text">风控标记</small>}
                   {/* 状态是「终端进程」的状态，不是分配关系：补一行节点与期望状态，避免「已分配却显示空闲」看不出原因。 */}
@@ -428,6 +430,7 @@ function RobotDetailModal({ robotId, initialTab, canOperate, notify, onClose, on
           <div><dt>加入时间</dt><dd>{timeText(robot.joinedAt)}</dd></div>
           <div><dt>账号激活</dt><dd className={robot.activatedAt ? "" : "automation-warn-text"}>{robot.activatedAt ? timeText(robot.activatedAt) : robot.activationError || "未激活，等空闲 Worker 自动登录一次"}</dd></div>
           <div><dt>智力</dt><dd>{effectiveIntelligence(robot)}（{robot.intelligence > 0 ? "单独设置" : "跟随分组"}）</dd></div>
+          <div><dt>性格</dt><dd>{robotPersonalityLabel(robot.personality)}{robot.personality ? "" : "（投放时随机）"}</dd></div>
           <div><dt>周期净分</dt><dd className={robot.periodNet < 0 ? "automation-warn-text" : ""}>{formatSigned(robot.periodNet)}</dd></div>
           <div><dt>默认带入</dt><dd>{robot.buyinMultiple} 倍房间最低带入</dd></div>
           <div><dt>只进底皮</dt><dd>{roomPiText(robot.roomPi)}</dd></div>

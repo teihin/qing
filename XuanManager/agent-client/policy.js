@@ -22,10 +22,29 @@ let logger = null;
 let config = {
   mode: 'off',
   persona: 1,
+  personality: '',
   weakBetMinFen: 7,
   modelPath: '',
   modelUrl: '',
   modelSha256: '',
+  counterRaise: true,
+  counterSmallUnits: 1.5,
+  counterMinTier: 11,
+  mainShoveChance: 0.1,
+  callGate: true,
+  callGateUnits: 1.5,
+  callGateStackRatio: 0.5,
+  gambleMinUnits: 3,
+  gambleMaxStackRatio: 0.35,
+  gambleChance: 0.2,
+  mangoEnabled: true,
+  mangoBase: 1000,
+  mangoMainMultiplier: 1.5,
+  mangoXiuBase: 320,
+  mangoCouBase: 240,
+  mangoTrashLimit: 320,
+  mangoTrashStackMax: 600,
+  aggression: 0.8,
 };
 let loadLogged = false;
 let downloadStarted = false;
@@ -128,16 +147,57 @@ function downloadModel(url, target) {
   });
 }
 
+const PERSONALITY_AGGRESSION = {
+  aggressive: 0.9,
+  conservative: 0.5,
+  veteran: 0.3,
+};
+
+function normalizePersonality(value) {
+  const text = String(value || '').trim().toLowerCase();
+  return Object.prototype.hasOwnProperty.call(PERSONALITY_AGGRESSION, text) ? text : '';
+}
+
+function setPersonality(value) {
+  const personality = normalizePersonality(value);
+  if (!personality) return false;
+  config.personality = personality;
+  config.aggression = PERSONALITY_AGGRESSION[personality];
+  return true;
+}
+
 function init(options) {
   const input = options || {};
   config = {
     mode: String(input.mode || 'off').toLowerCase(),
     persona: Math.max(0, Math.floor(num(input.persona, 1))),
+    personality: normalizePersonality(input.personality),
     weakBetMinFen: Math.max(0, Math.min(99, Math.floor(num(input.weakBetMinFen, 7)))),
     modelPath: String(input.modelPath || '').trim(),
     modelUrl: String(input.modelUrl || '').trim(),
     modelSha256: String(input.modelSha256 || '').trim(),
+    counterRaise: input.counterRaise !== false && String(input.counterRaise || '1') !== '0',
+    counterSmallUnits: Math.max(0.5, num(input.counterSmallUnits, 1.5)),
+    counterMinTier: Math.max(0, Math.min(21, Math.floor(num(input.counterMinTier, 11)))),
+    mainShoveChance: Math.max(0, Math.min(1, num(input.mainShoveChance, 0.1))),
+    callGate: input.callGate !== false && String(input.callGate || '1') !== '0',
+    callGateUnits: Math.max(0.5, num(input.callGateUnits, 1.5)),
+    callGateStackRatio: Math.max(0, Math.min(1, num(input.callGateStackRatio, 0.5))),
+    gambleMinUnits: Math.max(1, num(input.gambleMinUnits, 3)),
+    gambleMaxStackRatio: Math.max(0.05, Math.min(1, num(input.gambleMaxStackRatio, 0.35))),
+    gambleChance: Math.max(0, Math.min(1, num(input.gambleChance, 0.2))),
+    mangoEnabled: input.mangoEnabled !== false && String(input.mangoEnabled || '1') !== '0',
+    mangoBase: Math.max(1, num(input.mangoBase, 1000)),
+    mangoMainMultiplier: Math.max(1, num(input.mangoMainMultiplier, 1.5)),
+    mangoXiuBase: Math.max(1, num(input.mangoXiuBase, 320)),
+    mangoCouBase: Math.max(1, num(input.mangoCouBase, 240)),
+    mangoTrashLimit: Math.max(1, num(input.mangoTrashLimit, 320)),
+    mangoTrashStackMax: Math.max(1, num(input.mangoTrashStackMax, 600)),
+    aggression: Math.max(0, Math.min(1, num(input.aggression, 0.8))),
   };
+  if (config.personality) {
+    config.aggression = PERSONALITY_AGGRESSION[config.personality];
+  }
   logger = input.logger;
   if (config.mode === 'off') {
     if (!loadLogged) log('info', '真人决策模型：off（走现有规则）');
@@ -147,7 +207,7 @@ function init(options) {
   const loaded = loadLocal();
   if (!loaded && config.modelUrl) downloadModel(config.modelUrl, modelFilePath());
   if (!loaded && !config.modelUrl) log('warn', '真人决策模型未配置本地文件或下载地址，先走现有规则');
-  if (!loadLogged) log('info', '真人决策模型：' + config.mode + '，弱牌下注门槛 ' + config.weakBetMinFen + '，人设 ' + config.persona);
+  if (!loadLogged) log('info', '真人决策模型：' + config.mode + '，弱牌下注门槛 ' + config.weakBetMinFen + '，人设 ' + config.persona + '，激进 ' + config.aggression);
   loadLogged = true;
   return { available: !!model, mode: config.mode };
 }
@@ -229,7 +289,7 @@ function handStats(cards) {
 }
 
 function potTotalOf(ctx) {
-  const total = num(ctx.beicount, 0);
+  const total = num(ctx.potTotal, 0) || num(ctx.beicount, 0);
   if (total > 0) return total;
   return Math.max(0, num(ctx.tableBet, 0));
 }
@@ -287,6 +347,12 @@ function amountFeatures(ctx, stats) {
   values.pot_units = potTotal / Math.max(unit, 1);
   values.pot_ratio = potTotal / money;
   values.pot_odds = call / Math.max(potTotal + call, 1);
+  // v7 起模型直接用牌级（客服 2026-12-08 表）和主牌张数。
+  const graded = typeof strategy.handGrade === 'function'
+    ? strategy.handGrade(ctx.hand)
+    : { grade: 0 };
+  values.grade = Number(graded.grade) || 0;
+  values.main_count = (stats.has_2 ? 1 : 0) + (stats.has_8 ? 1 : 0) + (stats.has_q ? 1 : 0);
   values.my_bet_before = myBet;
   values.my_bet_ratio = myBet / money;
   values.max_other_bet = Math.max(0, other);
@@ -355,13 +421,12 @@ function inferAmount(features) {
 
 function legalActions(ctx) {
   const flags = strategy.parseRole(ctx.role);
-  const betUnits = (Array.isArray(ctx.betUnits) ? ctx.betUnits : []).map(Number).filter((v) => v > 0);
   return {
     diu: !!flags.diu,
     xiu: !!flags.xiu,
     gen: !!flags.gen,
     qiao: !!flags.qiao,
-    da: !!(flags.da && betUnits.length > 0),
+    da: !!flags.da,
   };
 }
 
@@ -438,24 +503,50 @@ function decideAmount(ctx, ruleDecision) {
   }
   if (!chosen) return ruleDecision;
 
-  const strong = !!(stats.first_pair_fen >= 9 || stats.is_pair || stats.protect_big);
+  const weakBetMinFen = num(ctx.weakBetMinFen, config.weakBetMinFen);
+  const unit = unitOf(ctx);
+  const tableBet = tableMaxOf(ctx);
+  const call = Math.max(0, tableBet - myBetOf(ctx));
+  const money = Math.max(0, num(ctx.money, 0));
+  const pot = Math.max(potTotalOf(ctx), tableBet, unit);
+  const allIn = myBetOf(ctx) + money;
+  const hand = handClass(stats, ctx.hand);
+  const shoutHand = isShoutHand(ctx.hand, hand);
+  const dynamicTargets = legal.da ? dynamicRaiseTargets(ctx, hand) : [];
+  const aggression = Math.max(0, Math.min(1, num(config.aggression, 0.8)));
   let guardNote = '';
-  if (strong && (chosen === 'xiu' || chosen === 'diu') && candidates.length > 0) {
-    const pick = nearestBet(candidates, predicted);
-    chosen = pick.action;
-    target = pick.target;
-    amount = pick.action === 'da' ? Math.trunc(pick.target) : null;
-    guardNote = '；强牌保护';
+  let refinedByRule = false;
+  let mangoRule = false;
+  if (config.counterRaise || config.callGate) {
+    const refined = refineDecision({
+      ctx, hand, legal, stats, chosen, target, call, money, unit, pot, allIn, aggression, dynamicTargets,
+    });
+    if (refined && refined.chosen) {
+      chosen = refined.chosen;
+      target = refined.target;
+      guardNote = '；' + (refined.note || '规则');
+      refinedByRule = true;
+      mangoRule = String(refined.note || '').indexOf('芒果') >= 0;
+    }
   }
 
-  // 小牌不主动开注：2/8/Q 是特殊牌，保留模型判断；其余牌型分 <= 门槛时改为休/丢。
-  const weakBetMinFen = num(ctx.weakBetMinFen, config.weakBetMinFen);
-  const weak = !strong
-    && stats.fen_hi <= weakBetMinFen
-    && !stats.has_2
-    && !stats.has_8
-    && !stats.has_q;
-  if (weak && (chosen === 'gen' || chosen === 'qiao' || chosen === 'da')) {
+  // 天杠以上：面对下注永远不弃；没有跟/加可用时才敲。
+  if (hand.tianGang && call > 0 && (chosen === 'xiu' || chosen === 'diu')) {
+    if (legal.gen) { chosen = 'gen'; target = tableBet; guardNote = '；天杠以上不弃'; }
+    else if (legal.qiao) { chosen = 'qiao'; target = allIn; guardNote = '；天杠以上敲'; }
+    else if (legal.da && dynamicTargets.length) {
+      chosen = 'da'; target = pickRaiseTarget(dynamicTargets, hand, aggression, allIn); guardNote = '；天杠以上反招';
+    }
+  }
+
+  // 无主弱牌：便宜跟注放行；贵注/主动加注仍然拦。
+  const weak = !hand.strong && !hand.medium && !hand.mainOnly && stats.fen_hi <= weakBetMinFen;
+  const expensiveCall = call > 0 && (
+    call > config.callGateUnits * unit
+    || (money > 0 && call > config.callGateStackRatio * money)
+    || (pot > 0 && call / (pot + call) > 0.3)
+  );
+  if (weak && !shoutHand && !refinedByRule && (chosen === 'da' || chosen === 'qiao' || (config.callGate && chosen === 'gen' && expensiveCall))) {
     if (legal.xiu) chosen = 'xiu';
     else if (legal.diu) chosen = 'diu';
     if (chosen === 'xiu' || chosen === 'diu') {
@@ -464,13 +555,49 @@ function decideAmount(ctx, ruleDecision) {
       guardNote = '；弱牌不下注';
     }
   }
-  if (chosen === 'da' && (!(amount > 0) || !legal.da)) return ruleDecision;
+
+  if (chosen === 'da') {
+    if (!legal.da) return ruleDecision;
+    // 客服反馈③：不要永远落回 320/640/1280，按底池/对手注生成动态档位。
+    if (!refinedByRule || !(target > 0)) {
+      target = pickRaiseTarget(dynamicTargets, hand, aggression, allIn);
+    }
+    if (!(target > 0)) return ruleDecision;
+    if (target >= allIn - 1e-9 && legal.qiao) {
+      chosen = 'qiao';
+      target = allIn;
+      guardNote += '；全下';
+    }
+    amount = chosen === 'da' ? Math.trunc(target) : null;
+  } else if (chosen === 'gen') {
+    target = tableBet > 0 ? tableBet : target;
+    amount = null;
+  } else if (chosen === 'qiao') {
+    if (!(allIn > 0)) return ruleDecision;
+    target = allIn;
+    amount = null;
+  } else {
+    target = null;
+    amount = null;
+  }
+  if (chosen === 'da' && !(amount > 0)) return ruleDecision;
+  if (chosen === 'da' && amount >= allIn && legal.qiao) {
+    chosen = 'qiao';
+    target = allIn;
+    amount = null;
+    guardNote += '；改敲';
+  }
 
   const probText = '丢' + pFold.toFixed(2) + ' 休' + pRest.toFixed(2) + ' 下注' + pBet.toFixed(2);
-  const candidateText = candidates.map((c) => ACTION_TO_LABEL[c.action] + c.target).join('/') || '无';
+  const candidateText = [
+    (legal.gen && tableBet > myBetOf(ctx)) ? '跟' + tableBet : '',
+    legal.qiao ? '敲' + allIn : '',
+  ].concat(dynamicTargets.map((value) => '大' + value)).filter(Boolean).join('/') || '无';
   const reason = '金额模型 ' + probText + '；预测下注 ' + Math.round(predicted)
     + '，候选 ' + candidateText + '，选择 ' + (target == null ? ACTION_TO_LABEL[chosen] : ACTION_TO_LABEL[chosen] + Math.round(target))
-    + '；意图 ' + String(ctx.intent || 'neutral') + '；人设 ' + config.persona + guardNote;
+    + '；底皮 ' + unit + '，跟注 ' + call + '，余额 ' + money + '（' + (money > 0 && money <= config.counterSmallUnits * unit ? '短码' : '深码') + '）'
+    + '；牌力 ' + hand.tier + (hand.hasMain ? ' 含主' : '') + '；意图 ' + String(ctx.intent || 'neutral')
+    + '；人设 ' + config.persona + '；激进 ' + aggression.toFixed(2) + guardNote;
   return {
     action: chosen,
     amount,
@@ -483,6 +610,13 @@ function decideAmount(ctx, ruleDecision) {
       predicted,
       target,
       candidates,
+      rule: guardNote,
+      handTier: hand.tier,
+      hasMain: hand.hasMain,
+      call,
+      money,
+      shortStack: money > 0 && money <= config.counterSmallUnits * unit,
+      aggression,
     },
   };
 }
@@ -492,8 +626,565 @@ function decide(ctx, ruleDecision) {
   return decideAmount(ctx, ruleDecision);
 }
 
+
+function clampNum(value, min, max) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return min;
+  return Math.max(min, Math.min(max, n));
+}
+
+// 2/8/Q 是主牌；天杠以上（默认 >=11）才算真正的大牌。
+// mainOnly = 只有主牌、没有对子/保护牌，用于“带主牌不能无脑跟”的跟注纪律。
+function handClass(stats, handCards) {
+  const tier = Math.max(Number(stats.first_pair_fen) || 0, Number(stats.fen_hi) || 0);
+  const hasMain = !!(stats.has_2 || stats.has_8 || stats.has_q);
+  const premium = tier >= config.counterMinTier;
+  // 客服 2026-12-08 牌级表（含颜色）：9 顶级大牌 / 8 中豹对子 / 7 红对子 /
+  // 6 黑对子 / 5 一般好牌 / 4 一般牌型 / 3 烂牌 / 2 散牌。
+  // 对子必须同数字同颜色；同数字不同颜色不是对子（4♦+4♣ 只是 8 点散牌）。
+  const graded = typeof strategy.handGrade === 'function'
+    ? strategy.handGrade(handCards)
+    : { grade: 0, name: '' };
+  const grade = Number(graded.grade) || 0;
+  const gradeKnown = grade >= 2;
+  const pair = gradeKnown ? grade >= 6 : !!stats.is_pair;
+  // 红对子及以上（含顶级大牌/中豹对子）是真强牌，永不弃、可反招；
+  // 黑对子算好牌（可以跟、可以小加），但不当成顶级牌硬敲。
+  const strongHand = gradeKnown ? grade >= 7 : (pair || premium || Number(stats.fen_hi) >= 10);
+  const medium = !strongHand && (gradeKnown
+    ? grade === 6 || grade === 5
+    : !!(stats.protect_big || tier >= 9));
+  // 烂牌 = 客服名单里的烂牌；散牌比烂牌还差。
+  const trashGrade = gradeKnown ? grade <= 3 : false;
+  return {
+    tier,
+    hasMain,
+    mainCount: (stats.has_2 ? 1 : 0) + (stats.has_8 ? 1 : 0) + (stats.has_q ? 1 : 0),
+    hasDi: !!stats.has_2,
+    pair,
+    premium,
+    medium,
+    strong: strongHand,
+    mainOnly: hasMain && !strongHand && !medium,
+    tianGang: premium,
+    grade,
+    gradeName: graded.name || '',
+    gradeKnown,
+    trashGrade,
+  };
+}
+
+// “大”不再只取 betUnits 三档：按底皮取整，围绕底池/对手注生成动态档位。
+// 只用其他玩家最后两张公开牌：前两张是暗牌，机器人看不到，也不能拿来决策。
+// 客服口径的“两张牌”烂牌组合（不分颜色）：
+// 13=1+3、18=1+8、19=1+9、24=2+4、26=2+6、27=2+7、36=3+6、
+// 38=3+8、39=3+9、45=4+5、48=4+8、58=5+8、J8=11+8、J9=11+9、双花8（非真对子的两张 8）。
+const TRASH_COMBOS = [
+  '1+3', '1+8', '1+9', '2+4', '2+6', '2+7',
+  '3+6', '3+8', '3+9', '4+5', '4+8', '5+8',
+  '3+11', '4+11', '5+11', '6+11', '7+11',
+  '8+11', '9+11', '8+8',
+];
+
+// 客服 2026-12-07 21:52（后一条，覆盖“别用烂牌喊钱”）：这些前两张组合可以主动喊。
+// 49=4+9、59=5+9、48=4+8、58=5+8、18=1+8、19=1+9、J8=11+8，以及任何带主牌（2/8/Q）的牌型。
+const SHOUT_COMBOS = ['4+9', '5+9', '4+8', '5+8', '1+8', '1+9', '8+11'];
+
+function isShoutHand(hand, handClassValue) {
+  if (handClassValue && handClassValue.hasMain) return true;
+  return SHOUT_COMBOS.indexOf(firstTwoPattern(hand)) >= 0;
+}
+
+function firstTwoPattern(hand) {
+  const cards = (Array.isArray(hand) ? hand : [])
+    .filter((card) => Array.isArray(card) && Number(card[1]) > 0)
+    .slice(0, 2);
+  if (cards.length < 2) return '';
+  const nums = cards.map((card) => Number(card[1])).sort((a, b) => a - b);
+  return String(nums[0]) + '+' + String(nums[1]);
+}
+
+// 双花 8 只有“不是真对子”时才算烂牌：红8+黑8 是人対，不能当烂牌丢。
+// 多家人弃牌名单：J8/J9 是 9 点，能和别人抢芒果，不按“人多必弃”处理。
+const MULTIWAY_FOLD_COMBOS = TRASH_COMBOS.filter((item) => item !== '8+11' && item !== '9+11');
+
+function isMultiwayFoldCombo(hand, stats) {
+  const pattern = firstTwoPattern(hand);
+  if (!pattern) return false;
+  if (pattern === '8+8' && stats && stats.is_pair) return false;
+  return MULTIWAY_FOLD_COMBOS.indexOf(pattern) >= 0;
+}
+
+// 烂牌里最差的几张：芒果再接近也不要无脑跟（0/1 点、双 8 异色等）。
+function potCommittedIn(input) {
+  const myBet = myBetOf(input.ctx || {});
+  const money = Math.max(0, num((input.ctx || {}).money, 0));
+  const total = myBet + money;
+  return total > 0 && myBet / total >= 0.8;
+}
+
+function isTrashHardFold(ctx, hand) {
+  const tier = Number(hand && hand.tier) || 0;
+  const cards = (Array.isArray(ctx.hand) ? ctx.hand : []).filter((c) => Array.isArray(c) && Number(c[1]) > 0);
+  const nums = cards.slice(0, 2).map((c) => Number(c[1]));
+  // 同数字不同颜色（双花 4/6/7/8/10）：不是对子，牌力也差，硬弃。
+  if (nums.length === 2 && nums[0] === nums[1]) return true;
+  return tier <= 1;
+}
+
+function isTrashCombo(hand, stats) {
+  const pattern = firstTwoPattern(hand);
+  if (!pattern) return false;
+  if (pattern === '8+8' && stats && stats.is_pair) return false;
+  return TRASH_COMBOS.indexOf(pattern) >= 0;
+}
+
+function maxVisibleOpponentFen(ctx) {
+  let best = 0;
+  const table = Array.isArray(ctx.table) ? ctx.table : [];
+  for (const item of table) {
+    const cards = (item && Array.isArray(item.cards) ? item.cards : [])
+      .filter((card) => Array.isArray(card) && Number(card[1]) > 0)
+      .slice(-2);
+    if (cards.length < 2) continue;
+    const fen = strategy.pairFen(cards[0], cards[1], ctx.opts || {});
+    if (fen > best) best = fen;
+  }
+  return best;
+}
+
+function dynamicRaiseTargets(ctx, hand) {
+  const unit = Math.max(1, unitOf(ctx));
+  const myBet = myBetOf(ctx);
+  const tableBet = tableMaxOf(ctx);
+  const money = Math.max(0, num(ctx.money, 0));
+  const allIn = myBet + money;
+  const cap = num(ctx.beiShuMax, 0);
+  // bei_shu_max 是“本次加注上限/增量”，不是全桌总额：例如桌上下到 40、上限 20，合法加注到 60。
+  const capTarget = cap > 0 ? tableBet + cap : allIn;
+  const maxTarget = Math.min(allIn, capTarget);
+  const pot = Math.max(potTotalOf(ctx), tableBet, unit);
+  const units = (Array.isArray(ctx.betUnits) ? ctx.betUnits : []).map(Number).filter((v) => v > 0);
+  const minUnit = units.length ? Math.min.apply(null, units) : unit;
+  const minTarget = tableBet > 0 ? tableBet + unit : Math.max(unit, minUnit);
+  if (!(maxTarget > myBet) || maxTarget < minTarget) return [];
+  const fractions = hand.tianGang ? [0.25, 0.33, 0.5, 0.75, 1.0]
+    : (hand.strong ? [0.2, 0.33, 0.5, 0.75] : [0.5]);
+  const raw = fractions.map((f) => tableBet + pot * f);
+  raw.push(tableBet + Math.max(unit, (tableBet - myBet) * 1.5));
+  raw.push(tableBet + Math.max(unit, (tableBet - myBet) * 2));
+  raw.push(maxTarget);
+  const out = [];
+  raw.forEach((value) => {
+    let target = Math.round(value / unit) * unit;
+    if (target <= tableBet) target = tableBet + unit;
+    if (target < minTarget) target = minTarget;
+    if (target > maxTarget) target = maxTarget;
+    if (target > myBet && target <= maxTarget && !out.some((x) => Math.abs(x - target) < 1e-9)) {
+      out.push(Math.trunc(target));
+    }
+  });
+  return out.sort((a, b) => a - b);
+}
+
+function pickRaiseTarget(targets, hand, aggression, allIn) {
+  if (!targets.length) return null;
+  let list = targets;
+  // 深码反招默认不把“大”直接顶到全下；要全下走 qiao，短码才允许从“大”转全下。
+  if (list.length > 1 && allIn > 0 && list[list.length - 1] >= allIn - 1e-9) {
+    list = list.slice(0, -1);
+  }
+  const base = hand.tianGang ? 0.6 : (hand.strong ? 0.45 : 0.35);
+  const factor = clampNum(base + (aggression - 0.5) * 0.25 + (Math.random() - 0.5) * 0.35, 0, 0.999);
+  return list[Math.min(list.length - 1, Math.floor(factor * list.length))];
+}
+
+// 芒果池跟注：不是固定金额无脑跟，而是按芒果池、底皮和手牌档位给一个上限。
+// 8人/底皮20的口径来自客服：基础簸簸 1000，主牌上限 1.5×=1500，烂牌 320/600。
+function mangoCallAction(ctx, hand, legal, call, money, unit, stats) {
+  if (!config.mangoEnabled || call <= 0 || money <= 0) return null;
+  const pool = Math.max(0, num(ctx.mangAmount, 0));
+  if (pool <= 0) return null;
+  const scale = Math.max(0.05, unit / 20);
+  const base = config.mangoBase * scale;
+  const mainLimit = base * config.mangoMainMultiplier;
+  const state = Math.max(0, Math.min(2, num(ctx.mangState, 0)));
+  const count = state === 1 ? Math.max(1, num(ctx.mangXiuCount, 1))
+    : state === 2 ? Math.max(1, num(ctx.mangZouCount, 1))
+      : Math.max(1, num(ctx.mangQuanCount, 1));
+  const stateBase = state === 1 ? config.mangoXiuBase : state === 2 ? config.mangoCouBase : config.mangoBase;
+  // 圈芒没有“烂牌 320”的口径；休/揍按基础 320/240 × x几。
+  const trashLimit = (state === 1 || state === 2 ? stateBase * count : config.mangoTrashLimit) * scale;
+  const trashStackMax = config.mangoTrashStackMax * scale;
+  // 烂牌按客服明确的两张组合名单，不再把所有 ≤7 点的牌都算烂牌（4+6=0 点不在此列）。
+  const trash = hand.gradeKnown
+    ? (hand.trashGrade && !hand.strong)
+    : (!!isTrashCombo(ctx.hand, stats) && !hand.hasMain && !hand.strong && hand.tier <= 7);
+
+  const toCall = () => {
+    if (legal.gen) return { chosen: 'gen', target: tableMaxOf(ctx) };
+    if (legal.qiao) return { chosen: 'qiao', target: myBetOf(ctx) + Math.max(0, num(ctx.money, 0)) };
+    return null;
+  };
+  // 1) 芒果池 >= 自己剩余可下注的钱：正常玩家会跟（客服原话）。
+  //    但四张已成型、最小一门只有 0/1 点的死牌（如 8/0）不能因为芒果覆盖就全下。
+  const cardCount = Number(stats && stats.card_count) || 0;
+  let lowFen = Math.min(Number(stats && stats.fen_hi) || 0, Number(stats && stats.fen_lo) || 0);
+  if (cardCount >= 4) {
+    // 用实际会提交的拆法算最小一门：8/0 这种“大牌带 0 点”不能因为统计里的最佳小大而漏判。
+    const chosenSplit = strategy.chooseSplit(ctx.hand, ctx.opts || {});
+    const cards = (chosenSplit && chosenSplit.cards) || [];
+    if (cards.length >= 4) {
+      lowFen = Math.min(
+        strategy.pairFen(cards[0], cards[1], ctx.opts || {}),
+        strategy.pairFen(cards[2], cards[3], ctx.opts || {}),
+      );
+    }
+  }
+  const deadBottom = lowFen <= 1;
+  const poolGrade = (typeof strategy.handGrade === 'function'
+    ? Number(strategy.handGrade(ctx.hand).grade) || 0 : 0);
+  // 烂牌/散牌（≤3 级）不因为“芒果池盖住余额”就全下：牌本身不值这个价。
+  if (pool >= money && !deadBottom && poolGrade >= 4) {
+    const action = toCall();
+    if (action) return Object.assign(action, { note: '芒果池覆盖余额，跟' });
+  }
+  // 2) 带主牌：按基础簸簸 1.5 倍以内跟，超过再看牌力/赔率。
+  const tianMain = !!(stats && stats.has_q);
+  if (hand.hasMain && (hand.tier >= 5 || tianMain) && call <= mainLimit && pool >= call && !deadBottom) {
+    const action = toCall();
+    if (action) return Object.assign(action, { note: '主牌芒果上限内跟' });
+  }
+  // 3) 普通烂牌：余额不高时，最多跟 320（按底皮缩放）。
+  if (trash && money <= trashStackMax && call <= trashLimit) {
+    const action = toCall();
+    if (action) return Object.assign(action, { note: '烂牌小芒果跟' });
+  }
+  return null;
+}
+
+// 客服反馈对应的运行时规则层：
+//   - 天杠以上：面对下注不弃；小注高概率反招，大注也保留反招。
+//   - 只有主牌：短码（余额 <= 1.5×底皮）且激进人设才允许小概率“见主就敲”；
+//     深码只在小注时跟/小反，贵注不再无脑跟。
+//   - 是否反招不按 intent 关闭：争输局也按真人打法，由配牌层决定最终输赢。
+function refineDecision(input) {
+  const {
+    ctx, hand, legal, stats, chosen: baseAction, call, money, unit, pot, allIn, aggression, dynamicTargets,
+  } = input;
+  const aggressive = aggression >= 0.55;
+  const shoutHand = isShoutHand(ctx.hand, hand);
+  const shortStack = money > 0 && money <= config.counterSmallUnits * unit;
+  const smallBet = call > 0 && call <= config.callGateUnits * unit;
+  // 中牌/弱牌的“贵注”仍按严格口径：超过 1.5 个底皮、超过一半余额、赔率 >30%。
+  const expensive = call > 0 && (
+    call > config.callGateUnits * unit
+    || (money > 0 && call > config.callGateStackRatio * money)
+    || (pot > 0 && call / (pot + call) > 0.3)
+  );
+  // 带主牌的“贵注”按实际购买力判断：余额占比 >50% 或赔率 >42% 才算贵；
+  // 低牌力（≤4 点）仍用 1.5 个底皮卡住。不能再用“1.5×底皮=30”把所有主牌都判贵。
+  const mainExpensive = call > 0 && (
+    (money > 0 && call > config.callGateStackRatio * money)
+    || (pot > 0 && call / (pot + call) > 0.5)
+    || ((hand.gradeKnown ? hand.grade <= 4 : hand.tier <= 7)
+      && (hand.mainCount || 0) <= 1
+      && call > 5 * unit && (money <= 0 || call > 0.05 * money))
+  );
+  // 客服牌级 5（一般好牌：Q/2 + 8/9）按主牌的购买力口径，不吃 1.5 个底皮的死线。
+  const mediumExpensive = call > 0 && (hand.grade >= 5
+    ? mainExpensive
+    : (call > config.callGateUnits * unit
+      || (money > 0 && call > config.callGateStackRatio * money)
+      || (pot > 0 && call / (pot + call) > 0.3)));
+  const canRaise = !!(legal.da && dynamicTargets.length > 0);
+  const tableBet = tableMaxOf(ctx);
+  const myBet = myBetOf(ctx);
+  const totalStack = myBet + money;
+  const potCommitted = totalStack > 0 && myBet / totalStack >= 0.8;
+  const playersStart = Math.max(2, num(ctx.playersStart, 2));
+  const playersLeft = Math.max(1, num(ctx.playersLeft, playersStart));
+  const headsUp = playersLeft <= 2;
+  const multiway = playersLeft >= 4;
+  const noHand = !hand.hasMain && !hand.strong && !hand.mainOnly && hand.tier <= 7;
+  const callOrShove = () => {
+    if (legal.gen) return { chosen: 'gen', target: tableBet };
+    if (legal.qiao) return { chosen: 'qiao', target: allIn };
+    return null;
+  };
+  const raise = () => ({
+    chosen: 'da',
+    target: pickRaiseTarget(dynamicTargets, hand, aggression, allIn),
+  });
+  const callAction = () => (legal.gen ? { chosen: 'gen', target: tableBet } : null);
+  const passive = () => (legal.xiu ? { chosen: 'xiu', target: null } : (legal.diu ? { chosen: 'diu', target: null } : null));
+  const shove = () => (legal.qiao ? { chosen: 'qiao', target: allIn } : null);
+
+  // 手牌没读到（0~1 张）时不要直接弃：先休/跟，等下一手补齐，避免拿着地对也白丢。
+  if ((Array.isArray(ctx.hand) ? ctx.hand.filter((c) => Array.isArray(c) && Number(c[1]) > 0).length : 0) < 2) {
+    if (legal.xiu) return { chosen: 'xiu', target: null, note: '手牌缺失先休' };
+    if (legal.gen) return { chosen: 'gen', target: tableMaxOf(ctx), note: '手牌缺失先跟' };
+  }
+  // 烂牌/散牌不允许主动全下（敲）：三点的牌拿全部筹码去换一个底皮不值。
+  if (hand.gradeKnown && hand.grade <= 3 && !hand.strong
+    && baseAction === 'qiao' && !potCommittedIn(input)) {
+    const p = passive();
+    if (p) return Object.assign(p, { note: '弱牌不敲' });
+  }
+  if (call > 0) {
+    // 已经投进自身总筹码 80% 以上：不能弃，必须跟/买完。
+    if (potCommitted) {
+      const action = callOrShove();
+      if (action) return Object.assign(action, { note: '已投80%不弃' });
+    }
+    // 跟注吃掉剩余筹码 80% 以上：有主牌/成型牌（≥9 点）就别弃，直接敲或跟。
+    const nearAllIn = money > 0 && call >= 0.4 * money;
+    if (nearAllIn && (hand.strong
+      || (((hand.medium || hand.tier >= 9)) && (hand.mainCount || 0) >= 1))) {
+      const q = shove();
+      if (q) return Object.assign(q, { note: '近全下敲' });
+      const c = callAction();
+      if (c) return Object.assign(c, { note: '近全下跟' });
+    }
+    // 一般牌型（客服牌级 4：Q/2 带 3~7、10、J）在便宜注下要能跟，不能直接丢。
+    if (hand.gradeKnown && hand.grade >= 4 && call <= 3 * unit && !hand.strong) {
+      const c = callAction();
+      if (c) return Object.assign(c, { note: '一般牌型便宜跟' });
+    }
+    // 烂牌（客服名单里的 3 级）：芒果金额和跟注额相差不大时别一键全弃。
+    // 散牌（2 级）和异色对子不在此列，直接弃（客服 2026-12-08：双花 7 在 160 就该丢）。
+    if (hand.gradeKnown && hand.grade === 3 && !hand.strong) {
+      const mang = num(ctx.mangAmount, 0);
+      const closeMango = mang > 0 && call > 0
+        && mang >= 0.6 * call && mang <= 2.2 * call;
+      if (closeMango && !isTrashHardFold(ctx, hand)) {
+        const chance = 0.25 + aggression * 0.3;
+        if (Math.random() < chance) {
+          const action = callOrShove();
+          if (action) {
+            return Object.assign(action, {
+              note: '烂牌芒果相近跟进' + (hand.gradeName ? '（' + hand.gradeName + '）' : ''),
+            });
+          }
+        }
+      }
+    }
+    // 已经投入、而且跟得起：不能白丢。客服 2026-12-08：归鹤鸣 下了 240、剩 720，
+    // 对面加到 480 就弃了；只要余额够跟，就要跟（不是全下）。
+    const affordable = money >= call && call > 0;
+    const alreadyIn = myBet > 0 && myBet >= 0.5 * call;
+    // 但 6+7 这种 3 点散牌不能“花 360 看一张牌”（客服 2026-12-08）：
+    // 牌级 ≤2 且点力 ≤3 时不享受这条，直接走后面的弃牌逻辑。
+    const tooWeakToBuy = hand.grade <= 2 && Number(hand.tier) <= 3;
+    if (affordable && alreadyIn && !hand.strong && hand.grade >= 2 && !tooWeakToBuy) {
+      const c = callAction();
+      if (c) return Object.assign(c, { note: '已投入且跟得起，跟' });
+    }
+    // 烂牌/散牌遇到接近全下的大注（跟注 ≥ 80% 余额）：不值得买，直接弃，
+    // 不能拿 6 点去敲（客服 2026-12-08：洛子霜 6♦10♣ 跟 880 不该去）。
+    if (hand.gradeKnown && hand.grade <= 3 && !hand.strong
+      && money > 0 && call >= 0.8 * money) {
+      const p = passive();
+      if (p) return Object.assign(p, { note: '弱牌近全下不跟' });
+    }
+    // 只剩一家还在喊：成形的牌（含带主牌）必须跟，不给机械弃牌。
+    if (headsUp && (hand.strong || hand.medium || hand.tier >= 9)) {
+      const action = callOrShove();
+      if (action) return Object.assign(action, { note: '剩一家成牌必跟' });
+    }
+    // 芒果达到自身剩余一半以上：烂牌也可能偶尔跟，概率随性格。
+    if (isTrashCombo(ctx.hand, hand) && money > 0 && num(ctx.mangAmount, 0) >= 0.5 * money) {
+      const chance = 0.10 + aggression * 0.35;
+      if (Math.random() < chance) {
+        const action = callOrShove();
+        if (action) return Object.assign(action, { note: '芒果过半烂牌偶尔跟' });
+      }
+    }
+    // 多家人买牌：烂牌组合默认不跟；2+7 只在很便宜时跟一下。
+    const multiwayFold = hand.gradeKnown ? hand.trashGrade : isMultiwayFoldCombo(ctx.hand, hand);
+    if (multiway && multiwayFold && !hand.strong) {
+      const pattern = firstTwoPattern(ctx.hand) || hand.gradeName;
+      const patternLoose = !hand.gradeKnown && pattern === '2+7' && call < 2 * unit;
+      if (!patternLoose) {
+        const p = passive();
+        if (p) return Object.assign(p, { note: '人多弱牌不跟（' + pattern + '）' });
+      }
+    }
+    // 带天牌 Q、对面只发小注（≤4 个底皮）时，可以继续发招反加，而不是只跟。
+    if (stats && stats.has_q && call <= 4 * unit && canRaise && Math.random() < 0.5) {
+      return { chosen: 'da', target: pickRaiseTarget(dynamicTargets, hand, aggression, allIn), note: '天牌小注反招' };
+    }
+    const mangoAction = mangoCallAction(ctx, hand, legal, call, money, unit, stats);
+    if (mangoAction) return mangoAction;
+    if (hand.tianGang) {
+      // 被反超到大注（跟注 ≥ 剩余一半）时，天杠直接敲，不再只跟一手。
+      if (money > 0 && call >= 0.5 * money) {
+        const q = shove();
+        if (q) return Object.assign(q, { note: '天杠大注敲' });
+      }
+      const chance = smallBet ? (aggressive ? 0.65 : 0.4) : (aggressive ? 0.4 : 0.25);
+      if (canRaise && Math.random() < chance) {
+        return Object.assign(raise(), { note: '天杠以上反招' });
+      }
+      const c = callAction();
+      if (c) return Object.assign(c, { note: '天杠以上跟' });
+      const q = shove();
+      if (q) return Object.assign(q, { note: '天杠以上敲' });
+    }
+
+    if (hand.medium) {
+      const mainExpensive2 = mediumExpensive;
+      const visibleFen = maxVisibleOpponentFen(ctx);
+      if (mainExpensive2 && config.callGate) {
+        // 对手最后两张公开牌比自己小：不能因为“贵”就直接弃，真人会按看得到的牌跟/加。
+        if (visibleFen > 0 && visibleFen < hand.tier && money > 0) {
+          if (legal.gen) return { chosen: 'gen', target: tableBet, note: '看得到的牌弱，中牌跟' };
+          if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '看得到的牌弱，中牌敲' };
+        }
+        // 8/9、9/10 中牌面对强势对手大注：默认弃；只有激进人设才小概率跟一手（不反招、不全下）。
+        if (aggression >= 0.7
+          && hand.tier >= 8
+          && call >= config.gambleMinUnits * unit
+          && money > 0
+          && call <= config.gambleMaxStackRatio * money
+          && legal.gen
+          && Math.random() < config.gambleChance) {
+          return { chosen: 'gen', target: tableBet, note: '激进中牌跟一手' };
+        }
+        const p = passive();
+        if (p) return Object.assign(p, { note: '中牌贵注不跟' });
+      }
+      const c = callAction();
+      if (c) {
+        if (smallBet && aggressive && canRaise && Math.random() < 0.15) {
+          return Object.assign(raise(), { note: '中牌小反招' });
+        }
+        return Object.assign(c, { note: '中牌便宜跟' });
+      }
+      if (canRaise) return Object.assign(raise(), { note: '中牌无跟只能加' });
+    }
+
+    if (hand.mainOnly) {
+      // 短码主牌：激进人设先随机敲；没有敲就按跟/弃，不能因为“贵”直接弃光。
+      if (shortStack && aggressive) {
+        if (Math.random() < config.mainShoveChance) {
+          const q = shove();
+          if (q) return Object.assign(q, { note: '短码主牌敲' });
+        }
+        if (callAction() && Math.random() < 0.55) {
+          return Object.assign(callAction(), { note: '短码主牌跟' });
+        }
+      }
+      if (hand.hasDi && (hand.mainCount || 0) <= 1 && multiway) {
+        const p = passive();
+        if (p) return Object.assign(p, { note: '带地主牌多家人休' });
+      }
+      if (mainExpensive && config.callGate) {
+        const visibleFen = maxVisibleOpponentFen(ctx);
+        if (visibleFen > 0 && visibleFen < hand.tier && money > 0) {
+          if (legal.gen) return { chosen: 'gen', target: tableBet, note: '看得到的牌弱，主牌跟' };
+          if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '看得到的牌弱，主牌敲' };
+        }
+        const p = passive();
+        if (p) return Object.assign(p, { note: '主牌贵注不跟' });
+      }
+      const c = callAction();
+      if (c) {
+        if (smallBet && aggressive && canRaise && Math.random() < 0.12) {
+          return Object.assign(raise(), { note: '主牌小反招' });
+        }
+        return Object.assign(c, { note: '主牌便宜跟' });
+      }
+      if (canRaise) return Object.assign(raise(), { note: '主牌无跟只能加' });
+    }
+
+    if (hand.strong) {
+      // 8 人桌一家喊钱，天红杠以上（对子/天杠以上）允许反加。
+      if (playersStart >= 8 && canRaise && Math.random() < 0.5) {
+        return Object.assign(raise(), { note: '天红杠以上反加' });
+      }
+      if (smallBet && aggressive && canRaise && Math.random() < 0.3) {
+        return Object.assign(raise(), { note: '强牌小反招' });
+      }
+      const c = callAction();
+      if (c) return Object.assign(c, { note: '强牌跟' });
+      if (canRaise) return Object.assign(raise(), { note: '强牌无跟加' });
+      // 角色只给“敲”时：短码或天杠以上才允许全下；深码 9/10 点不为了反招直接送全下。
+      const q = shove();
+      if (q && (shortStack || hand.tianGang)) {
+        return Object.assign(q, { note: '强牌敲' });
+      }
+      const p2 = passive();
+      if (p2) return Object.assign(p2, { note: '强牌深码不硬敲' });
+    }
+
+    // 无主弱牌：贵注不跟；便宜跟注交还模型。
+    if (config.callGate && expensive && (baseAction === 'gen' || baseAction === 'da' || baseAction === 'qiao')) {
+      const p = passive();
+      if (p) return Object.assign(p, { note: '弱牌贵注不跟' });
+    }
+    return null;
+  }
+
+  // 没人下注：九点以上（含天官九）对面都休过来时，继续发招压底皮。
+  if ((hand.medium || hand.tier >= 9) && canRaise && (baseAction === 'xiu' || baseAction === 'diu')) {
+    if (Math.random() < 0.75) {
+      return { chosen: 'da', target: dynamicTargets[0], note: '九点发招' };
+    }
+  }
+  // 没人下注、芒果池很大（≥300）：一般牌型以上要主动发招抢芒果，
+  // 不能因为“可喊牌型这手不喊”的随机收着打把大芒果让掉。
+  const mangPool = num(ctx.mangAmount, 0);
+  const bigMango = mangPool >= 300;
+  if (bigMango && canRaise
+    && (hand.grade >= 4 || (hand.grade >= 3 && hand.hasMain))
+    && !hand.trashGrade) {
+    return { chosen: 'da', target: dynamicTargets[0], note: '大芒果发招' };
+  }
+  // 没人下注：带主牌且牌力 ≥5，可以主动发招吃底皮芒果（客服：2+4 带主要发招）。
+  if (hand.hasMain && hand.tier >= 5 && canRaise && (baseAction === 'xiu' || baseAction === 'diu')) {
+    const chance = 0.35 + aggression * 0.35;
+    if (Math.random() < chance) {
+      return { chosen: 'da', target: dynamicTargets[0], note: '带主发招' };
+    }
+  }
+  // 没人下注：客服允许的“可喊”牌型（49/59/48/58/18/19/J8/带主）可以主动小注。
+  // 但不是每手都喊：按性格给概率，模型想喊时也允许一定比例收着打，避免机械。
+  if (shoutHand && !hand.strong && !hand.tianGang && canRaise) {
+    if (baseAction === 'da') {
+      const keep = 0.45 + aggression * 0.35;
+      if (Math.random() >= keep) {
+        const p = passive();
+        if (p) return Object.assign(p, { note: '可喊牌型这手不喊' });
+      }
+      return { chosen: 'da', target: dynamicTargets[0], note: '可喊牌型主动喊' };
+    }
+    if (baseAction === 'xiu' || baseAction === 'diu') {
+      const chance = 0.15 + aggression * 0.25;
+      if (Math.random() < chance) {
+        return { chosen: 'da', target: dynamicTargets[0], note: '可喊牌型主动喊' };
+      }
+    }
+  }
+  // 没人下注：天杠以上主动发招；强牌/主牌只做低概率试探，不强行。
+  if (hand.tianGang && (baseAction === 'xiu' || baseAction === 'diu')) {
+    if (canRaise) return Object.assign(raise(), { note: '天杠主动发招' });
+    const c = callAction();
+    if (c) return Object.assign(c, { note: '天杠只能跟' });
+  }
+  if (hand.strong && (baseAction === 'xiu' || baseAction === 'diu') && canRaise && Math.random() < 0.5) {
+    return Object.assign(raise(), { note: '强牌主动发招' });
+  }
+  if (hand.mainOnly && aggressive && (baseAction === 'xiu' || baseAction === 'diu') && canRaise && Math.random() < 0.2) {
+    return Object.assign(raise(), { note: '主牌试探' });
+  }
+  return null;
+}
+
 module.exports = {
   init,
   loadEnvFile,
+  setPersonality,
+  aggression: () => config.aggression,
   decide,
 };

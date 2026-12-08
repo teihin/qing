@@ -1,9 +1,9 @@
 package api
 
 import (
-	_ "embed"
 	"context"
 	"database/sql"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -18,65 +18,66 @@ import (
 )
 
 type automationRobotItem struct {
-	ID                int64      `json:"id"`
+	ID int64 `json:"id"`
 	// 游戏侧身份：用户ID（玩家 guuid）与所在俱乐部（含该玩家在俱乐部里的金币）。
 	PlayerID string      `json:"playerId"`
 	Clubs    []robotClub `json:"clubs"`
 	// StrategyOverride 是这台机器人在绑定策略之上的自定义参数（只有被改过的字段）。
-	StrategyOverride json.RawMessage `json:"strategyOverride,omitempty"`
-	TerminalNo        string     `json:"terminalNo"`
-	Account           string     `json:"account"`
-	Nickname          string     `json:"nickname"`
-	Avatar            int        `json:"avatar"`
-	ClubID            string     `json:"clubId"`
-	ClubName          string     `json:"clubName"`
-	GroupID           *int64     `json:"groupId"`
-	GroupName         string     `json:"groupName"`
-	StrategyID        *int64     `json:"strategyId"`
-	StrategyName      string     `json:"strategyName"`
-	WorkerID          *int64     `json:"workerId"`
-	WorkerName        string     `json:"workerName"`
-	EgressIP          string     `json:"egressIp"`
-	Status            string     `json:"status"`
-	DesiredStatus     string     `json:"desiredStatus"`
-	RoomID            *int64     `json:"roomId"`
-	SeatNo            int        `json:"seatNo"`
-	Buyin             int        `json:"buyin"`
-	BuyinMultiple     int        `json:"buyinMultiple"`
-	RoomPi            string     `json:"roomPi"`
-	Gps               string     `json:"gps"`
-	PublicIP          string     `json:"publicIp"`
-	IPSeenAt          *time.Time `json:"ipSeenAt"`
-	Intelligence      int        `json:"intelligence"`
-	GroupIntelligence int        `json:"groupIntelligence"`
-	ProfitMode        string     `json:"profitMode"`
-	ProfitTarget      int64      `json:"profitTarget"`
-	PeriodStart       *time.Time `json:"periodStart"`
-	PeriodEnd         *time.Time `json:"periodEnd"`
-	PeriodNet         int64      `json:"periodNet"`
-	ProfitSchedule    string     `json:"profitSchedule"`
-	ScheduleState     string     `json:"scheduleState"`
-	WindowNet         int64      `json:"windowNet"`
-	Enabled           bool       `json:"enabled"`
-	InviteCode        string     `json:"inviteCode"`
-	JoinStatus        string     `json:"joinStatus"`
-	JoinedAt          *time.Time `json:"joinedAt"`
-	ActivatedAt       *time.Time `json:"activatedAt"`
-	ActivationError   string     `json:"activationError"`
-	GroupProfitMode   string     `json:"groupProfitMode"`
-	GroupProfitTarget int64      `json:"groupProfitTarget"`
-	GroupPeriodStart  *time.Time `json:"groupPeriodStart"`
-	GroupPeriodEnd    *time.Time `json:"groupPeriodEnd"`
-	Balance           int64      `json:"balance"`
-	TodayRounds       int        `json:"todayRounds"`
-	TodayNet          int64      `json:"todayNet"`
-	LastHeartbeat     *time.Time `json:"lastHeartbeat"`
-	LastError         string     `json:"lastError"`
-	RiskFlag          bool       `json:"riskFlag"`
-	IsDemo            bool       `json:"isDemo"`
-	UpdatedAt         time.Time  `json:"updatedAt"`
-	PasswordSet       bool       `json:"passwordSet"`
-	PasswordUpdatedAt *time.Time `json:"passwordUpdatedAt"`
+	StrategyOverride  json.RawMessage `json:"strategyOverride,omitempty"`
+	TerminalNo        string          `json:"terminalNo"`
+	Account           string          `json:"account"`
+	Nickname          string          `json:"nickname"`
+	Avatar            int             `json:"avatar"`
+	ClubID            string          `json:"clubId"`
+	ClubName          string          `json:"clubName"`
+	GroupID           *int64          `json:"groupId"`
+	GroupName         string          `json:"groupName"`
+	StrategyID        *int64          `json:"strategyId"`
+	StrategyName      string          `json:"strategyName"`
+	WorkerID          *int64          `json:"workerId"`
+	WorkerName        string          `json:"workerName"`
+	EgressIP          string          `json:"egressIp"`
+	Status            string          `json:"status"`
+	DesiredStatus     string          `json:"desiredStatus"`
+	RoomID            *int64          `json:"roomId"`
+	SeatNo            int             `json:"seatNo"`
+	Buyin             int             `json:"buyin"`
+	BuyinMultiple     int             `json:"buyinMultiple"`
+	RoomPi            string          `json:"roomPi"`
+	Gps               string          `json:"gps"`
+	PublicIP          string          `json:"publicIp"`
+	IPSeenAt          *time.Time      `json:"ipSeenAt"`
+	Intelligence      int             `json:"intelligence"`
+	Personality       string          `json:"personality"`
+	GroupIntelligence int             `json:"groupIntelligence"`
+	ProfitMode        string          `json:"profitMode"`
+	ProfitTarget      int64           `json:"profitTarget"`
+	PeriodStart       *time.Time      `json:"periodStart"`
+	PeriodEnd         *time.Time      `json:"periodEnd"`
+	PeriodNet         int64           `json:"periodNet"`
+	ProfitSchedule    string          `json:"profitSchedule"`
+	ScheduleState     string          `json:"scheduleState"`
+	WindowNet         int64           `json:"windowNet"`
+	Enabled           bool            `json:"enabled"`
+	InviteCode        string          `json:"inviteCode"`
+	JoinStatus        string          `json:"joinStatus"`
+	JoinedAt          *time.Time      `json:"joinedAt"`
+	ActivatedAt       *time.Time      `json:"activatedAt"`
+	ActivationError   string          `json:"activationError"`
+	GroupProfitMode   string          `json:"groupProfitMode"`
+	GroupProfitTarget int64           `json:"groupProfitTarget"`
+	GroupPeriodStart  *time.Time      `json:"groupPeriodStart"`
+	GroupPeriodEnd    *time.Time      `json:"groupPeriodEnd"`
+	Balance           int64           `json:"balance"`
+	TodayRounds       int             `json:"todayRounds"`
+	TodayNet          int64           `json:"todayNet"`
+	LastHeartbeat     *time.Time      `json:"lastHeartbeat"`
+	LastError         string          `json:"lastError"`
+	RiskFlag          bool            `json:"riskFlag"`
+	IsDemo            bool            `json:"isDemo"`
+	UpdatedAt         time.Time       `json:"updatedAt"`
+	PasswordSet       bool            `json:"passwordSet"`
+	PasswordUpdatedAt *time.Time      `json:"passwordUpdatedAt"`
 }
 
 const automationRobotSelect = `SELECT
@@ -85,7 +86,7 @@ r.group_id, COALESCE(g.name, ''), r.strategy_id, COALESCE(st.name, ''),
 r.worker_id, COALESCE(w.node_code, ''), r.egress_ip, r.status, r.desired_status,
 r.room_id, r.seat_no, r.buyin, r.buyin_multiple, r.room_pi,
 r.gps, r.public_ip, r.ip_seen_at,
-r.intelligence, COALESCE(g.default_intelligence, 0), r.profit_mode, r.profit_target,
+r.intelligence, r.personality, COALESCE(g.default_intelligence, 0), r.profit_mode, r.profit_target,
 r.period_start, r.period_end, r.period_net, r.profit_schedule, r.schedule_state, r.window_net,
 r.enabled, r.invite_code, r.join_status, r.joined_at, r.activated_at, r.activation_error,
 COALESCE(g.profit_mode, ''), COALESCE(g.profit_target, 0), g.period_start, g.period_end,
@@ -110,7 +111,7 @@ func scanAutomationRobot(row rowScanner) (automationRobotItem, error) {
 		&workerID, &item.WorkerName, &item.EgressIP, &item.Status, &item.DesiredStatus,
 		&roomID, &item.SeatNo, &item.Buyin, &item.BuyinMultiple, &item.RoomPi,
 		&item.Gps, &item.PublicIP, &ipSeenAt,
-		&item.Intelligence, &item.GroupIntelligence, &item.ProfitMode, &item.ProfitTarget,
+		&item.Intelligence, &item.Personality, &item.GroupIntelligence, &item.ProfitMode, &item.ProfitTarget,
 		&periodStart, &periodEnd, &item.PeriodNet, &item.ProfitSchedule, &item.ScheduleState, &item.WindowNet,
 		&enabled, &item.InviteCode, &item.JoinStatus, &joinedAt, &activatedAt, &item.ActivationError,
 		&item.GroupProfitMode, &item.GroupProfitTarget, &groupPeriodStart, &groupPeriodEnd,
@@ -310,14 +311,15 @@ type automationRobotCreateRequest struct {
 	EgressIP      string `json:"egressIp"`
 	BuyinMultiple int    `json:"buyinMultiple"`
 	Intelligence  int    `json:"intelligence"`
+	Personality   string `json:"personality"`
 	ProfitMode    string `json:"profitMode"`
 	ProfitTarget  int64  `json:"profitTarget"`
 	PeriodStart   string `json:"periodStart"`
 	PeriodEnd     string `json:"periodEnd"`
 	// StrategyOverride 是这台机器人在绑定策略之上的自定义参数（只存被改的字段，空表示完全跟随策略）。
 	StrategyOverride json.RawMessage `json:"strategyOverride"`
-	InviteCode    string `json:"inviteCode"`
-	Enabled       *bool  `json:"enabled"`
+	InviteCode       string          `json:"inviteCode"`
+	Enabled          *bool           `json:"enabled"`
 }
 
 // 默认带入按房间最低带入的倍数配置，避免写死固定金额。
@@ -434,6 +436,14 @@ func (s *Server) handleCreateAutomationRobot(w http.ResponseWriter, r *http.Requ
 		writeError(w, http.StatusBadRequest, "INVALID_INTELLIGENCE", "机器人智力必须在 0 到 100 之间，0 表示跟随分组默认值")
 		return
 	}
+	personality, personalityMessage := normalizeRobotPersonality(input.Personality)
+	if personalityMessage != "" {
+		writeError(w, http.StatusBadRequest, "INVALID_PERSONALITY", personalityMessage)
+		return
+	}
+	if personality == "" {
+		personality = randomRobotPersonality()
+	}
 	periodStart, periodEnd, profitMessage := validateAutomationProfit(input.ProfitMode, input.ProfitTarget, input.PeriodStart, input.PeriodEnd, true)
 	if profitMessage != "" {
 		writeError(w, http.StatusBadRequest, "INVALID_PROFIT_TARGET", profitMessage)
@@ -478,12 +488,12 @@ func (s *Server) handleCreateAutomationRobot(w http.ResponseWriter, r *http.Requ
 	terminalNo := "T" + strconv.FormatInt(time.Now().UnixNano(), 10)
 	result, err := s.db.ExecContext(r.Context(), `INSERT INTO mgr_automation_robot
 (terminal_no, account, nickname, club_id, group_id, strategy_id, worker_id, egress_ip,
-buyin_multiple, gps, intelligence, profit_mode, profit_target, period_start, period_end,
+buyin_multiple, gps, intelligence, personality, profit_mode, profit_target, period_start, period_end,
 enabled, invite_code, join_status, joined_at,
 status, desired_status, last_heartbeat, is_demo)
-VALUES (?, ?, ?, ?, NULLIF(?, 0), NULLIF(?, 0), NULLIF(?, 0), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stopped', NOW(), 0)`,
+VALUES (?, ?, ?, ?, NULLIF(?, 0), NULLIF(?, 0), NULLIF(?, 0), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stopped', NOW(), 0)`,
 		terminalNo, input.Account, input.Nickname, input.ClubID, input.GroupID, input.StrategyID, input.WorkerID, input.EgressIP,
-		input.BuyinMultiple, randomRobotGPS(), input.Intelligence, input.ProfitMode, input.ProfitTarget, nullableTime(periodStart), nullableTime(periodEnd),
+		input.BuyinMultiple, randomRobotGPS(), input.Intelligence, personality, input.ProfitMode, input.ProfitTarget, nullableTime(periodStart), nullableTime(periodEnd),
 		enabled, inviteCode, joinStatus, joinedAt, robotStatus)
 	if err != nil {
 		if duplicateKey(err) {
@@ -572,6 +582,35 @@ func randomRobotNickname() string {
 
 func randomRobotAvatar() int {
 	return rand.IntN(100) + 1
+}
+
+const (
+	robotPersonalityAggressive   = "aggressive"
+	robotPersonalityConservative = "conservative"
+	robotPersonalityVeteran      = "veteran"
+)
+
+var robotPersonalities = []string{
+	robotPersonalityAggressive,
+	robotPersonalityConservative,
+	robotPersonalityVeteran,
+}
+
+func randomRobotPersonality() string {
+	return robotPersonalities[rand.IntN(len(robotPersonalities))]
+}
+
+func normalizeRobotPersonality(raw string) (string, string) {
+	value := strings.ToLower(strings.TrimSpace(raw))
+	if value == "" {
+		return "", ""
+	}
+	for _, item := range robotPersonalities {
+		if value == item {
+			return value, ""
+		}
+	}
+	return "", "性格只能是 aggressive、conservative、veteran（激进、保守、老树子）"
 }
 
 // randomRobotGPS 按老自动化的取值区间（成都一带）生成「纬度,经度」，
@@ -724,13 +763,13 @@ VALUES (CURDATE(), CURTIME(), '', '', '', ?, ?, MD5(?), '', 0, 1, ?, ?, ?, NOW()
 		registrationID, _ := registration.LastInsertId()
 		result, err := tx.ExecContext(r.Context(), `INSERT INTO mgr_automation_robot
 (terminal_no, account, login_password, password_updated_at, nickname, avatar, club_id, group_id, strategy_id, egress_ip,
-buyin_multiple, gps, intelligence, profit_mode, profit_target, period_start, period_end,
+buyin_multiple, gps, intelligence, personality, profit_mode, profit_target, period_start, period_end,
 enabled, invite_code, join_status, joined_at,
 status, desired_status, last_heartbeat, is_demo)
 VALUES (?, ?, ?, NOW(), ?, ?, '', NULLIF(?, 0), NULLIF(?, 0), '',
-?, ?, ?, ?, ?, ?, ?, ?, '', 'unassigned', NULL, ?, 'stopped', NOW(), 0)`,
+?, ?, ?, ?, ?, ?, ?, ?, ?, '', 'unassigned', NULL, ?, 'stopped', NOW(), 0)`,
 			terminalNo, account, sealedPassword, nickname, avatar, input.GroupID, input.StrategyID,
-			input.BuyinMultiple, randomRobotGPS(), input.Intelligence, input.ProfitMode, input.ProfitTarget,
+			input.BuyinMultiple, randomRobotGPS(), input.Intelligence, randomRobotPersonality(), input.ProfitMode, input.ProfitTarget,
 			nullableTime(periodStart), nullableTime(periodEnd), enabled, robotStatus)
 		if err != nil {
 			if isDuplicateKey(err) {
@@ -766,15 +805,16 @@ VALUES (?, ?, ?, NOW(), ?, ?, '', NULLIF(?, 0), NULLIF(?, 0), '',
 }
 
 type automationRobotUpdateRequest struct {
-	Nickname      string `json:"nickname"`
-	ClubID        string `json:"clubId"`
-	GroupID       int64  `json:"groupId"`
-	StrategyID    int64  `json:"strategyId"`
-	WorkerID      int64  `json:"workerId"`
-	EgressIP      string `json:"egressIp"`
-	BuyinMultiple int    `json:"buyinMultiple"`
-	RoomPi        string `json:"roomPi"`
-	Intelligence  int    `json:"intelligence"`
+	Nickname       string               `json:"nickname"`
+	ClubID         string               `json:"clubId"`
+	GroupID        int64                `json:"groupId"`
+	StrategyID     int64                `json:"strategyId"`
+	WorkerID       int64                `json:"workerId"`
+	EgressIP       string               `json:"egressIp"`
+	BuyinMultiple  int                  `json:"buyinMultiple"`
+	RoomPi         string               `json:"roomPi"`
+	Intelligence   int                  `json:"intelligence"`
+	Personality    string               `json:"personality"`
 	ProfitMode     string               `json:"profitMode"`
 	ProfitTarget   int64                `json:"profitTarget"`
 	PeriodStart    string               `json:"periodStart"`
@@ -835,6 +875,11 @@ func (s *Server) handleUpdateAutomationRobot(w http.ResponseWriter, r *http.Requ
 	}
 	if input.Intelligence < 0 || input.Intelligence > 100 {
 		writeError(w, http.StatusBadRequest, "INVALID_INTELLIGENCE", "机器人智力必须在 0 到 100 之间，0 表示跟随分组默认值")
+		return
+	}
+	personality, personalityMessage := normalizeRobotPersonality(input.Personality)
+	if personalityMessage != "" {
+		writeError(w, http.StatusBadRequest, "INVALID_PERSONALITY", personalityMessage)
 		return
 	}
 	// 周计划沿用每日目标的数值校验；周期日期按 daily 处理，不会误读 period 字段。
@@ -930,7 +975,7 @@ func (s *Server) handleUpdateAutomationRobot(w http.ResponseWriter, r *http.Requ
 SET strategy_override_json = NULLIF(?, ''),
 nickname = ?, group_id = NULLIF(?, 0), strategy_id = NULLIF(?, 0),
 worker_id = NULLIF(?, 0), egress_ip = ?, buyin_multiple = ?, room_pi = ?,
-intelligence = ?, profit_mode = ?, profit_target = ?, period_start = ?, period_end = ?, profit_schedule = ?,
+intelligence = ?, personality = ?, profit_mode = ?, profit_target = ?, period_start = ?, period_end = ?, profit_schedule = ?,
 schedule_window = CASE WHEN ? = 1 THEN ? ELSE schedule_window END,
 window_net = CASE WHEN ? = 1 THEN 0 ELSE window_net END,
 schedule_state = CASE WHEN ? = 1 THEN ? ELSE schedule_state END,
@@ -939,7 +984,7 @@ login_password = CASE WHEN ? = '' THEN login_password ELSE ? END,
 password_updated_at = CASE WHEN ? = '' THEN password_updated_at ELSE NOW() END,
 last_heartbeat = NOW()
 WHERE id = ?`, strategyOverrideJSON, input.Nickname, input.GroupID, input.StrategyID, input.WorkerID, input.EgressIP, input.BuyinMultiple, roomPi,
-		input.Intelligence, input.ProfitMode, input.ProfitTarget, nullableTime(periodStart), nullableTime(periodEnd), scheduleJSON,
+		input.Intelligence, personality, input.ProfitMode, input.ProfitTarget, nullableTime(periodStart), nullableTime(periodEnd), scheduleJSON,
 		resetFlag, scheduleWindow, resetFlag, resetFlag, scheduleState,
 		enabled, nextStatus, enabled, sealedPassword, sealedPassword, sealedPassword, id); err != nil {
 		writeError(w, http.StatusInternalServerError, "UPDATE_ERROR", "保存机器人终端失败")

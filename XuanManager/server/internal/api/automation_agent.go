@@ -369,12 +369,13 @@ type agentAssignment struct {
 	BuyinMultiple  int             `json:"buyinMultiple"`
 	RoomPi         string          `json:"roomPi"`
 	Intelligence   int             `json:"intelligence"`
+	Personality    string          `json:"personality"`
 	// 当前所在房间（切换/重启节点后客户端据此回原房，留座还在就继续打）。
 	RoomID        int64  `json:"roomId"`
-	DesiredStatus  string          `json:"desiredStatus"`
-	Status         string          `json:"status"`
-	JoinStatus     string          `json:"joinStatus"`
-	Enabled        bool            `json:"enabled"`
+	DesiredStatus string `json:"desiredStatus"`
+	Status        string `json:"status"`
+	JoinStatus    string `json:"joinStatus"`
+	Enabled       bool   `json:"enabled"`
 	// 账号还没首次登录：这个终端只做登录激活，登录成功后客户端自己退出。
 	LoginOnly bool `json:"loginOnly"`
 	// 真机身份：GPS 由客户端登录后上报；输赢目标与当前净分决定这一局该赢还是该输。
@@ -438,7 +439,7 @@ func mergeRobotStrategyOverride(item *agentAssignment, overrideRaw string) {
 func (s *Server) queryAgentAssignments(ctx context.Context, workerID int64) ([]agentAssignment, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT r.id, r.terminal_no, r.account, r.login_password, r.nickname,
 r.club_id, r.invite_code, COALESCE(g.name, ''), COALESCE(st.name, ''), COALESCE(r.room_id, 0),
-r.buyin_multiple, r.room_pi, r.gps, r.intelligence, r.desired_status, r.status, r.join_status, r.enabled,
+r.buyin_multiple, r.room_pi, r.gps, r.intelligence, r.personality, r.desired_status, r.status, r.join_status, r.enabled,
 COALESCE(NULLIF(r.profit_mode, ''), COALESCE(g.profit_mode, '')),
 COALESCE(NULLIF(r.profit_target, 0), COALESCE(g.profit_target, 0)),
 COALESCE(r.period_start, g.period_start), COALESCE(r.period_end, g.period_end),
@@ -466,6 +467,7 @@ WHERE r.worker_id = ? ORDER BY r.id LIMIT 200`, workerID)
 	key := s.credentialKey()
 	items := []agentAssignment{}
 	backfillGPS := map[int64]string{}
+	backfillPersonality := map[int64]string{}
 	for rows.Next() {
 		var item agentAssignment
 		var enabledRaw int
@@ -476,7 +478,7 @@ WHERE r.worker_id = ? ORDER BY r.id LIMIT 200`, workerID)
 		var periodStart, periodEnd sql.NullTime
 		if err := rows.Scan(&item.RobotID, &item.TerminalNo, &item.Account, &sealedPassword, &item.Nickname,
 			&item.ClubID, &item.InviteCode, &item.GroupName, &item.StrategyName, &item.RoomID,
-			&item.BuyinMultiple, &item.RoomPi, &item.Gps, &item.Intelligence, &item.DesiredStatus, &item.Status, &item.JoinStatus, &enabledRaw,
+			&item.BuyinMultiple, &item.RoomPi, &item.Gps, &item.Intelligence, &item.Personality, &item.DesiredStatus, &item.Status, &item.JoinStatus, &enabledRaw,
 			&item.ProfitMode, &item.ProfitTarget, &periodStart, &periodEnd, &item.TodayNet, &item.PeriodNet,
 			&loginOnlyRaw, &strategyConfigRaw, &clubGoldRaw, &clubGold2Raw, &strategyOverrideRaw); err != nil {
 			return nil, err
@@ -500,6 +502,10 @@ WHERE r.worker_id = ? ORDER BY r.id LIMIT 200`, workerID)
 			item.Gps = randomRobotGPS()
 			backfillGPS[item.RobotID] = item.Gps
 		}
+		if strings.TrimSpace(item.Personality) == "" {
+			item.Personality = randomRobotPersonality()
+			backfillPersonality[item.RobotID] = item.Personality
+		}
 		if sealedPassword != "" {
 			// 新数据是明文，直接下发；老数据还是 "v1:" 开头的密文，顺手解一下，解不开就当明文用。
 			if strings.HasPrefix(sealedPassword, "v1:") {
@@ -520,6 +526,9 @@ WHERE r.worker_id = ? ORDER BY r.id LIMIT 200`, workerID)
 	}
 	for robotID, gps := range backfillGPS {
 		_, _ = s.db.ExecContext(ctx, "UPDATE mgr_automation_robot SET gps = ? WHERE id = ? AND gps = ''", gps, robotID)
+	}
+	for robotID, personality := range backfillPersonality {
+		_, _ = s.db.ExecContext(ctx, "UPDATE mgr_automation_robot SET personality = ? WHERE id = ? AND personality = ''", personality, robotID)
 	}
 	return items, nil
 }

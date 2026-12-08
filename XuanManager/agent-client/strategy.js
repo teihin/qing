@@ -161,6 +161,88 @@ function pairName(left, right, opts) {
   return name;
 }
 
+
+// 客服 2026-12-08 给出的两牌牌级（含颜色）：
+// 顶级大牌 / 中豹对子 / 红对子 / 黑对子 / 一般好牌 / 一般牌型 / 烂牌 / 散牌。
+const GRADE_NAMES = {
+  9: '顶级大牌', 8: '中豹对子', 7: '红对子', 6: '黑对子',
+  5: '一般好牌', 4: '一般牌型', 3: '烂牌', 2: '散牌', 1: '其他',
+};
+// 客服 2026-12-08 第二版（含颜色）：8 分红黑，6+红8 / 7+红8 是烂牌，6+黑8 / 7+黑8 只是散牌。
+const BAD_SET = new Set([
+  '3+6', '3+9', '4+5', '4+9', '5+9', '9+10', '9+11',
+]);
+const SCATTER_SET = new Set([
+  '3+10', '3+11', '3+4', '3+5', '3+7',
+  '4+10', '4+11', '4+6', '4+7',
+  '5+10', '5+11', '5+3', '5+6', '5+7',
+  '6+10', '6+11', '6+7', '6+9',
+  '7+10', '7+11', '7+4', '7+5', '7+6', '7+9',
+  '9+4', '9+5', '9+6', '9+7',
+  '10+3', '10+4', '10+5', '10+6', '10+7', '10+11',
+  '11+3', '11+4', '11+5', '11+6', '11+7',
+]);
+function cardNum(card) { return Number(card && card[1]) || 0; }
+function cardSuit(card) { return Number(card && card[0]) || 0; }
+function isRedSuit(card) { const s = cardSuit(card); return s === 0 || s === 2; }
+function isBlackSuit(card) { const s = cardSuit(card); return s === 1 || s === 3; }
+function isBigJoker(card) { return cardSuit(card) === 4 && cardNum(card) === 1; }
+function comboKey(a, b) {
+  const x = cardNum(a); const y = cardNum(b);
+  return String(Math.min(x, y)) + '+' + String(Math.max(x, y));
+}
+// 8 有红黑两色：3/4/5/9/10/J 与 8 组合不论颜色都是烂牌；
+// 6、7 只有红 8 是烂牌，黑 8 只是散牌；异色双 8 是烂牌。
+function eightGrade(eightCard, otherNum) {
+  if (otherNum === 8) return 3;
+  if ([3, 4, 5, 9, 10, 11].includes(otherNum)) return 3;
+  if (otherNum === 6 || otherNum === 7) return isRedSuit(eightCard) ? 3 : 2;
+  return 0;
+}
+function handGrade(cards) {
+  const list = (Array.isArray(cards) ? cards : []).filter((c) => Array.isArray(c) && cardNum(c) > 0);
+  if (list.length < 2) return { grade: 1, name: GRADE_NAMES[1] };
+  const a = list[0]; const b = list[1];
+  const na = cardNum(a); const nb = cardNum(b);
+  // 丁皇：红 3（方块/红桃）+ 大王
+  if ((isBigJoker(a) && isRedSuit(b) && nb === 3) || (isBigJoker(b) && isRedSuit(a) && na === 3)) {
+    return { grade: 9, name: GRADE_NAMES[9] };
+  }
+  if (na === nb) {
+    const red = isRedSuit(a) && isRedSuit(b);
+    const black = isBlackSuit(a) && isBlackSuit(b);
+    if (red && [2, 4, 8, 12].includes(na)) return { grade: 9, name: GRADE_NAMES[9] };
+    if (black && [4, 6, 10].includes(na)) return { grade: 8, name: GRADE_NAMES[8] };
+    if (red) return { grade: 7, name: GRADE_NAMES[7] };
+    if (black) return { grade: 6, name: GRADE_NAMES[6] };
+    // 同数字不同颜色：不是同色对子；8+8 是烂牌，其余双数按散牌。
+    return na === 8
+      ? { grade: 3, name: GRADE_NAMES[3] }
+      : { grade: 2, name: GRADE_NAMES[2] };
+  }
+  const key = comboKey(a, b);
+  const hasQ = na === 12 || nb === 12;
+  const has2 = na === 2 || nb === 2;
+  const other = hasQ || has2 ? (na === 12 || na === 2 ? nb : na) : 0;
+  // 一般好牌：Q+8、Q+9、Q+2、2+8、2+9
+  if ((hasQ || has2) && [2, 8, 9, 12].includes(other)) {
+    return { grade: 5, name: GRADE_NAMES[5] };
+  }
+  // 一般牌型：Q/2 带 3、4、5、6、7、10、J
+  if ((hasQ || has2) && [3, 4, 5, 6, 7, 10, 11].includes(other)) {
+    return { grade: 4, name: GRADE_NAMES[4] };
+  }
+  // 8 的颜色差异
+  if (na === 8 || nb === 8) {
+    const g = eightGrade(na === 8 ? a : b, na === 8 ? nb : na);
+    if (g === 3) return { grade: 3, name: GRADE_NAMES[3] };
+    if (g === 2) return { grade: 2, name: GRADE_NAMES[2] };
+  }
+  if (BAD_SET.has(key)) return { grade: 3, name: GRADE_NAMES[3] };
+  if (SCATTER_SET.has(key)) return { grade: 2, name: GRADE_NAMES[2] };
+  return { grade: 1, name: GRADE_NAMES[1] };
+}
+
 function pairFen(left, right, opts) {
   const fen = NAME_FEN[pairName(left, right, opts)];
   return fen === undefined ? 0 : fen;
@@ -230,25 +312,148 @@ function handIsBig(cards, opts) {
 }
 
 // 扯牌选择：默认小大；手里有丁皇、小大太小、或别人明牌更大时改扯大大。
+// 同点数的拆法，用单张牌强弱做平局判定：红牌优先，其次点数。
+function pairStrength(pair) {
+  return pair.reduce((sum, card) => {
+    const suit = Number(card[0]);
+    return sum + ((suit === 0 || suit === 2) ? 100 : 0) + Number(card[1]);
+  }, 0);
+}
+
+function splitCandidates(cards, opts) {
+  const shapes = [
+    [[0, 1], [2, 3]],
+    [[0, 2], [1, 3]],
+    [[0, 3], [1, 2]],
+  ];
+  return shapes.map((shape) => {
+    const a = [cards[shape[0][0]], cards[shape[0][1]]];
+    const b = [cards[shape[1][0]], cards[shape[1][1]]];
+    const fa = pairFen(a[0], a[1], opts);
+    const fb = pairFen(b[0], b[1], opts);
+    const hi = Math.max(fa, fb);
+    const lo = Math.min(fa, fb);
+    const head = fa >= fb ? a : b;
+    const tail = fa >= fb ? b : a;
+    return {
+      hi,
+      lo,
+      cards: [head[0], head[1], tail[0], tail[1]],
+      tailScore: pairStrength(tail),
+      headScore: pairStrength(head),
+    };
+  });
+}
+
 function chooseSplit(cards, opts, table) {
   const split = bestSplit(cards, opts);
   if (!split) return { cards: Array.isArray(cards) ? cards.slice(0, 4) : [], reason: '手牌不足 4 张，按原顺序扯' };
   const { maxmax, maxmin } = split;
   let useMax = false;
   let reason = '默认小大';
+  const other = highestOtherPair(table, opts);
+  // 牌力不足（没有对子/杠/王，最大一门 <10）：除了保留成型牌，一律扯最平（尾门最大）。
+  if (maxmax.fen < 10 && cards.length >= 4) {
+    const balanced = splitCandidates(cards, opts).sort((a, b) =>
+      (b.lo - a.lo) || (b.hi - a.hi) || (b.tailScore - a.tailScore))[0];
+    if (balanced) {
+      return {
+        cards: balanced.cards.slice(0, 4),
+        reason: '牌力不足，扯最平（' + balanced.hi + '/' + balanced.lo + '）',
+      };
+    }
+  }
   if (maxmax.fen === 21) {
     useMax = true;
     reason = '大大含丁皇不拆';
+  } else if (maxmax.fen >= 17
+    || (maxmax.fen >= 15 && other > 0 && maxmax.fen > other)) {
+    // 天对/地对/人对/和対这种大对子不拆；外面明牌对子更小时也保留大对子。
+    useMax = true;
+    reason = '保留大对子（' + maxmax.name + (other > 0 ? '，外面最大 ' + other + ' 点' : '') + '）';
+  } else if (other > 0) {
+    // 客服 2026-12-08：扯牌要看其他玩家外面两张。
+    //   小门打得过 → 两门都要（两门都不输最稳）；
+    //   小门打不过 → 争取把最大的一门做到最大，小门小一点无所谓，至少不白输。
+    //   一门都打不过 → 退回最均衡，别为了面子把尾门拆成 0/1。
+    const candidates = splitCandidates(cards, opts);
+    const bothSafe = candidates
+      .filter((item) => item.hi >= other && item.lo >= other)
+      .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi) || (b.tailScore - a.tailScore))[0];
+    if (bothSafe) {
+      return {
+        cards: bothSafe.cards.slice(0, 4),
+        reason: '外面最大 ' + other + ' 点，两门都压过（' + bothSafe.hi + '/' + bothSafe.lo + '）',
+      };
+    }
+    const winHead = candidates
+      .filter((item) => item.hi > other)
+      .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0];
+    if (winHead) {
+      return {
+        cards: winHead.cards.slice(0, 4),
+        reason: '小门压不过 ' + other + ' 点，保最大门（' + winHead.hi + '/' + winHead.lo + '）',
+      };
+    }
+    // 一门都压不过时：对面是大对子/大牌（≥13）我们的两门都难赢，
+    // 优先把“头子”做到最大（杠/九王），比两门都半大不大更稳。
+    const bigHead = other >= 13
+      ? candidates.filter((item) => item.hi >= 10)
+        .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0]
+      : null;
+    if (bigHead) {
+      return {
+        cards: bigHead.cards.slice(0, 4),
+        reason: '外面 ' + other + ' 点压不住，保头子（' + bigHead.hi + '/' + bigHead.lo + '）',
+      };
+    }
+    const fallback = candidates
+      .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi) || (b.tailScore - a.tailScore))[0];
+    if (fallback) {
+      return {
+        cards: fallback.cards.slice(0, 4),
+        reason: '外面最大 ' + other + ' 点压不过，改扯最均衡的 ' + fallback.hi + '/' + fallback.lo,
+      };
+    }
+  } else if (maxmax.fen >= 10 && maxmax.otherFen <= 2
+    && maxmin.otherFen >= 6 && maxmin.fen >= 4) {
+    // 大牌带 2 点太薄通常改小大；但外面明牌比小门大时，小门必输，
+    // 只有大牌那门能赢，必须保住天杠/地杠（客服 2026-12-08 陆野竹 6♦8♦Q♦王）。
+    if (other > 0 && maxmin.fen <= other && maxmax.fen > other) {
+      useMax = true;
+      reason = '外面最大 ' + other + ' 点，保天杠压过（' + maxmax.fen + '/' + maxmax.otherFen + '）';
+    } else {
+      useMax = false;
+      reason = '大牌带 2 点太薄，改小大（' + maxmin.fen + '/' + maxmin.otherFen + '）';
+    }
+  } else if (maxmin.fen >= 6 && maxmax.otherFen <= 4) {
+    // 大大的尾门只有 4 点以下，宁可保留小大的 6 点尾，别为了大门把尾门打穿。
+    useMax = false;
+    reason = '小大尾 ' + maxmin.fen + ' 点，比大大的 ' + maxmax.otherFen + ' 点尾更稳';
   } else if (maxmin.fen <= tuningOf(opts).weakLowFen) {
     useMax = true;
     reason = '小大最小 ' + maxmin.fen + ' 点，改扯大大（' + maxmax.name + '）';
-  } else {
-    const other = highestOtherPair(table, opts);
-    if (other > Math.max(maxmax.fen, maxmin.fen)) {
-      reason = '别人明牌 ' + other + ' 点更大，按小大扯';
-    }
+  } else if (other > Math.max(maxmax.fen, maxmin.fen)) {
+    reason = '别人明牌 ' + other + ' 点更大，按小大扯';
   }
   const chosen = useMax ? maxmax : maxmin;
+  // 同点数的拆法：优先让尾门（小门）拿到红牌，平局时更有利。
+  const chosenHi = Math.max(Number(chosen.fen) || 0, Number(chosen.otherFen) || 0);
+  const chosenLo = Math.min(Number(chosen.fen) || 0, Number(chosen.otherFen) || 0);
+  let best = null;
+  for (const item of splitCandidates(cards, opts)) {
+    if (item.hi !== chosenHi || item.lo !== chosenLo) continue;
+    if (!best || item.tailScore > best.tailScore
+      || (item.tailScore === best.tailScore && item.headScore > best.headScore)) {
+      best = item;
+    }
+  }
+  if (best && best.tailScore > pairStrength(chosen.cards.slice(2, 4))) {
+    return {
+      cards: best.cards.slice(0, 4),
+      reason: reason + '（' + chosen.name + '，红牌尾更大）',
+    };
+  }
   // 直接给同排列的 4 张（chosen.cards 已是 high+low），不要再和另一组拼接。
   return {
     cards: chosen.cards.slice(0, 4),
@@ -371,6 +576,12 @@ function decide(ctx) {
   const minBuyin = Number(ctx.minBuyin || 0);
   const betUnits = Array.isArray(ctx.betUnits) ? ctx.betUnits.map(Number).filter((value) => Number.isFinite(value) && value > 0) : [];
   const bigHand = handIsBig(hand, opts);
+  // 手牌没读到（0~1 张）：先休/跟，不要按“无牌”弃掉（2026-12-08 豆豆 地对被清成 0 张）。
+  const realCards = hand.filter((c) => Array.isArray(c) && Number(c[1]) > 0).length;
+  if (realCards < 2 && !role.includes('扯') && !role.includes('分牌')) {
+    if (flags.xiu) return { action: 'xiu', amount: null, reason: '手牌缺失先休' };
+    if (flags.gen) return { action: 'gen', amount: null, reason: '手牌缺失先跟' };
+  }
 
   // 扯牌 / 看牌轮：按牌型选小大或大大。
   // 只有真正的扯牌（分牌）阶段才拆牌；「看牌」是翻牌确认，不是分牌。
@@ -512,6 +723,8 @@ function shouldAddMore(input) {
 
 module.exports = {
   NAME_CONFIG,
+  handGrade,
+  GRADE_NAMES,
   DEFAULT_TUNING,
   mergeTuning,
   thresholdsOf,

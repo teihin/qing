@@ -42,7 +42,7 @@ FEATURE_COLUMNS = [
     'max_single', 'min_single', 'is_pair', 'hi_is_special',
     'has_2', 'has_8', 'has_9', 'has_q',
     'first_has_2', 'first_has_8', 'first_has_9', 'first_has_q',
-    'hand_is_big', 'protect_big', 'hi_name_id', 'lo_name_id',
+    'hand_is_big', 'protect_big', 'grade', 'main_count', 'hi_name_id', 'lo_name_id',
     # 局面
     'bet_round', 'is_last_round', 'bet_amount', 'money_left', 'bet_ratio',
     'unit', 'bet_units', 'pot_amount', 'pot_ratio',
@@ -389,6 +389,8 @@ def build_rows(actions, rounds, round_players, robots, salt, exclude_test=True):
                 'first_has_q': stats['first_has_q'],
                 'hand_is_big': stats['hand_is_big'],
                 'protect_big': stats['protect_big'],
+                'grade': stats['grade'],
+                'main_count': stats['main_count'],
                 'hi_name_id': stats['hi_name_id'],
                 'lo_name_id': stats['lo_name_id'],
                 # 局面（全部为决策时可得）

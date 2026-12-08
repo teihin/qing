@@ -39,7 +39,7 @@ HAND_FEATURES = [
     'max_single', 'min_single', 'is_pair', 'hi_is_special',
     'has_2', 'has_8', 'has_9', 'has_q',
     'first_has_2', 'first_has_8', 'first_has_9', 'first_has_q',
-    'hand_is_big', 'protect_big',
+    'hand_is_big', 'protect_big', 'grade', 'main_count',
 ]
 STATE_FEATURES = [
     'bet_round', 'is_last_round', 'bet_amount', 'call_amount',
@@ -48,7 +48,7 @@ STATE_FEATURES = [
     'pot_amount', 'pot_total_before', 'pot_units', 'pot_ratio', 'pot_odds',
     'my_bet_before', 'my_bet_ratio', 'max_other_bet', 'last_bet',
     'players_start', 'players_left', 'position', 'seat', 'is_banker',
-    'folds_so_far', 'own_action_count', 'hour', 'weekday', 'round_number',
+    'folds_so_far', 'own_action_count',
 ]
 OWN_ACTION_COLUMNS = ['own_last_action']
 
@@ -248,7 +248,7 @@ def main():
         reg_lambda=1.0,
         random_state=42,
         n_jobs=8,
-        class_weight='balanced',
+        class_weight=None,
     )
     fit_kwargs = {}
     if len(X_valid) > 0:
