@@ -932,6 +932,13 @@ function refineDecision(input) {
     if (p) return Object.assign(p, { note: '弱牌不敲' });
   }
   if (call > 0) {
+    // 对面只是小注、芒果池很大：一般牌型以上可以直接加注抢芒果，
+    // 不用慢慢跟（客服 2026-12-08：归鹤鸣 J+2 带主、对面都很短，芒果 380 该发招）。
+    const mangLarge = num(ctx.mangAmount, 0) >= 300;
+    if (mangLarge && call <= 3 * unit && hand.grade >= 4 && !hand.trashGrade
+      && canRaise && !potCommitted && Math.random() < 0.7) {
+      return { chosen: 'da', target: dynamicTargets[0], note: '大芒果加注抢' };
+    }
     // 已经投进自身总筹码 80% 以上：不能弃，必须跟/买完。
     if (potCommitted) {
       const action = callOrShove();
