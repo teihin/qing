@@ -391,6 +391,24 @@ function chooseSplit(cards, opts, table, threat) {
       };
     }
   }
+  // 有对子：如果拆开对子去组别的牌，但尾门还是不大（<7），就别拆，整对留着
+  // （客服 2026-12-08：不羁的风 黑九对 拆成 7/5，不如留 14/9）。
+  if (cards.length >= 4) {
+    const all = splitCandidates(cards, opts);
+    const pairOpts = all.filter((item) => item.pairFen >= 14)
+      .sort((a, b) => (b.pairFen - a.pairFen) || (b.lo - a.lo));
+    if (pairOpts.length) {
+      const noPair = all.filter((item) => item.pairFen < 14)
+        .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo))[0];
+      if (noPair && noPair.lo < 7 && pairOpts[0].lo >= noPair.lo) {
+        return {
+          cards: pairOpts[0].cards.slice(0, 4),
+          reason: '尾门不大，保留整对（' + pairOpts[0].pairName + ' '
+            + pairOpts[0].hi + '/' + pairOpts[0].lo + '）',
+        };
+      }
+    }
+  }
   if (maxmax.fen < 10 && cards.length >= 4 && other === 0) {
     const balanced = splitCandidates(cards, opts).sort((a, b) =>
       (b.lo - a.lo) || (b.hi - a.hi) || (b.tailScore - a.tailScore))[0];
