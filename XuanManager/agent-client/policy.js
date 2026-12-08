@@ -1261,6 +1261,13 @@ function refineDecision(input) {
   if (hand.hasMain && canRaise && stats && stats.has_q && fewPlayers) {
     return { chosen: 'da', target: dynamicTargets[0], note: '天牌人少发招' };
   }
+  // 桌上有芒果、手里有主牌：直接发招吃芒果，不再被“可喊牌型这手不喊”的随机收回
+  // （客服多次反馈：有主不发招吃芒果）。
+  const mangPotForMain = num(ctx.mangAmount, 0);
+  if (canRaise && mangPotForMain > 0 && hand.hasMain
+    && (Number(hand.tier) >= 5 || mangPotForMain >= 8 * unit)) {
+    return { chosen: 'da', target: dynamicTargets[0], note: '有主吃芒果发招' };
+  }
   if (hand.hasMain && hand.tier >= 5 && canRaise && (baseAction === 'xiu' || baseAction === 'diu')) {
     // 带主牌且 8 点以上（Q+6、2+8 这类）：发招概率提高，别老是休
     // 带主牌且 8 点以上（地杠/9 点那种）：没人下注就直接发招，不再随机
