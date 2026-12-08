@@ -636,7 +636,20 @@ function clampNum(value, min, max) {
 // 2/8/Q 是主牌；天杠以上（默认 >=11）才算真正的大牌。
 // mainOnly = 只有主牌、没有对子/保护牌，用于“带主牌不能无脑跟”的跟注纪律。
 function handClass(stats, handCards) {
-  const tier = Math.max(Number(stats.first_pair_fen) || 0, Number(stats.fen_hi) || 0);
+  let tier = Math.max(Number(stats.first_pair_fen) || 0, Number(stats.fen_hi) || 0);
+  // 2~3 张牌时用“最佳两两组合”补足点数：三张牌凑出的 9 点也要能发招
+  // （客服 2026-12-08：暮烟 6,J,8 与月色 9,6,10 都该发招，而不是休）。
+  if (Array.isArray(handCards) && handCards.length >= 2 && handCards.length <= 3) {
+    const cards = handCards.filter((c) => Array.isArray(c) && Number(c[1]) > 0);
+    let best = 0;
+    for (let i = 0; i < cards.length; i += 1) {
+      for (let j = i + 1; j < cards.length; j += 1) {
+        const fen = strategy.pairFen(cards[i], cards[j], {});
+        if (fen > best) best = fen;
+      }
+    }
+    if (best > tier) tier = best;
+  }
   const hasMain = !!(stats.has_2 || stats.has_8 || stats.has_q);
   const premium = tier >= config.counterMinTier;
   // 客服 2026-12-08 牌级表（含颜色）：9 顶级大牌 / 8 中豹对子 / 7 红对子 /
