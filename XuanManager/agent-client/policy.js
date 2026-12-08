@@ -974,7 +974,8 @@ function refineDecision(input) {
     }
     // 已经投入、而且跟得起：不能白丢。客服 2026-12-08：归鹤鸣 下了 240、剩 720，
     // 对面加到 480 就弃了；只要余额够跟，就要跟（不是全下）。
-    const affordable = money >= call && call > 0;
+    // 跟注占余额 70% 以上时不再算“跟得起就别丢”：2+3 这种小牌剩 460 跟 400 就该丢。
+    const affordable = money >= call && call > 0 && call <= 0.7 * money;
     const alreadyIn = myBet > 0 && myBet >= 0.5 * call;
     // 但 6+7 这种 3 点散牌不能“花 360 看一张牌”（客服 2026-12-08）：
     // 牌级 ≤2 且点力 ≤3 时不享受这条，直接走后面的弃牌逻辑。
