@@ -962,6 +962,13 @@ function refineDecision(input) {
       const p = passive();
       if (p) return Object.assign(p, { note: '对手重注，弱牌不跟' });
     }
+    // 两张牌点力 ≤4（4+8 这种 2 点、哪怕带主）：对面下注超过 2 个底皮就别再买，
+    // 早弃止损（客服 2026-12-08：欲望失宠 4♣8♠ 第二张就该丢，只输 360）。
+    if (Number(ctx.handCount) <= 2 && Number(hand.tier) <= 4 && !hand.strong
+      && call > 2 * unit && !potCommittedIn(input)) {
+      const p2 = passive();
+      if (p2) return Object.assign(p2, { note: '两张小牌不跟' });
+    }
     // 对面外面牌不小（≥7）、还一直在加，我们点力又压不过、跟注超过一半余额：认亏弃。
     // 不只看对子（客服 2026-12-08：关键是对手牌不小还在加，我们牌不大就别送钱）。
     if (visNow > 0 && visNow >= 7 && Number(hand.tier) < visNow
