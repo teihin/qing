@@ -941,13 +941,19 @@ function refineDecision(input) {
   }
   // 对面明牌已经比我们大（对子/杠）时，不要主动敲全下：想继续就只跟，赌扯牌，
   // 不要多输一把（客服 2026-12-08：洛子霜天杠对和対 17，发招 800 还敲 1300）。
-  const visNow = maxVisibleOpponentFen(ctx);
   const minOppMoney = num(ctx.minOppMoney, 0);
+  // 跟不起（余额 < 跟注）但已经投过一半、牌力又够：直接全下，不要因为“烂牌不敲”白丢
+  // （客服 2026-12-09：陆野竹 已投 640、剩 520、买了张 8，对面 1280 要去）。
+  if (call > 0 && money >= 0 && money < call && myBet > 0 && myBet >= 0.5 * call
+    && Number(hand.tier) >= 7 && legal.qiao && !potCommittedIn(input)) {
+    return { chosen: 'qiao', target: allIn, note: '跟不起但已投大半，全下' };
+  }
+  const visNow = maxVisibleOpponentFen(ctx);
   // 例外：手里是地杠以上，或者已经投了大头、对面又很短（≤2 个跟注），
   // 就算对面明牌更大也要去（客服 2026-12-09：归鹤鸣 地杠 10、已投 640、对面只剩 960，得去）。
   const oppShort = minOppMoney > 0 && minOppMoney <= 2 * call;
   const mustFollow = Number(hand.tier) >= 10
-    || (Number(hand.tier) >= 7 && myBet > 0 && myBet >= 0.8 * call && oppShort);
+    || (Number(hand.tier) >= 7 && myBet > 0 && myBet >= 0.5 * call);
   if (baseAction === 'qiao' && visNow > 0 && visNow >= Number(hand.tier) && !potCommittedIn(input)) {
     // 跟得起就跟（不全下）；跟不起时，只有“地杠以上 / 已投大头且对手很短”才全下。
     const c = callAction();
