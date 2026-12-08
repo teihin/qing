@@ -530,8 +530,10 @@ function decideAmount(ctx, ruleDecision) {
     }
   }
 
-  // 天杠以上：面对下注永远不弃；没有跟/加可用时才敲。
-  if (hand.tianGang && call > 0 && (chosen === 'xiu' || chosen === 'diu')) {
+  // 天杠以上：面对下注不弃；但对面已经亮出更大的成牌时不再强行反招
+  // （客服 2026-12-09：归鹤鸣 天官八买差、对面天官九，800 都要丢）。
+  if (hand.tianGang && call > 0 && (chosen === 'xiu' || chosen === 'diu')
+    && maxVisibleOpponentFen(ctx) < Number(hand.tier)) {
     if (legal.gen) { chosen = 'gen'; target = tableBet; guardNote = '；天杠以上不弃'; }
     else if (legal.qiao) { chosen = 'qiao'; target = allIn; guardNote = '；天杠以上敲'; }
     else if (legal.da && dynamicTargets.length) {
@@ -949,6 +951,18 @@ function refineDecision(input) {
     return { chosen: 'qiao', target: allIn, note: '跟不起但已投大半，全下' };
   }
   const visNow = maxVisibleOpponentFen(ctx);
+  // 对面已经把牌亮到 10 点以上（天杠/九王/对子），我们的拆法压不过、牌级又不高：
+  // 既不要加注也不要去跟，直接认亏（客服 2026-12-09：归鹤鸣 天官八买差、对面天官九，800 都要丢）。
+  if (visNow >= 10 && !potCommittedIn(input)) {
+    // 用手牌能达到的最大头门比较：连最好的一门都压不过对面成牌，就别跟也别加。
+    const best0 = strategy.bestSplit(ctx.hand, ctx.opts || {});
+    let maxFen0 = Number(hand.tier) || 0;
+    if (best0 && best0.maxmax) maxFen0 = Number(best0.maxmax.fen) || maxFen0;
+    if (maxFen0 < visNow) {
+      const pw = passive();
+      if (pw) return Object.assign(pw, { note: '对面已成牌且我们压不过，认亏' });
+    }
+  }
   // 例外：手里是地杠以上，或者已经投了大头、对面又很短（≤2 个跟注），
   // 就算对面明牌更大也要去（客服 2026-12-09：归鹤鸣 地杠 10、已投 640、对面只剩 960，得去）。
   const oppShort = minOppMoney > 0 && minOppMoney <= 2 * call;
