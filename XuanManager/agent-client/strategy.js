@@ -412,8 +412,7 @@ function chooseSplit(cards, opts, table, threat) {
     //   小门打不过 → 争取把最大的一门做到最大，小门小一点无所谓，至少不白输。
     //   一门都打不过 → 退回最均衡，别为了面子把尾门拆成 0/1。
     const candidates = splitCandidates(cards, opts);
-    // 对子优先：手里有真对子（黑九对/黑八对等，≥14）且能压过外面时保留整对，
-    // 不要为了“两门都 5 点”把对子拆掉（客服 2026-12-08：洛子霜 9♠9♣6♥6♣ 该扯对9）。
+    // 对子优先：手里有真对子（黑九对/黑八对等，≥14）且能压过外面时保留整对。
     const pairKeep = candidates
       .filter((item) => item.pairFen >= 14 && item.hi >= other)
       .sort((a, b) => (b.pairFen - a.pairFen) || (b.lo - a.lo))[0];
@@ -423,39 +422,15 @@ function chooseSplit(cards, opts, table, threat) {
         reason: '保留对子（' + pairKeep.pairName + '，外面最大 ' + other + ' 点）',
       };
     }
-    // “两门都压过”必须是严格大于：小门只是打平不算压过，
-    // 宁可把大门做大（客服 2026-12-08：2,9,4,10 外面 6 点，该扯 2+9 / 4+10 = 12/4）。
-    const bothSafe = candidates
-      .filter((item) => item.hi > other && item.lo > other)
-      .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi) || (b.tailScore - a.tailScore))[0];
-    if (bothSafe) {
-      return {
-        cards: bothSafe.cards.slice(0, 4),
-        reason: '外面最大 ' + other + ' 点，两门都压过（' + bothSafe.hi + '/' + bothSafe.lo + '）',
-      };
-    }
-    // 见九不扯杠：外面已经是九王/对子（≥12）时，杠(10/11)赢不了，
-    // 优先对子/更大的门（客服 2026-12-08：瑞幸 地九王在面上，不羁的风不该再扯天杠）。
-    const noGang = other >= 12;
+    // 客服 2026-12-08：不要一味追尾大。有能压过对面的大门时，先把大门做到最大，
+    // 尾门小一点无所谓（9Q/85 比 98/Q5 安全：7/7 两头都不大，容易被吃掉）。
     const winHead = candidates
-      .filter((item) => item.hi > other && !(noGang && (item.hi === 10 || item.hi === 11)))
+      .filter((item) => item.hi > other)
       .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0];
     if (winHead) {
       return {
         cards: winHead.cards.slice(0, 4),
-        reason: '小门压不过 ' + other + ' 点，保最大门（' + winHead.hi + '/' + winHead.lo + '）',
-      };
-    }
-    // 一门都压不过时：对面是大对子/大牌（≥13）我们的两门都难赢，
-    // 优先把“头子”做到最大（杠/九王），比两门都半大不大更稳。
-    const bigHead = other >= 13
-      ? candidates.filter((item) => item.hi >= 10 && !(item.hi === 10 || item.hi === 11))
-        .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0]
-      : null;
-    if (bigHead) {
-      return {
-        cards: bigHead.cards.slice(0, 4),
-        reason: '外面 ' + other + ' 点压不住，保头子（' + bigHead.hi + '/' + bigHead.lo + '）',
+        reason: '外面最大 ' + other + ' 点，保最大门（' + winHead.hi + '/' + winHead.lo + '）',
       };
     }
     const fallback = candidates
