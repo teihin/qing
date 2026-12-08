@@ -1255,6 +1255,12 @@ function refineDecision(input) {
     return { chosen: 'da', target: dynamicTargets[0], note: '大芒果发招' };
   }
   // 没人下注：带主牌且牌力 ≥5，可以主动发招吃底皮芒果（客服：2+4 带主要发招）。
+  // 带天牌 Q、桌上人少（≤3）：天牌就主动发招，别跟着休
+  // （客服 2026-12-09：深沉 买天牌要发招，人少更要主动）。
+  const fewPlayers = Math.max(0, num(ctx.playersLeft, 0)) > 0 && num(ctx.playersLeft, 0) <= 3;
+  if (hand.hasMain && canRaise && stats && stats.has_q && fewPlayers) {
+    return { chosen: 'da', target: dynamicTargets[0], note: '天牌人少发招' };
+  }
   if (hand.hasMain && hand.tier >= 5 && canRaise && (baseAction === 'xiu' || baseAction === 'diu')) {
     // 带主牌且 8 点以上（Q+6、2+8 这类）：发招概率提高，别老是休
     // 带主牌且 8 点以上（地杠/9 点那种）：没人下注就直接发招，不再随机
