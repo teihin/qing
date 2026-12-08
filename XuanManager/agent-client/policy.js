@@ -1141,9 +1141,9 @@ function refineDecision(input) {
   // 不能因为“可喊牌型这手不喊”的随机收着打把大芒果让掉。
   const mangPool = num(ctx.mangAmount, 0);
   const bigMango = mangPool >= 300;
-  if (bigMango && canRaise
-    && (hand.grade >= 4 || (hand.grade >= 3 && hand.hasMain))
-    && !hand.trashGrade) {
+  // 只有一般牌型以上才抢芒果；8 点这种烂牌（8+10）不要主动喊 1440
+  // （客服 2026-12-08：月色 18 点不该喊钱）。
+  if (bigMango && canRaise && hand.grade >= 4 && !hand.trashGrade) {
     return { chosen: 'da', target: dynamicTargets[0], note: '大芒果发招' };
   }
   // 没人下注：带主牌且牌力 ≥5，可以主动发招吃底皮芒果（客服：2+4 带主要发招）。

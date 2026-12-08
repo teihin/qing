@@ -611,7 +611,10 @@ function decide(ctx) {
   // 只要「芒果金额 > 桌面剩余分」或「芒果倍数 ≥ 3」就直接下注芒果金额；钱不够芒果就敲。
   const mangAmount = Number(ctx.mangAmount || 0);
   const mangTimes = Number(ctx.mangTimes || 0);
-  if (mangAmount > 0 && hasMangCard(hand) && (mangAmount > money || mangTimes >= 3)) {
+  // 只有一般牌型以上才直接下注芒果金额；8 点这种烂牌（8+10）别一次喊 1440
+  // （客服 2026-12-08：月色 18 点不该主动喊钱）。
+  const mangGradeOk = handGrade(hand).grade >= 4;
+  if (mangAmount > 0 && mangGradeOk && hasMangCard(hand) && (mangAmount > money || mangTimes >= 3)) {
     if (money < mangAmount) return act('qiao', null, '芒果 ' + mangAmount + ' 高于余额 ' + money + '：敲');
     if (flags.da) return act('da', mangAmount, '芒果 x' + mangTimes + ' ' + mangAmount + '（≥ 剩余分 或 3 倍）：直接下注芒果金额');
   }
