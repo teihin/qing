@@ -397,6 +397,11 @@ func (a *agent) run() error {
 			a.pullCommands()
 		case <-heartbeat.C:
 			a.heartbeat()
+		case item := <-a.commands:
+			// 实时通道推来的命令：和轮询拿到的一样，在主循环里串行执行并回执。
+			// 之前只入队没有消费，推送的命令一直停在 DELIVERED，改承载/重启这类
+			// 2 分钟 TTL 的命令会直接过期，表现就是后台点了没反应。
+			a.executeCommand(item)
 		case <-commands.C:
 			pullTicks++
 			// 实时通道连着时，轮询只做 30 秒一次的兜底；没连上就保持 2 秒。

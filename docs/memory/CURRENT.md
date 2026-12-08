@@ -1,8 +1,14 @@
 # qing 当前状态
 
-更新时间：2026-12-07
+更新时间：2026-12-08
 
 规则见 `AGENTS.md`；版本与 UI 见 [决策](DECISIONS.md)、[专题](topics/v7-ui.md)。未发布与待验证汇总见[剩余问题清单](handoffs/2026-10-28-open-issues-backlog.md)。
+
+## 12-08 节点撞号 / 改承载无效
+
+- 启动节点不新增、srv-01 承载 20/10 跳；改承载回弹、重启后回到启动参数。
+- 三因：编号只看内存 map 不查库 → 与手工 srv-01 撞号；agent 收到 WS 命令只入队不消费 → 命令过期；注册/心跳用上报值覆盖 `max_robots`。
+- 已修上正式服：启动前恢复 /proc + 保留在线 `srv-*`；补 `<-a.commands`；承载改后台为准。srv-01/02 各 10 台、容量 20。见[交接](handoffs/2026-12-08-worker-code-duplicate.md)。
 
 ## 12-07 机器人 v6
 
@@ -106,14 +112,7 @@ agent `gameHost` 空 → 连了测试服（已改 127.0.0.1:20013）；正式服
 
 ## 2026-11-26 本地日志加「C->S / S->C」线路日志
 
-- 用户要求日志要像真实客户端那样能看到收发报文。做法：
-  - `wrapAccountWire(account)`：登录成功后给实体的所有 `req*` 方法套一层，打印 `C->S:reqXxx <参数>`；
-  - `onEvent` 入口对关键下行（`onMessage/PlayerList/onRoomCommand/onGameCommand/onHallCommand/onEnterRoom/PromptInfo*`）
-    打印 `S->C:名字 <原文前 400 字>`；
-  - 只写本地 `log()`（`/tmp/xuanagent-<节点>.log`），不推后台事件，避免刷爆后台；
-  - 完整原始报文仍逐条落 `/tmp/xuanagent-game/<账号>-<日期>.log`。
-- 需重启 worker 生效。
-
+见 [`归档`](archive/2026-12-08/cs-log-line.md)。
 
 ## 2026-11-26 按真实报文对齐坐下链路（座位 0 基）
 

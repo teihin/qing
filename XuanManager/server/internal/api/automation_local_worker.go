@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"net/http"
@@ -178,12 +179,20 @@ func (s *Server) handleStartLocalWorkers(w http.ResponseWriter, r *http.Request,
 		return
 	}
 
+	// 后台重启后内存里的进程表是空的：先按 /proc 把还在跑的节点收回来，
+	// 再避开数据库里在线的 srv-* 编号。否则会给已经在跑的 srv-01 再发一个进程，
+	// 两个进程抢同一行 worker：max_robots 随心跳 10/20 来回跳，终端也互相顶号。
+	if n := recoverLocalWorkers(); n > 0 {
+		s.logger.Info("recovered local workers before start", "count", n)
+	}
+	reserved := s.reservedLocalWorkerCodes(r.Context())
+
 	started := make([]localWorkerProc, 0, count)
 	failed := make([]string, 0)
 	localWorkersMu.Lock()
 	defer localWorkersMu.Unlock()
 	for i := 0; i < count; i++ {
-		code, err := nextLocalWorkerCode()
+		code, err := nextLocalWorkerCode(reserved)
 		if err != nil {
 			failed = append(failed, err.Error())
 			break
@@ -194,15 +203,48 @@ func (s *Server) handleStartLocalWorkers(w http.ResponseWriter, r *http.Request,
 			continue
 		}
 		localWorkers[code] = proc
+		reserved[code] = true
+		// 后台按钮里的「每节点承载」是操作者明确选的，覆盖老行的容量；
+		// 手工/命令行重启不带这个语义，所以注册路径不再改 max_robots。
+		if _, err := s.db.ExecContext(r.Context(), "UPDATE mgr_automation_worker SET max_robots = ? WHERE node_code = ?", capacity, code); err != nil {
+			s.logger.Warn("sync local worker capacity", "error", err, "code", code)
+		}
 		started = append(started, *proc)
 	}
 	writeData(w, http.StatusOK, map[string]any{"started": started, "failed": failed})
 }
 
-// nextLocalWorkerCode 在 srv-01..srv-99 里找第一个空闲编号（调用方已持锁）。
-func nextLocalWorkerCode() (string, error) {
+// reservedLocalWorkerCodes 收集所有不该再分配的节点编号：本机还活着的进程 +
+// 数据库里在线/排空中的 srv-*（进程是手工起的、或 /proc 看不到时也能兜住）。
+func (s *Server) reservedLocalWorkerCodes(ctx context.Context) map[string]bool {
+	reserved := map[string]bool{}
+	for _, item := range localWorkerSnapshot() {
+		reserved[item.Code] = true
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT node_code FROM mgr_automation_worker
+WHERE node_code LIKE 'srv-%' AND status IN ('online', 'draining')
+  AND (lease_expires_at IS NULL OR lease_expires_at > NOW())`)
+	if err != nil {
+		s.logger.Warn("read reserved local worker codes", "error", err)
+		return reserved
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var code string
+		if rows.Scan(&code) == nil && code != "" {
+			reserved[code] = true
+		}
+	}
+	return reserved
+}
+
+// nextLocalWorkerCode 在 srv-01..srv-99 里找第一个没被占用的编号（调用方已持锁）。
+func nextLocalWorkerCode(reserved map[string]bool) (string, error) {
 	for i := 1; i <= 99; i++ {
 		code := fmt.Sprintf("srv-%02d", i)
+		if reserved[code] {
+			continue
+		}
 		if proc, ok := localWorkers[code]; ok && proc.alive() {
 			continue
 		}

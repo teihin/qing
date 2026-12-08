@@ -213,7 +213,7 @@ func (s *Server) handleAgentRegister(w http.ResponseWriter, r *http.Request) {
 VALUES (?, ?, ?, ?, ?, ?, 'online', 0, ?, '', ?, ?, DATE_ADD(NOW(), INTERVAL ? SECOND), NOW(), NOW(), 0)
 ON DUPLICATE KEY UPDATE
   host = VALUES(host), os = VALUES(os), platform = VALUES(platform), arch = VALUES(arch),
-  version = VALUES(version), max_robots = VALUES(max_robots), labels = VALUES(labels),
+  version = VALUES(version), labels = VALUES(labels),
   lease_token_hash = VALUES(lease_token_hash), lease_expires_at = VALUES(lease_expires_at),
   enrolled_at = NOW(), last_heartbeat = NOW(),
   status = IF(status = 'disabled', 'disabled', IF(status = 'draining', 'draining', 'online'))`,
@@ -233,6 +233,12 @@ ON DUPLICATE KEY UPDATE
 	}
 	s.logger.Info("agent registered", "worker", code, "workerId", workerID, "platform", platform,
 		"capacity", capacity, "tokenChecked", expected != "")
+	// 同一个编号已经有另一条实时连接：说明有第二个进程在用同一个 code 启动，
+	// 两边会随心跳轮流改写 max_robots（列表容量 20/10 来回跳），还会互相顶号。
+	if agentStreams.connected(workerID) {
+		s.logger.Warn("worker code registered again while another agent connected", "worker", code,
+			"workerId", workerID, "capacity", capacity)
+	}
 	// 重新注册说明节点又起来了：把上次掉线被判离线的终端放回空闲，等心跳重新指派。
 	// 停用节点不动，避免绕过后台的停用状态。
 	if status != "disabled" {

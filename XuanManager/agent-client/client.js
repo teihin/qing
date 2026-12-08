@@ -478,6 +478,8 @@ const state = {
   // 轮到我但还没出牌的时间戳（0 表示没有待处理的动作）。
   pendingActionAt: 0,
   handFillCheckedKey: '',
+  turnHand: null,
+  fillQueries: 0,
   dealtCount: 0,
   // 已经处理过「留座回座」（避免每张座位表都发一次回座事件）。
   resumedSeat: false,
@@ -746,6 +748,7 @@ function trackRound(roundNo, silent) {
   state.potTotal = 0;
   state.table = [];
   state.dealtCount = 0;
+  state.fillQueries = 0;
   for (const key of Object.keys(state.seatViews || {})) {
     if (state.seatViews[key]) state.seatViews[key].cards = null;
   }
@@ -1451,8 +1454,12 @@ function tryFillPendingHand() {
       + state.hand.slice(0, need).map((card) => card[0] + ':' + card[1]).join(' '));
     return true;
   }
-  if (state.handFillRetry < 3) {
+  // 每局最多查 2 次：权限开通后补拉成功率不高，查多了只会拖慢决策。
+  const sinceQuery = Date.now() - (Number(state.lastFillQueryAt) || 0);
+  if (state.handFillRetry < 1 && (Number(state.fillQueries) || 0) < 2 && sinceQuery > 5000) {
     state.handFillRetry += 1;
+    state.fillQueries = (Number(state.fillQueries) || 0) + 1;
+    state.lastFillQueryAt = Date.now();
     const account = player();
     if (account && !state.roomInfoDenied) requestRoomGameInfo(account);
     later(350, tryFillPendingHand);
@@ -2944,6 +2951,8 @@ function onServerPlay(payload) {
     // 每个决策窗口一个标识：状态名 + 计次 + 我的座位。
     nextTurnSeq();
     state.turnKey = [String(state.roomRound), String(state.turnSeq), String(state.captureId), String(payload.state || ''), String(payload.count_times ?? ''), String(payload.player_number || ''), String(payload.role || ''), String(state.genScore), String(state.beicount)].join('|');
+    // 窗口刚打开时把当时的牌快照下来：后面即使被新一局的发牌消息清空，这次决策仍用快照。
+    state.turnHand = Array.isArray(state.hand) ? state.hand.slice() : [];
     terminalLog('info', '轮到我（' + (payload.state || '') + '）：手牌 ' + state.hand.length + ' 张，角色 '
       + (payload.role || state.role || '') + '，跟注 ' + state.genScore + '，底池 ' + state.beicount
       + '，加注上限 ' + (payload.bei_shu_max || '-'));
@@ -3042,14 +3051,17 @@ function strategyContext(role) {
   state.roundPlan = plan;
   const options = strategyOptions();
   const roomType = currentRoomType();
-  const handCount = state.handCount || state.hand.length || 2;
+  const snapshot = Array.isArray(state.turnHand) && state.turnHand.length > state.hand.length
+    ? state.turnHand : null;
+  const hand = snapshot || state.hand;
+  const handCount = snapshot ? snapshot.length : (state.handCount || state.hand.length || 2);
   const playersStart = Math.max(state.roundPlayersStart || 0, state.players.length, state.tableSeats.length, 2);
   const foldsSoFar = Object.keys(state.foldedSeats || {}).length;
   const isBanker = state.bankerGuuid && (String(state.bankerGuuid) === String(state.guuid)
     || String(state.bankerGuuid) === String(state.nickname)) ? 1 : 0;
   return {
     role,
-    hand: state.hand,
+    hand,
     handCount,
     playersStart,
     playersLeft: Math.max(playersStart - foldsSoFar, 1),
@@ -3299,10 +3311,12 @@ function scheduleAction(role, retry) {
   }
   // 第二圈（摸第三张之后）如果本地还只有两张，先补一次手牌再决策，
   // 否则会把“第三张才成的天杠/地对”按两点评，出现该跟不跟（客服 2026-12-08 截图）。
-  if ((Number(state.dealtCount) || 0) > state.hand.length
+  // 手牌张数不足（含服务端还没声明发牌）也要补一次，避免拿 0/2 张去决策。
+  if ((state.hand.length < 2 || (Number(state.dealtCount) || 0) > state.hand.length)
     && state.handFillCheckedKey !== turnKey) {
     state.handFillCheckedKey = turnKey;
-    state.pendingHandCount = Math.max(Number(state.pendingHandCount) || 0, Number(state.dealtCount) || 3);
+    state.pendingHandCount = Math.max(Number(state.pendingHandCount) || 0,
+      Number(state.dealtCount) || 0, state.hand.length < 2 ? 2 : 0);
     state.handFillRetry = 0;
     if (!tryFillPendingHand()) {
       setTimeout(() => {
@@ -3340,7 +3354,8 @@ function scheduleAction(role, retry) {
     }
     // 时序问题：服务端可能先发「轮到我」，后推「持有_手牌」。手牌还差张时先等，
     // 最多重排 4 次（约 1.4 秒），避免拿 2 张去算天杠/地对。
-    if ((Number(state.dealtCount) || 0) > state.hand.length && (Number(state.handWaitTries) || 0) < 4) {
+    if ((state.hand.length < 2 || (Number(state.dealtCount) || 0) > state.hand.length)
+      && (Number(state.handWaitTries) || 0) < 4) {
       state.handWaitTries = (Number(state.handWaitTries) || 0) + 1;
       scheduleAction(role, true);
       return;
@@ -3366,6 +3381,7 @@ function scheduleAction(role, retry) {
     state.actedTurnKey = turnKey;
     const ctx = strategyContext(usableRole);
     submitAction(account, safeDecide(ctx), capture, ctx.role);
+    state.turnHand = null;
   }, delay);
 }
 

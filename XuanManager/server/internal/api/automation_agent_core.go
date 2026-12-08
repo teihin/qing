@@ -43,10 +43,8 @@ func (s *Server) applyAgentHeartbeat(ctx context.Context, agent agentIdentity, i
 		"mem_pct = ?",
 	}
 	args := []any{agentLeaseTTLSeconds, clampInt(input.CPUPct, 0, 100, 0), clampInt(input.MemPct, 0, 100, 0)}
-	if input.Capacity > 0 {
-		setClauses = append(setClauses, "max_robots = ?")
-		args = append(args, clampInt(input.Capacity, 1, 200, agent.MaxRobots))
-	}
+	// 承载数以后台为准：只有「改承载」和首次注册能写 max_robots。
+	// 心跳/重新注册如果也写，节点用旧命令（-capacity 10）重启就会把后台设的 20 覆盖回去。
 	if version := clipText(strings.TrimSpace(input.Version), 32); version != "" {
 		setClauses = append(setClauses, "version = ?")
 		args = append(args, version)
