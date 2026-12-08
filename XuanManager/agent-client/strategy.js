@@ -391,8 +391,10 @@ function chooseSplit(cards, opts, table) {
         reason: '保留对子（' + pairKeep.pairName + '，外面最大 ' + other + ' 点）',
       };
     }
+    // “两门都压过”必须是严格大于：小门只是打平不算压过，
+    // 宁可把大门做大（客服 2026-12-08：2,9,4,10 外面 6 点，该扯 2+9 / 4+10 = 12/4）。
     const bothSafe = candidates
-      .filter((item) => item.hi >= other && item.lo >= other)
+      .filter((item) => item.hi > other && item.lo > other)
       .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi) || (b.tailScore - a.tailScore))[0];
     if (bothSafe) {
       return {
