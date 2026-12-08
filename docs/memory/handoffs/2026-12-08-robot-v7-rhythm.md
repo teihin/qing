@@ -326,3 +326,12 @@ PYTHONIOENCODING=utf-8 /www/.xuanmanager/policy/venv/bin/python \
   `Q+8` 跟 480 → 仍跟。
 - 部署：2026-12-08 17:47，20 台在线；`policy.js d9fdad06…`；
   备份 `policy.js.bak-weakbuy-202612081750b`。
+
+## 19. 提交与推送（2026-12-08 17:51）
+
+- 提交 `14a6e4ac 机器人拟人化：牌级表、拆牌规则、出手节奏与 v7 模型`
+  （25 个文件，含 agent-client 三份客户端脚本、训练脚本、后台性格字段、迁移 079、文档）。
+- 已推送到 `origin/codex/club-ui`。
+- 线上版本：`client.js 5f9ba12e…`、`policy.js d9fdad06…`、`strategy.js 13f5d509…`，
+  srv-01 跑 v6、srv-02 跑 v7（A/B）。
+- 18:50 会自动生成 1 小时稳定期 A/B 报告：`/www/.xuanmanager/policy/runs/ab/stable1h.json`。
