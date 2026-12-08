@@ -484,3 +484,21 @@ PYTHONIOENCODING=utf-8 /www/.xuanmanager/policy/venv/bin/python \
   3 点烂牌仍按弱牌处理。
 - 部署：2026-12-08 21:41，20 台在线；`policy.js a8125af3…`、`strategy.js 5a5cae91…`；
   备份 `*.bak-nine-202612082150`。
+
+## 30. 尾大要看外面买牌；对手猛注时保头子（2026-12-08 21:59）
+
+- 客服：扯尾大是根据外面买牌决定的，不是所有牌型都追尾大；
+  月色这手应拆“4 杠 / 5+9 / 8+Q”，否则容易被歪招吃掉。
+- 先落地一条通用规则：**没有人亮牌、但对手已经下到很大的注**（下注额 ≥ 20 个底皮）时，
+  按“他有强牌”处理，拆牌优先保头子，而不是一味追尾大；
+  日志 `外面下注很猛，保头子（a/b）`。
+- 实现：`chooseSplit(cards, opts, table, threat)`，`threat = 桌面最大注 / (20×底皮)`；
+  `decide` 里计算并传入。
+- 修复过程：第一次上线时 `decide` 调用了 policy.js 里的 `unitOf`，strategy.js 没有这个函数，
+  导致 `unitOf is not defined`、本手退化为过牌（21:45–21:50 有十几条）。
+  已补本地 `unitOfCtx`（ctx.unit → 房间名底皮 → 最小加注档），21:52 重启后
+  两节点策略异常 0 条。
+- 验证：`agent-srv-01` 120 次决策、`agent-srv-02` 136 次决策，策略异常 0，
+  威胁拆牌已命中 3 次。
+- 部署：2026-12-08 21:52，20 台在线；`strategy.js 7c36dd50…`；
+  备份 `strategy.js.bak-threatfix2-202612082152`。

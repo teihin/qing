@@ -355,7 +355,18 @@ function splitCandidates(cards, opts) {
   });
 }
 
-function chooseSplit(cards, opts, table) {
+// 底皮：优先 ctx.unit，其次房间名里的「底皮20/40」，再退到最小加注档。
+function unitOfCtx(ctx) {
+  const u = Number(ctx && ctx.unit);
+  if (Number.isFinite(u) && u > 0) return u;
+  const m = /底皮\s*([0-9]+(?:\.[0-9]+)?)/.exec(String((ctx && ctx.roomSetting) || ''));
+  if (m) { const v = Number(m[1]); if (v > 0) return v < 1 ? v * 10 : v; }
+  const units = (Array.isArray(ctx && ctx.betUnits) ? ctx.betUnits : []).map(Number).filter((v) => v > 0);
+  if (units.length) return Math.min.apply(null, units);
+  return 1;
+}
+
+function chooseSplit(cards, opts, table, threat) {
   const split = bestSplit(cards, opts);
   if (!split) return { cards: Array.isArray(cards) ? cards.slice(0, 4) : [], reason: '手牌不足 4 张，按原顺序扯' };
   const { maxmax, maxmin } = split;
@@ -365,6 +376,18 @@ function chooseSplit(cards, opts, table) {
   // 牌力不足（没有对子/杠/王，最大一门 <10）：外面没有明牌时才“扯最平”；
   // 有明牌就交给下面的规则，别把能压过对面的 9 点拆成 8/6
   // （客服 2026-12-08：清欢 9,7,Q,6 对面上 14 点，该 6+9 / 7+Q）。
+  // 没人亮牌、但对手已经下到很大的注：按“他有强牌”处理，先把头子做大，
+  // 不要一味追求尾大（客服 2026-12-08：尾大要看外面买牌，不是所有牌型都追尾大）。
+  if (other === 0 && Number(threat) >= 1.5 && cards.length >= 4) {
+    const headFirst = splitCandidates(cards, opts)
+      .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0];
+    if (headFirst) {
+      return {
+        cards: headFirst.cards.slice(0, 4),
+        reason: '外面下注很猛，保头子（' + headFirst.hi + '/' + headFirst.lo + '）',
+      };
+    }
+  }
   if (maxmax.fen < 10 && cards.length >= 4 && other === 0) {
     const balanced = splitCandidates(cards, opts).sort((a, b) =>
       (b.lo - a.lo) || (b.hi - a.hi) || (b.tailScore - a.tailScore))[0];
@@ -614,7 +637,9 @@ function decide(ctx) {
   // 扯牌 / 看牌轮：按牌型选小大或大大。
   // 只有真正的扯牌（分牌）阶段才拆牌；「看牌」是翻牌确认，不是分牌。
   if (role.includes('扯') || role.includes('分牌')) {
-    const split = chooseSplit(hand, opts, ctx.table);
+    const splitUnit = Math.max(1, unitOfCtx(ctx));
+    const splitThreat = Math.max(0, Number(ctx.tableBet || 0)) / (20 * splitUnit);
+    const split = chooseSplit(hand, opts, ctx.table, splitThreat);
     return { action: 'show', cards: split.cards, amount: null, reason: split.reason };
   }
 
