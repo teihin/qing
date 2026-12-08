@@ -635,6 +635,12 @@ function clampNum(value, min, max) {
 
 // 2/8/Q 是主牌；天杠以上（默认 >=11）才算真正的大牌。
 // mainOnly = 只有主牌、没有对子/保护牌，用于“带主牌不能无脑跟”的跟注纪律。
+// 手上有没有主牌（2 / 8 / Q）——直接看牌面，不依赖 stats 的口径。
+function hasMainCard(cards) {
+  return (Array.isArray(cards) ? cards : []).some((c) =>
+    Array.isArray(c) && [2, 8, 12].includes(Number(c[1])));
+}
+
 function handClass(stats, handCards) {
   let tier = Math.max(Number(stats.first_pair_fen) || 0, Number(stats.fen_hi) || 0);
   // 2~3 张牌时用“最佳两两组合”补足点数：三张牌凑出的 9 点也要能发招
@@ -963,8 +969,9 @@ function refineDecision(input) {
       if (p) return Object.assign(p, { note: '对手重注，弱牌不跟' });
     }
     // 两张牌又小又没主牌：不许主动发招；对面下注超过 2 个底皮就弃
-    // （客服 2026-12-08：清欢 4+8 两张 2 点还在大、还在跟）。
-    if (Number(ctx.handCount) <= 2 && Number(hand.tier) <= 4 && !hand.strong && !hand.hasMain) {
+    // （客服 2026-12-08：不羁的风 买了 J+J 异色，定型就差，第一轮 280 就不该跟）。
+    if (Number(ctx.handCount) <= 2 && Number(hand.tier) <= 4 && !hand.strong
+      && !hasMainCard(ctx.hand)) {
       if (call <= 2 * unit) {
         if (legal.xiu) return { chosen: 'xiu', target: null, note: '两张小牌先休' };
         if (legal.gen) return { chosen: 'gen', target: tableMaxOf(ctx), note: '两张小牌便宜跟' };
@@ -1235,8 +1242,8 @@ function refineDecision(input) {
     }
   }
   // 没人下注，但只有两张小牌且无主牌：不主动发招（客服 2026-12-08：4+8 还在大）。
-  if (false && Number(ctx.handCount) <= 2 && Number(hand.tier) <= 4 && !hand.strong
-    && baseAction === 'da') {
+  if (Number(ctx.handCount) <= 2 && Number(hand.tier) <= 4 && !hand.strong
+    && !hasMainCard(ctx.hand) && baseAction === 'da') {
     const p0 = passive();
     if (p0) return Object.assign(p0, { note: '两张小牌不发招' });
   }
