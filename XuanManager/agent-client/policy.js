@@ -934,7 +934,8 @@ function refineDecision(input) {
   if (call > 0) {
     // 对面只是小注、芒果池很大：一般牌型以上可以直接加注抢芒果，
     // 不用慢慢跟（客服 2026-12-08：归鹤鸣 J+2 带主、对面都很短，芒果 380 该发招）。
-    const mangLarge = num(ctx.mangAmount, 0) >= 300;
+    // 大芒果阈值按底皮换算：底皮 20 时 300（15 个底皮），1/2/5/10 的房间同步缩小。
+    const mangLarge = num(ctx.mangAmount, 0) >= 15 * unit;
     if (mangLarge && call <= 3 * unit && hand.grade >= 4 && !hand.trashGrade
       && canRaise && !potCommitted && Math.random() < 0.7) {
       return { chosen: 'da', target: dynamicTargets[0], note: '大芒果加注抢' };
@@ -1148,7 +1149,7 @@ function refineDecision(input) {
   // 没人下注、芒果池很大（≥300）：一般牌型以上要主动发招抢芒果，
   // 不能因为“可喊牌型这手不喊”的随机收着打把大芒果让掉。
   const mangPool = num(ctx.mangAmount, 0);
-  const bigMango = mangPool >= 300;
+  const bigMango = mangPool >= 15 * unit;
   // 只有一般牌型以上才抢芒果；8 点这种烂牌（8+10）不要主动喊 1440
   // （客服 2026-12-08：月色 18 点不该喊钱）。
   if (bigMango && canRaise && hand.grade >= 4 && !hand.trashGrade) {
