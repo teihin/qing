@@ -962,6 +962,13 @@ function refineDecision(input) {
       const p = passive();
       if (p) return Object.assign(p, { note: '对手重注，弱牌不跟' });
     }
+    // 三张牌时点数 ≤6、跟注又超过一半余额：牌小等不到第四张，直接弃
+    // （客服 2026-12-08：陆青雪 5,9,6 第三张就该丢，第四张出 6 是运气）。
+    if (Number(ctx.handCount) === 3 && Number(hand.tier) <= 6 && !hand.strong
+      && money > 0 && call >= 0.5 * money && !potCommittedIn(input)) {
+      const p3 = passive();
+      if (p3) return Object.assign(p3, { note: '三张牌小且注大，早弃' });
+    }
     // 第三圈（四张已定）牌力不够、对面又加到 10 个底皮以上：认亏走人，
     // 不再多输（客服 2026-12-08：陆青雪买定红十后还跟 780，多输一把）。
     if (Number(ctx.handCount) >= 4 && !hand.strong && call >= 10 * unit && !potCommittedIn(input)) {
