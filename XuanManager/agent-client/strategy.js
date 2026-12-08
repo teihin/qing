@@ -335,12 +335,15 @@ function splitCandidates(cards, opts) {
     const lo = Math.min(fa, fb);
     const head = fa >= fb ? a : b;
     const tail = fa >= fb ? b : a;
+    const headName = pairName(head[0], head[1], opts) || '';
     return {
       hi,
       lo,
       cards: [head[0], head[1], tail[0], tail[1]],
       tailScore: pairStrength(tail),
       headScore: pairStrength(head),
+      pairFen: headName.indexOf('对') >= 0 ? hi : 0,
+      pairName: headName,
     };
   });
 }
@@ -377,6 +380,17 @@ function chooseSplit(cards, opts, table) {
     //   小门打不过 → 争取把最大的一门做到最大，小门小一点无所谓，至少不白输。
     //   一门都打不过 → 退回最均衡，别为了面子把尾门拆成 0/1。
     const candidates = splitCandidates(cards, opts);
+    // 对子优先：手里有真对子（黑九对/黑八对等，≥14）且能压过外面时保留整对，
+    // 不要为了“两门都 5 点”把对子拆掉（客服 2026-12-08：洛子霜 9♠9♣6♥6♣ 该扯对9）。
+    const pairKeep = candidates
+      .filter((item) => item.pairFen >= 14 && item.hi >= other)
+      .sort((a, b) => (b.pairFen - a.pairFen) || (b.lo - a.lo))[0];
+    if (pairKeep) {
+      return {
+        cards: pairKeep.cards.slice(0, 4),
+        reason: '保留对子（' + pairKeep.pairName + '，外面最大 ' + other + ' 点）',
+      };
+    }
     const bothSafe = candidates
       .filter((item) => item.hi >= other && item.lo >= other)
       .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi) || (b.tailScore - a.tailScore))[0];
