@@ -3279,7 +3279,8 @@ function humanTurnDelay(tuning, role) {
   let delay = Math.round((min + Math.random() * Math.max(1, max - min)) * pace);
   // 6% 长考：真人遇到难局会多停 1.5–3.5 秒。
   if (Math.random() < 0.06) delay += 1500 + Math.floor(Math.random() * 2000);
-  return Math.max(400, Math.min(delay, 6500));
+  // 上限压到 5.5s：加上等牌 1.4s、首个动作 1.2s，仍低于 9.5s 兜底阈值。
+  return Math.max(400, Math.min(delay, 5500));
 }
 
 function scheduleAction(role, retry) {
@@ -3316,7 +3317,7 @@ function scheduleAction(role, retry) {
   let delay = retry ? 350 : humanTurnDelay(tuning, role);
   // 发牌后第一个行动的人：动画刚播完就出牌不像真人，补 1.5 秒。
   if (!retry && !state.roundFirstActionDone) {
-    delay += 1500;
+    delay += 1200;
     state.roundFirstActionDone = true; // 只给真正的第一个动作补；后续由别人先动也会置位
     log('debug', '本局首个动作，补 1.5 秒延迟');
   }

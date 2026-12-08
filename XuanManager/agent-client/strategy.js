@@ -386,8 +386,11 @@ function chooseSplit(cards, opts, table) {
         reason: '外面最大 ' + other + ' 点，两门都压过（' + bothSafe.hi + '/' + bothSafe.lo + '）',
       };
     }
+    // 见九不扯杠：外面已经是九王/对子（≥12）时，杠(10/11)赢不了，
+    // 优先对子/更大的门（客服 2026-12-08：瑞幸 地九王在面上，不羁的风不该再扯天杠）。
+    const noGang = other >= 12;
     const winHead = candidates
-      .filter((item) => item.hi > other)
+      .filter((item) => item.hi > other && !(noGang && (item.hi === 10 || item.hi === 11)))
       .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0];
     if (winHead) {
       return {
@@ -398,7 +401,7 @@ function chooseSplit(cards, opts, table) {
     // 一门都压不过时：对面是大对子/大牌（≥13）我们的两门都难赢，
     // 优先把“头子”做到最大（杠/九王），比两门都半大不大更稳。
     const bigHead = other >= 13
-      ? candidates.filter((item) => item.hi >= 10)
+      ? candidates.filter((item) => item.hi >= 10 && !(item.hi === 10 || item.hi === 11))
         .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0]
       : null;
     if (bigHead) {

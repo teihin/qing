@@ -939,7 +939,10 @@ function refineDecision(input) {
     }
     // 跟注吃掉剩余筹码 80% 以上：有主牌/成型牌（≥9 点）就别弃，直接敲或跟。
     const nearAllIn = money > 0 && call >= 0.4 * money;
-    if (nearAllIn && (hand.strong
+    const nearVisible = maxVisibleOpponentFen(ctx);
+    // 外面明牌已经比我们大时不做“近全下敲”（客服 2026-12-08：天杠对地九王还敲 6000）。
+    const nearSafe = nearVisible === 0 || nearVisible < hand.tier;
+    if (nearAllIn && nearSafe && (hand.strong
       || (((hand.medium || hand.tier >= 9)) && (hand.mainCount || 0) >= 1))) {
       const q = shove();
       if (q) return Object.assign(q, { note: '近全下敲' });
@@ -1017,8 +1020,10 @@ function refineDecision(input) {
     const mangoAction = mangoCallAction(ctx, hand, legal, call, money, unit, stats);
     if (mangoAction) return mangoAction;
     if (hand.tianGang) {
-      // 被反超到大注（跟注 ≥ 剩余一半）时，天杠直接敲，不再只跟一手。
-      if (money > 0 && call >= 0.5 * money) {
+      // 被反超到大注（跟注 ≥ 剩余一半）时，天杠直接敲；但外面明牌已经比天杠大
+      // （9 点以上能成地九王/对子）就别送，跟一手或小加（客服 2026-12-08 瑞幸 地九王 12）。
+      const tianVisible = maxVisibleOpponentFen(ctx);
+      if (money > 0 && call >= 0.5 * money && (tianVisible === 0 || tianVisible < hand.tier)) {
         const q = shove();
         if (q) return Object.assign(q, { note: '天杠大注敲' });
       }
