@@ -3274,11 +3274,22 @@ function nextTurnSeq() {
 }
 
 // 真人出手节奏：小注快、大注慢、偶尔长考，性格快慢不同；上限压在兜底阈值以内。
+// 房间底皮：从「底皮20/40」解析，解析不到时按 20 兜底（保持旧节奏）。
+function roomUnitOf() {
+  const match = /底皮\s*([0-9]+(?:\.[0-9]+)?)/.exec(String(state.roomSetting || ''));
+  if (match) {
+    const value = Number(match[1]);
+    if (value > 0) return value < 1 ? value * 10 : value;
+  }
+  return 20;
+}
+
 function humanTurnDelay(tuning, role) {
   const call = Math.max(0, Number(state.genScore) || 0);
   const money = Math.max(0, Number(state.money) || 0);
   const ratio = money > 0 ? call / money : 0;
-  const bigDecision = call > 0 && (ratio >= 0.3 || call >= 200);
+  // “大注”按底皮折算：底皮 20 时 200（10 个底皮），1/2/5 皮房间同步缩小。
+  const bigDecision = call > 0 && (ratio >= 0.3 || call >= 10 * roomUnitOf());
   let min = Math.max(400, tuning.actionDelayMinMs);
   let max = Math.max(min + 200, tuning.actionDelayMaxMs);
   if (bigDecision) {

@@ -126,9 +126,22 @@ function tuningOf(opts) {
   return tunable && tunable.tiers ? tunable : mergeTuning(tunable);
 }
 
-function thresholdsOf(roomType, opts) {
+const TIER_BASE_UNIT = { 1: 1, 2: 2, 5: 5 };
+
+// 阈值都是“底皮 1/2/5 房间”的绝对数；其他底皮按比例缩放，1/2/5/10/20 皮口径才对得上。
+function thresholdsOf(roomType, opts, ctx) {
   const tuning = tuningOf(opts);
-  return tuning.tiers[Number(roomType) || 1] || tuning.tiers[1];
+  const type = Number(roomType) || 1;
+  const base = tuning.tiers[type] || tuning.tiers[1];
+  const unit = baseUnitIn(String((ctx && ctx.roomSetting) || ''), '');
+  const tierUnit = TIER_BASE_UNIT[type] || 1;
+  const scale = unit > 0 ? unit / tierUnit : 1;
+  if (Math.abs(scale - 1) < 1e-9) return base;
+  return {
+    minG: Math.round(base.minG * scale),
+    safeGen: Math.round(base.safeGen * scale),
+    noAddGenMin: Math.round(base.noAddGenMin * scale),
+  };
 }
 
 function cardKey(card) {
@@ -542,7 +555,23 @@ function parseRole(role) {
   return { raw: text, qiaoOnly: false, diu: true, xiu: false, qiao: false, da: false, gen: true };
 }
 
+function baseUnitIn(roomSetting, roomPi) {
+  const text = String(roomSetting || '') + ' ' + String(roomPi || '');
+  const m = /底皮\s*([0-9]+(?:\.[0-9]+)?)/.exec(text);
+  if (m) {
+    const v = Number(m[1]);
+    if (v > 0) return v < 1 ? v * 10 : v;
+  }
+  return 0;
+}
+
 function roomTypeOf(roomSetting, roomPi) {
+  const unit = baseUnitIn(roomSetting, roomPi);
+  if (unit > 0) {
+    if (unit <= 1.5) return 1;
+    if (unit <= 3) return 2;
+    return 5;
+  }
   const text = String(roomSetting || '') + ' ' + String(roomPi || '');
   if (text.includes('底皮5/10')) return 5;
   if (text.includes('底皮2/5')) return 2;
@@ -616,7 +645,7 @@ function decide(ctx) {
   const handCount = Number(ctx.handCount || hand.length || 0);
   const intent = String(ctx.intent || 'neutral');
   const opts = ctx.opts || {};
-  const thresholds = thresholdsOf(ctx.roomType, opts);
+  const thresholds = thresholdsOf(ctx.roomType, opts, ctx);
   const genScore = Number(ctx.genScore || 0);
   const beicount = Number(ctx.beicount || 0);
   const money = Number(ctx.money || 0);
