@@ -1219,7 +1219,11 @@ function refineDecision(input) {
   // 没人下注、芒果池很大（≥300）：一般牌型以上要主动发招抢芒果，
   // 不能因为“可喊牌型这手不喊”的随机收着打把大芒果让掉。
   const mangPool = num(ctx.mangAmount, 0);
-  const bigMango = mangPool >= 15 * unit;
+  // 大芒果：常规看“≥15 个底皮”；如果对手余额都很短（≤15 倍芒果），
+  // 8 个底皮以上就可以抢（客服 2026-12-08：芒果 280、对面只剩 1000，Q+6 该抢）。
+  const minOpp = num(ctx.minOppMoney, 0);
+  const shortOpp = minOpp > 0 && mangPool > 0 && minOpp <= 15 * mangPool;
+  const bigMango = mangPool >= 15 * unit || (shortOpp && mangPool >= 8 * unit);
   // 只有一般牌型以上才抢芒果；8 点这种烂牌（8+10）不要主动喊 1440
   // （客服 2026-12-08：月色 18 点不该喊钱）。
   if (bigMango && canRaise && hand.grade >= 4 && !hand.trashGrade) {

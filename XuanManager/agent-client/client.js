@@ -3056,6 +3056,11 @@ function strategyContext(role) {
   const hand = snapshot || state.hand;
   const handCount = snapshot ? snapshot.length : (state.handCount || state.hand.length || 2);
   const playersStart = Math.max(state.roundPlayersStart || 0, state.players.length, state.tableSeats.length, 2);
+  // 对手里最少的那家余额（用来判断“对面都很短，可以抢芒果”）。
+  const oppMoneys = (state.players || [])
+    .filter((p) => p && String(p.id) !== String(state.guuid) && Number(p.money) > 0)
+    .map((p) => Number(p.money));
+  const minOppMoney = oppMoneys.length ? Math.min.apply(null, oppMoneys) : 0;
   const foldsSoFar = Object.keys(state.foldedSeats || {}).length;
   const isBanker = state.bankerGuuid && (String(state.bankerGuuid) === String(state.guuid)
     || String(state.bankerGuuid) === String(state.nickname)) ? 1 : 0;
@@ -3065,6 +3070,7 @@ function strategyContext(role) {
     handCount,
     playersStart,
     playersLeft: Math.max(playersStart - foldsSoFar, 1),
+    minOppMoney,
     foldsSoFar,
     ownLastAction: state.ownLastAction || 'none',
     ownActionCount: state.ownActionCount || 0,
