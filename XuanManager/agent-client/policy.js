@@ -887,7 +887,8 @@ function refineDecision(input) {
   const mainExpensive = call > 0 && (
     (money > 0 && call > config.callGateStackRatio * money)
     || (pot > 0 && call / (pot + call) > 0.5)
-    || ((hand.gradeKnown ? hand.grade <= 4 : hand.tier <= 7)
+    || (Number(hand.tier) <= 7
+      && (hand.gradeKnown ? hand.grade <= 4 : true)
       && (hand.mainCount || 0) <= 1
       && call > 5 * unit && (money <= 0 || call > 0.05 * money))
   );
@@ -947,6 +948,21 @@ function refineDecision(input) {
     if (press >= 3 && Number(hand.tier) < 8 && !hand.strong && !potCommittedIn(input)) {
       const p = passive();
       if (p) return Object.assign(p, { note: '对手重注，弱牌不跟' });
+    }
+    // 第三圈（四张已定）牌力不够、对面又加到 10 个底皮以上：认亏走人，
+    // 不再多输（客服 2026-12-08：陆青雪买定红十后还跟 780，多输一把）。
+    if (Number(ctx.handCount) >= 4 && !hand.strong && call >= 10 * unit && !potCommittedIn(input)) {
+      // 用“实际要提交的拆法”判断：两门都不超过 7 点就是定型差牌，认亏走人。
+      const splitNow = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+      const splitCards = (splitNow && splitNow.cards) || [];
+      if (splitCards.length >= 4) {
+        const f1 = strategy.pairFen(splitCards[0], splitCards[1], ctx.opts || {});
+        const f2 = strategy.pairFen(splitCards[2], splitCards[3], ctx.opts || {});
+        if (Math.max(f1, f2) <= 7) {
+          const p = passive();
+          if (p) return Object.assign(p, { note: '四张定型两门都小，认亏' });
+        }
+      }
     }
     // 对面只是小注、芒果池很大：一般牌型以上可以直接加注抢芒果，
     // 不用慢慢跟（客服 2026-12-08：归鹤鸣 J+2 带主、对面都很短，芒果 380 该发招）。
