@@ -1123,6 +1123,16 @@ function refineDecision(input) {
       if (q) return Object.assign(q, { note: '天杠以上敲' });
     }
 
+    // 地杠 / 地九王 / 天九王（tier ≥10）：跟得起就跟，跟不起就全下，别当“中牌”弃掉
+    // （客服 2026-12-08：陆青雪只剩 220，手里是地杠 10，还要继续买，不能丢）。
+    if (Number(hand.tier) >= 10 && !hand.tianGang) {
+      if (money > 0 && call > 0 && money >= call) {
+        const c = callAction();
+        if (c) return Object.assign(c, { note: '地杠以上跟' });
+      }
+      const q = shove();
+      if (q) return Object.assign(q, { note: '地杠以上敲' });
+    }
     if (hand.medium) {
       const mainExpensive2 = mediumExpensive;
       const visibleFen = maxVisibleOpponentFen(ctx);
