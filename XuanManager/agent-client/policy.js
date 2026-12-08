@@ -925,6 +925,15 @@ function refineDecision(input) {
     if (legal.xiu) return { chosen: 'xiu', target: null, note: '手牌缺失先休' };
     if (legal.gen) return { chosen: 'gen', target: tableMaxOf(ctx), note: '手牌缺失先跟' };
   }
+  // 对面明牌已经比我们大（对子/杠）时，不要主动敲全下：想继续就只跟，赌扯牌，
+  // 不要多输一把（客服 2026-12-08：洛子霜天杠对和対 17，发招 800 还敲 1300）。
+  const visNow = maxVisibleOpponentFen(ctx);
+  if (baseAction === 'qiao' && visNow > 0 && visNow >= Number(hand.tier) && !potCommittedIn(input)) {
+    const c = callAction();
+    if (c) return Object.assign(c, { note: '对面明牌更大，不敲只跟' });
+    const p2 = passive();
+    if (p2) return Object.assign(p2, { note: '对面明牌更大，不敲' });
+  }
   // 烂牌/散牌不允许主动全下（敲）：三点的牌拿全部筹码去换一个底皮不值。
   if (hand.gradeKnown && hand.grade <= 3 && !hand.strong && Number(hand.tier) < 9
     && baseAction === 'qiao' && !potCommittedIn(input)) {
