@@ -355,8 +355,10 @@ function chooseSplit(cards, opts, table) {
   let useMax = false;
   let reason = '默认小大';
   const other = highestOtherPair(table, opts);
-  // 牌力不足（没有对子/杠/王，最大一门 <10）：除了保留成型牌，一律扯最平（尾门最大）。
-  if (maxmax.fen < 10 && cards.length >= 4) {
+  // 牌力不足（没有对子/杠/王，最大一门 <10）：外面没有明牌时才“扯最平”；
+  // 有明牌就交给下面的规则，别把能压过对面的 9 点拆成 8/6
+  // （客服 2026-12-08：清欢 9,7,Q,6 对面上 14 点，该 6+9 / 7+Q）。
+  if (maxmax.fen < 10 && cards.length >= 4 && other === 0) {
     const balanced = splitCandidates(cards, opts).sort((a, b) =>
       (b.lo - a.lo) || (b.hi - a.hi) || (b.tailScore - a.tailScore))[0];
     if (balanced) {
