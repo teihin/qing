@@ -102,3 +102,23 @@ set -a; . /www/.xuanmanager/runtime.env; set +a
 - `label` 只保留 丢/休/跟/敲/大；`挨/未` 等忽略。
 - 真人数据的 `usr_round_score.score`、`final_state` 是局后结果，不能作为特征。
 - 人设由训练集玩家风格聚类得到；验证/测试里的新玩家按最近簇分配，连续特征用簇中心，和运行时一致。
+
+## 资产清单与备份（2026-12-08）
+
+- **模型**：`XuanManager/agent-client/models/human_policy_v*.json` 已入库（v1/v6/v7）。
+  它们只含树结构、特征名、persona 质心和离线指标，不含玩家数据。
+- **脚本**：`build_dataset.py`、`game_rules.py`、`train_model.py`、`train_amount_model.py`、
+  `report_ab.py` 已入库；线上 A/B 统计脚本与仓库副本一致。
+- **原始牌局数据不进程库**：`dataset_v*.csv` 含 `user_hash` 与对局明细，按上面的约束
+  只留在正式服务器 `/www/.xuanmanager/policy/data/`。换机器前需要先把它拷走：
+
+  ```bash
+  # 在旧服务器
+  tar czf /tmp/policy_data_$(date +%Y%m%d).tgz -C /www/.xuanmanager/policy data models runs
+  # 拉回本地或新服务器
+  scp -P 2233 -i ~/.ssh/id_ed25519_newserver \
+    client_update@8.153.70.197:/tmp/policy_data_*.tgz .
+  ```
+
+- 训练产物（`runs/v*/`、`train_*.log`）同样只在服务器；关键指标已写进模型 JSON 的
+  `metrics` 字段，可作为退化对比基线。
