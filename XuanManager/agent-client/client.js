@@ -2572,6 +2572,16 @@ function applyOwnHand(rawCards, rawCount) {
   // 自己买到新牌后，可见牌的张数口径也变了：立刻重建一次，
   // 否则要等下一个座位消息才刷新，扯牌时就可能拿着“旧的空表”去拆。
   refreshPublicTable();
+  // 服务端不会推送别人的第 3、4 张（一张_活牌 里 pai 为空），
+  // 只有 查询_房间_游戏_信息.take_pai 带全桌四张，所以买到 3/4 张时主动拉一次。
+  if (state.handCount >= 3) {
+    const now = Date.now();
+    if (now - (Number(state.lastVisibleQueryAt) || 0) > 1500) {
+      state.lastVisibleQueryAt = now;
+      const account = player();
+      if (account && !state.roomInfoDenied) requestRoomGameInfo(account);
+    }
+  }
   return state.hand.length;
 }
 
@@ -2678,6 +2688,18 @@ function onServerPlay(payload) {
   // （客服 2026-12-09：每个客户端都能收到全桌手牌）。
   if (!mine) {
     const otherSeat = Number(payload.player_number) || 0;
+    // 别人买到新牌：活牌消息里带着那张牌，追加进他的座位视图
+    if (msg === '一张_活牌_消息' && otherSeat > 0 && otherSeat !== Number(state.seatNo)) {
+      const extra = cardList(payload.pai).filter((card) => Number(card[1]) > 0);
+      if (extra.length > 0) {
+        const alive = state.seatViews[otherSeat] || (state.seatViews[otherSeat] = { seatNo: otherSeat });
+        const cur = Array.isArray(alive.cards) ? alive.cards.slice() : [];
+        cur.push(extra[0]);
+        alive.cards = cur.slice(-4);
+        alive.at = Date.now();
+        refreshPublicTable();
+      }
+    }
     const cards = cardList(payload.now_pai).filter((card) => Number(card[1]) > 0);
     if (otherSeat > 0 && cards.length >= 2 && otherSeat !== Number(state.seatNo)) {
       const view = state.seatViews[otherSeat] || (state.seatViews[otherSeat] = { seatNo: otherSeat });
@@ -2825,6 +2847,7 @@ function onServerPlay(payload) {
     if (extra.length > 0) {
       state.hand.push(extra[0]);
       state.handCount = state.hand.length;
+      refreshPublicTable();
     }
   }
   if (msg === '持有_手牌_消息') checkPairApplied();
