@@ -1450,6 +1450,7 @@ function tryFillPendingHand() {
     state.handCount = need;
     state.pendingHandCount = 0;
     state.handFillRetry = 0;
+    refreshPublicTable();
     terminalLog('info', '补齐手牌 ' + need + ' 张：'
       + state.hand.slice(0, need).map((card) => card[0] + ':' + card[1]).join(' '));
     return true;
@@ -2568,6 +2569,9 @@ function applyOwnHand(rawCards, rawCount) {
   } else if (state.handCount === 0) {
     state.handCount = Math.min(2, state.hand.length);
   }
+  // 自己买到新牌后，可见牌的张数口径也变了：立刻重建一次，
+  // 否则要等下一个座位消息才刷新，扯牌时就可能拿着“旧的空表”去拆。
+  refreshPublicTable();
   return state.hand.length;
 }
 
@@ -2764,6 +2768,7 @@ function onServerPlay(payload) {
         }
         if (state.hand.length >= visible) {
           state.handCount = visible;
+          refreshPublicTable();
           terminalLog('info', '发牌推进到手牌 ' + visible + ' 张：'
             + state.hand.slice(0, visible).map((card) => card[0] + ':' + card[1]).join(' '));
         } else {
