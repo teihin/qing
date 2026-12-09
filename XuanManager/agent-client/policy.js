@@ -804,6 +804,30 @@ function bluffSuspect(ctx, call, unit) {
   return { suspect: bigBet && maxVis <= 7, maxVis };
 }
 
+// 单张牌的“观感大小”：Q/K 会让人觉得大，10 记 10（牌九里记 0，但看牌时是大的）。
+function cardRankOf(card) {
+  if (!Array.isArray(card)) return 0;
+  const suit = Number(card[0]) || 0;
+  const num = Number(card[1]) || 0;
+  if (suit === 4) return 6;      // 花牌/听用按 6 点
+  if (num >= 1 && num <= 13) return num;
+  return 0;
+}
+
+// 外面看得见的牌里，最大的那张有多“吓人”（三张阶段用单张比）。
+function maxVisibleRank(ctx) {
+  let best = 0;
+  const table = Array.isArray(ctx.table) ? ctx.table : [];
+  for (const item of table) {
+    const cards = (item && Array.isArray(item.cards) ? item.cards : []);
+    for (const card of cards) {
+      const r = cardRankOf(card);
+      if (r > best) best = r;
+    }
+  }
+  return best;
+}
+
 // 别人买出来的牌里最大的单张点数（人类看牌就是看这个），10 记 0。
 function maxVisibleSingleNum(ctx) {
   let best = 0;
@@ -1167,6 +1191,27 @@ function refineDecision(input) {
           if (p4) return Object.assign(p4, { note: '四张一门失守，认亏' });
         }
       }
+    }
+    // 三张牌阶段：要不要花这笔钱买第 4 张（下尾子）。按客服 2026-12-09 的口径：
+    //  · 多人且有两家外面的牌明显比我们大 → 不买，认亏；
+    //  · 单挑且跟注便宜 → 买，赌第 4 张。
+    if (Number(ctx.handCount) === 3 && !hand.strong && call > 0) {
+      const myBest3 = bestHeadFen(ctx.hand, ctx.opts || {});
+      const oppRank = maxVisibleRank(ctx);
+      const biggerCount = (Array.isArray(ctx.table) ? ctx.table : []).filter((item) => {
+        const cs = (item && Array.isArray(item.cards) ? item.cards : []);
+        return cs.some((c) => cardRankOf(c) > myBest3);
+      }).length;
+      const headsUp3 = Number(ctx.playersLeft || 0) <= 2;
+      if (!headsUp3 && biggerCount >= 2 && call >= 5 * unit) {
+        const p3m = passive();
+        if (p3m) return Object.assign(p3m, { note: '多家外面都比我们大，不买尾子' });
+      }
+      if (headsUp3 && biggerCount >= 1 && call <= 0.3 * Math.max(money, 1)) {
+        const c3 = callAction();
+        if (c3) return Object.assign(c3, { note: '单挑买尾子，跟' });
+      }
+      if (oppRank === 0) { /* 看不到外面，交给后面的规则 */ }
     }
     // 三张牌定型、最大门 ≤7、对面下注 ≥5 个底皮：不再买第四张
     // （客服 2026-12-09：暮烟 8♠9♣ 买 4 点就定型了，第二张买牌就该丢）。

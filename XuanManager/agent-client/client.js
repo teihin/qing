@@ -2615,7 +2615,13 @@ function refreshPublicTable() {
     const seatBought = Number(view.bought) > 0 ? Math.min(4, Number(view.bought)) : 0;
     const bought = Math.max(0, Math.min(2, Math.max(mineBought, seatBought - 2)));
     const cards = bought > 0 ? all.slice(2, 2 + bought) : [];
-    if (cards.length >= 2) out.push({ seat: Number(view.seatNo), guuid: view.id, cards });
+    // 三张牌阶段别人只露出 1 张，也要让他进表（判“买不买尾子”要用）
+    if (cards.length >= Math.min(2, Math.max(1, bought))) {
+      out.push({
+        seat: Number(view.seatNo), guuid: view.id, cards,
+        bet: Number(view.bet) || 0, money: Number(view.money) || 0,
+      });
+    }
   }
   // 再用房间信息快照补：服务端 take_pai 带全桌手牌，同样只取“已买出来”的第 3、4 张
   if (bought > 0) {
@@ -2625,7 +2631,9 @@ function refreshPublicTable() {
       if (!seatNo || seen[seatNo]) continue;
       const cards = (Array.isArray(seat.hand) ? seat.hand : [])
         .filter((card) => Array.isArray(card) && Number(card[1]) > 0).slice(2, 2 + bought);
-      if (cards.length >= 2) out.push({ seat: seatNo, guuid: seat.guuid, cards });
+      if (cards.length >= Math.min(2, Math.max(1, bought))) {
+        out.push({ seat: seatNo, guuid: seat.guuid, cards, bet: Number(seat.xiaZhu) || 0, money: 0 });
+      }
     }
   }
   state.table = out;
