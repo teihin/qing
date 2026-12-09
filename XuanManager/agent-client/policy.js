@@ -1041,8 +1041,7 @@ function refineDecision(input) {
   }
   // 双刀只有两张、又没有「跟」可用时（跟不起）：直接敲，别休
   // （客服 2026-12-09：双刀 2 张牌只有敲也敲，不要休）。
-  if (doubleKnife && Number(ctx.handCount) <= 2 && !legal.gen && legal.qiao
-    && money > 0 && !potCommittedIn(input)) {
+  if (doubleKnife && !legal.gen && legal.qiao && money > 0 && !potCommittedIn(input)) {
     return { chosen: 'qiao', target: allIn, note: '双刀只有敲，敲' };
   }
   // 芒果比自己余额大 + 手里有主牌：优先抢芒果，放在所有“弃/休”规则之前
@@ -1216,7 +1215,7 @@ function refineDecision(input) {
     // 三张牌定型、最大门 ≤7、对面下注 ≥5 个底皮：不再买第四张
     // （客服 2026-12-09：暮烟 8♠9♣ 买 4 点就定型了，第二张买牌就该丢）。
     if (Number(ctx.handCount) === 3 && !hand.strong && call >= 5 * unit
-      && (myBet <= 0 || myBet < 0.5 * call)
+      && (myBet <= 0 || myBet < call)
       && bestHeadFen(ctx.hand, ctx.opts || {}) <= 7 && !potCommittedIn(input)) {
       const p3b = passive();
       if (p3b) return Object.assign(p3b, { note: '三张定型差，不再买' });
