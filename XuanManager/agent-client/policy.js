@@ -1017,7 +1017,10 @@ function refineDecision(input) {
   }
   // 芒果比自己余额大 + 手里有主牌：优先抢芒果，放在所有“弃/休”规则之前
   // （客服 2026-12-09 反复强调：有主、芒果大，不许休）。
-  if (money > 0 && num(ctx.mangAmount, 0) > money && hand.hasMain && !potCommittedIn(input)) {
+  const visForMango = maxVisibleOpponentFen(ctx);
+  const mangoHead = bestHeadFen(ctx.hand, ctx.opts || {});
+  if (money > 0 && num(ctx.mangAmount, 0) > money && hand.hasMain && !potCommittedIn(input)
+    && (visForMango === 0 || visForMango < mangoHead)) {
     if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '芒果大于余额，全下抢' };
     if (canRaise) return { chosen: 'da', target: allIn, note: '芒果大于余额，加到全下' };
     if (legal.gen) return { chosen: 'gen', target: tableBet, note: '芒果大于余额，跟' };
@@ -1027,8 +1030,10 @@ function refineDecision(input) {
   const minOppMoney = num(ctx.minOppMoney, 0);
   // 跟不起（余额 < 跟注）但已经投过一半、牌力又够：直接全下，不要因为“烂牌不敲”白丢
   // （客服 2026-12-09：陆野竹 已投 640、剩 520、买了张 8，对面 1280 要去）。
+  const visAtStart = maxVisibleOpponentFen(ctx);
   if (call > 0 && money >= 0 && money < call && myBet > 0 && myBet >= 0.5 * call
-    && Number(hand.tier) >= 7 && legal.qiao && !potCommittedIn(input)) {
+    && Number(hand.tier) >= 7 && legal.qiao && !potCommittedIn(input)
+    && (visAtStart === 0 || visAtStart < Number(hand.tier))) {
     return { chosen: 'qiao', target: allIn, note: '跟不起但已投大半，全下' };
   }
   const visNow = maxVisibleOpponentFen(ctx);
@@ -1036,7 +1041,8 @@ function refineDecision(input) {
   // 既不要加注也不要去跟，直接认亏（客服 2026-12-09：归鹤鸣 天官八买差、对面天官九，800 都要丢）。
   // 只在“对面已经下注”时才按这个认亏；没人下注时不该因为看到别人牌大就不发招
   // （客服 2026-12-09：有主却一直休，实际是被这条拦住）。
-  if (call > 0 && visNow >= 10 && Number(hand.tier) < 10 && !potCommittedIn(input)) {
+  if (call > 0 && visNow >= 10 && !potCommittedIn(input)
+    && !(Number(hand.tier) >= 10 && visNow < Number(hand.tier))) {
     // 用手牌能达到的最大头门比较：连最好的一门都压不过对面成牌，就别跟也别加。
     const best0 = strategy.bestSplit(ctx.hand, ctx.opts || {});
     let maxFen0 = Number(hand.tier) || 0;
@@ -1138,7 +1144,7 @@ function refineDecision(input) {
     }
     // 对面外面牌不小（≥7）、还一直在加，我们点力又压不过、跟注超过一半余额：认亏弃。
     // 不只看对子（客服 2026-12-08：关键是对手牌不小还在加，我们牌不大就别送钱）。
-    if (visNow > 0 && visNow >= 7 && Number(hand.tier) < visNow && Number(hand.tier) < 10
+    if (visNow > 0 && visNow >= 7 && Number(hand.tier) < visNow
       && money > 0 && call >= 0.5 * money && !potCommittedIn(input)) {
       const pv = passive();
       if (pv) return Object.assign(pv, { note: '对面亮对子且注大，认亏' });
