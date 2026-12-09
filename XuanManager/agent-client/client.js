@@ -1482,6 +1482,10 @@ function onRoomGameInfo(payload) {
   // 前两张是暗牌，任何阶段都不能拿来决策（客服 2026-12-09 反复强调）。
   const boughtCount = Math.max(0,
     Math.min(4, Number(state.handCount) || (state.hand || []).length || 0) - 2);
+  // 自检：本轮还没买到第 3 张时，策略可见表必须是空的（前两张是暗牌）。
+  if (boughtCount <= 0 && (state.table || []).length > 0) {
+    terminalLog('warn', '可见牌异常：本轮 0 张可买却残留 ' + state.table.length + ' 家可见');
+  }
   state.table = boughtCount <= 0 ? [] : seats
     .filter((seat) => seat && !seat.isSelf && Array.isArray(seat.hand))
     .map((seat) => {

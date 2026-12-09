@@ -615,7 +615,9 @@ function decideAmount(ctx, ruleDecision) {
     + '，候选 ' + candidateText + '，选择 ' + (target == null ? ACTION_TO_LABEL[chosen] : ACTION_TO_LABEL[chosen] + Math.round(target))
     + '；底皮 ' + unit + '，跟注 ' + call + '，余额 ' + money + '（' + (money > 0 && money <= config.counterSmallUnits * unit ? '短码' : '深码') + '）'
     + '；牌力 ' + hand.tier + (hand.hasMain ? ' 含主' : '') + '；意图 ' + String(ctx.intent || 'neutral')
-    + '；人设 ' + config.persona + '；激进 ' + aggression.toFixed(2) + guardNote
+    + '；人设 ' + config.persona + '；激进 ' + aggression.toFixed(2)
+    + (num(ctx.mangAmount, 0) > 0 ? '；芒果 ' + Math.round(num(ctx.mangAmount, 0)) : '')
+    + guardNote
     + (postChanges.length ? '；改写 ' + postChanges.join(' | ') : '');
   return {
     action: chosen,
@@ -1005,6 +1007,13 @@ function refineDecision(input) {
     if (legal.xiu) return { chosen: 'xiu', target: null, note: '手牌缺失先休' };
     if (legal.gen) return { chosen: 'gen', target: tableMaxOf(ctx), note: '手牌缺失先跟' };
   }
+  // 芒果比自己余额大 + 手里有主牌：优先抢芒果，放在所有“弃/休”规则之前
+  // （客服 2026-12-09 反复强调：有主、芒果大，不许休）。
+  if (money > 0 && num(ctx.mangAmount, 0) > money && hand.hasMain && !potCommittedIn(input)) {
+    if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '芒果大于余额，全下抢' };
+    if (canRaise) return { chosen: 'da', target: allIn, note: '芒果大于余额，加到全下' };
+    if (legal.gen) return { chosen: 'gen', target: tableBet, note: '芒果大于余额，跟' };
+  }
   // 对面明牌已经比我们大（对子/杠）时，不要主动敲全下：想继续就只跟，赌扯牌，
   // 不要多输一把（客服 2026-12-08：洛子霜天杠对和対 17，发招 800 还敲 1300）。
   const minOppMoney = num(ctx.minOppMoney, 0);
@@ -1046,8 +1055,10 @@ function refineDecision(input) {
     if (p2) return Object.assign(p2, { note: '对面明牌更大，不敲' });
   }
   // 烂牌/散牌不允许主动全下（敲）：三点的牌拿全部筹码去换一个底皮不值。
+  // 手里有主、芒果又比自己余额大：就算牌级低也允许敲（抢芒果），不算“弱牌乱敲”
+  const mangGrab = num(ctx.mangAmount, 0) > money && money > 0 && hand.hasMain;
   if (hand.gradeKnown && hand.grade <= 3 && !hand.strong && Number(hand.tier) < 9
-    && baseAction === 'qiao' && !potCommittedIn(input)) {
+    && baseAction === 'qiao' && !mangGrab && !potCommittedIn(input)) {
     const p = passive();
     if (p) return Object.assign(p, { note: '弱牌不敲' });
   }
@@ -1419,13 +1430,19 @@ function refineDecision(input) {
   // 只有一般牌型以上才抢芒果；8 点这种烂牌（8+10）不要主动喊 1440
   // （客服 2026-12-08：月色 18 点不该喊钱）。
   const hugeMango2 = mangPool >= 50 * unit;
-  if (hugeMango2 && hand.hasMain && canRaise && money > 0) {
+  if (hugeMango2 && hand.hasMain && (canRaise || legal.qiao) && money > 0) {
     if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '超大芒果，有主全下抢' };
     return { chosen: 'da', target: allIn, note: '超大芒果，有主推全下抢' };
   }
-  if (money > 0 && mangPool > money && hand.hasMain && canRaise) {
+  if (money > 0 && mangPool > money && hand.hasMain && (canRaise || legal.qiao)) {
     if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '芒果大于余额，全下抢' };
     return { chosen: 'da', target: allIn, note: '芒果大于余额，加到全下' };
+  }
+  // 有主牌且芒果占自己余额一半以上：必须去抢，不许休（哪怕只能敲）
+  const mangHalfStack = mangPool > 0 && money > 0 && mangPool >= 0.5 * money && mangPool >= 15 * unit;
+  if (mangHalfStack && hand.hasMain) {
+    if (canRaise) return { chosen: 'da', target: dynamicTargets[0], note: '有主抢芒果发招' };
+    if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '有主抢芒果敲' };
   }
   if (bigMango && canRaise && hand.grade >= 4 && !hand.trashGrade) {
     return { chosen: 'da', target: dynamicTargets[0], note: '大芒果发招' };
