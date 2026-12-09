@@ -970,7 +970,9 @@ function refineDecision(input) {
   const visNow = maxVisibleOpponentFen(ctx);
   // 对面已经把牌亮到 10 点以上（天杠/九王/对子），我们的拆法压不过、牌级又不高：
   // 既不要加注也不要去跟，直接认亏（客服 2026-12-09：归鹤鸣 天官八买差、对面天官九，800 都要丢）。
-  if (visNow >= 10 && !potCommittedIn(input)) {
+  // 只在“对面已经下注”时才按这个认亏；没人下注时不该因为看到别人牌大就不发招
+  // （客服 2026-12-09：有主却一直休，实际是被这条拦住）。
+  if (call > 0 && visNow >= 10 && !potCommittedIn(input)) {
     // 用手牌能达到的最大头门比较：连最好的一门都压不过对面成牌，就别跟也别加。
     const best0 = strategy.bestSplit(ctx.hand, ctx.opts || {});
     let maxFen0 = Number(hand.tier) || 0;
@@ -1311,10 +1313,10 @@ function refineDecision(input) {
   }
   // 桌上有芒果、手里有主牌：直接发招吃芒果，不再被“可喊牌型这手不喊”的随机收回
   // （客服多次反馈：有主不发招吃芒果）。
-  const mangPotForMain = num(ctx.mangAmount, 0);
-  if (canRaise && mangPotForMain > 0 && hand.hasMain
-    && (Number(hand.tier) >= 5 || mangPotForMain >= 8 * unit)) {
-    return { chosen: 'da', target: dynamicTargets[0], note: '有主吃芒果发招' };
+  // 有主牌（2/8/Q）就发招吃芒果/吃底皮：不再看点数和芒果金额，
+  // 客服 2026-12-09 反复反馈「有主不发招」。
+  if (canRaise && hand.hasMain) {
+    return { chosen: 'da', target: dynamicTargets[0], note: '有主发招' };
   }
   if (hand.hasMain && hand.tier >= 5 && canRaise && (baseAction === 'xiu' || baseAction === 'diu')) {
     // 带主牌且 8 点以上（Q+6、2+8 这类）：发招概率提高，别老是休
