@@ -1054,13 +1054,17 @@ function refineDecision(input) {
   const hasTwo0 = (ctx.hand || []).some((c) => Array.isArray(c) && Number(c[1]) === 2);
   const hasQueen0 = (ctx.hand || []).some((c) => Array.isArray(c) && Number(c[1]) === 12);
   const doubleKnife = hasTwo0 && hasQueen0;
-  if (doubleKnife && call > 0 && money > 0 && call <= 0.5 * money && legal.gen
-    && !potCommittedIn(input)) {
+  // 双刀保护只到“买第三张”这一步：两张牌时 2+Q 值得花钱看牌；
+  // 三张、四张之后如果组合已经定型很差，就按普通规则弃，不能一律保
+  // （客服 2026-12-09：清欢 2+Q 买了第一张牌就该丢）。
+  if (doubleKnife && Number(ctx.handCount) <= 2 && call > 0 && money > 0
+    && call <= 0.5 * money && legal.gen && !potCommittedIn(input)) {
     return { chosen: 'gen', target: tableBet, note: '双刀跟（2+Q）' };
   }
   // 双刀只有两张、又没有「跟」可用时（跟不起）：直接敲，别休
   // （客服 2026-12-09：双刀 2 张牌只有敲也敲，不要休）。
-  if (doubleKnife && !legal.gen && legal.qiao && money > 0 && !potCommittedIn(input)) {
+  if (doubleKnife && Number(ctx.handCount) <= 2 && !legal.gen && legal.qiao
+    && money > 0 && !potCommittedIn(input)) {
     return { chosen: 'qiao', target: allIn, note: '双刀只有敲，敲' };
   }
   // 已经跟满这一轮（已投 ≥ 跟注）、对面又是短码或注很小：直接跟，不要扔
