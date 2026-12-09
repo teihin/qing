@@ -725,6 +725,10 @@ const TRASH_COMBOS = [
 const SHOUT_COMBOS = ['4+9', '5+9', '4+8', '5+8', '1+8', '1+9', '8+11'];
 
 function isShoutHand(hand, handClassValue) {
+  // 散牌（2 级）不再算“可主动喊”：6+8、4+8 这类虽然带主/在名单里，
+  // 但本质是烂牌，主动下注只会送钱（客服 2026-12-09：散牌要少买牌）。
+  const grade = handClassValue && handClassValue.gradeKnown ? Number(handClassValue.grade) : 3;
+  if (grade < 3) return false;
   if (handClassValue && handClassValue.hasMain) return true;
   return SHOUT_COMBOS.indexOf(firstTwoPattern(hand)) >= 0;
 }
@@ -1529,6 +1533,15 @@ function refineDecision(input) {
     return null;
   }
 
+  // 没人下注 + 散牌（2 级）+ 模型想大：改休/丢，别主动送钱
+  // （客服 2026-12-09：散牌要少买牌，除非芒果接近余额）。
+  if (Number(hand.grade) <= 2 && baseAction === 'da' && !hand.strong) {
+    const mangNow = num(ctx.mangAmount, 0);
+    if (!(mangNow > 0 && money > 0 && mangNow >= 0.5 * money)) {
+      const ps = passive();
+      if (ps) return Object.assign(ps, { note: '散牌不主动下注' });
+    }
+  }
   // 没人下注时的“慢打”：强牌偶尔先过，让对手以为我们牌小
   // （客服 2026-12-09：一加注对手就丢，赢不到钱；真人有时会先休）。
   if (canRaise && hand.strong && legal.xiu && Math.random() < 0.25) {
@@ -1560,6 +1573,12 @@ function refineDecision(input) {
     if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '芒果大于余额，全下抢' };
     return { chosen: 'da', target: allIn, note: '芒果大于余额，加到全下' };
   }
+  // 散牌 + 带主：只有芒果接近自己余额（≥50%）时才小概率去抢
+  // （客服 2026-12-09：散牌除非芒果与啵啵差不多，才触发概率去抢）。
+  if (canRaise && hand.hasMain && Number(hand.grade) <= 2 && mangPool > 0
+    && money > 0 && mangPool >= 0.5 * money && Math.random() < 0.3) {
+    return { chosen: 'da', target: dynamicTargets[0], note: '散牌芒果接近余额，偶尔抢' };
+  }
   // 有主牌且芒果占自己余额一半以上：必须去抢，不许休（哪怕只能敲）
   const mangHalfStack = mangPool > 0 && money > 0 && mangPool >= 0.5 * money && mangPool >= 15 * unit;
   if (mangHalfStack && hand.hasMain) {
@@ -1589,7 +1608,9 @@ function refineDecision(input) {
   }
   // 有主牌也先看外面：别人买出来的牌比我们最大门还大，就过和，别白送
   // （客服 2026-12-09：面上有 8、有 7，九和杠都吃不过，不该发招）。
-  if (canRaise && hand.hasMain) {
+  // 散牌（2 级）就算带主也不主动发招：6+8 这种“带个 8 的烂牌”不该和真带主牌一样待遇
+  // （客服 2026-12-09：散牌要少买牌，带主的才多去）。
+  if (canRaise && hand.hasMain && Number(hand.grade) >= 3) {
     const visMain = maxVisibleOpponentFen(ctx);
     const headMain = bestHeadFen(ctx.hand, ctx.opts || {});
     const visSingle = maxVisibleSingleNum(ctx);
