@@ -1048,6 +1048,14 @@ function refineDecision(input) {
   if (doubleKnife && !legal.gen && legal.qiao && money > 0 && !potCommittedIn(input)) {
     return { chosen: 'qiao', target: allIn, note: '双刀只有敲，敲' };
   }
+  // 已经跟满这一轮（已投 ≥ 跟注）、对面又是短码或注很小：直接跟，不要扔
+  // （客服 2026-12-09：豆豆 已投 280、对面只有 420 敲了，不能丢）。
+  if (call > 0 && money > 0 && myBet >= call * 0.9 && !potCommittedIn(input)) {
+    const raiserShort = num(ctx.raiserMoney, 0) > 0 && num(ctx.raiserMoney, 0) <= 2 * call;
+    if ((raiserShort || call <= 5 * unit) && legal.gen) {
+      return { chosen: 'gen', target: tableBet, note: '已跟满且对手短，跟' };
+    }
+  }
   // 两张牌阶段带主牌、已经投了不少、余额又不够跟满：直接敲（全下）看第 3 张，
   // 不要因为“跟不起”就白丢（客服 2026-12-09：清欢 2+4 带主、已投 320、剩 640，要去）。
   if (Number(ctx.handCount) <= 2 && hand.hasMain && call > 0 && money > 0
