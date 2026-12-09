@@ -2596,9 +2596,15 @@ function onServerPlay(payload) {
     if (payload.state !== undefined) view.state = String(payload.state);
     if (payload.money_score !== undefined) view.money = Number(payload.money_score) || 0;
     if (payload.is_action !== undefined) view.acting = String(payload.is_action) === 'True';
-    // 记录每个座位本轮的累计下注，用来判断“现在发招的人后手还有多少”。
-    if (payload.xiazhu_score !== undefined) view.bet = Number(payload.xiazhu_score) || 0;
-    else if (payload.bei_shu !== undefined) view.bet = Number(payload.bei_shu) || 0;
+    // 记录每个座位本轮的累计下注，用来判断“现在发招的人后手还有多少”；
+    // 同时统计他本轮加注了几次（连续加注通常代表真有大牌）。
+    const betNow = payload.xiazhu_score !== undefined ? Number(payload.xiazhu_score) || 0
+      : (payload.bei_shu !== undefined ? Number(payload.bei_shu) || 0 : null);
+    if (betNow !== null) {
+      const betPrev = Number(view.bet) || 0;
+      if (betNow > betPrev) view.raises = (Number(view.raises) || 0) + 1;
+      view.bet = betNow;
+    }
     const viewCards = cardList(payload.now_pai).filter((card) => Number(card[1]) > 0);
     if (viewCards.length >= 2) {
       view.cards = viewCards.slice(-4);
@@ -3067,11 +3073,16 @@ function strategyContext(role) {
   // 当前发招的人（本轮下注最大）的余额：判断他还敢不敢继续加。
   let raiserMoney = 0;
   let raiserBet = 0;
+  let raiserRaises = 0;
   for (const key of Object.keys(state.seatViews || {})) {
     const view = state.seatViews[key];
     if (!view || Number(view.seatNo) === Number(state.seatNo)) continue;
     const bet = Number(view.bet) || 0;
-    if (bet > raiserBet) { raiserBet = bet; raiserMoney = Number(view.money) || 0; }
+    if (bet > raiserBet) {
+      raiserBet = bet;
+      raiserMoney = Number(view.money) || 0;
+      raiserRaises = Number(view.raises) || 0;
+    }
   }
   const oppMoneys = (state.players || [])
     .filter((p) => p && String(p.id) !== String(state.guuid) && Number(p.money) > 0)
@@ -3088,6 +3099,7 @@ function strategyContext(role) {
     playersLeft: Math.max(playersStart - foldsSoFar, 1),
     minOppMoney,
     raiserMoney,
+    raiserRaises,
     foldsSoFar,
     ownLastAction: state.ownLastAction || 'none',
     ownActionCount: state.ownActionCount || 0,

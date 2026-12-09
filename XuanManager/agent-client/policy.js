@@ -1069,6 +1069,14 @@ function refineDecision(input) {
       && call <= 0.5 * Math.max(money, 1) && legal.gen && !potCommittedIn(input)) {
       return { chosen: 'gen', target: tableBet, note: '发招人后手短，跟' };
     }
+    // 对手本轮连续加注 ≥2 手：他在发力，我们不够 9 点就别硬顶
+    // （客服 2026-12-09：连加两手通常代表真有大牌）。
+    const raiserRaises0 = num(ctx.raiserRaises, 0);
+    if (raiserRaises0 >= 2 && Number(hand.tier) < 9 && call >= 5 * unit
+      && Number(hand.tier) < 10 && !potCommittedIn(input)) {
+      const p2r = passive();
+      if (p2r) return Object.assign(p2r, { note: '对手连加两手，我们不硬顶' });
+    }
     // 对手下注很重（≥3 个“20 底皮参考量”）且我们牌力不足：直接弃，别硬跟
     // （客服 2026-12-08：要看别人怎么发招来判断去不去）。
     const press = Math.max(num(ctx.genScore, 0), num(ctx.tableBet, 0)) / (20 * Math.max(1, unitOf(ctx)));
