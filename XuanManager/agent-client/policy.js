@@ -1070,6 +1070,24 @@ function refineDecision(input) {
   // 既不要加注也不要去跟，直接认亏（客服 2026-12-09：归鹤鸣 天官八买差、对面天官九，800 都要丢）。
   // 只在“对面已经下注”时才按这个认亏；没人下注时不该因为看到别人牌大就不发招
   // （客服 2026-12-09：有主却一直休，实际是被这条拦住）。
+  // 对面亮出大尾（≥10）时不要直接认亏：牌九是「大对大、小对小」，
+  // 我们的小门只要比他的小门大，就能赢一门、只输一门，等于半输。
+  // 所以小门 ≥7 且跟注 ≤50% 余额时，跟一手争这一门
+  // （客服 2026-12-09：陆青雪 7/5 对天九王，不该放弃）。
+  if (call > 0 && visNow >= 10 && money > 0 && !potCommittedIn(input)) {
+    const splitD = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+    const cardsD = (splitD && splitD.cards) || [];
+    if (cardsD.length >= 4) {
+      const d1 = strategy.pairFen(cardsD[0], cardsD[1], ctx.opts || {});
+      const d2 = strategy.pairFen(cardsD[2], cardsD[3], ctx.opts || {});
+      const myLo = Math.min(d1, d2);
+      // 对面能亮出 10 点以上，说明他把大牌堆在尾门，头门通常很小（4~6）；
+      // 我们的小门 ≥5 就大概率能赢他那一门（客服 2026-12-09：7/5 对天九王 4/12 是 1 胜 1 负）。
+      if (myLo >= 5 && call <= 0.5 * money && legal.gen) {
+        return { chosen: 'gen', target: tableBet, note: '小门能赢一门，跟' };
+      }
+    }
+  }
   if (call > 0 && visNow >= 10 && !potCommittedIn(input)
     && !(Number(hand.tier) >= 10 && visNow < Number(hand.tier))) {
     // 用手牌能达到的最大头门比较：连最好的一门都压不过对面成牌，就别跟也别加。
