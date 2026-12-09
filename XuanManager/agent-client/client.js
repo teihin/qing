@@ -1479,23 +1479,9 @@ function onRoomGameInfo(payload) {
     state.selfTakePai = selfSeatSnapshot.hand.filter((card) => Array.isArray(card) && Number(card[1]) > 0);
     tryFillPendingHand();
   }
-  // 只看得到别人「已经买出来」的第 3、4 张：张数跟本轮进度走，
-  // 前两张是暗牌，任何阶段都不能拿来决策（客服 2026-12-09 反复强调）。
-  const boughtCount = Math.max(0,
-    Math.min(4, Number(state.handCount) || (state.hand || []).length || 0) - 2);
-  // 自检：本轮还没买到第 3 张时，策略可见表必须是空的（前两张是暗牌）。
-  if (boughtCount <= 0 && (state.table || []).length > 0) {
-    terminalLog('warn', '可见牌异常：本轮 0 张可买却残留 ' + state.table.length + ' 家可见');
-  }
-  state.table = boughtCount <= 0 ? [] : seats
-    .filter((seat) => seat && !seat.isSelf && Array.isArray(seat.hand))
-    .map((seat) => {
-      const cards = seat.hand
-        .filter((card) => Array.isArray(card) && Number(card[1]) > 0)
-        .slice(2, 2 + boughtCount);
-      return { seat: seat.seat, guuid: seat.guuid, cards };
-    })
-    .filter((item) => item.cards.length >= 2);
+  // 可见牌统一由 refreshPublicTable 生成（座位视图 + 本快照兜底），
+  // 这里不要直接覆盖 state.table，否则每次拉房间信息都会把“活牌消息攒到的牌”清空。
+  refreshPublicTable();
   const selfSeat = seats.find((seat) => seat.isSelf);
   if (selfSeat) state.myBet = Number(selfSeat.xiaZhu) || 0;
   // 缓存整副「下一局牌」，用于预测原始发牌、判断配牌是否生效（接口文档 §2.4 / §4.2）
@@ -2586,6 +2572,18 @@ function applyOwnHand(rawCards, rawCount) {
 }
 
 // 从各座位的公开消息拼桌面明牌（只取最后两张真实牌），供没有 RoomGameInfo 权限的账号使用。
+// 一张_活牌_消息 里的 pai 是单张牌 [花色,点数]（不是数组套数组）。
+function singleCardOf(raw) {
+  if (!Array.isArray(raw)) return null;
+  if (raw.length === 2 && Number.isFinite(Number(raw[0])) && Number.isFinite(Number(raw[1]))) {
+    return [Number(raw[0]), Number(raw[1])];
+  }
+  if (Array.isArray(raw[0]) && raw[0].length >= 2) {
+    return [Number(raw[0][0]), Number(raw[0][1])];
+  }
+  return null;
+}
+
 function refreshPublicTable() {
   const out = [];
   const bought = Math.max(0,
@@ -2690,12 +2688,14 @@ function onServerPlay(payload) {
     const otherSeat = Number(payload.player_number) || 0;
     // 别人买到新牌：活牌消息里带着那张牌，追加进他的座位视图
     if (msg === '一张_活牌_消息' && otherSeat > 0 && otherSeat !== Number(state.seatNo)) {
-      const extra = cardList(payload.pai).filter((card) => Number(card[1]) > 0);
-      if (extra.length > 0) {
+      const one = singleCardOf(payload.pai);
+      const idx = Number(payload.index);
+      if (one && Number(one[1]) > 0 && Number.isFinite(idx) && idx >= 0 && idx < 4) {
         const alive = state.seatViews[otherSeat] || (state.seatViews[otherSeat] = { seatNo: otherSeat });
         const cur = Array.isArray(alive.cards) ? alive.cards.slice() : [];
-        cur.push(extra[0]);
-        alive.cards = cur.slice(-4);
+        while (cur.length < idx) cur.push([0, 0]);
+        cur[idx] = one;
+        alive.cards = cur.slice(0, 4);
         alive.at = Date.now();
         refreshPublicTable();
       }
@@ -2843,10 +2843,17 @@ function onServerPlay(payload) {
   }
   // 摸到的活牌直接补进手牌，扯牌时才能按四张一起拆。
   if (msg === '一张_活牌_消息') {
-    const extra = cardList(payload.pai);
-    if (extra.length > 0) {
-      state.hand.push(extra[0]);
-      state.handCount = state.hand.length;
+    const one = singleCardOf(payload.pai);
+    const idx = Number(payload.index);
+    if (one && Number(one[1]) > 0) {
+      if (Number.isFinite(idx) && idx >= 0 && idx < 4) {
+        while (state.hand.length < idx) state.hand.push([0, 0]);
+        state.hand[idx] = one;
+        state.handCount = Math.max(state.handCount, idx + 1, state.hand.length);
+      } else {
+        state.hand.push(one);
+        state.handCount = state.hand.length;
+      }
       refreshPublicTable();
     }
   }
@@ -3128,6 +3135,11 @@ function planCurrentRound() {
 
 // 每次决策都按最新净分重算意图，手牌和加注沿用本局计划。
 function strategyContext(role) {
+  if (String(role || '').indexOf('扯') >= 0) {
+    terminalLog('warn', '扯牌诊断：手牌 ' + (state.handCount || 0) + ' 张，可见 '
+      + ((state.table || []).length) + ' 家，座位视图 '
+      + Object.keys(state.seatViews || {}).length + ' 个');
+  }
   const plan = buildPlan();
   state.roundPlan = plan;
   const options = strategyOptions();

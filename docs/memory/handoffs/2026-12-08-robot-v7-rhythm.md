@@ -1850,3 +1850,31 @@ table = bought <= 0 ? [] : seats.map(seat => seat.hand.slice(2, 2 + bought)).fil
 
 部署：2026-12-09 18:32；`client.js e683fb99…`；
 备份 `client.js.bak-visquery-202612091832`。
+
+## 86. 第三/四张牌确实在 `一张_活牌_消息` 里（2026-12-09 18:56）
+
+按客服提示抓了原始 payload，确认：
+
+```json
+{"msg":"一张_活牌_消息","player_number":"4","index":2,"pai":[3,7]}
+{"msg":"一张_活牌_消息","player_number":"6","index":3,"pai":[3,10]}
+```
+
+- `pai` 是**单张牌** `[花色,点数]`，不是数组套数组；
+- `index` 就是这张牌在手里的位置（2=第三张，3=第四张）；
+- 这些消息**对每个座位都会广播**，所以能拿到别人的第三、四张。
+
+已经改的：
+
+1. 新增 `singleCardOf()` 正确解析单张牌（之前 `cardList()` 把它当数组过滤掉了，所以一直是空）；
+2. 收到别人活牌时按 `index` 写进 `seatViews[座位].cards`，再 `refreshPublicTable()`；
+3. 自己的活牌同样按 `index` 落位，不再简单 push；
+4. `onRoomGameInfo` 不再直接覆盖 `state.table`，统一走 `refreshPublicTable`（座位视图 + 快照兜底）。
+
+**当前仍存在的问题**：加了诊断日志后实测，扯牌时依旧是
+`手牌 4 张，可见 0 家，座位视图 N 个`——说明写入或重建时机还有问题
+（怀疑别人的 `持有_手牌` 2 张消息会把刚攒到的第 3、4 张覆盖掉）。
+诊断日志 `扯牌诊断：手牌 X 张，可见 N 家，座位视图 M 个` 暂时保留，明天继续定位。
+
+部署：2026-12-09 18:56；`client.js 472d99eb…`（含诊断）；
+备份 `client.js.bak-singlecard-202612091846`、`client.js.bak-merge-202612091848`、`client.js.bak-splitdiag-202612091853`。
