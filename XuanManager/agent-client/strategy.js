@@ -233,8 +233,14 @@ function handGrade(cards) {
     const black = isBlackSuit(a) && isBlackSuit(b);
     if (red && [2, 4, 8, 12].includes(na)) return { grade: 9, name: GRADE_NAMES[9] };
     if (black && [4, 6, 10].includes(na)) return { grade: 8, name: GRADE_NAMES[8] };
-    if (red) return { grade: 7, name: GRADE_NAMES[7] };
-    if (black) return { grade: 6, name: GRADE_NAMES[6] };
+    // 只有牌型表里真实存在的对子才算红对/黑对：
+    // 红 J 对、红 10 对、红 5 对等都不在表里（表里红对只有 Q/2/8/4，黑对只有 10/4/6/J/7/5/8/9）。
+    if (red && [12, 2, 8, 4].includes(na)) return { grade: 7, name: GRADE_NAMES[7] };
+    if (black && [10, 4, 6, 11, 7, 5, 8, 9].includes(na)) return { grade: 6, name: GRADE_NAMES[6] };
+    // 表里没有的同色对子：按散牌处理，避免“红 J 对”被当成红对子大牌。
+    return na === 8
+      ? { grade: 3, name: GRADE_NAMES[3] }
+      : { grade: 2, name: GRADE_NAMES[2] };
     // 同数字不同颜色：不是同色对子；8+8 是烂牌，其余双数按散牌。
     return na === 8
       ? { grade: 3, name: GRADE_NAMES[3] }
