@@ -2401,15 +2401,23 @@ function onPlayerList(payload) {
   // 座位表是「每座位一个对象」的权威来源（对应真实客户端 arrayInfo[num]）：
   // 后续每条消息都只更新它自己那个座位对象，别人的状态从各自对象里读。
   const views = {};
+  const prevViews = state.seatViews || {};
   for (const item of players) {
     const num = Number(item && item.num) || 0;
     if (num < 0) continue;
+    // PlayerList 会周期性重发：重建时要把已经攒到的牌/下注带上，
+    // 否则刚收到的第 3、4 张会被清空（时序问题，客服 2026-12-09 提醒）。
+    const prev = prevViews[num] || {};
     views[num] = {
       seatNo: num,
       id: String(item.id || ''),
       status: String(item.status || ''),
       money: Number(item.money_score ?? item.init_money ?? 0) || 0,
       banker: String(item.banker || '') === 'True',
+      cards: Array.isArray(prev.cards) ? prev.cards.slice() : null,
+      bought: Number(prev.bought) || 0,
+      bet: Number(prev.bet) || 0,
+      raises: Number(prev.raises) || 0,
     };
   }
   state.seatViews = views;
@@ -2601,7 +2609,11 @@ function refreshPublicTable() {
       .filter((card) => Array.isArray(card) && Number(card[1]) > 0);
     // 可见张数跟“这一轮买到第几张”走：自己 2 张时谁都看不到，
     // 3 张时只能看到别人第 3 张（单张凑不成牌，按 0 处理），4 张时才看到 3、4 两张。
-    const bought = Math.max(0, Math.min(4, Number(state.handCount) || (state.hand || []).length || 0) - 2);
+    const mineBought = Math.max(0,
+      Math.min(4, Number(state.handCount) || (state.hand || []).length || 0) - 2);
+    // 该座位攒到几张就按几张算（活牌 index 2/3 到了才算买到），拿不到时退回我方进度
+    const seatBought = Number(view.bought) > 0 ? Math.min(4, Number(view.bought)) : 0;
+    const bought = Math.max(0, Math.min(2, Math.max(mineBought, seatBought - 2)));
     const cards = bought > 0 ? all.slice(2, 2 + bought) : [];
     if (cards.length >= 2) out.push({ seat: Number(view.seatNo), guuid: view.id, cards });
   }
@@ -2647,7 +2659,17 @@ function onServerPlay(payload) {
     }
     const viewCards = cardList(payload.now_pai).filter((card) => Number(card[1]) > 0);
     if (viewCards.length >= 2) {
-      view.cards = viewCards.slice(-4);
+      // 4 张 = 第四张已经买到，直接整手覆盖；只有 2 张时是开局暗牌，只补前两个位置，
+      // 不能把「一张_活牌」攒到的第 3、4 张冲掉（时序问题，客服 2026-12-09 提醒）。
+      if (viewCards.length >= 4) {
+        view.cards = viewCards.slice(0, 4);
+      } else {
+        const merged2 = Array.isArray(view.cards) ? view.cards.slice() : [];
+        for (let i = 0; i < viewCards.length && i < 4; i += 1) {
+          if (Number(viewCards[i][1]) > 0) merged2[i] = viewCards[i];
+        }
+        view.cards = merged2.slice(0, 4);
+      }
       if (seatNo !== state.seatNo) refreshPublicTable();
     }
     view.at = Date.now();
@@ -2696,6 +2718,7 @@ function onServerPlay(payload) {
         while (cur.length < idx) cur.push([0, 0]);
         cur[idx] = one;
         alive.cards = cur.slice(0, 4);
+        alive.bought = Math.max(Number(alive.bought) || 0, idx + 1);
         alive.at = Date.now();
         refreshPublicTable();
       }
@@ -2703,7 +2726,13 @@ function onServerPlay(payload) {
     const cards = cardList(payload.now_pai).filter((card) => Number(card[1]) > 0);
     if (otherSeat > 0 && cards.length >= 2 && otherSeat !== Number(state.seatNo)) {
       const view = state.seatViews[otherSeat] || (state.seatViews[otherSeat] = { seatNo: otherSeat });
-      view.cards = cards.slice(-4);
+      // 时序：一局里 TA 会先收到 2 张的「持有_手牌」，后面才是「一张_活牌」(index 2/3)。
+      // 所以这里必须**合并**而不是覆盖：前两张填空位，已经攒到的第 3、4 张要保留。
+      const cur = Array.isArray(view.cards) ? view.cards.slice() : [];
+      for (let i = 0; i < cards.length && i < 4; i += 1) {
+        if (Number(cards[i][1]) > 0) cur[i] = cards[i];
+      }
+      view.cards = cur.slice(0, 4);
       view.id = String(payload.player_name || view.id || '');
       view.at = Date.now();
       refreshPublicTable();
@@ -3135,10 +3164,10 @@ function planCurrentRound() {
 
 // 每次决策都按最新净分重算意图，手牌和加注沿用本局计划。
 function strategyContext(role) {
+  // 扯牌时记录“能看到几家对手的买牌”，用来长期监控可见性（正常应接近全场）
   if (String(role || '').indexOf('扯') >= 0) {
-    terminalLog('warn', '扯牌诊断：手牌 ' + (state.handCount || 0) + ' 张，可见 '
-      + ((state.table || []).length) + ' 家，座位视图 '
-      + Object.keys(state.seatViews || {}).length + ' 个');
+    terminalLog('info', '扯牌可见：手牌 ' + (state.handCount || 0) + ' 张，可见 '
+      + ((state.table || []).length) + ' 家');
   }
   const plan = buildPlan();
   state.roundPlan = plan;

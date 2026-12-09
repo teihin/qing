@@ -1878,3 +1878,39 @@ table = bought <= 0 ? [] : seats.map(seat => seat.hand.slice(2, 2 + bought)).fil
 
 部署：2026-12-09 18:56；`client.js 472d99eb…`（含诊断）；
 备份 `client.js.bak-singlecard-202612091846`、`client.js.bak-merge-202612091848`、`client.js.bak-splitdiag-202612091853`。
+
+## 87. 修通“看到别人买牌”：三个写入点互相覆盖（2026-12-09 20:12）
+
+客服提醒注意时序后，逐步定位到 **`state.seatViews` 有三处写入，互相覆盖**：
+
+| 写入点 | 行为 | 问题 |
+|---|---|---|
+| `onServerPlay` 的 `持有_手牌` | `view.cards = cards.slice(-4)` | 整手覆盖，别人后来的 2 张会冲掉已攒的第 3、4 张 |
+| `onPlayerList` | `state.seatViews = views` 全量重建 | **把攒到的 cards/bought/bet 全部清空**（每几秒就重发一次） |
+| `onRoomGameInfo` | 直接给 `state.table` 赋值 | 每次拉房间信息都会覆盖刚重组好的可见表 |
+
+对应修复：
+
+1. `持有_手牌`（2 张）改成**按位置合并**，只有 4 张时才整手覆盖；
+2. 活牌 `一张_活牌_消息` 按 `index` 写入并记录 `view.bought`；
+3. `onPlayerList` 重建时保留 `cards / bought / bet / raises`；
+4. `onRoomGameInfo` 不再直接写 `state.table`，统一走 `refreshPublicTable()`；
+5. `refreshPublicTable` 的可见张数改为“该座位自己买到几张就按几张算”，
+   拿不到时才退回我方进度。
+
+验证（20:09–20:12，11 次扯牌）：
+
+```
+可见 1 家：6 次
+可见 3 家：4 次
+可见 4 家：1 次
+可见率 100%（之前 0%）
+```
+
+新增长期监控日志 `扯牌可见：手牌 4 张，可见 N 家`（info 级，每次扯牌一行）。
+
+部署：2026-12-09 20:12，20 台在线；`client.js 5c4bef13…`；
+备份 `client.js.bak-keepviews-202612092000`、`client.js.bak-visinfo-202612092010`。
+
+**教训（第三次同类）**：共享状态必须列出所有写入点；
+`state.table`、`state.seatViews` 这类“多人视图”尤其容易被 PlayerList / 房间信息全量重建冲掉。
