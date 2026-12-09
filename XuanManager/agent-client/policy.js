@@ -1067,6 +1067,17 @@ function refineDecision(input) {
     && money > 0 && !potCommittedIn(input)) {
     return { chosen: 'qiao', target: allIn, note: '双刀只有敲，敲' };
   }
+  // 双刀三张：先看买到的第三张能不能凑出 8 点以上，再看钱
+  // （客服 2026-12-09：三张只有敲时不是无脑敲，要评估第三张、自己和对手的牌和钱）。
+  if (doubleKnife && Number(ctx.handCount) === 3 && !legal.gen && legal.qiao && money > 0
+    && !potCommittedIn(input)) {
+    const best3 = bestHeadFen(ctx.hand, ctx.opts || {});
+    const vis3 = maxVisibleOpponentFen(ctx);
+    const afford = vis3 === 0 || vis3 < best3;
+    if (best3 >= 8 && afford) {
+      return { chosen: 'qiao', target: allIn, note: '双刀三张够 8 点，敲' };
+    }
+  }
   // 已经跟满这一轮（已投 ≥ 跟注）、对面又是短码或注很小：直接跟，不要扔
   // （客服 2026-12-09：豆豆 已投 280、对面只有 420 敲了，不能丢）。
   if (call > 0 && money > 0 && myBet >= call * 0.9 && !potCommittedIn(input)) {
