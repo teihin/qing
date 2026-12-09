@@ -2578,10 +2578,15 @@ function applyOwnHand(rawCards, rawCount) {
 // 从各座位的公开消息拼桌面明牌（只取最后两张真实牌），供没有 RoomGameInfo 权限的账号使用。
 function refreshPublicTable() {
   const out = [];
+  const bought = Math.max(0,
+    Math.min(4, Number(state.handCount) || (state.hand || []).length || 0) - 2);
+  // 先收集座位视图里的牌（实时性最好）
+  const seen = {};
   const views = state.seatViews || {};
   for (const key of Object.keys(views)) {
     const view = views[key];
     if (!view || Number(view.seatNo) === Number(state.seatNo)) continue;
+    seen[Number(view.seatNo)] = true;
     // 每个人只能看到别人第 3、4 张牌（买出来的牌）；前两张是暗牌，
     // 即使服务端把完整手牌发过来也不能拿来判断（客服 2026-12-09）。
     const all = (Array.isArray(view.cards) ? view.cards : [])
@@ -2591,6 +2596,17 @@ function refreshPublicTable() {
     const bought = Math.max(0, Math.min(4, Number(state.handCount) || (state.hand || []).length || 0) - 2);
     const cards = bought > 0 ? all.slice(2, 2 + bought) : [];
     if (cards.length >= 2) out.push({ seat: Number(view.seatNo), guuid: view.id, cards });
+  }
+  // 再用房间信息快照补：服务端 take_pai 带全桌手牌，同样只取“已买出来”的第 3、4 张
+  if (bought > 0) {
+    for (const seat of (state.tableSeats || [])) {
+      if (!seat || seat.isSelf) continue;
+      const seatNo = Number(seat.seat) || 0;
+      if (!seatNo || seen[seatNo]) continue;
+      const cards = (Array.isArray(seat.hand) ? seat.hand : [])
+        .filter((card) => Array.isArray(card) && Number(card[1]) > 0).slice(2, 2 + bought);
+      if (cards.length >= 2) out.push({ seat: seatNo, guuid: seat.guuid, cards });
+    }
   }
   state.table = out;
 }
@@ -2657,9 +2673,21 @@ function onServerPlay(payload) {
     }
   }
 
-  // 别人的消息一律不处理（每个机器人视角都会收到全桌消息）。
-  // 特别注意：别人的倒计时不能用来取消我的排程 —— 以前这么做，等于我刚排出牌就被别人的广播清掉。
-  if (!mine) return;
+  // 别人的消息不能驱动我出牌，但他们的「持有_手牌_消息」里带着牌面，
+  // 必须先把第 3、4 张记进座位视图，否则拆牌时永远看不到对面买了什么
+  // （客服 2026-12-09：每个客户端都能收到全桌手牌）。
+  if (!mine) {
+    const otherSeat = Number(payload.player_number) || 0;
+    const cards = cardList(payload.now_pai).filter((card) => Number(card[1]) > 0);
+    if (otherSeat > 0 && cards.length >= 2 && otherSeat !== Number(state.seatNo)) {
+      const view = state.seatViews[otherSeat] || (state.seatViews[otherSeat] = { seatNo: otherSeat });
+      view.cards = cards.slice(-4);
+      view.id = String(payload.player_name || view.id || '');
+      view.at = Date.now();
+      refreshPublicTable();
+    }
+    return;
+  }
 
   // 诊断：看自己手牌/台面字段什么时候带第三、第四张。
   if (mine && (msg === '持有_手牌_消息' || msg === '当前_玩家_消息' || msg === '发牌_结束_消息')) {
