@@ -1454,7 +1454,10 @@ function refineDecision(input) {
     const visMain = maxVisibleOpponentFen(ctx);
     const headMain = bestHeadFen(ctx.hand, ctx.opts || {});
     const visSingle = maxVisibleSingleNum(ctx);
-    if ((visMain > 0 && visMain >= headMain) || (visSingle >= 8 && headMain <= visSingle)) {
+    // 自己已经是地杠/九王/天杠档（≥10 点）时不受“外面更大就过和”限制
+    // （客服 2026-12-09：深沉 地九王 也休了，这种必须发招）。
+    if (headMain < 10
+      && ((visMain > 0 && visMain >= headMain) || (visSingle >= 8 && headMain <= visSingle))) {
       const pw = passive();
       if (pw) return Object.assign(pw, { note: '外面比我们大，有主也过和' });
     }
