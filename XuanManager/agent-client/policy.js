@@ -1431,6 +1431,13 @@ function refineDecision(input) {
   // （客服多次反馈：有主不发招吃芒果）。
   // 有主牌（2/8/Q）就发招吃芒果/吃底皮：不再看点数和芒果金额，
   // 客服 2026-12-09 反复反馈「有主不发招」。
+  // 双刀：手里同时有 2 和 Q，很容易裂变成天杠/地杠这种大牌，一律按好牌发招
+  // （客服 2026-12-09：陆青雪 2♦+Q，这种牌得发招）。
+  const hasTwo = (ctx.hand || []).some((c) => Array.isArray(c) && Number(c[1]) === 2);
+  const hasQueen = (ctx.hand || []).some((c) => Array.isArray(c) && Number(c[1]) === 12);
+  if (canRaise && hasTwo && hasQueen) {
+    return { chosen: 'da', target: dynamicTargets[0], note: '双刀发招（2+Q）' };
+  }
   // 有主牌也先看外面：别人买出来的牌比我们最大门还大，就过和，别白送
   // （客服 2026-12-09：面上有 8、有 7，九和杠都吃不过，不该发招）。
   if (canRaise && hand.hasMain) {
