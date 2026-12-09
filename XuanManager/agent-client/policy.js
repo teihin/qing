@@ -1166,8 +1166,11 @@ function refineDecision(input) {
       if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '超大芒果，有主全下抢' };
       return { chosen: 'da', target: allIn, note: '超大芒果，有主推全下抢' };
     }
+    // 芒果比余额大：8 点这种“烂牌”也算有点数，别因为牌级低就放弃
+    // （客服 2026-12-09：洛子霜 8+10、只剩 220，芒果 640 要去）。
     if (mangLarge && money > 0 && num(ctx.mangAmount, 0) > money
-      && Number(hand.grade) >= 4 && canRaise && Number(hand.tier) >= 5) {
+      && (Number(hand.grade) >= 4 || Number(hand.tier) >= 7)
+      && canRaise && Number(hand.tier) >= 5) {
       // 芒果比余额大：把注加到全下（有敲就走敲，没有就用大推到底）。
       if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '芒果大于余额，全下抢' };
       return { chosen: 'da', target: allIn, note: '芒果大于余额，加到全下' };
@@ -1419,8 +1422,8 @@ function refineDecision(input) {
     if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '超大芒果，有主全下抢' };
     return { chosen: 'da', target: allIn, note: '超大芒果，有主推全下抢' };
   }
-  if (bigMango && money > 0 && mangPool > money && hand.grade >= 4 && !hand.trashGrade
-    && Number(hand.tier) >= 5 && canRaise) {
+  if (bigMango && money > 0 && mangPool > money
+    && (hand.grade >= 4 || Number(hand.tier) >= 7) && Number(hand.tier) >= 5 && canRaise) {
     if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '芒果大于余额，全下抢' };
     return { chosen: 'da', target: allIn, note: '芒果大于余额，加到全下' };
   }
