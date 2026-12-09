@@ -1134,6 +1134,23 @@ function refineDecision(input) {
         if (p0) return Object.assign(p0, { note: '外面更大，不反招' });
       }
     }
+    // 四张牌已经成型、有一门基本失守（≤1 点）、另一门也不到 10 点：
+    // 这种牌再跟就是白送，跟注 ≥5 个底皮就弃（客服 2026-12-09：深沉 0/9 还在跟）。
+    if (Number(ctx.handCount) >= 4 && !hand.strong && call >= 5 * unit
+      && !potCommittedIn(input)) {
+      const split4 = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+      const c4 = (split4 && split4.cards) || [];
+      if (c4.length >= 4) {
+        const f1 = strategy.pairFen(c4[0], c4[1], ctx.opts || {});
+        const f2 = strategy.pairFen(c4[2], c4[3], ctx.opts || {});
+        const hi4 = Math.max(f1, f2);
+        const lo4 = Math.min(f1, f2);
+        if (lo4 <= 1 && hi4 <= 9) {
+          const p4 = passive();
+          if (p4) return Object.assign(p4, { note: '四张一门失守，认亏' });
+        }
+      }
+    }
     // 三张牌定型、最大门 ≤7、对面下注 ≥5 个底皮：不再买第四张
     // （客服 2026-12-09：暮烟 8♠9♣ 买 4 点就定型了，第二张买牌就该丢）。
     if (Number(ctx.handCount) === 3 && !hand.strong && call >= 5 * unit

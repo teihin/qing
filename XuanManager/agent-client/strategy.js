@@ -365,7 +365,10 @@ function splitCandidates(cards, opts) {
       pairFen: headName.indexOf('对') >= 0 ? hi : 0,
       pairName: headName,
     };
-  });
+  })
+    // 尾门 0 点等于白送一门：只要还有尾门有点数的拆法，就把 0 尾的剔掉
+    // （客服 2026-12-09：深沉别扯 9/0，尾门也得有数）。
+    .filter((item, _, list) => item.lo > 0 || list.every((one) => one.lo === 0));
 }
 
 // 底皮：优先 ctx.unit，其次房间名里的「底皮20/40」，再退到最小加注档。
