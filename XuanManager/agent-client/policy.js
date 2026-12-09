@@ -727,8 +727,6 @@ const SHOUT_COMBOS = ['4+9', '5+9', '4+8', '5+8', '1+8', '1+9', '8+11'];
 function isShoutHand(hand, handClassValue) {
   // 散牌（2 级）不再算“可主动喊”：6+8、4+8 这类虽然带主/在名单里，
   // 但本质是烂牌，主动下注只会送钱（客服 2026-12-09：散牌要少买牌）。
-  const grade = handClassValue && handClassValue.gradeKnown ? Number(handClassValue.grade) : 3;
-  if (grade < 3) return false;
   if (handClassValue && handClassValue.hasMain) return true;
   return SHOUT_COMBOS.indexOf(firstTwoPattern(hand)) >= 0;
 }
@@ -1543,7 +1541,7 @@ function refineDecision(input) {
 
   // 没人下注 + 散牌（2 级）+ 模型想大：改休/丢，别主动送钱
   // （客服 2026-12-09：散牌要少买牌，除非芒果接近余额）。
-  if (Number(hand.grade) <= 2 && baseAction === 'da' && !hand.strong) {
+  if (Number(hand.grade) <= 2 && baseAction === 'da' && !hand.strong && !hand.hasMain) {
     const mangNow = num(ctx.mangAmount, 0);
     if (!(mangNow > 0 && money > 0 && mangNow >= 0.5 * money)) {
       const ps = passive();
@@ -1583,7 +1581,7 @@ function refineDecision(input) {
   }
   // 散牌 + 带主：只有芒果接近自己余额（≥50%）时才小概率去抢
   // （客服 2026-12-09：散牌除非芒果与啵啵差不多，才触发概率去抢）。
-  if (canRaise && hand.hasMain && Number(hand.grade) <= 2 && mangPool > 0
+  if (canRaise && !hand.hasMain && Number(hand.grade) <= 2 && mangPool > 0
     && money > 0 && mangPool >= 0.5 * money && Math.random() < 0.3) {
     return { chosen: 'da', target: dynamicTargets[0], note: '散牌芒果接近余额，偶尔抢' };
   }
@@ -1618,7 +1616,7 @@ function refineDecision(input) {
   // （客服 2026-12-09：面上有 8、有 7，九和杠都吃不过，不该发招）。
   // 散牌（2 级）就算带主也不主动发招：6+8 这种“带个 8 的烂牌”不该和真带主牌一样待遇
   // （客服 2026-12-09：散牌要少买牌，带主的才多去）。
-  if (canRaise && hand.hasMain && Number(hand.grade) >= 3) {
+  if (canRaise && hand.hasMain) {
     const visMain = maxVisibleOpponentFen(ctx);
     const headMain = bestHeadFen(ctx.hand, ctx.opts || {});
     const visSingle = maxVisibleSingleNum(ctx);
