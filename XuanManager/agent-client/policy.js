@@ -1044,6 +1044,13 @@ function refineDecision(input) {
   if (doubleKnife && !legal.gen && legal.qiao && money > 0 && !potCommittedIn(input)) {
     return { chosen: 'qiao', target: allIn, note: '双刀只有敲，敲' };
   }
+  // 两张牌阶段带主牌、已经投了不少、余额又不够跟满：直接敲（全下）看第 3 张，
+  // 不要因为“跟不起”就白丢（客服 2026-12-09：清欢 2+4 带主、已投 320、剩 640，要去）。
+  if (Number(ctx.handCount) <= 2 && hand.hasMain && call > 0 && money > 0
+    && myBet >= 0.3 * call && money >= 0.5 * call && money < call
+    && legal.qiao && !potCommittedIn(input)) {
+    return { chosen: 'qiao', target: allIn, note: '带主跟不起，敲全下看第三张' };
+  }
   // 芒果比自己余额大 + 手里有主牌：优先抢芒果，放在所有“弃/休”规则之前
   // （客服 2026-12-09 反复强调：有主、芒果大，不许休）。
   const visForMango = maxVisibleOpponentFen(ctx);
