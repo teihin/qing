@@ -1015,6 +1015,12 @@ function refineDecision(input) {
     && !potCommittedIn(input)) {
     return { chosen: 'gen', target: tableBet, note: '双刀跟（2+Q）' };
   }
+  // 双刀只有两张、又没有「跟」可用时（跟不起）：直接敲，别休
+  // （客服 2026-12-09：双刀 2 张牌只有敲也敲，不要休）。
+  if (doubleKnife && Number(ctx.handCount) <= 2 && !legal.gen && legal.qiao
+    && money > 0 && !potCommittedIn(input)) {
+    return { chosen: 'qiao', target: allIn, note: '双刀只有敲，敲' };
+  }
   // 芒果比自己余额大 + 手里有主牌：优先抢芒果，放在所有“弃/休”规则之前
   // （客服 2026-12-09 反复强调：有主、芒果大，不许休）。
   const visForMango = maxVisibleOpponentFen(ctx);
