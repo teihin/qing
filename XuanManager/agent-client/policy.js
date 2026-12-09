@@ -1061,7 +1061,10 @@ function refineDecision(input) {
     // 跟得起就跟（不全下）；跟不起时，只有“地杠以上 / 已投大头且对手很短”才全下。
     const c = callAction();
     if (c) return Object.assign(c, { note: '对面明牌更大，不敲只跟' });
-    if (mustFollow) {
+    // 跟不起时也只有“对面可见的牌没我们大（或看不到）”才全下；
+    // 对面已经亮出更大的成牌（如天九王 13 压地九王 11），就跟不起别硬推
+    // （客服 2026-12-09：多 2000 多要扯，要慎重）。
+    if (mustFollow && (visNow === 0 || visNow < Number(hand.tier))) {
       const q = shove();
       if (q) return Object.assign(q, { note: '跟不起但赔率够，全下' });
     }
