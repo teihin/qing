@@ -1152,6 +1152,13 @@ function refineDecision(input) {
     const mangLarge = num(ctx.mangAmount, 0) >= 15 * unit;
     // 芒果比余额还大：直接全下抢，不要发一个超出余额的注
     // （客服 2026-12-09：芒果 720、安稳日子只剩 580，带主也该敲）。
+    // 超大芒果（≥50 个底皮）：只要手里有主牌就抢，哪怕是 2+3 这种小点
+    // （客服 2026-12-09：打芒果的人就是等这种大芒果，拿到主牌、筹码合适就去抢）。
+    const hugeMango = num(ctx.mangAmount, 0) >= 50 * unit;
+    if (hugeMango && hand.hasMain && canRaise && money > 0) {
+      if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '超大芒果，有主全下抢' };
+      return { chosen: 'da', target: allIn, note: '超大芒果，有主推全下抢' };
+    }
     if (mangLarge && money > 0 && num(ctx.mangAmount, 0) > money
       && Number(hand.grade) >= 4 && canRaise && Number(hand.tier) >= 5) {
       // 芒果比余额大：把注加到全下（有敲就走敲，没有就用大推到底）。
@@ -1400,6 +1407,11 @@ function refineDecision(input) {
   const bigMango = mangPool >= 15 * unit || (shortOpp && mangPool >= 8 * unit);
   // 只有一般牌型以上才抢芒果；8 点这种烂牌（8+10）不要主动喊 1440
   // （客服 2026-12-08：月色 18 点不该喊钱）。
+  const hugeMango2 = mangPool >= 50 * unit;
+  if (hugeMango2 && hand.hasMain && canRaise && money > 0) {
+    if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '超大芒果，有主全下抢' };
+    return { chosen: 'da', target: allIn, note: '超大芒果，有主推全下抢' };
+  }
   if (bigMango && money > 0 && mangPool > money && hand.grade >= 4 && !hand.trashGrade
     && Number(hand.tier) >= 5 && canRaise) {
     if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '芒果大于余额，全下抢' };
