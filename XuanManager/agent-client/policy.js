@@ -1069,6 +1069,13 @@ function refineDecision(input) {
       && call <= 0.5 * Math.max(money, 1) && legal.gen && !potCommittedIn(input)) {
       return { chosen: 'gen', target: tableBet, note: '发招人后手短，跟' };
     }
+    // 赔率足够便宜：跟注 ≤15% 余额、≤底池 30%，且自己已经投了半个跟注以上
+    // → 中牌就该跟（客服 2026-12-09：月色 已投 240、底子 240，对面敲 600 才跟 360，得去）。
+    if (call > 0 && money > 0 && call <= 0.15 * money && pot > 0
+      && call <= 0.3 * (pot + call) && myBet > 0 && myBet >= 0.5 * call
+      && Number(hand.tier) >= 5 && legal.gen && !potCommittedIn(input)) {
+      return { chosen: 'gen', target: tableBet, note: '赔率够便宜，跟' };
+    }
     // 对手本轮连续加注 ≥2 手：他在发力，我们不够 9 点就别硬顶
     // （客服 2026-12-09：连加两手通常代表真有大牌）。
     const raiserRaises0 = num(ctx.raiserRaises, 0);
