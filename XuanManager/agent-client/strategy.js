@@ -368,7 +368,11 @@ function splitCandidates(cards, opts) {
   })
     // 尾门 0 点等于白送一门：只要还有尾门有点数的拆法，就把 0 尾的剔掉
     // （客服 2026-12-09：深沉别扯 9/0，尾门也得有数）。
-    .filter((item, _, list) => item.lo > 0 || list.every((one) => one.lo === 0));
+    // 尾门 0 只在“大门够大（≥10，杠/九王档）”时才允许：
+    // Q+9 = 13/0 这种牺牲尾门换天王是合理的（客服 2026-12-09：不羁该扯 Q9）；
+    // 而 9/0 这种大门不大又白送一门的，仍然剔掉。
+    .filter((item, _, list) => item.lo > 0 || item.hi >= 10
+      || list.every((one) => one.lo === 0));
 }
 
 // 底皮：优先 ctx.unit，其次房间名里的「底皮20/40」，再退到最小加注档。
@@ -500,7 +504,11 @@ function chooseSplit(cards, opts, table, threat, bluff) {
     && maxmin.otherFen >= 6 && maxmin.fen >= 4) {
     // 大牌带 2 点太薄通常改小大；但外面明牌比小门大时，小门必输，
     // 只有大牌那门能赢，必须保住天杠/地杠（客服 2026-12-08 陆野竹 6♦8♦Q♦王）。
-    if (other > 0 && maxmin.fen <= other && maxmax.fen > other) {
+    if (maxmax.fen >= 12) {
+      // 天九王（13）这种顶级头子，哪怕尾门是 0 也值得留（客服 2026-12-09：不羁该扯 Q9）。
+      useMax = true;
+      reason = '留天王（' + maxmax.fen + '/' + maxmax.otherFen + '）';
+    } else if (other > 0 && maxmin.fen <= other && maxmax.fen > other) {
       useMax = true;
       reason = '外面最大 ' + other + ' 点，保天杠压过（' + maxmax.fen + '/' + maxmax.otherFen + '）';
     } else {
