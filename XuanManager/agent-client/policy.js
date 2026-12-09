@@ -1082,7 +1082,9 @@ function refineDecision(input) {
     const bluff = bluffSuspect(ctx, call, unit);
     if (bluff.suspect && Number(hand.tier) >= 8
       && call <= 0.5 * Math.max(money, 1) && !potCommittedIn(input)) {
-      if (legal.da && Number(hand.tier) >= 9 && Math.random() < 0.3) {
+      // 识破打鸡也只跟不反加，除非自己已经是地杠/九王这种（客服 2026-12-09：
+      // 牌一般的时候别在别人下注后再去大）。
+      if (legal.da && Number(hand.tier) >= 10 && Math.random() < 0.3) {
         return { chosen: 'da', target: pickRaiseTarget(dynamicTargets, hand, aggression, allIn), note: '识破打鸡，反招' };
       }
       if (legal.gen) return { chosen: 'gen', target: tableBet, note: '识破打鸡，跟' };
@@ -1100,6 +1102,12 @@ function refineDecision(input) {
       && call <= 0.3 * (pot + call) && myBet > 0 && myBet >= 0.5 * call
       && Number(hand.tier) >= 5 && legal.gen && !potCommittedIn(input)) {
       return { chosen: 'gen', target: tableBet, note: '赔率够便宜，跟' };
+    }
+    // 已经有人下注、我们只是普通牌（非强牌、点力 ≤9）：不要反加，跟就好
+    // （客服 2026-12-09：欲望失宠 9 点，对面 1760，他又大 5020，很危险，虽然赢了）。
+    if (baseAction === 'da' && !hand.strong && Number(hand.tier) <= 9
+      && !hand.tianGang && Number(hand.tier) < 10 && legal.gen && !potCommittedIn(input)) {
+      return { chosen: 'gen', target: tableBet, note: '牌一般不反加，跟' };
     }
     // 对手本轮连续加注 ≥2 手：他在发力，我们不够 9 点就别硬顶
     // （客服 2026-12-09：连加两手通常代表真有大牌）。
