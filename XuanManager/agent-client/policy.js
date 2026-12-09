@@ -771,6 +771,36 @@ function isTrashCombo(hand, stats) {
   return TRASH_COMBOS.indexOf(pattern) >= 0;
 }
 
+// 手里所有两两组合里最大的点数（不管拆法是否均衡），用于“压不压得过外面”的比较。
+function bestHeadFen(cards, opts) {
+  const list = (Array.isArray(cards) ? cards : [])
+    .filter((c) => Array.isArray(c) && Number(c[1]) > 0).slice(0, 4);
+  let best = 0;
+  for (let i = 0; i < list.length; i += 1) {
+    for (let j = i + 1; j < list.length; j += 1) {
+      const fen = strategy.pairFen(list[i], list[j], opts || {});
+      if (fen > best) best = fen;
+    }
+  }
+  return best;
+}
+
+// 别人买出来的牌里最大的单张点数（人类看牌就是看这个），10 记 0。
+function maxVisibleSingleNum(ctx) {
+  let best = 0;
+  const table = Array.isArray(ctx.table) ? ctx.table : [];
+  for (const item of table) {
+    const cards = (item && Array.isArray(item.cards) ? item.cards : []);
+    for (const card of cards) {
+      if (!Array.isArray(card) || Number(card[1]) <= 0) continue;
+      const fen = strategy.pairFen(card, card, ctx.opts || {});
+      const num = fen > 0 ? Math.min(13, fen) : Number(card[1]) || 0;
+      if (num > best) best = num;
+    }
+  }
+  return best;
+}
+
 function maxVisibleOpponentFen(ctx) {
   let best = 0;
   const table = Array.isArray(ctx.table) ? ctx.table : [];
@@ -1018,6 +1048,24 @@ function refineDecision(input) {
       && call > 2 * unit && !potCommittedIn(input)) {
       const p2 = passive();
       if (p2) return Object.assign(p2, { note: '两张小牌不跟' });
+    }
+    // 想加注，但别人买出来的牌已经比我们最大门大：不反招，改成跟（跟不起再弃）。
+    if (baseAction === 'da' && !hand.strong && !hand.tianGang) {
+      const visBet = maxVisibleOpponentFen(ctx);
+      const headBet = bestHeadFen(ctx.hand, ctx.opts || {});
+      if (visBet > 0 && visBet >= headBet) {
+        const c0 = callAction();
+        if (c0) return Object.assign(c0, { note: '外面更大，不反招只跟' });
+        const p0 = passive();
+        if (p0) return Object.assign(p0, { note: '外面更大，不反招' });
+      }
+    }
+    // 三张牌定型、最大门 ≤7、对面下注 ≥5 个底皮：不再买第四张
+    // （客服 2026-12-09：暮烟 8♠9♣ 买 4 点就定型了，第二张买牌就该丢）。
+    if (Number(ctx.handCount) === 3 && !hand.strong && call >= 5 * unit
+      && bestHeadFen(ctx.hand, ctx.opts || {}) <= 7 && !potCommittedIn(input)) {
+      const p3b = passive();
+      if (p3b) return Object.assign(p3b, { note: '三张定型差，不再买' });
     }
     // 对面外面牌不小（≥7）、还一直在加，我们点力又压不过、跟注超过一半余额：认亏弃。
     // 不只看对子（客服 2026-12-08：关键是对手牌不小还在加，我们牌不大就别送钱）。
@@ -1315,7 +1363,16 @@ function refineDecision(input) {
   // （客服多次反馈：有主不发招吃芒果）。
   // 有主牌（2/8/Q）就发招吃芒果/吃底皮：不再看点数和芒果金额，
   // 客服 2026-12-09 反复反馈「有主不发招」。
+  // 有主牌也先看外面：别人买出来的牌比我们最大门还大，就过和，别白送
+  // （客服 2026-12-09：面上有 8、有 7，九和杠都吃不过，不该发招）。
   if (canRaise && hand.hasMain) {
+    const visMain = maxVisibleOpponentFen(ctx);
+    const headMain = bestHeadFen(ctx.hand, ctx.opts || {});
+    const visSingle = maxVisibleSingleNum(ctx);
+    if ((visMain > 0 && visMain >= headMain) || (visSingle >= 8 && headMain <= visSingle)) {
+      const pw = passive();
+      if (pw) return Object.assign(pw, { note: '外面比我们大，有主也过和' });
+    }
     return { chosen: 'da', target: dynamicTargets[0], note: '有主发招' };
   }
   if (hand.hasMain && hand.tier >= 5 && canRaise && (baseAction === 'xiu' || baseAction === 'diu')) {
