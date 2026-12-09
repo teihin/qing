@@ -1112,6 +1112,7 @@ function refineDecision(input) {
     // 三张牌定型、最大门 ≤7、对面下注 ≥5 个底皮：不再买第四张
     // （客服 2026-12-09：暮烟 8♠9♣ 买 4 点就定型了，第二张买牌就该丢）。
     if (Number(ctx.handCount) === 3 && !hand.strong && call >= 5 * unit
+      && (myBet <= 0 || myBet < 0.5 * call)
       && bestHeadFen(ctx.hand, ctx.opts || {}) <= 7 && !potCommittedIn(input)) {
       const p3b = passive();
       if (p3b) return Object.assign(p3b, { note: '三张定型差，不再买' });
@@ -1168,8 +1169,9 @@ function refineDecision(input) {
     }
     // 芒果比余额大 + 手里有主牌（2/8/Q）：直接推到全下抢。
     // 含 8 后面可能变地杠/天杠，含 2、Q 同理（客服 2026-12-09：洛子霜 8+10、剩 220、芒果 640 要去）。
-    if (mangLarge && money > 0 && num(ctx.mangAmount, 0) > money
-      && hand.hasMain && canRaise) {
+    // 只要芒果比自己余额大 + 有主牌就推全下，不再要求芒果达到 15 个底皮
+    // （客服 2026-12-09：陆野竹 天牌 Q、只剩 160，芒果 240 也要去）。
+    if (money > 0 && num(ctx.mangAmount, 0) > money && hand.hasMain && canRaise) {
       // 芒果比余额大：把注加到全下（有敲就走敲，没有就用大推到底）。
       if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '芒果大于余额，全下抢' };
       return { chosen: 'da', target: allIn, note: '芒果大于余额，加到全下' };
@@ -1421,7 +1423,7 @@ function refineDecision(input) {
     if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '超大芒果，有主全下抢' };
     return { chosen: 'da', target: allIn, note: '超大芒果，有主推全下抢' };
   }
-  if (bigMango && money > 0 && mangPool > money && hand.hasMain && canRaise) {
+  if (money > 0 && mangPool > money && hand.hasMain && canRaise) {
     if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '芒果大于余额，全下抢' };
     return { chosen: 'da', target: allIn, note: '芒果大于余额，加到全下' };
   }
