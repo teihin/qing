@@ -1454,6 +1454,11 @@ function refineDecision(input) {
     return null;
   }
 
+  // 没人下注时的“慢打”：强牌偶尔先过，让对手以为我们牌小
+  // （客服 2026-12-09：一加注对手就丢，赢不到钱；真人有时会先休）。
+  if (canRaise && hand.strong && legal.xiu && Math.random() < 0.25) {
+    return { chosen: 'xiu', target: null, note: '强牌慢打，先休' };
+  }
   // 没人下注：九点以上（含天官九）对面都休过来时，继续发招压底皮。
   if ((hand.medium || hand.tier >= 9) && canRaise && (baseAction === 'xiu' || baseAction === 'diu')) {
     if (Math.random() < 0.75) {
@@ -1533,6 +1538,11 @@ function refineDecision(input) {
   // 没人下注：强牌（对子/杠以上）直接发招，别跟着休
   // （客服 2026-12-09：欲望失宠 对 10，全桌休，对子不该休）。
   if (canRaise && hand.strong) {
+    // 慢打：强牌偶尔先休，让对手以为我们牌小，把他留在底池里
+    // （客服 2026-12-09：一加注对手就丢，赢不到钱；真人有时先过）。
+    if (legal.xiu && Math.random() < 0.25) {
+      return { chosen: 'xiu', target: null, note: '强牌慢打，先休' };
+    }
     return { chosen: 'da', target: dynamicTargets[0], note: '强牌发招' };
   }
   // 没人下注：客服允许的“可喊”牌型（49/59/48/58/18/19/J8/带主）可以主动小注。
