@@ -539,6 +539,23 @@ function decideAmount(ctx, ruleDecision) {
     }
   }
 
+  // 烂牌/散牌（点力 <9）就算带主，也只允许小注（≤3 个底皮）：
+  // 带主可以“喊钱”，但不能拿 3 点、6 点的牌推大注甚至全下
+  // （客服 2026-12-09：欲望失宠 7+6 / 8+8 第三轮大 2280，不应该买）。
+  if (chosen === 'da' && Number(hand.grade) <= 3 && Number(hand.tier) < 9 && !hand.strong) {
+    const cap = 3 * unit;
+    if (!(target > 0) || target > cap) {
+      const small = dynamicTargets.filter((v) => v > 0 && v <= cap).sort((a, b) => a - b)[0];
+      if (small) {
+        target = small;
+        guardNote += '；烂牌只小注';
+      } else if (legal.gen) {
+        chosen = 'gen';
+        target = tableBet;
+        guardNote += '；烂牌不加大，跟';
+      }
+    }
+  }
   // 天杠以上：面对下注不弃；但对面已经亮出更大的成牌时不再强行反招
   // （客服 2026-12-09：归鹤鸣 天官八买差、对面天官九，800 都要丢）。
   if (hand.tianGang && call > 0 && (chosen === 'xiu' || chosen === 'diu')
