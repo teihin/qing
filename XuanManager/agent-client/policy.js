@@ -517,6 +517,15 @@ function decideAmount(ctx, ruleDecision) {
   let guardNote = '';
   let refinedByRule = false;
   let mangoRule = false;
+  // 规则算完之后，下面还有几处“后置改写”（天杠不弃 / 弱牌不下注 / 全下改敲）。
+  // 这些地方以前会悄悄覆盖前面的判断，导致“规则改了但日志看不出为什么”。
+  // 现在每次改写都记一笔，最终写进 reason：改写 丢→大：天杠以上反招。
+  const postChanges = [];
+  const LABEL = { da: '大', gen: '跟', xiu: '休', diu: '丢', qiao: '敲', pass: '过' };
+  const trackChange = (from, to, note) => {
+    if (!from || !to || from === to) return;
+    postChanges.push((LABEL[from] || from) + '→' + (LABEL[to] || to) + '：' + note);
+  };
   if (config.counterRaise || config.callGate) {
     const refined = refineDecision({
       ctx, hand, legal, stats, chosen, target, call, money, unit, pot, allIn, aggression, dynamicTargets,
@@ -534,11 +543,14 @@ function decideAmount(ctx, ruleDecision) {
   // （客服 2026-12-09：归鹤鸣 天官八买差、对面天官九，800 都要丢）。
   if (hand.tianGang && call > 0 && (chosen === 'xiu' || chosen === 'diu')
     && maxVisibleOpponentFen(ctx) < Number(hand.tier)) {
-    if (legal.gen) { chosen = 'gen'; target = tableBet; guardNote = '；天杠以上不弃'; }
-    else if (legal.qiao) { chosen = 'qiao'; target = allIn; guardNote = '；天杠以上敲'; }
+    const before = chosen;
+    let note = '';
+    if (legal.gen) { chosen = 'gen'; target = tableBet; note = '天杠以上不弃'; }
+    else if (legal.qiao) { chosen = 'qiao'; target = allIn; note = '天杠以上敲'; }
     else if (legal.da && dynamicTargets.length) {
-      chosen = 'da'; target = pickRaiseTarget(dynamicTargets, hand, aggression, allIn); guardNote = '；天杠以上反招';
+      chosen = 'da'; target = pickRaiseTarget(dynamicTargets, hand, aggression, allIn); note = '天杠以上反招';
     }
+    if (note) { trackChange(before, chosen, note); guardNote += '；' + note; }
   }
 
   // 无主弱牌：便宜跟注放行；贵注/主动加注仍然拦。
@@ -549,12 +561,14 @@ function decideAmount(ctx, ruleDecision) {
     || (pot > 0 && call / (pot + call) > 0.3)
   );
   if (weak && !shoutHand && !refinedByRule && (chosen === 'da' || chosen === 'qiao' || (config.callGate && chosen === 'gen' && expensiveCall))) {
+    const before = chosen;
     if (legal.xiu) chosen = 'xiu';
     else if (legal.diu) chosen = 'diu';
     if (chosen === 'xiu' || chosen === 'diu') {
       amount = null;
       target = null;
-      guardNote = '；弱牌不下注';
+      trackChange(before, chosen, '弱牌不下注');
+      guardNote += '；弱牌不下注';
     }
   }
 
@@ -566,6 +580,7 @@ function decideAmount(ctx, ruleDecision) {
     }
     if (!(target > 0)) return ruleDecision;
     if (target >= allIn - 1e-9 && legal.qiao) {
+      trackChange('da', 'qiao', '加注到位即全下');
       chosen = 'qiao';
       target = allIn;
       guardNote += '；全下';
@@ -584,6 +599,7 @@ function decideAmount(ctx, ruleDecision) {
   }
   if (chosen === 'da' && !(amount > 0)) return ruleDecision;
   if (chosen === 'da' && amount >= allIn && legal.qiao) {
+    trackChange('da', 'qiao', '金额触顶改敲');
     chosen = 'qiao';
     target = allIn;
     amount = null;
@@ -599,7 +615,8 @@ function decideAmount(ctx, ruleDecision) {
     + '，候选 ' + candidateText + '，选择 ' + (target == null ? ACTION_TO_LABEL[chosen] : ACTION_TO_LABEL[chosen] + Math.round(target))
     + '；底皮 ' + unit + '，跟注 ' + call + '，余额 ' + money + '（' + (money > 0 && money <= config.counterSmallUnits * unit ? '短码' : '深码') + '）'
     + '；牌力 ' + hand.tier + (hand.hasMain ? ' 含主' : '') + '；意图 ' + String(ctx.intent || 'neutral')
-    + '；人设 ' + config.persona + '；激进 ' + aggression.toFixed(2) + guardNote;
+    + '；人设 ' + config.persona + '；激进 ' + aggression.toFixed(2) + guardNote
+    + (postChanges.length ? '；改写 ' + postChanges.join(' | ') : '');
   return {
     action: chosen,
     amount,
