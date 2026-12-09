@@ -379,12 +379,24 @@ function unitOfCtx(ctx) {
   return 1;
 }
 
-function chooseSplit(cards, opts, table, threat) {
+function chooseSplit(cards, opts, table, threat, bluff) {
   const split = bestSplit(cards, opts);
   if (!split) return { cards: Array.isArray(cards) ? cards.slice(0, 4) : [], reason: '手牌不足 4 张，按原顺序扯' };
   const { maxmax, maxmin } = split;
   let useMax = false;
   let reason = '默认小大';
+  // 打鸡（自己上一手是大/敲，靠气势装大牌）：必须保最大门，尾门小一点无所谓
+  // （客服 2026-12-09：红8+J 这种，8/4 也比 6/7 好）。
+  if (bluff && cards.length >= 4) {
+    const headBluff = splitCandidates(cards, opts)
+      .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0];
+    if (headBluff) {
+      return {
+        cards: headBluff.cards.slice(0, 4),
+        reason: '打鸡保大（' + headBluff.hi + '/' + headBluff.lo + '）',
+      };
+    }
+  }
   let other = highestOtherPair(table, opts);
   // 对手下注很重（≥2 倍“20 个底皮”的参考量）时，按“他手里能到 9 点”处理：
   // 披露的牌只是冰山一角（客服 2026-12-08：要看别人怎么发招的）。
@@ -664,7 +676,10 @@ function decide(ctx) {
   if (role.includes('扯') || role.includes('分牌')) {
     const splitUnit = Math.max(1, unitOfCtx(ctx));
     const splitThreat = Math.max(0, Number(ctx.genScore || 0), Number(ctx.tableBet || 0)) / (20 * splitUnit);
-    const split = chooseSplit(hand, opts, ctx.table, splitThreat);
+    const lastAct = String(ctx.ownLastAction || '');
+    // ownLastAction 在客户端是中文标签（大/敲），也兼容英文枚举。
+    const splitBluff = ['da', 'qiao', '大', '敲'].indexOf(lastAct) >= 0;
+    const split = chooseSplit(hand, opts, ctx.table, splitThreat, splitBluff);
     return { action: 'show', cards: split.cards, amount: null, reason: split.reason };
   }
 
