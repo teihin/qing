@@ -539,6 +539,25 @@ function decideAmount(ctx, ruleDecision) {
     }
   }
 
+  // 加注幅度兜底：一次加注不超过“当前跟注的 2.5 倍”（没注时不超过 5 个底皮），
+  // 避免 3 张牌阶段拿着「对子 + 小尾」直接把 6400 推上去
+  // （客服 2026-12-09：清欢 J J 8 5、第一张买 5，凭什么发招 6400）。
+  // 芒果相关的全下/抢注不动（那是明确要抢的场面）。
+  if (chosen === 'da' && !/芒果/.test(guardNote || '')) {
+    const unitCap = 5 * unit;
+    const capRaise = call > 0 ? Math.max(unitCap, 2.5 * call) : unitCap;
+    if (target > capRaise) {
+      const lower = dynamicTargets.filter((v) => v > 0 && v <= capRaise).sort((a, b) => b - a)[0];
+      if (lower) {
+        target = lower;
+        guardNote += '；加注封顶';
+      } else if (legal.gen) {
+        chosen = 'gen';
+        target = tableBet;
+        guardNote += '；加注过大改跟';
+      }
+    }
+  }
   // 烂牌/散牌（点力 <9）就算带主，也只允许小注（≤3 个底皮）：
   // 带主可以“喊钱”，但不能拿 3 点、6 点的牌推大注甚至全下
   // （客服 2026-12-09：欲望失宠 7+6 / 8+8 第三轮大 2280，不应该买）。
