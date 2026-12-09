@@ -785,6 +785,23 @@ function bestHeadFen(cards, opts) {
   return best;
 }
 
+// 判断对手是不是在“打鸡”（诈唬）：外面买出来的牌很小，却一直在下重注。
+// 返回 { suspect, maxVis }，maxVis 是对手可见牌的最大成牌点数。
+function bluffSuspect(ctx, call, unit) {
+  const table = Array.isArray(ctx.table) ? ctx.table : [];
+  const fens = [];
+  for (const item of table) {
+    const cards = (item && Array.isArray(item.cards) ? item.cards : [])
+      .filter((c) => Array.isArray(c) && Number(c[1]) > 0).slice(-2);
+    if (cards.length < 2) continue;
+    fens.push(strategy.pairFen(cards[0], cards[1], ctx.opts || {}));
+  }
+  if (!fens.length) return { suspect: false, maxVis: 0 };
+  const maxVis = Math.max.apply(null, fens);
+  const bigBet = call >= 5 * Math.max(1, unit);
+  return { suspect: bigBet && maxVis <= 7, maxVis };
+}
+
 // 别人买出来的牌里最大的单张点数（人类看牌就是看这个），10 记 0。
 function maxVisibleSingleNum(ctx) {
   let best = 0;
@@ -1035,6 +1052,16 @@ function refineDecision(input) {
     if (p) return Object.assign(p, { note: '弱牌不敲' });
   }
   if (call > 0) {
+    // 识破打鸡：对手可见牌很小却下重注 → 我们的成牌别被“贵注”吓退，跟着跟；
+    // 手上有 9 点以上还可以小概率反招，用气势压回去。
+    const bluff = bluffSuspect(ctx, call, unit);
+    if (bluff.suspect && Number(hand.tier) >= 8
+      && call <= 0.5 * Math.max(money, 1) && !potCommittedIn(input)) {
+      if (legal.da && Number(hand.tier) >= 9 && Math.random() < 0.3) {
+        return { chosen: 'da', target: pickRaiseTarget(dynamicTargets, hand, aggression, allIn), note: '识破打鸡，反招' };
+      }
+      if (legal.gen) return { chosen: 'gen', target: tableBet, note: '识破打鸡，跟' };
+    }
     // 对手下注很重（≥3 个“20 底皮参考量”）且我们牌力不足：直接弃，别硬跟
     // （客服 2026-12-08：要看别人怎么发招来判断去不去）。
     const press = Math.max(num(ctx.genScore, 0), num(ctx.tableBet, 0)) / (20 * Math.max(1, unitOf(ctx)));
