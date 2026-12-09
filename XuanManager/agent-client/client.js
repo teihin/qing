@@ -1478,11 +1478,16 @@ function onRoomGameInfo(payload) {
     state.selfTakePai = selfSeatSnapshot.hand.filter((card) => Array.isArray(card) && Number(card[1]) > 0);
     tryFillPendingHand();
   }
-  // 只取其他玩家最后两张公开牌；前两张是暗牌，机器人不能看、也不应该拿来做决策。
-  state.table = seats
+  // 只看得到别人「已经买出来」的第 3、4 张：张数跟本轮进度走，
+  // 前两张是暗牌，任何阶段都不能拿来决策（客服 2026-12-09 反复强调）。
+  const boughtCount = Math.max(0,
+    Math.min(4, Number(state.handCount) || (state.hand || []).length || 0) - 2);
+  state.table = boughtCount <= 0 ? [] : seats
     .filter((seat) => seat && !seat.isSelf && Array.isArray(seat.hand))
     .map((seat) => {
-      const cards = seat.hand.filter((card) => Array.isArray(card) && Number(card[1]) > 0).slice(-2);
+      const cards = seat.hand
+        .filter((card) => Array.isArray(card) && Number(card[1]) > 0)
+        .slice(2, 2 + boughtCount);
       return { seat: seat.seat, guuid: seat.guuid, cards };
     })
     .filter((item) => item.cards.length >= 2);
@@ -2573,7 +2578,10 @@ function refreshPublicTable() {
     // 即使服务端把完整手牌发过来也不能拿来判断（客服 2026-12-09）。
     const all = (Array.isArray(view.cards) ? view.cards : [])
       .filter((card) => Array.isArray(card) && Number(card[1]) > 0);
-    const cards = all.slice(2, 4);
+    // 可见张数跟“这一轮买到第几张”走：自己 2 张时谁都看不到，
+    // 3 张时只能看到别人第 3 张（单张凑不成牌，按 0 处理），4 张时才看到 3、4 两张。
+    const bought = Math.max(0, Math.min(4, Number(state.handCount) || (state.hand || []).length || 0) - 2);
+    const cards = bought > 0 ? all.slice(2, 2 + bought) : [];
     if (cards.length >= 2) out.push({ seat: Number(view.seatNo), guuid: view.id, cards });
   }
   state.table = out;
