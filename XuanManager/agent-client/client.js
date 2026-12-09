@@ -1498,9 +1498,12 @@ function onRoomGameInfo(payload) {
   emitTableState(seats, phase, 'room-info', { nextOrderCount: parseNextOrder(payload.next_order).length });
   // next_order 比手牌晚到的情况：拿到牌面后再补一次配牌校验
   checkPairApplied();
-  const visible = seats.filter((seat) => seat.hand.length > 0).length;
+  // 明确区分：seats 里的 hand 是服务端原始数据（含别人暗牌），
+  // 策略真正能用的只有 state.table（别人第 3、4 张）。
+  const raw = seats.filter((seat) => seat.hand.length > 0).length;
   terminalLog('info', '牌桌快照：第 ' + state.roomRound + ' 局，' + seats.length + ' 人，'
-    + visible + ' 人手牌可见（' + (phase === 'settled' ? '已结算' : '对局中') + '）');
+    + '服务端手牌 ' + raw + ' 家，策略可见 ' + (state.table ? state.table.length : 0) + ' 家'
+    + '（' + (phase === 'settled' ? '已结算' : '对局中') + '）');
 }
 
 // 凭邀请码直接入会（服务器文档 §4.10）：不需要管理员审批，成功后 club_join 会同步到实体。
@@ -2566,10 +2569,11 @@ function refreshPublicTable() {
   for (const key of Object.keys(views)) {
     const view = views[key];
     if (!view || Number(view.seatNo) === Number(state.seatNo)) continue;
-    // 只保留真实牌（暗牌占位是 [0,0]，会被过滤）；开牌后能拿到 4 张，拆牌时才能算准外面最大牌。
-    const cards = (Array.isArray(view.cards) ? view.cards : [])
-      .filter((card) => Array.isArray(card) && Number(card[1]) > 0)
-      .slice(-4);
+    // 每个人只能看到别人第 3、4 张牌（买出来的牌）；前两张是暗牌，
+    // 即使服务端把完整手牌发过来也不能拿来判断（客服 2026-12-09）。
+    const all = (Array.isArray(view.cards) ? view.cards : [])
+      .filter((card) => Array.isArray(card) && Number(card[1]) > 0);
+    const cards = all.slice(2, 4);
     if (cards.length >= 2) out.push({ seat: Number(view.seatNo), guuid: view.id, cards });
   }
   state.table = out;
