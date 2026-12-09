@@ -2596,6 +2596,9 @@ function onServerPlay(payload) {
     if (payload.state !== undefined) view.state = String(payload.state);
     if (payload.money_score !== undefined) view.money = Number(payload.money_score) || 0;
     if (payload.is_action !== undefined) view.acting = String(payload.is_action) === 'True';
+    // 记录每个座位本轮的累计下注，用来判断“现在发招的人后手还有多少”。
+    if (payload.xiazhu_score !== undefined) view.bet = Number(payload.xiazhu_score) || 0;
+    else if (payload.bei_shu !== undefined) view.bet = Number(payload.bei_shu) || 0;
     const viewCards = cardList(payload.now_pai).filter((card) => Number(card[1]) > 0);
     if (viewCards.length >= 2) {
       view.cards = viewCards.slice(-4);
@@ -3061,6 +3064,15 @@ function strategyContext(role) {
   const handCount = snapshot ? snapshot.length : (state.handCount || state.hand.length || 2);
   const playersStart = Math.max(state.roundPlayersStart || 0, state.players.length, state.tableSeats.length, 2);
   // 对手里最少的那家余额（用来判断“对面都很短，可以抢芒果”）。
+  // 当前发招的人（本轮下注最大）的余额：判断他还敢不敢继续加。
+  let raiserMoney = 0;
+  let raiserBet = 0;
+  for (const key of Object.keys(state.seatViews || {})) {
+    const view = state.seatViews[key];
+    if (!view || Number(view.seatNo) === Number(state.seatNo)) continue;
+    const bet = Number(view.bet) || 0;
+    if (bet > raiserBet) { raiserBet = bet; raiserMoney = Number(view.money) || 0; }
+  }
   const oppMoneys = (state.players || [])
     .filter((p) => p && String(p.id) !== String(state.guuid) && Number(p.money) > 0)
     .map((p) => Number(p.money));
@@ -3075,6 +3087,7 @@ function strategyContext(role) {
     playersStart,
     playersLeft: Math.max(playersStart - foldsSoFar, 1),
     minOppMoney,
+    raiserMoney,
     foldsSoFar,
     ownLastAction: state.ownLastAction || 'none',
     ownActionCount: state.ownActionCount || 0,

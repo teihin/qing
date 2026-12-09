@@ -1062,6 +1062,13 @@ function refineDecision(input) {
       }
       if (legal.gen) return { chosen: 'gen', target: tableBet, note: '识破打鸡，跟' };
     }
+    // 发招的人后手很短（余额 ≤2 倍跟注）：他加不动了，我们中牌就跟，不用怕被反推
+    // （客服 2026-12-09：豆豆总共只有 360、发招 160，这种跟得起就该跟）。
+    const raiserMoney0 = num(ctx.raiserMoney, 0) > 0 ? num(ctx.raiserMoney, 0) : minOppMoney;
+    if (raiserMoney0 > 0 && raiserMoney0 <= 2 * call && Number(hand.tier) >= 7
+      && call <= 0.5 * Math.max(money, 1) && legal.gen && !potCommittedIn(input)) {
+      return { chosen: 'gen', target: tableBet, note: '发招人后手短，跟' };
+    }
     // 对手下注很重（≥3 个“20 底皮参考量”）且我们牌力不足：直接弃，别硬跟
     // （客服 2026-12-08：要看别人怎么发招来判断去不去）。
     const press = Math.max(num(ctx.genScore, 0), num(ctx.tableBet, 0)) / (20 * Math.max(1, unitOf(ctx)));
