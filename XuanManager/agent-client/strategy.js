@@ -392,7 +392,8 @@ function chooseSplit(cards, opts, table, threat, bluff) {
   // （客服 2026-12-09：红8+J 这种，8/4 也比 6/7 好）。
   if (bluff && cards.length >= 4) {
     const headBluff = splitCandidates(cards, opts)
-      .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0];
+      .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo)
+        || (b.headScore - a.headScore) || (b.tailScore - a.tailScore))[0];
     if (headBluff) {
       return {
         cards: headBluff.cards.slice(0, 4),
@@ -411,7 +412,8 @@ function chooseSplit(cards, opts, table, threat, bluff) {
   // 不要一味追求尾大（客服 2026-12-08：尾大要看外面买牌，不是所有牌型都追尾大）。
   if (other === 0 && Number(threat) >= 1.5 && cards.length >= 4) {
     const headFirst = splitCandidates(cards, opts)
-      .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0];
+      .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo)
+        || (b.headScore - a.headScore) || (b.tailScore - a.tailScore))[0];
     if (headFirst) {
       return {
         cards: headFirst.cards.slice(0, 4),
@@ -438,8 +440,10 @@ function chooseSplit(cards, opts, table, threat, bluff) {
     }
   }
   if (maxmax.fen < 10 && cards.length >= 4 && other === 0) {
+    // 同点数优先用“门里更大的牌”组成头（Q+7 比 2+7 更强，客服 2026-12-09）。
     const balanced = splitCandidates(cards, opts).sort((a, b) =>
-      (b.lo - a.lo) || (b.hi - a.hi) || (b.tailScore - a.tailScore))[0];
+      (b.lo - a.lo) || (b.hi - a.hi)
+      || (b.headScore - a.headScore) || (b.tailScore - a.tailScore))[0];
     if (balanced) {
       return {
         cards: balanced.cards.slice(0, 4),
@@ -475,7 +479,8 @@ function chooseSplit(cards, opts, table, threat, bluff) {
     // 尾门小一点无所谓（9Q/85 比 98/Q5 安全：7/7 两头都不大，容易被吃掉）。
     const winHead = candidates
       .filter((item) => item.hi > other)
-      .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0];
+      .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo)
+        || (b.headScore - a.headScore) || (b.tailScore - a.tailScore))[0];
     if (winHead) {
       return {
         cards: winHead.cards.slice(0, 4),
@@ -483,7 +488,8 @@ function chooseSplit(cards, opts, table, threat, bluff) {
       };
     }
     const fallback = candidates
-      .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi) || (b.tailScore - a.tailScore))[0];
+      .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi)
+        || (b.headScore - a.headScore) || (b.tailScore - a.tailScore))[0];
     if (fallback) {
       return {
         cards: fallback.cards.slice(0, 4),
