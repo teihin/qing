@@ -1019,7 +1019,7 @@ function refineDecision(input) {
   // 既不要加注也不要去跟，直接认亏（客服 2026-12-09：归鹤鸣 天官八买差、对面天官九，800 都要丢）。
   // 只在“对面已经下注”时才按这个认亏；没人下注时不该因为看到别人牌大就不发招
   // （客服 2026-12-09：有主却一直休，实际是被这条拦住）。
-  if (call > 0 && visNow >= 10 && !potCommittedIn(input)) {
+  if (call > 0 && visNow >= 10 && Number(hand.tier) < 10 && !potCommittedIn(input)) {
     // 用手牌能达到的最大头门比较：连最好的一门都压不过对面成牌，就别跟也别加。
     const best0 = strategy.bestSplit(ctx.hand, ctx.opts || {});
     let maxFen0 = Number(hand.tier) || 0;
@@ -1096,7 +1096,7 @@ function refineDecision(input) {
     }
     // 对面外面牌不小（≥7）、还一直在加，我们点力又压不过、跟注超过一半余额：认亏弃。
     // 不只看对子（客服 2026-12-08：关键是对手牌不小还在加，我们牌不大就别送钱）。
-    if (visNow > 0 && visNow >= 7 && Number(hand.tier) < visNow
+    if (visNow > 0 && visNow >= 7 && Number(hand.tier) < visNow && Number(hand.tier) < 10
       && money > 0 && call >= 0.5 * money && !potCommittedIn(input)) {
       const pv = passive();
       if (pv) return Object.assign(pv, { note: '对面亮对子且注大，认亏' });
@@ -1117,7 +1117,8 @@ function refineDecision(input) {
     }
     // 第三圈（四张已定）牌力不够、对面又加到 10 个底皮以上：认亏走人，
     // 不再多输（客服 2026-12-08：陆青雪买定红十后还跟 780，多输一把）。
-    if (Number(ctx.handCount) >= 4 && !hand.strong && call >= 10 * unit && !potCommittedIn(input)) {
+    if (Number(ctx.handCount) >= 4 && !hand.strong && Number(hand.tier) < 10
+      && call >= 10 * unit && !potCommittedIn(input)) {
       // 用“实际要提交的拆法”判断：两门都不超过 7 点就是定型差牌，认亏走人。
       const splitNow = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
       const splitCards = (splitNow && splitNow.cards) || [];
