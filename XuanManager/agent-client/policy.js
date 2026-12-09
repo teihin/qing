@@ -1468,6 +1468,11 @@ function refineDecision(input) {
       return { chosen: 'da', target: dynamicTargets[0], note: '带主发招' };
     }
   }
+  // 没人下注：强牌（对子/杠以上）直接发招，别跟着休
+  // （客服 2026-12-09：欲望失宠 对 10，全桌休，对子不该休）。
+  if (canRaise && hand.strong) {
+    return { chosen: 'da', target: dynamicTargets[0], note: '强牌发招' };
+  }
   // 没人下注：客服允许的“可喊”牌型（49/59/48/58/18/19/J8/带主）可以主动小注。
   // 但不是每手都喊：按性格给概率，模型想喊时也允许一定比例收着打，避免机械。
   if (shoutHand && !hand.strong && !hand.tianGang && canRaise) {
