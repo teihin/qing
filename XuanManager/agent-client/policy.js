@@ -1007,6 +1007,14 @@ function refineDecision(input) {
     if (legal.xiu) return { chosen: 'xiu', target: null, note: '手牌缺失先休' };
     if (legal.gen) return { chosen: 'gen', target: tableMaxOf(ctx), note: '手牌缺失先跟' };
   }
+  // 双刀（手里同时有 2 和 Q）：容易裂变成天杠/地杠，别被“弱牌/连加”规则轻易弃掉
+  const hasTwo0 = (ctx.hand || []).some((c) => Array.isArray(c) && Number(c[1]) === 2);
+  const hasQueen0 = (ctx.hand || []).some((c) => Array.isArray(c) && Number(c[1]) === 12);
+  const doubleKnife = hasTwo0 && hasQueen0;
+  if (doubleKnife && call > 0 && money > 0 && call <= 0.5 * money && legal.gen
+    && !potCommittedIn(input)) {
+    return { chosen: 'gen', target: tableBet, note: '双刀跟（2+Q）' };
+  }
   // 芒果比自己余额大 + 手里有主牌：优先抢芒果，放在所有“弃/休”规则之前
   // （客服 2026-12-09 反复强调：有主、芒果大，不许休）。
   if (money > 0 && num(ctx.mangAmount, 0) > money && hand.hasMain && !potCommittedIn(input)) {
@@ -1090,7 +1098,7 @@ function refineDecision(input) {
     // 对手本轮连续加注 ≥2 手：他在发力，我们不够 9 点就别硬顶
     // （客服 2026-12-09：连加两手通常代表真有大牌）。
     const raiserRaises0 = num(ctx.raiserRaises, 0);
-    if (raiserRaises0 >= 2 && Number(hand.tier) < 9 && call >= 5 * unit
+    if (raiserRaises0 >= 2 && Number(hand.tier) < 9 && call >= 5 * unit && !doubleKnife
       && Number(hand.tier) < 10 && !potCommittedIn(input)) {
       const p2r = passive();
       if (p2r) return Object.assign(p2r, { note: '对手连加两手，我们不硬顶' });
