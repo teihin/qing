@@ -29,6 +29,7 @@
 | 消息页 BF 聊天显示开关（2026-11-13 起改为后台俱乐部管理、游戏内开关隐藏） | [BF 后台开关交接](handoffs/2026-11-13-club-bf-chat-admin.md)、[旧开关交接](handoffs/2026-11-11-message-bf-entry-switch.md)、[普通成员隐藏大盟主入口](handoffs/2026-11-14-bf-chat-hide-union-owner.md) | bf-entry、chat_direct_bf_club、chat_direct_bf_entry、game.club.bf_chat、置顶官方客服 |
 | 服务器笔记（部署、账号、常用命令、踩坑） | [服务器笔记](topics/server-notes.md) | 测试服/正式服、ssh、目录、构建 |
 | 美术/资源笔记（改图、Prefab 贴图、音效） | [美术笔记](topics/art-notes.md) | 改图验收、九宫格、音效来源限制 |
+| **机器人出牌规则优先级（有下注/无人下注/拆牌/可见性/排查步骤）** | [出牌规则优先级](topics/robot-decision-order.md)、[总交接](handoffs/2026-11-29-automation-robots.md) | 规则顺序、改写链、日志关键词、可见第3第4张、打鸡、芒果、认亏 |
 | **自动化机器人总交接（坐站/打牌/策略/投放/已知问题）** | [总交接](handoffs/2026-11-29-automation-robots.md) | **机器人相关改动完成后必须更新这一份**；0 基座位、补芒→预坐→带入、769/额度不足、投放树、休芒保护、赢家留房 |
 | 自动化后台（机器人=账号、投放、分组、Worker 路线、老客户端参考） | [自动化后台](topics/automation-console.md)、[落地交接](handoffs/2026-10-27-automation-console.md)、[限底皮+日志](handoffs/2026-10-28-automation-room-pi.md) | 机器人即账号、投放管理、邀请码、默认带入倍数、只进底皮、robot.room_pi |
 | Worker 节点通道（注册/租约、命令、事件、在线状态、参考 agent） | [Worker 通道](topics/automation-worker-channel.md)、[在线状态交接](handoffs/2026-10-28-worker-realtime-online.md) | `/agent/v1`、X-Agent-Token、租约 20 秒、offline 上报、命令状态机、xuanagent、janitor |
