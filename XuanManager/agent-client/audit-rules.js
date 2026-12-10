@@ -61,7 +61,10 @@ for (let i=0;i<N;i++){
     if (hc===3) { for (let a=0;a<3;a++) for (let b=a+1;b<3;b++) cands3 = Math.max(cands3, strategy.pairFen(hand[a],hand[b],{})); }
     const dead3 = hc===3 && cands3<=7;
     const vis10 = Math.max(0,...table.map(t=>{const c=(t.cards||[]);return c.length>=2?strategy.pairFen(c[c.length-2],c[c.length-1],{}):0}));
-    if (!dead4 && !dead3 && !(vis10>=10)) flag('带主弃牌', 'hasMain 仍弃', ctx, r);
+    // 跟不起又没有「敲」时，弃是唯一可行动作，不算问题
+    const rf = strategy.parseRole(ctx.role);
+    const canAct = (call <= money && rf.gen) || (rf.qiao && call > money);
+    if (!dead4 && !dead3 && !(vis10>=10) && canAct) flag('带主弃牌', 'hasMain 仍弃', ctx, r);
   }
   // ③ 跟注 0 却敲/跟
   if (call===0 && (r.action==='qiao'||r.action==='gen') && ctx.tableBet<=myBet) flag('无注却跟/敲', 'call=0', ctx, r);

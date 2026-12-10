@@ -272,9 +272,49 @@ function handGrade(cards) {
   return { grade: 1, name: GRADE_NAMES[1] };
 }
 
+
+// 同点数时的“头牌强弱”权重：参考 服务器文档整理/牌型.txt 的「各点数组合大小排行榜」。
+// 天 > 地 > 人 > 和 > 梅 > 板 > 三 > 斧 > 十 > 猫 > 膏，其余按烂牌最低。
+const SUIT_RANK = { 0: 2, 2: 2, 1: 1, 3: 1 }; // 红(0/2) 略高于黑(1/3)，同点时用
+function headCardWeight(card) {
+  if (!Array.isArray(card)) return 0;
+  const num = cardNum(card);
+  const red = isRedSuit(card);
+  // 权重从高到低：Q(天) 20 > 红2(地) 18 > 红8(人) 16 > 红4(和) 14
+  // > 黑10(梅) 12 > 黑4(板) 11 > 黑6(三) 10 > J(斧) 9 > 红10(十) 8
+  // > 红6(猫) 7 > 红7(膏) 6 > 其他 1~5
+  if (num === 12) return 20;                      // 天（Q）
+  if (num === 2 && red) return 18;                // 地（红2）
+  if (num === 8 && red) return 16;                // 人（红8）
+  if (num === 4 && red) return 14;                // 和（红4）
+  if (num === 10 && !red) return 12;              // 梅十（黑10）
+  if (num === 4 && !red) return 11;               // 板凳（黑4）
+  if (num === 6 && !red) return 10;               // 长三（黑6）
+  if (num === 11) return 9;                       // 斧头（J）
+  if (num === 10 && red) return 8;                // 苕十（红10）
+  if (num === 6 && red) return 7;                 // 猫猫（红6）
+  if (num === 7 && red) return 6;                 // 膏药（红7）
+  if (num === 2) return 5;                        // 黑2（文档注明“无黑2”，按最低）
+  if (num === 8) return 4;                        // 黑8
+  if (num === 7) return 3;                        // 黑7
+  if (num === 5) return 2;                        // 5 点
+  return 1;                                        // 3 点及其他
+}
+
+// 一对牌按「主头牌」算强弱：取两张里权重更高的那张。
+function pairHeadWeight(left, right) {
+  return Math.max(headCardWeight(left), headCardWeight(right));
+}
+
 function pairFen(left, right, opts) {
-  const fen = NAME_FEN[pairName(left, right, opts)];
-  return fen === undefined ? 0 : fen;
+  const name = pairName(left, right, opts);
+  const fen = NAME_FEN[name];
+  if (fen === undefined) return 0;
+  // 牌型分（杠、对子、九王）本身已经区分大小，直接返回；
+  // 只有“同点数的普通牌”才用头牌权重细分，避免破坏原有档位
+  // （例如 天杠 11 必须永远大于 8 点的天高八）。
+  if (fen > 9) return fen;
+  return fen + pairHeadWeight(left, right) / 100;
 }
 
 function pairScore(pair, opts) {
