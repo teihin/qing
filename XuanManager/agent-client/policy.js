@@ -666,7 +666,17 @@ function decideAmount(ctx, ruleDecision) {
   // （客服 2026-12-10：瑞幸 亮了天牌还喊钱，陆青雪 双花6 在面上，应该休给他，不该继续加）。
   if (chosen === 'da') {
     const visBig = maxVisibleOpponentFen(ctx);
-    if (visBig >= 9 && visBig >= bestHeadFen(ctx.hand, ctx.opts || {})) {
+    // 两门都 ≥8（头尾都厚）时不降到休：我们有一门稳赢，正常扯牌/跟就行。
+    const thickDoors = (function () {
+      if (Number(ctx.handCount) < 4) return false;
+      const sp = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+      const cs = (sp && sp.cards) || [];
+      if (cs.length < 4) return false;
+      const d1 = strategy.pairFen(cs[0], cs[1], ctx.opts || {});
+      const d2 = strategy.pairFen(cs[2], cs[3], ctx.opts || {});
+      return Math.min(d1, d2) >= 8;
+    })();
+    if (visBig >= 9 && visBig >= bestHeadFen(ctx.hand, ctx.opts || {}) && !thickDoors) {
       if (call > 0 && legal.gen) {
         chosen = 'gen';
         target = tableBet;
@@ -1769,10 +1779,24 @@ function refineDecision(input) {
       if (p2) return Object.assign(p2, { note: '两张小牌不跟' });
     }
     // 想加注，但别人买出来的牌已经比我们最大门大：不反招，改成跟（跟不起再弃）。
+    // 【重要豁免】如果我们的**两门都不小**（都 ≥8 点，比如 地杠10 + 丁长九9.66），
+    // 就该正常扯牌/跟，不能因为对面一门更大就退——头尾都厚，输一门还能赢一门。
+    // （客服 2026-12-11：德高望重 8♦2♥3♥6♠ 拆 地杠10/9.66，对面天九王13，
+    //  被这条判成「外面更大」直接丢，太假；正常人都要扯。）
     if (baseAction === 'da' && !hand.strong && !hand.tianGang) {
       const visBet = maxVisibleOpponentFen(ctx);
       const headBet = bestHeadFen(ctx.hand, ctx.opts || {});
-      if (visBet > 0 && visBet >= headBet) {
+      const bothDoorsThick = Number(hand.tier) >= 8 && bestHeadFen(ctx.hand, ctx.opts || {}) >= 8
+        && (Number(ctx.handCount) || 0) >= 4
+        && (function twoDoors() {
+          const sp = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+          const cs = (sp && sp.cards) || [];
+          if (cs.length < 4) return false;
+          const d1 = strategy.pairFen(cs[0], cs[1], ctx.opts || {});
+          const d2 = strategy.pairFen(cs[2], cs[3], ctx.opts || {});
+          return Math.min(d1, d2) >= 8;
+        })();
+      if (visBet > 0 && visBet >= headBet && !bothDoorsThick) {
         const c0 = callAction();
         if (c0) return Object.assign(c0, { note: '外面更大，不反招只跟' });
         const p0 = passive();
