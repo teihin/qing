@@ -1587,11 +1587,39 @@ function refineDecision(input) {
       if (pw) return Object.assign(pw, { note: '对面已成牌且我们压不过，认亏' });
     }
   }
-    if (call > 0 && legal.gen && Math.random() < 0.3) {
+    // 三张阶段且最好一门 <8（没成型）时，不再随机跟一手——
+    // 这种牌第四张也补不回来，跟就是送。
+    // （客服 2026-12-11：欲望失宠 4♦8♣6♦ 最好 5 点还在跟）
+    let formed3LowB = false;
+    if (Number(ctx.handCount) === 3) {
+      let b3b = 0;
+      const lb = (Array.isArray(ctx.hand) ? ctx.hand : []);
+      for (let a = 0; a < lb.length; a += 1) {
+        for (let b = a + 1; b < lb.length; b += 1) {
+          b3b = Math.max(b3b, strategy.pairFen(lb[a], lb[b], ctx.opts || {}));
+        }
+      }
+      formed3LowB = b3b < 8;
+    }
+    if (call > 0 && legal.gen && Math.random() < 0.3 && !formed3LowB) {
       return { chosen: 'gen', target: tableBet, note: '烂牌跟一手' };
     }
-    // 低波波（≤3000）且带主：基本必发、必跟
-    if (money <= 3000 && hand.hasMain) {
+    // 低波波（≤3000）且带主：基本必发、必跟。
+    // 但如果三张牌**已经定型且最好一门 <8（根本没成型）**，带主也不该跟——
+    // 那点主牌救不回来。
+    // （客服 2026-12-11：欲望失宠 4♦8♣6♦ 最好 5 点，靠「低波带主必跟」跟了 800）
+    const formed3Low = (function () {
+      if (Number(ctx.handCount) !== 3) return false;
+      let b3 = 0;
+      const list = (Array.isArray(ctx.hand) ? ctx.hand : []);
+      for (let a = 0; a < list.length; a += 1) {
+        for (let b = a + 1; b < list.length; b += 1) {
+          b3 = Math.max(b3, strategy.pairFen(list[a], list[b], ctx.opts || {}));
+        }
+      }
+      return b3 < 8;
+    })();
+    if (money <= 3000 && hand.hasMain && !formed3Low) {
       if (call <= 0 && canRaise) return { chosen: 'da', target: dynamicTargets[0], note: '低波带主必发' };
       if (call > 0 && legal.gen) return { chosen: 'gen', target: tableBet, note: '低波带主必跟' };
     }
