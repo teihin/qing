@@ -544,6 +544,11 @@ function decideAmount(ctx, ruleDecision) {
   // （客服 2026-12-09：清欢 J J 8 5、第一张买 5，凭什么发招 6400）。
   // 芒果相关的全下/抢注不动（那是明确要抢的场面）。
   if (chosen === 'da' && !/芒果/.test(guardNote || '')) {
+    // 对子及以上（grade ≥6）不封顶：拿到对子就该把价推上去
+    // （客服 2026-12-10：对子审货之后要能大金额发招）。
+    if (Number(hand.grade) >= 6) {
+      // 跳过封顶
+    } else {
     const unitCap = 5 * unit;
     const capRaise = call > 0 ? Math.max(unitCap, 2.5 * call) : unitCap;
     if (target > capRaise) {
@@ -556,6 +561,7 @@ function decideAmount(ctx, ruleDecision) {
         target = tableBet;
         guardNote += '；加注过大改跟';
       }
+    }
     }
   }
   // 三张牌阶段：对面第 3 张是 Q/J/K/王 这种大牌（单张看不清点数，但明显能组大牌），
@@ -1292,6 +1298,17 @@ function refineDecision(input) {
   }
   // 已经投了不少、这轮跟不起（跟注 > 余额）：能敲就敲，别直接把已投的钱扔掉
   // （客服 2026-12-10：不羁的风 地牌那一手已经喊到 280、剩 400 多，该去）。
+  // 审货（客服 2026-12-10）：对子及以上牌型，别人发招→我们跟（审货）→对方再反，
+  // 这时对方已经不可能更便宜，直接大金额发招或敲。
+  if (call > 0 && money > 0 && myBet > 0 && Number(hand.grade) >= 6
+    && num(ctx.raiserRaises, 0) >= 2 && !potCommittedIn(input)) {
+    if (legal.qiao) {
+      return { chosen: 'qiao', target: allIn, note: '对子审货后对方再反，直接敲' };
+    }
+    if (canRaise) {
+      return { chosen: 'da', target: dynamicTargets[dynamicTargets.length - 1], note: '对子审货后对方再反，大金额发招' };
+    }
+  }
   // ① 已经跟过别人的发招，后面被反手：反招金额 ≤ 自己当前已投的 6 倍，就继续买
   // （客服 2026-12-10：只要跟过一手，被反 6 倍以内都不该白扔）。
   // 另外加一道仓位保护：跟注不超过余额的一半，避免为了“守 6 倍”把身家全推出去
