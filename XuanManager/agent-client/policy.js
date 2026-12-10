@@ -608,7 +608,7 @@ function decideAmount(ctx, ruleDecision) {
   // 筹码不多时发招直接「敲」（全下），不要固定翻倍加注再被反一手：
   // 自己（或对手）只剩两三千、已经去了一两千的时候，翻倍加注太傻
   // （客服 2026-12-10：洛子霜 剩 220 还要 大 2560）。
-  if (chosen === 'da' && legal.qiao && money > 0 && !potCommittedIn(input)) {
+  if (chosen === 'da' && legal.qiao && money > 0 && !potCommittedIn({ ctx })) {
     const stack = money + myBet;
     if (target >= 0.5 * stack) {
       chosen = 'qiao';
@@ -742,6 +742,43 @@ function decideAmount(ctx, ruleDecision) {
     guardNote += '；改敲';
   }
 
+  // 最终兜底：带主牌不许弃（客服 2026-12-10 连续多次反馈）。
+  // 前面二十多条弃牌规则各管一段，难免还有漏的；这里在返回前统一拦一次：
+  // 有主 + 有人下注 + 还能动作（跟或敲）→ 一律跟/敲，不再弃。
+  // 只有两种例外保留弃牌：四张牌拆出来两门都打不动、以及对手亮出的成牌我们已经压不过。
+  if (chosen === 'diu' && hand.hasMain && call > 0 && money > 0 && !potCommittedIn({ ctx })) {
+    let keepFold = false;
+    // 三张阶段：组合确实定型很差（最好一门 ≤7）时保留弃牌（客服认可清欢 2♦Q♣J♥ 该丢）
+    if (Number(ctx.handCount) === 3 && bestHeadFen(ctx.hand, ctx.opts || {}) <= 7) {
+      keepFold = true;
+    }
+    if (Number(ctx.handCount) >= 4) {
+      const sp = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+      const cs = (sp && sp.cards) || [];
+      if (cs.length >= 4) {
+        const g1 = strategy.pairFen(cs[0], cs[1], ctx.opts || {});
+        const g2 = strategy.pairFen(cs[2], cs[3], ctx.opts || {});
+        // 两门都小（最大门 ≤7）才算真死牌，才允许带主弃；
+        // 有一门 8 点以上就还有赢面，不该白丢。
+        if (Math.max(g1, g2) <= 7) keepFold = true;
+      }
+    }
+    const visFinal = maxVisibleOpponentFen(ctx);
+    if (visFinal >= 10 && visFinal > Number(hand.tier)) keepFold = true;
+    if (!keepFold) {
+      if (money >= call && legal.gen) {
+        chosen = 'gen';
+        target = tableBet;
+        amount = null;
+        postChanges.push('带主不弃→跟');
+      } else if (legal.qiao) {
+        chosen = 'qiao';
+        target = allIn;
+        amount = null;
+        postChanges.push('带主不弃→敲');
+      }
+    }
+  }
   const probText = '丢' + pFold.toFixed(2) + ' 休' + pRest.toFixed(2) + ' 下注' + pBet.toFixed(2);
   const candidateText = [
     (legal.gen && tableBet > myBetOf(ctx)) ? '跟' + tableBet : '',
