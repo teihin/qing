@@ -420,6 +420,20 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     }
   }
   let other = highestOtherPair(table, opts);
+  // 包牌（卡对面）：对面亮出的点不大、而我们存在“两门都压过它”的拆法时，
+  // 就取两门都赢的拆法，不要只保大头（客服 2026-12-10：深沉对摸鱼 J5，
+  // 该 6/7 —— 两门都比他的 5 点大，稳赢两门；给 9/4 就白丢一门）。
+  if (other > 0 && cards.length >= 4) {
+    const bothWin = splitCandidates(cards, opts)
+      .filter((item) => item.lo >= other)
+      .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi) || (b.tailScore - a.tailScore))[0];
+    if (bothWin) {
+      return {
+        cards: bothWin.cards.slice(0, 4),
+        reason: '两门都压得过（' + bothWin.hi + '/' + bothWin.lo + '），卡住对面 ' + other + ' 点',
+      };
+    }
+  }
   // 对手下注很重（≥2 倍“20 个底皮”的参考量）时，按“他手里能到 9 点”处理：
   // 披露的牌只是冰山一角（客服 2026-12-08：要看别人怎么发招的）。
   if (Number(threat) >= 2 && other > 0 && other < 9) other = 9;
