@@ -625,7 +625,11 @@ function decideAmount(ctx, ruleDecision) {
       const f2 = strategy.pairFen(cs[2], cs[3], ctx.opts || {});
       const lo4 = Math.min(f1, f2);
       const hi4 = Math.max(f1, f2);
-      if (lo4 <= 1 || hi4 <= 7) {
+      // 有一门够强（≥10，天杠以上）就不是“定型不行”——13/1 这种是「大门稳赢、小门送掉」，
+      // 不能因为尾门小就把天九王判成死牌（客服反复反馈大牌被休/弃）。
+      // 「定型不行」= 有一门废掉（≤1）或最好一门很小（≤6）；
+      // 两门都 7 点属于“平庸但不死”，不该被一律休掉。
+      if (hi4 < 10 && (lo4 <= 1 || hi4 <= 6)) {
         if (call > 0 && legal.gen && call <= 2 * unit) {
           chosen = 'gen';
           target = tableBet;
@@ -818,7 +822,7 @@ function decideAmount(ctx, ruleDecision) {
     if (csDead.length >= 4) {
       const d1 = strategy.pairFen(csDead[0], csDead[1], ctx.opts || {});
       const d2 = strategy.pairFen(csDead[2], csDead[3], ctx.opts || {});
-      if (Math.min(d1, d2) <= 1 || Math.max(d1, d2) <= 7) {
+      if (Math.max(d1, d2) < 10 && (Math.min(d1, d2) <= 1 || Math.max(d1, d2) <= 6)) {
         if (call > 0 && legal.gen && call <= 2 * unit) {
           chosen = 'gen';
           target = tableBet;
