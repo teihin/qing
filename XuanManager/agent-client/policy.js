@@ -789,7 +789,9 @@ function decideAmount(ctx, ruleDecision) {
 
   // 最终兜底④：本轮没人下注（call=0）时，「敲」和「跟」都没有意义
   // （敲=全下梭哈、跟=跟 0）。有加注档就改成最小档发招，否则退回休/丢。
-  if ((chosen === 'qiao' || chosen === 'gen') && call <= 0) {
+  // 强牌（对子/杠/九王）无注时该「敲」吃皮，不能被这条改掉（客服反复反馈对子休牌）。
+  if ((chosen === 'qiao' || chosen === 'gen') && call <= 0
+    && !hand.strong && Number(hand.grade) < 6 && Number(hand.tier) < 8) {
     const smallT = dynamicTargets.filter((v) => v > 0).sort((a, b) => a - b)[0];
     if (smallT) {
       chosen = 'da';

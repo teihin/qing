@@ -67,7 +67,12 @@ for (let i=0;i<N;i++){
     if (!dead4 && !dead3 && !(vis10>=10) && canAct) flag('带主弃牌', 'hasMain 仍弃', ctx, r);
   }
   // ③ 跟注 0 却敲/跟
-  if (call===0 && (r.action==='qiao'||r.action==='gen') && ctx.tableBet<=myBet) flag('无注却跟/敲', 'call=0', ctx, r);
+  const g0 = strategy.handGrade(hand).grade;
+  const tier0 = (function(){ let m=0; for(let a=0;a<hand.length;a++)for(let b=a+1;b<hand.length;b++) m=Math.max(m, strategy.pairFen(hand[a],hand[b],{})); return m; })();
+  if (call===0 && (r.action==='qiao'||r.action==='gen') && ctx.tableBet<=myBet
+      && g0 < 6 && tier0 < 8) {
+    flag('无注却跟/敲', 'call=0', ctx, r);
+  }
   // ④ 加注超余额
   if (r.action==='da' && Number(r.amount) > myBet+money) flag('加注超余额', 'amount>stack', ctx, r);
   // ⑤ 四张死牌却敲/大
