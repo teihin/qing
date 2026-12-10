@@ -2689,7 +2689,9 @@ function applyOwnHand(rawCards, rawCount) {
     // 服务端给的是完整手牌且比本地少：以服务端为准（重连/补发场景）。
     state.hand = incoming.filter((card) => Number(card[1]) > 0);
   } else {
-    state.hand = merged;
+    // 一手最多 4 张：跨局/重连时旧牌残留会被合并成 5~7 张，
+    // 之后所有牌力计算（含拆牌）都会失真。这里硬裁到 4 张。
+    state.hand = merged.slice(0, 4);
   }
   const count = Number(rawCount);
   if (Number.isFinite(count) && count > 0) {
