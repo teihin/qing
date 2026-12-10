@@ -87,7 +87,7 @@ const DEFAULT_TUNING = {
   // 出牌节奏
   actionDelayMinMs: 1200,
   actionDelayMaxMs: 2500,
-  decideTimeoutMs: 6000,
+  decideTimeoutMs: 8500,
 };
 
 function mergeTuning(input) {
@@ -392,9 +392,17 @@ function unitOfCtx(ctx) {
   return 1;
 }
 
-function chooseSplit(cards, opts, table, threat, bluff) {
+function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
   const split = bestSplit(cards, opts);
   if (!split) return { cards: Array.isArray(cards) ? cards.slice(0, 4) : [], reason: '手牌不足 4 张，按原顺序扯' };
+  // 抢芒果（两家比牌、芒果大）：两门都要赢才有意义 → 直接取「小门最大」的拆法。
+  if (wantBoth && Array.isArray(cards) && cards.length >= 4) {
+    const cand = splitCandidates(cards, opts);
+    if (cand.length > 0) {
+      const best = cand.slice().sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi) || (b.tailScore - a.tailScore))[0];
+      return { cards: best.cards.slice(0, 4), reason: '抢芒果，两门都要赢（' + best.hi + '/' + best.lo + '）' };
+    }
+  }
   const { maxmax, maxmin } = split;
   let useMax = false;
   let reason = '默认小大';
@@ -702,7 +710,11 @@ function decide(ctx) {
     const lastAct = String(ctx.ownLastAction || '');
     // ownLastAction 在客户端是中文标签（大/敲），也兼容英文枚举。
     const splitBluff = ['da', 'qiao', '大', '敲'].indexOf(lastAct) >= 0;
-    const split = chooseSplit(hand, opts, ctx.table, splitThreat, splitBluff);
+    // 芒果大 + 只剩两家比牌：目标是「两门都赢」（包牌），此时一律取小门最大的拆法，
+    // 不再保大头（客服 2026-12-10：欲望失宠该扯 5/9、6/8；陆野竹该扯 4/5 抢芒果）。
+    const mangoBig = Number(ctx.mangAmount || 0) >= 5 * splitUnit;
+    const twoHanded = Number(ctx.playersLeft || 0) <= 2;
+    const split = chooseSplit(hand, opts, ctx.table, splitThreat, splitBluff, mangoBig && twoHanded);
     return { action: 'show', cards: split.cards, amount: null, reason: split.reason };
   }
 

@@ -558,6 +558,106 @@ function decideAmount(ctx, ruleDecision) {
       }
     }
   }
+  // 三张牌阶段：对面第 3 张是 Q/J/K/王 这种大牌（单张看不清点数，但明显能组大牌），
+  // 我们最好的一门又不到 9 点 → 不许主动加注，改休/跟
+  // （客服 2026-12-10：瑞幸 第三张买出 红桃Q，陆青雪 6♦6♣ 已经不行了，就该休给他）。
+  if (chosen === 'da' && Number(ctx.handCount) === 3) {
+    // 只有「主牌」才可能组合出大牌（参考牌型展示：天/地/人/和 与各种九王、杠都要 2、8、Q、红4）。
+    // J/K/10 这些凑不出大牌，不算威慑。
+    const main3 = visibleHasMainCard(ctx);
+    if (main3 && bestHeadFen(ctx.hand, ctx.opts || {}) < 9) {
+      if (call > 0 && legal.gen) {
+        chosen = 'gen';
+        target = tableBet;
+        guardNote += '；对面亮主牌，改跟';
+      } else if (legal.xiu) {
+        chosen = 'xiu';
+        target = null;
+        guardNote += '；对面亮主牌，改休';
+      }
+    }
+  }
+  // 四张牌已定型而且明显不行（最小门 ≤1，或最大门 ≤7）→ 一律不许发招，
+  // 改休（没人下注）或跟（下注很小），别在第三轮还大注送钱
+  // （客服 2026-12-10：洛子霜 4 张 1点/9点，已经知道不行了还 大 2560）。
+  if (chosen === 'da' && Number(ctx.handCount) >= 4 && !hand.strong) {
+    const splitNow = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+    const cs = (splitNow && splitNow.cards) || [];
+    if (cs.length >= 4) {
+      const f1 = strategy.pairFen(cs[0], cs[1], ctx.opts || {});
+      const f2 = strategy.pairFen(cs[2], cs[3], ctx.opts || {});
+      const lo4 = Math.min(f1, f2);
+      const hi4 = Math.max(f1, f2);
+      if (lo4 <= 1 || hi4 <= 7) {
+        if (call > 0 && legal.gen && call <= 2 * unit) {
+          chosen = 'gen';
+          target = tableBet;
+          guardNote += '；四张定型不行，改跟';
+        } else if (legal.xiu) {
+          chosen = 'xiu';
+          target = null;
+          guardNote += '；四张定型不行，改休';
+        } else if (legal.gen) {
+          chosen = 'gen';
+          target = tableBet;
+          guardNote += '；四张定型不行，改跟';
+        }
+      }
+    }
+  }
+  // 筹码不多时发招直接「敲」（全下），不要固定翻倍加注再被反一手：
+  // 自己（或对手）只剩两三千、已经去了一两千的时候，翻倍加注太傻
+  // （客服 2026-12-10：洛子霜 剩 220 还要 大 2560）。
+  if (chosen === 'da' && legal.qiao && money > 0 && !potCommittedIn(input)) {
+    const stack = money + myBet;
+    if (target >= 0.5 * stack) {
+      chosen = 'qiao';
+      target = allIn;
+      guardNote += '；筹码不多，直接敲';
+    }
+  }
+  // 对面已经亮出 9 点以上的成牌，我们头门压不过 → 不许主动加注，改成休/跟
+  // （客服 2026-12-10：瑞幸 亮了天牌还喊钱，陆青雪 双花6 在面上，应该休给他，不该继续加）。
+  if (chosen === 'da') {
+    const visBig = maxVisibleOpponentFen(ctx);
+    if (visBig >= 9 && visBig >= bestHeadFen(ctx.hand, ctx.opts || {})) {
+      if (call > 0 && legal.gen) {
+        chosen = 'gen';
+        target = tableBet;
+        guardNote += '；对面已成牌，改跟';
+      } else if (legal.xiu) {
+        chosen = 'xiu';
+        target = null;
+        guardNote += '；对面已成牌，改休';
+      }
+    }
+  }
+  // 三张牌阶段：组合不出大牌（最好的一门 ≤7 点）而且手里没有主牌
+  // → 一律不发招（芒果也不行），只能跟/休/丢
+  // （客服 2026-12-10：洛子霜 J♣6♦10♣ 啥都没有还下 840，明显送钱；
+  //  至少要“有可能组合出大牌”才许发招）。
+  if (chosen === 'da' && Number(ctx.handCount) === 3 && !hand.strong && !hand.hasMain
+    && bestHeadFen(ctx.hand, ctx.opts || {}) <= 7) {
+    const small3 = dynamicTargets.filter((v) => v > 0 && v <= 2 * unit).sort((a, b) => a - b)[0];
+    if (call <= 0) {
+      if (legal.xiu) {
+        chosen = 'xiu';
+        target = null;
+        guardNote += '；三张组合不出大牌，改休';
+      } else if (legal.gen) {
+        chosen = 'gen';
+        target = tableBet;
+        guardNote += '；三张组合不出大牌，改跟';
+      }
+    } else if (small3) {
+      target = small3;
+      guardNote += '；三张组合不出大牌，只小注';
+    } else if (legal.gen) {
+      chosen = 'gen';
+      target = tableBet;
+      guardNote += '；三张组合不出大牌，改跟';
+    }
+  }
   // 烂牌/散牌（点力 <9）就算带主，也只允许小注（≤3 个底皮）：
   // 带主可以“喊钱”，但不能拿 3 点、6 点的牌推大注甚至全下
   // （客服 2026-12-09：欲望失宠 7+6 / 8+8 第三轮大 2280，不应该买）。
@@ -866,6 +966,22 @@ function maxVisibleRank(ctx) {
   return best;
 }
 
+// 外面可见的牌里有没有「主牌」（2 / 8 / Q，以及红 4 —— 能凑和牌、板凳）。
+function visibleHasMainCard(ctx) {
+  const table = Array.isArray(ctx.table) ? ctx.table : [];
+  for (const item of table) {
+    const cards = (item && Array.isArray(item.cards) ? item.cards : []);
+    for (const card of cards) {
+      if (!Array.isArray(card)) continue;
+      const suit = Number(card[0]) || 0;
+      const num = Number(card[1]) || 0;
+      if (num === 2 || num === 8 || num === 12) return true;
+      if (num === 4 && (suit === 0 || suit === 2)) return true; // 红 4：和牌 / 板凳
+    }
+  }
+  return false;
+}
+
 // 别人买出来的牌里最大的单张点数（人类看牌就是看这个），10 记 0。
 function maxVisibleSingleNum(ctx) {
   let best = 0;
@@ -1097,6 +1213,56 @@ function refineDecision(input) {
       return { chosen: 'qiao', target: allIn, note: '双刀三张够 8 点，敲' };
     }
   }
+  // 两张牌阶段只要“便宜的注”就该买一张看看：跟注 ≤2 个底皮时不要弃
+  // （客服 2026-12-10：陆野竹 9♠J♣ 在 20 的注上直接丢，应该买一张）。
+  // 散牌（2 级）不享受「注小就买一张」：客服 2026-12-10 —— 散牌直接休、再丢。
+  if (Number(ctx.handCount) <= 2 && Number(hand.grade) >= 3 && call > 0 && call <= 2 * unit
+    && money >= call && !potCommittedIn(input)) {
+    if (legal.gen) return { chosen: 'gen', target: tableBet, note: '两张牌注小，买一张看看' };
+    if (legal.da) {
+      const small = dynamicTargets.filter((v) => v > 0 && v <= 4 * unit).sort((a, b) => a - b)[0];
+      if (small) return { chosen: 'da', target: small, note: '两张牌注小，加最小注看看' };
+    }
+  }
+  // 两张牌、自己这一轮已经下过注、只是被反（追加跟注 ≤ 自己已投的 2 倍）：
+  // 带主就跟，别因为“两张小牌不跟”把刚下的注扔掉
+  // （客服 2026-12-10：沈子川 2♥10♥ 去了 240，被反到 480，应该去）。
+  if (Number(ctx.handCount) <= 2 && hand.hasMain && call > 0 && myBet >= 3 * unit
+    && call <= 2 * myBet && money >= call && legal.gen && !potCommittedIn(input)) {
+    return { chosen: 'gen', target: tableBet, note: '被反但便宜，带主跟看第三张' };
+  }
+  // 已经投了不少、这轮跟不起（跟注 > 余额）：能敲就敲，别直接把已投的钱扔掉
+  // （客服 2026-12-10：不羁的风 地牌那一手已经喊到 280、剩 400 多，该去）。
+  // 自己已经下过注、这轮只是被「翻倍」（追加跟注 ≤ 自己已投的 1.2 倍）：
+  // 不管牌多小（最多 6 点尾）都买一手，别把刚下的注白扔；
+  // 但超过翻倍太多（>1.2 倍）就按原规则能丢就丢（客服 2026-12-10：归鹤鸣 去 200 被翻到 400 该买）。
+  if (Number(ctx.handCount) <= 3 && call > 0 && money >= call && legal.gen
+    && myBet >= 3 * unit && call <= 1.2 * myBet && !potCommittedIn(input)) {
+    return { chosen: 'gen', target: tableBet, note: '被翻一倍，跟' };
+  }
+  // 已经投了很多（≥5 个底皮）、手里有点力（点力 ≥5）：这一轮别白扔，
+  // 跟得起就跟、跟不起就敲（客服 2026-12-10：沈子川去了 520、剩 1000，被敲 1040 也得去）。
+  if (call > 0 && money > 0 && myBet >= 5 * unit && Number(hand.tier) >= 5
+    && !potCommittedIn(input)) {
+    const visDeep = maxVisibleOpponentFen(ctx);
+    if (visDeep === 0 || visDeep < Number(hand.tier)) {
+      if (money >= call && legal.gen) {
+        return { chosen: 'gen', target: tableBet, note: '已投多，跟' };
+      }
+      if (legal.qiao && call > money) {
+        return { chosen: 'qiao', target: allIn, note: '已投多跟不起，敲' };
+      }
+    }
+  }
+  // 带主牌兜底（放在所有「弱牌不跟」之前）：跟注 ≤30% 余额、对面没亮出压过我们的牌，
+  // 就先跟一手看第三张，不再被「人多弱牌不跟 / 两张小牌不跟 / 对手连加」这些规则弃掉。
+  // （客服 2026-12-10：有主弃牌不应该，截图里 7♥8♠、8♥5♠、8♣6♣、Q♠6♣ 全被弃）
+  if (Number(ctx.handCount) <= 2 && call > 0 && hand.hasMain && money > 0
+    && Number(hand.grade) >= 3 && call <= 0.3 * money && legal.gen && !potCommittedIn(input)) {
+    // 两张牌阶段对面亮什么都还没定型，不再拿“外面比我们大”挡这里（客服 2026-12-10：
+    // 洛子霜 Q♦+4♥ 有主还有红4，钱也不多，就该买）。
+    return { chosen: 'gen', target: tableBet, note: '带主跟一手' };
+  }
   // 已经跟满这一轮（已投 ≥ 跟注）、对面又是短码或注很小：直接跟，不要扔
   // （客服 2026-12-09：豆豆 已投 280、对面只有 420 敲了，不能丢）。
   if (call > 0 && money > 0 && myBet >= call * 0.9 && !potCommittedIn(input)) {
@@ -1107,9 +1273,10 @@ function refineDecision(input) {
   }
   // 两张牌阶段带主牌、已经投了不少、余额又不够跟满：直接敲（全下）看第 3 张，
   // 不要因为“跟不起”就白丢（客服 2026-12-09：清欢 2+4 带主、已投 320、剩 640，要去）。
+  // 两张牌带主：跟不起就敲（不再要求“已投过 30%”，钱不多也该上去看第三张）
+  // （客服 2026-12-10：沈子川 只剩 980、手里有天牌，该去）。
   if (Number(ctx.handCount) <= 2 && hand.hasMain && call > 0 && money > 0
-    && myBet >= 0.3 * call && money >= 0.5 * call && money < call
-    && legal.qiao && !potCommittedIn(input)) {
+    && money < call && legal.qiao && !potCommittedIn(input)) {
     return { chosen: 'qiao', target: allIn, note: '带主跟不起，敲全下看第三张' };
   }
   // 芒果比自己余额大 + 手里有主牌：优先抢芒果，放在所有“弃/休”规则之前
@@ -1230,8 +1397,10 @@ function refineDecision(input) {
     // 对手本轮连续加注 ≥2 手：他在发力，我们不够 9 点就别硬顶
     // （客服 2026-12-09：连加两手通常代表真有大牌）。
     const raiserRaises0 = num(ctx.raiserRaises, 0);
+    // 带主牌不因为「对手连加」就弃（客服 2026-12-10：有主弃牌不应该，前面已经改过一轮，
+    // 这条是漏网的：底皮 1 的小房里 call≥5×底皮 很容易满足，带主也照样被弃）。
     if (raiserRaises0 >= 2 && Number(hand.tier) < 9 && call >= 5 * unit && !doubleKnife
-      && Number(hand.tier) < 10 && !potCommittedIn(input)) {
+      && Number(hand.tier) < 10 && !hand.hasMain && !potCommittedIn(input)) {
       const p2r = passive();
       if (p2r) return Object.assign(p2r, { note: '对手连加两手，我们不硬顶' });
     }
@@ -1244,7 +1413,7 @@ function refineDecision(input) {
     }
     // 两张牌点力 ≤4（4+8 这种 2 点、哪怕带主）：对面下注超过 2 个底皮就别再买，
     // 早弃止损（客服 2026-12-08：欲望失宠 4♣8♠ 第二张就该丢，只输 360）。
-    if (Number(ctx.handCount) <= 2 && Number(hand.tier) <= 4 && !hand.strong
+    if (Number(ctx.handCount) <= 2 && Number(hand.tier) <= 4 && !hand.strong && !hand.hasMain
       && call > 2 * unit && !potCommittedIn(input)) {
       const p2 = passive();
       if (p2) return Object.assign(p2, { note: '两张小牌不跟' });
@@ -1592,7 +1761,16 @@ function refineDecision(input) {
 
   // 没人下注 + 散牌（2 级）+ 模型想大：改休/丢，别主动送钱
   // （客服 2026-12-09：散牌要少买牌，除非芒果接近余额）。
-  if (Number(hand.grade) <= 2 && baseAction === 'da' && !hand.strong && !hand.hasMain) {
+  // 我是这一圈最后一个说话的：只要牌还行（点力 ≥5）就绝不能休——
+  // 我一休这圈就结束，好牌白拿（客服 2026-12-10）。
+  const isLastToAct = Number(ctx.roundActs || 0) >= Math.max(1, Number(ctx.playersLeft || 1) - 1)
+    && call <= 0;
+  if (isLastToAct && Number(hand.tier) >= 5 && canRaise) {
+    return { chosen: 'da', target: dynamicTargets[0], note: '最后一个说话，不白拿好牌' };
+  }
+  // 散牌（2 级）一律不主动买牌，带主也一样——只有芒果够大时才去抢
+  // （客服 2026-12-10：散牌都可以直接休、再丢；歪招牌型（烂牌 3 级）才可以偶尔买）。
+  if (Number(hand.grade) <= 2 && baseAction === 'da' && !hand.strong) {
     const mangNow = num(ctx.mangAmount, 0);
     if (!(mangNow > 0 && money > 0 && mangNow >= 0.5 * money)) {
       const ps = passive();
@@ -1601,7 +1779,10 @@ function refineDecision(input) {
   }
   // 没人下注时的“慢打”：强牌偶尔先过，让对手以为我们牌小
   // （客服 2026-12-09：一加注对手就丢，赢不到钱；真人有时会先休）。
-  if (canRaise && hand.strong && legal.xiu && Math.random() < 0.25) {
+  // 对子（牌级 ≥6）不慢打：别人都休过来了就该发招，不能自己也跟着休
+  // （客服 2026-12-10：对子尾家休了，该发招）。
+  const isPairHand = Number(hand.grade) >= 6;
+  if (canRaise && hand.strong && legal.xiu && !isPairHand && Math.random() < 0.25) {
     return { chosen: 'xiu', target: null, note: '强牌慢打，先休' };
   }
   // 没人下注：九点以上（含天官九）对面都休过来时，继续发招压底皮。
@@ -1632,7 +1813,7 @@ function refineDecision(input) {
   }
   // 散牌 + 带主：只有芒果接近自己余额（≥50%）时才小概率去抢
   // （客服 2026-12-09：散牌除非芒果与啵啵差不多，才触发概率去抢）。
-  if (canRaise && !hand.hasMain && Number(hand.grade) <= 2 && mangPool > 0
+  if (canRaise && Number(hand.grade) <= 2 && mangPool > 0
     && money > 0 && mangPool >= 0.5 * money && Math.random() < 0.3) {
     return { chosen: 'da', target: dynamicTargets[0], note: '散牌芒果接近余额，偶尔抢' };
   }
@@ -1693,7 +1874,7 @@ function refineDecision(input) {
   if (canRaise && hand.strong) {
     // 慢打：强牌偶尔先休，让对手以为我们牌小，把他留在底池里
     // （客服 2026-12-09：一加注对手就丢，赢不到钱；真人有时先过）。
-    if (legal.xiu && Math.random() < 0.25) {
+    if (legal.xiu && Number(hand.grade) < 6 && Math.random() < 0.25) {
       return { chosen: 'xiu', target: null, note: '强牌慢打，先休' };
     }
     return { chosen: 'da', target: dynamicTargets[0], note: '强牌发招' };

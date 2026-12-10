@@ -104,6 +104,9 @@ type automationStrategyConfig struct {
 	SitTimeoutMs     int `json:"sitTimeoutMs"`
 	ReinstateDelayMs int `json:"reinstateDelayMs"`
 	RoomRetryMs      int `json:"roomRetryMs"`
+	// 同一房间里已经坐下的机器人上限（默认 5，0 表示沿用默认）：
+	// 够数就不再坐进去，客户端直接换房，避免一桌全是机器人。
+	MaxRobotsPerRoom int `json:"maxRobotsPerRoom"`
 	// 是否允许进等待/准备中的房间；默认 false（只进已开局的房）。
 	// 注意：decodeJSON 开了 DisallowUnknownFields，前端有的字段这里必须都有，否则保存直接 400。
 	AllowWaitingRoom bool `json:"allowWaitingRoom"`

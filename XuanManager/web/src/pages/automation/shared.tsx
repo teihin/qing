@@ -177,6 +177,8 @@ export interface AutomationStrategyConfig {
   autoPair?: boolean;
   pairClickWin: number;
   pairClickLose?: number;
+  /** 同一房间已坐下的机器人上限（默认 5）：够数就换房，避免同桌机器人太多 */
+  maxRobotsPerRoom: number;
   // 休芒保护 / 赢家留房
   xiuMangProtectEnabled: boolean;
   xiuMangCountMin: number;

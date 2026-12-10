@@ -12,6 +12,8 @@ export const emptyStrategyConfig: AutomationStrategyConfig = {
   roomRetryMs: 15000,
   // 默认只进已经开局的房间：等待/准备中的房不进（进去也是空等）
   allowWaitingRoom: false,
+  // 同桌机器人上限：一桌坐满这么多机器人就不再坐，换房
+  maxRobotsPerRoom: 5,
   // 出牌节奏
   actionDelayMinMs: 1200,
   actionDelayMaxMs: 2500,
@@ -98,6 +100,7 @@ export function StrategyConfigForm({ config, onChange, disabled = false }: {
         <span>允许进入等待中 / 准备中的房间</span>
       </label>
     </Field>
+    <Field label="同桌机器人上限" hint="同一房间已坐下的机器人达到这个数就换房，默认 5">{numberInput(config.maxRobotsPerRoom, (value) => patch({ maxRobotsPerRoom: value }), { min: 1, max: 20 })}</Field>
     <Field label="换房避让（分钟）" hint="离开的房间这段时间内不再进">{numberInput(Math.round(config.roomAvoidMs / 60000), (value) => patch({ roomAvoidMs: value * 60000 }), { min: 0, max: 1440 })}</Field>
     <Field label="找房间隔（毫秒）" hint="1,000–600,000">{numberInput(config.roomRetryMs, (value) => patch({ roomRetryMs: value }), { min: 0, step: 1000 })}</Field>
     <Field label="带入确认超时（毫秒）" hint="发出带入后等这么久还没坐上，就重新找座">{numberInput(config.sitTimeoutMs, (value) => patch({ sitTimeoutMs: value }), { min: 0, step: 1000 })}</Field>
