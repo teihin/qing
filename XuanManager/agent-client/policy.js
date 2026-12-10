@@ -561,6 +561,28 @@ function decideAmount(ctx, ruleDecision) {
   // 三张牌阶段：对面第 3 张是 Q/J/K/王 这种大牌（单张看不清点数，但明显能组大牌），
   // 我们最好的一门又不到 9 点 → 不许主动加注，改休/跟
   // （客服 2026-12-10：瑞幸 第三张买出 红桃Q，陆青雪 6♦6♣ 已经不行了，就该休给他）。
+  // 三张阶段：面上已经有人买到高牌（7/8/9/Q/2），我们最好一门又不到 8 点
+  // → 不许发招（芒果也不能强推），改休/跟。
+  // 客服 2026-12-10：面上没人买 7/8/9/Q/2 时才该继续发招。
+  if (chosen === 'da' && Number(ctx.handCount) === 3 && !hand.strong) {
+    const ranks3 = [];
+    for (const item of (Array.isArray(ctx.table) ? ctx.table : [])) {
+      const cs = (item && Array.isArray(item.cards) ? item.cards : []);
+      for (const c of cs) ranks3.push(cardRankOf(c));
+    }
+    const hiOnTable = ranks3.some((r) => r >= 7 || r === 2);
+    if (hiOnTable && bestHeadFen(ctx.hand, ctx.opts || {}) < 8) {
+      if (call > 0 && legal.gen) {
+        chosen = 'gen';
+        target = tableBet;
+        guardNote += '；面上有人买高牌，改跟';
+      } else if (legal.xiu) {
+        chosen = 'xiu';
+        target = null;
+        guardNote += '；面上有人买高牌，改休';
+      }
+    }
+  }
   if (chosen === 'da' && Number(ctx.handCount) === 3) {
     // 只有「主牌」才可能组合出大牌（参考牌型展示：天/地/人/和 与各种九王、杠都要 2、8、Q、红4）。
     // J/K/10 这些凑不出大牌，不算威慑。
@@ -1827,6 +1849,21 @@ function refineDecision(input) {
 
   // 没人下注 + 散牌（2 级）+ 模型想大：改休/丢，别主动送钱
   // （客服 2026-12-09：散牌要少买牌，除非芒果接近余额）。
+  // 自己是发招人、已经买了牌，面上没人买到比我们大的牌 → 继续发招。
+  // 三张阶段对面只露 1 张，只要那张不比我们大，就按“没人买高牌”处理
+  // （客服 2026-12-10：洛子霜买 7 点，面上没人买 7/8/9/Q/2，就该继续发招）。
+  if (Number(ctx.handCount) === 3 && canRaise && !hand.strong) {
+    const rawRanks = [];
+    for (const item of (Array.isArray(ctx.table) ? ctx.table : [])) {
+      const cs = (item && Array.isArray(item.cards) ? item.cards : []);
+      for (const c of cs) rawRanks.push(cardRankOf(c));
+    }
+    const bigOnTable = rawRanks.some((r) => r >= 7 || r === 2); // 7/8/9/Q/2 都算“高牌”
+    const myBest3 = bestHeadFen(ctx.hand, ctx.opts || {});
+    if (!bigOnTable && myBest3 >= 5) {
+      return { chosen: 'da', target: dynamicTargets[0], note: '面上没人买高牌，继续发招' };
+    }
+  }
   // 我是这一圈最后一个说话的：只要牌还行（点力 ≥5）就绝不能休——
   // 我一休这圈就结束，好牌白拿（客服 2026-12-10）。
   const isLastToAct = Number(ctx.roundActs || 0) >= Math.max(1, Number(ctx.playersLeft || 1) - 1)
