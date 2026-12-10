@@ -1771,9 +1771,21 @@ function refineDecision(input) {
       }
       if (oppRank === 0) { /* 看不到外面，交给后面的规则 */ }
     }
-    // 三张牌定型、最大门 ≤7、对面下注 ≥5 个底皮：不再买第四张
+    // 「买完第一张就定型，该丢」的独立口径（客服 2026-12-11）：
+  // 三张牌 + 尾子 ≤6 点（含没头）→ 不定型，别等对面加价才反应。
+  // 只要求有人下注即可（call>0），不必到 2 个底皮。
+  if (Number(ctx.handCount) === 3 && !hand.strong && call > 0
+    && (myBet <= 0 || myBet < call)
+    && bestHeadFen(ctx.hand, ctx.opts || {}) < 6 && !potCommittedIn(input)) {
+    const pTiny = passive();
+    if (pTiny) return Object.assign(pTiny, { note: '三张没好尾子，直接丢' });
+  }
+  // 三张牌定型、最大门 ≤7、对面下注 ≥2 个底皮：不再买第四张
     // （客服 2026-12-09：暮烟 8♠9♣ 买 4 点就定型了，第二张买牌就该丢）。
-    if (Number(ctx.handCount) === 3 && !hand.strong && call >= 5 * unit
+    // 客服 2026-12-11 补充口径：**三张加起来尾子 ≤6 点，或者干脆没头（没有 8 点以上），
+    // 买完第一张就该丢**，不必等到 5 个底皮那么贵。
+    // 注意 7♥7♠ 这种“颜色不对的 7”不算对子，尾子只有 4 点，属于该丢的范畴。
+    if (Number(ctx.handCount) === 3 && !hand.strong && call >= 2 * unit
       && (myBet <= 0 || myBet < call)
       && bestHeadFen(ctx.hand, ctx.opts || {}) <= 7 && !potCommittedIn(input)) {
       const p3b = passive();
