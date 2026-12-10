@@ -1894,6 +1894,32 @@ function refineDecision(input) {
     const pTiny = passive();
     if (pTiny) return Object.assign(pTiny, { note: '三张没好尾子，直接丢' });
   }
+  // 【三张已经定型、第四张不会有提升】→ 值不值得再跟？
+  // 判据：把当前三张最优拆法记下来，假设第四张是任意牌，最好也只能把这个大门
+  // 维持在同一档（因为三张里已经有一门成型，第四张只能去补尾门）。
+  // 这种情况下尾门 ≤3 点就等于「一门硬、一门必输」，跟大注不划算。
+  // （客服 2026-12-11：欲望失宠 4♦6♦5♣ 已定型（和五九9.8），
+  //  第四张 7♦ 加上去还是 9.8/3.07，再跟就是白送。）
+  if (Number(ctx.handCount) === 3 && !hand.strong && call >= 4 * unit
+    && (myBet <= 0 || myBet < call) && !potCommittedIn(input)) {
+    let best3 = 0;
+    const h3 = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    for (let a = 0; a < h3.length; a += 1) {
+      for (let b = a + 1; b < h3.length; b += 1) {
+        best3 = Math.max(best3, strategy.pairFen(h3[a], h3[b], ctx.opts || {}));
+      }
+    }
+    // 三张里最好一门 ≥8（已成型），但达不到 10（不够天杠那种压制力），
+    // 并且**外面确实有压过我们的成牌**——这种情况下第四张救不回来，才放弃。
+    // 如果外面没比我们大（比如只亮 9 点），9.x 这一门就够了，照常打。
+    // （客服 2026-12-11：欲望失宠 和五九9.8 对 天杠11/天九王13 → 该丢；
+    //  德高望重 板五九9.68 对 外面9点 → 该跟）
+    const vis3 = maxVisibleOpponentFen(ctx);
+    if (best3 >= 8 && best3 < 10 && vis3 >= 10 && vis3 > best3) {
+      const pFormed = passive();
+      if (pFormed) return Object.assign(pFormed, { note: '三张已定型且外面压过，不再跟大注' });
+    }
+  }
   // 三张牌定型、最大门 ≤7、对面下注 ≥2 个底皮：不再买第四张
     // （客服 2026-12-09：暮烟 8♠9♣ 买 4 点就定型了，第二张买牌就该丢）。
     // 客服 2026-12-11 补充口径：**三张加起来尾子 ≤6 点，或者干脆没头（没有 8 点以上），
