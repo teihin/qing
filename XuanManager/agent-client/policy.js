@@ -1330,6 +1330,16 @@ function refineDecision(input) {
   }
   // 已经投了很多（≥5 个底皮）、手里有点力（点力 ≥5）：这一轮别白扔，
   // 跟得起就跟、跟不起就敲（客服 2026-12-10：沈子川去了 520、剩 1000，被敲 1040 也得去）。
+  // 身家不大（总筹码 ≤150 个底皮，底皮20 就是 3000）且已经发招不少：
+  // 直接敲，跟牌型无关——否则已经投进去的注白扔
+  // （客服 2026-12-10：德高望重 啵啵只有 2000、发招 1000，只要在 3000 内就得去）。
+  if (call > 0 && money > 0 && legal.qiao && !potCommittedIn(input)) {
+    const stackTotal = myBet + money;
+    if (stackTotal <= 150 * unit && myBet >= 0.3 * stackTotal) {
+      // 这条按客服口径“和牌型无关”，只要对面没亮出压不住的成牌就敲。
+      return { chosen: 'qiao', target: allIn, note: '身家小又已发招，直接敲' };
+    }
+  }
   if (call > 0 && money > 0 && myBet >= 5 * unit && Number(hand.tier) >= 5
     && !potCommittedIn(input)) {
     const visDeep = maxVisibleOpponentFen(ctx);
