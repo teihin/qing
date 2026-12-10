@@ -499,6 +499,24 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
       }
     }
   }
+  // 【总闸】四张里含成型对子（≥14）时，一律保住这个对子，把剩下两张当尾门。
+  // 拆对子只会得到两门平庸牌（7/5 这种），等于白丢一个成型牌；
+  // 唯一例外是对面亮出的牌已经 ≥ 对子本身（压不过），那才去拼两门。
+  // （客服 2026-12-11：陆青雪 10♠5♠10♣7♣ 梅十对 16 被拆成 7/5）
+  if (Array.isArray(cards) && cards.length >= 4) {
+    const allP = splitCandidates(cards, opts);
+    const pairBest = allP.filter((item) => item.pairFen >= 14)
+      .sort((a, b) => (b.pairFen - a.pairFen) || (b.lo - a.lo))[0];
+    if (pairBest) {
+      const oppNow = highestOtherPair(table, opts);
+      if (oppNow < pairBest.hi) {
+        return {
+          cards: pairBest.cards.slice(0, 4),
+          reason: '保住对子不拆（' + pairBest.pairName + ' ' + pairBest.hi + '/' + pairBest.lo + '）',
+        };
+      }
+    }
+  }
   const { maxmax, maxmin } = split;
   let useMax = false;
   let reason = '默认小大';
@@ -579,6 +597,20 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     if (pairOpts.length) {
       const noPair = all.filter((item) => item.pairFen < 14)
         .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo))[0];
+      // 对子（≥14）原则上不拆：拆了就是两门平庸牌，等于白丢一个成型牌。
+      // 只有两种情况例外：
+      //   ① 对面亮出的牌明显压不过对子（other ≥ 14），拆开去拼两门；
+      //   ② 拆开后大门能到 10 点以上（天杠级别），且对子门本身也不大（≤15）。
+      // （客服 2026-12-11：陆青雪 10♠5♠10♣7♣ 梅十对 16 被拆成 7/5，白丢对子）
+      const pairHi = pairOpts[0].hi;
+      const oppTooBig = other >= 14;
+      const canUpgrade = noPair && noPair.hi >= 10 && pairHi <= 15;
+      if (oppTooBig || (canUpgrade && noPair.lo >= 7)) {
+        return {
+          cards: noPair.cards.slice(0, 4),
+          reason: '拆对子拼两门（' + noPair.hi + '/' + noPair.lo + '）',
+        };
+      }
       if (noPair && noPair.lo < 7 && pairOpts[0].lo >= noPair.lo) {
         return {
           cards: pairOpts[0].cards.slice(0, 4),
