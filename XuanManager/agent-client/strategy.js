@@ -423,6 +423,27 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
   // 包牌（卡对面）：对面亮出的点不大、而我们存在“两门都压过它”的拆法时，
   // 就取两门都赢的拆法，不要只保大头（客服 2026-12-10：深沉对摸鱼 J5，
   // 该 6/7 —— 两门都比他的 5 点大，稳赢两门；给 9/4 就白丢一门）。
+  // 对面亮出来的那一门非常小（≤5 点）：能读到的信息太少，他的另一门完全可能是 0，
+  // 这时把最大的一门做大（保大头），只要另一门不是 0 也能拼一手
+  // （客服 2026-12-10：沈子川 对 深沉亮出的 6/4，该扯 9/2，而不是 6/5）。
+  // 是否真的看到了对面的牌（有座位且至少 2 张可见）
+  let hasVis = false;
+  if (Array.isArray(table)) {
+    for (const item of table) {
+      const cs = item && item.cards;
+      if (Array.isArray(cs) && cs.length >= 2) { hasVis = true; break; }
+    }
+  }
+  if (hasVis && other <= 5 && cards.length >= 4) {
+    const headBig = splitCandidates(cards, opts)
+      .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0];
+    if (headBig) {
+      return {
+        cards: headBig.cards.slice(0, 4),
+        reason: '对面亮的小（' + other + ' 点），把大门做大（' + headBig.hi + '/' + headBig.lo + '）',
+      };
+    }
+  }
   if (other > 0 && cards.length >= 4) {
     const bothWin = splitCandidates(cards, opts)
       .filter((item) => item.lo >= other)
@@ -519,6 +540,21 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
         reason: '外面最大 ' + other + ' 点，保最大门（' + winHead.hi + '/' + winHead.lo + '）',
       };
     }
+    // 对面成牌我们压不过时，别双输：优先选“能赢他一门”的拆法，
+    // 并且在能赢的前提下把那一门做到最大（客服 2026-12-10：沈子川该扯 9/2，
+    // 而不是 6/5 —— 要把强的门放在能压过对面的那一侧）。
+    const smallDoor = lowestOtherDoor(table, opts);
+    if (smallDoor > 0) {
+      const winOne = candidates
+        .filter((item) => item.hi > smallDoor)
+        .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0];
+      if (winOne) {
+        return {
+          cards: winOne.cards.slice(0, 4),
+          reason: '外面压不过，但大门能赢他一门，把大门做大（' + winOne.hi + '/' + winOne.lo + '）',
+        };
+      }
+    }
     const fallback = candidates
       .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi)
         || (b.headScore - a.headScore) || (b.tailScore - a.tailScore))[0];
@@ -579,6 +615,19 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
 }
 
 // 桌面上其他人最后两张明牌的最大牌型分（拿不到全桌信息时为 0）。
+// 对面亮出的两个门里较小那个（用来判断“我们至少能赢他一门”）。
+function lowestOtherDoor(table, opts) {
+  if (!Array.isArray(table)) return 0;
+  let best = 0;
+  for (const item of table) {
+    const cards = item && item.cards;
+    if (!Array.isArray(cards) || cards.length < 2) continue;
+    const fen = pairFen(cards[cards.length - 2], cards[cards.length - 1], opts);
+    if (fen > 0) return fen; // 已知的“可见门”就这一门，直接当小门
+  }
+  return best;
+}
+
 function highestOtherPair(table, opts) {
   if (!Array.isArray(table)) return 0;
   let best = 0;
