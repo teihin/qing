@@ -471,12 +471,32 @@ function unitOfCtx(ctx) {
 function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
   const split = bestSplit(cards, opts);
   if (!split) return { cards: Array.isArray(cards) ? cards.slice(0, 4) : [], reason: '手牌不足 4 张，按原顺序扯' };
-  // 抢芒果（两家比牌、芒果大）：两门都要赢才有意义 → 直接取「小门最大」的拆法。
+  // 抢芒果（两家比牌、芒果大）：目标两门都赢。
+  // 但如果手上**根本不存在**两门都压过对面的拆法，就不能盲目“把小门堆大”——
+  // 那会把成型的大牌（天九王 13）拆成 6/8 这种平庸牌。
+  // （客服 2026-12-10：清欢 9♣7♣Q♥6♥ 该扯 天九王13 + 3，不是 8/6）
   if (wantBoth && Array.isArray(cards) && cards.length >= 4) {
     const cand = splitCandidates(cards, opts);
     if (cand.length > 0) {
-      const best = cand.slice().sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi) || (b.tailScore - a.tailScore))[0];
-      return { cards: best.cards.slice(0, 4), reason: '抢芒果，两门都要赢（' + best.hi + '/' + best.lo + '）' };
+      const oppMax = highestOtherPair(table, opts);
+      // 没人亮牌时看不到对面，先保证别把成型大牌（≥10 点，天杠以上）拆散，
+      // 在这个前提下再尽量把小门做厚。
+      const pool = oppMax > 0
+        ? cand
+        : (cand.some((item) => item.hi >= 10) ? cand.filter((item) => item.hi >= 10) : cand);
+      const bothWin = pool.filter((item) => oppMax <= 0 || item.lo > oppMax)
+        .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi) || (b.tailScore - a.tailScore))[0];
+      if (bothWin) {
+        return { cards: bothWin.cards.slice(0, 4), reason: '抢芒果，两门都赢（' + bothWin.hi + '/' + bothWin.lo + '）' };
+      }
+      // 不存在“两门都赢”的拆法：退回保最大门，别把成型大牌拆散
+      const byHead = cand.slice().sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0];
+      if (byHead) {
+        return {
+          cards: byHead.cards.slice(0, 4),
+          reason: '抢芒果但两门赢不了，保最大门（' + byHead.hi + '/' + byHead.lo + '）',
+        };
+      }
     }
   }
   const { maxmax, maxmin } = split;
