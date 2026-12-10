@@ -1357,6 +1357,7 @@ function refineDecision(input) {
       || (money > 0 && call > config.callGateStackRatio * money)
       || (pot > 0 && call / (pot + call) > 0.3)));
   const canRaise = !!(legal.da && dynamicTargets.length > 0);
+  const visNow = maxVisibleOpponentFen(ctx);
   const tableBet = tableMaxOf(ctx);
   const myBet = myBetOf(ctx);
   const totalStack = myBet + money;
@@ -1508,6 +1509,34 @@ function refineDecision(input) {
     if (call <= 0 && canRaise && Math.random() < 0.3) {
       return { chosen: 'da', target: dynamicTargets[0], note: '烂牌低芒发招' };
     }
+  // 【硬规则】对面外面 2 张已经比我们「任意两两组合」都大 → 直接放弃，不再跟/加。
+  // 客服 2026-12-11：沈子川 10♠7♦10♥8♣ 对陆青雪 地九王 12，
+  // 我们最好只有 8 点，明显打不过，还在跟 640。这种情况出现很多次。
+  const visBest = maxVisibleOpponentFen(ctx);
+  if (call > 0 && visBest >= 10 && !potCommittedIn(input)) {
+    let myMax = 0;
+    const hList = (Array.isArray(ctx.hand) ? ctx.hand : []).filter((c) => Array.isArray(c));
+    for (let a = 0; a < hList.length; a += 1) {
+      for (let b = a + 1; b < hList.length; b += 1) {
+        myMax = Math.max(myMax, strategy.pairFen(hList[a], hList[b], ctx.opts || {}));
+      }
+    }
+    if (myMax > 0 && myMax < visBest) {
+      const pHard = passive();
+      if (pHard) return Object.assign(pHard, { note: '外面明牌已大过我们所有组合，认亏' });
+    }
+  }
+  if (call > 0 && visNow >= 10 && !potCommittedIn(input)
+    && !(Number(hand.tier) >= 10 && visNow < Number(hand.tier))) {
+    // 用手牌能达到的最大头门比较：连最好的一门都压不过对面成牌，就别跟也别加。
+    const best0 = strategy.bestSplit(ctx.hand, ctx.opts || {});
+    let maxFen0 = Number(hand.tier) || 0;
+    if (best0 && best0.maxmax) maxFen0 = Number(best0.maxmax.fen) || maxFen0;
+    if (maxFen0 < visNow) {
+      const pw = passive();
+      if (pw) return Object.assign(pw, { note: '对面已成牌且我们压不过，认亏' });
+    }
+  }
     if (call > 0 && legal.gen && Math.random() < 0.3) {
       return { chosen: 'gen', target: tableBet, note: '烂牌跟一手' };
     }
@@ -1632,7 +1661,7 @@ function refineDecision(input) {
     && (visAtStart === 0 || visAtStart < Number(hand.tier))) {
     return { chosen: 'qiao', target: allIn, note: '跟不起但已投大半，全下' };
   }
-  const visNow = maxVisibleOpponentFen(ctx);
+  
   // 对面已经把牌亮到 10 点以上（天杠/九王/对子），我们的拆法压不过、牌级又不高：
   // 既不要加注也不要去跟，直接认亏（客服 2026-12-09：归鹤鸣 天官八买差、对面天官九，800 都要丢）。
   // 只在“对面已经下注”时才按这个认亏；没人下注时不该因为看到别人牌大就不发招
@@ -1653,17 +1682,6 @@ function refineDecision(input) {
       if (myLo >= 5 && call <= 0.5 * money && legal.gen) {
         return { chosen: 'gen', target: tableBet, note: '小门能赢一门，跟' };
       }
-    }
-  }
-  if (call > 0 && visNow >= 10 && !potCommittedIn(input)
-    && !(Number(hand.tier) >= 10 && visNow < Number(hand.tier))) {
-    // 用手牌能达到的最大头门比较：连最好的一门都压不过对面成牌，就别跟也别加。
-    const best0 = strategy.bestSplit(ctx.hand, ctx.opts || {});
-    let maxFen0 = Number(hand.tier) || 0;
-    if (best0 && best0.maxmax) maxFen0 = Number(best0.maxmax.fen) || maxFen0;
-    if (maxFen0 < visNow) {
-      const pw = passive();
-      if (pw) return Object.assign(pw, { note: '对面已成牌且我们压不过，认亏' });
     }
   }
   // 例外：手里是地杠以上，或者已经投了大头、对面又很短（≤2 个跟注），
