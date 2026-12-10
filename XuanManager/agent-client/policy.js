@@ -1270,6 +1270,35 @@ function refineDecision(input) {
   }
   // 已经投了不少、这轮跟不起（跟注 > 余额）：能敲就敲，别直接把已投的钱扔掉
   // （客服 2026-12-10：不羁的风 地牌那一手已经喊到 280、剩 400 多，该去）。
+  // ① 已经跟过别人的发招，后面被反手：反招金额 ≤ 自己当前已投的 6 倍，就继续买
+  // （客服 2026-12-10：只要跟过一手，被反 6 倍以内都不该白扔）。
+  // 另外加一道仓位保护：跟注不超过余额的一半，避免为了“守 6 倍”把身家全推出去
+  // （客服提到“要综合考虑继续跟注后被下皮的风险”）。
+  const sixDead = (Number(ctx.handCount) === 3 && bestHeadFen(ctx.hand, ctx.opts || {}) <= 7)
+    || (Number(ctx.handCount) >= 4 && bestHeadFen(ctx.hand, ctx.opts || {}) <= 7);
+  if (call > 0 && money > 0 && myBet > 0 && call <= 6 * myBet && !sixDead
+    && call <= 0.5 * money && !potCommittedIn({ ctx })) {
+    const visSix = maxVisibleOpponentFen(ctx);
+    if ((visSix === 0 || visSix < 10) && money >= call && legal.gen) {
+      return { chosen: 'gen', target: tableBet, note: '跟过一手，被反六倍内，继续买' };
+    }
+    if ((visSix === 0 || visSix < 10) && legal.qiao && money < call) {
+      return { chosen: 'qiao', target: allIn, note: '跟过一手，被反六倍内，敲' };
+    }
+  }
+  // ② 还没成型的一般牌型 + 对方反招很猛 + 自己只投了最初的发招钱：
+  // 按倍率博一手（20% 跟 / 80% 弃），避免盲目追加
+  // （客服 2026-12-10：双向倍率，同时考虑继续跟注后被下皮的风险）。
+  if (call > 0 && money > 0 && myBet > 0 && call >= 3 * myBet
+    && Number(hand.grade) >= 3 && Number(hand.grade) <= 5 && Number(hand.tier) < 9
+    && !hand.hasMain
+    && !potCommittedIn({ ctx })) {
+    if (legal.gen && money >= call && Math.random() < 0.2) {
+      return { chosen: 'gen', target: tableBet, note: '未成型，倍率博一手跟' };
+    }
+    const pFoldRate = passive();
+    if (pFoldRate) return Object.assign(pFoldRate, { note: '未成型，倍率高，放弃追加' });
+  }
   // 自己已经下过注、这轮只是被「翻倍」（追加跟注 ≤ 自己已投的 1.2 倍）：
   // 不管牌多小（最多 6 点尾）都买一手，别把刚下的注白扔；
   // 但超过翻倍太多（>1.2 倍）就按原规则能丢就丢（客服 2026-12-10：归鹤鸣 去 200 被翻到 400 该买）。
