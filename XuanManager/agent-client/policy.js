@@ -1032,6 +1032,23 @@ function maxVisibleRank(ctx) {
 }
 
 // 外面可见的牌里有没有「主牌」（2 / 8 / Q，以及红 4 —— 能凑和牌、板凳）。
+// 外面可见牌里主牌（2/8/Q/红4）的个数：两个以上说明多家都在做大牌。
+function countVisibleMainCards(ctx) {
+  let n = 0;
+  const table = Array.isArray(ctx.table) ? ctx.table : [];
+  for (const item of table) {
+    const cards = (item && Array.isArray(item.cards) ? item.cards : []);
+    for (const card of cards) {
+      if (!Array.isArray(card)) continue;
+      const suit = Number(card[0]) || 0;
+      const num = Number(card[1]) || 0;
+      if (num === 2 || num === 8 || num === 12) n += 1;
+      else if (num === 4 && (suit === 0 || suit === 2)) n += 1;
+    }
+  }
+  return n;
+}
+
 function visibleHasMainCard(ctx) {
   const table = Array.isArray(ctx.table) ? ctx.table : [];
   for (const item of table) {
@@ -1298,6 +1315,13 @@ function refineDecision(input) {
   }
   // 已经投了不少、这轮跟不起（跟注 > 余额）：能敲就敲，别直接把已投的钱扔掉
   // （客服 2026-12-10：不羁的风 地牌那一手已经喊到 280、剩 400 多，该去）。
+  // 外面已经出现两个以上主牌、自己又是烂牌/散牌：多一块钱都不去
+  // （客服 2026-12-10：德高望重买完后外面出现两个主牌、自身牌也差，应该休了然后丢）。
+  if (call > 0 && countVisibleMainCards(ctx) >= 2
+    && (Number(hand.grade) <= 3 || Number(hand.tier) < 6) && !potCommittedIn(input)) {
+    const pMain2 = passive();
+    if (pMain2) return Object.assign(pMain2, { note: '外面两个主牌且自己牌差，不去' });
+  }
   // 审货（客服 2026-12-10）：对子及以上牌型，别人发招→我们跟（审货）→对方再反，
   // 这时对方已经不可能更便宜，直接大金额发招或敲。
   if (call > 0 && money > 0 && myBet > 0 && Number(hand.grade) >= 6
