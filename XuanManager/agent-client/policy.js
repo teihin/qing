@@ -676,7 +676,14 @@ function decideAmount(ctx, ruleDecision) {
       const d2 = strategy.pairFen(cs[2], cs[3], ctx.opts || {});
       return Math.min(d1, d2) >= 8;
     })();
-    if (visBig >= 9 && visBig >= bestHeadFen(ctx.hand, ctx.opts || {}) && !thickDoors) {
+    // 三张阶段：我们这一门已成型（板五九/和五九 9.x），而对面只比我们大一点点
+    // （差 2 点以内）→ 照常发招，别退。
+    // （客服 2026-12-11：德高望重 5♠2♥4♣ 板五九 9.68，外面才 9 点，不该休）
+    const headF = bestHeadFen(ctx.hand, ctx.opts || {});
+    // 对面比我们明显大（≥2 点）就不算“只大一点点”，仍按原规则收手。
+    const formedHeadBeats = Number(ctx.handCount) <= 3 && headF >= 9
+      && visBig > 0 && visBig < headF + 2;
+    if (visBig >= 9 && visBig >= headF && !thickDoors && !formedHeadBeats) {
       if (call > 0 && legal.gen) {
         chosen = 'gen';
         target = tableBet;
@@ -1829,7 +1836,11 @@ function refineDecision(input) {
           const d2 = strategy.pairFen(cs[2], cs[3], ctx.opts || {});
           return Math.min(d1, d2) >= 8;
         })();
-      if (visBet > 0 && visBet >= headBet && !bothDoorsThick) {
+      // 我们自己这一门已经成型（≥8，板五九/和五九/天高八 这类）时，
+      // 对面只大一点点不构成威胁，照常反招——不要因为「对面 9 点」就收手。
+      // （客服 2026-12-11：德高望重 5♠2♥4♣ 有板五九 9.68，外面才 9 点，却停手了）
+      const myHeadFormed = headBet >= 8;
+      if (visBet > 0 && visBet >= headBet && !bothDoorsThick && !myHeadFormed) {
         const c0 = callAction();
         if (c0) return Object.assign(c0, { note: '外面更大，不反招只跟' });
         const p0 = passive();
@@ -1998,7 +2009,13 @@ function refineDecision(input) {
       }
     }
     // 9 点以上的双九/大牌，跟得起时可以直接敲，不要只跟（客服 2026-12-08：暮烟 9/9 该敲）。
-    if (Number(hand.tier) >= 9 && money > 0 && call <= 0.5 * money) {
+    // 但如果对面已经亮出「明显比我们大」的成牌（≥我们 +2 点），就别推全下——
+    // 那是把 9 点往 11 点上撞。
+    // （客服 2026-12-11：德高望重 板五九 9.68 对 天杠 11，不该推）
+    const visPush = maxVisibleOpponentFen(ctx);
+    // 对面只要「比我们大且够 10 点以上（天杠级）」就算压制，不再推全下。
+    const outTooBig = visPush >= 10 && visPush > Number(hand.tier);
+    if (Number(hand.tier) >= 9 && money > 0 && call <= 0.5 * money && !outTooBig) {
       // 有「敲」就直接敲；只有「大」时把注推到全下。
       const q = shove();
       if (q && Math.random() < 0.5) return Object.assign(q, { note: '九点以上敲' });
@@ -2127,7 +2144,11 @@ function refineDecision(input) {
           return Object.assign(callAction(), { note: '短码主牌跟' });
         }
       }
-      if (hand.hasDi && (hand.mainCount || 0) <= 1 && multiway) {
+      // 但我们这一门已经成型（≥8，板五九/和五九/天高八 这类）时不休：
+      // 9 点在小门里已经够硬，人多也不该白扔。
+      // （客服 2026-12-11：德高望重 5♠2♥4♣ 板五九 9.68 人多就休了）
+      const formedHeadMulti = bestHeadFen(ctx.hand, ctx.opts || {}) >= 8;
+      if (hand.hasDi && (hand.mainCount || 0) <= 1 && multiway && !formedHeadMulti) {
         const p = passive();
         if (p) return Object.assign(p, { note: '带地主牌多家人休' });
       }
@@ -2147,7 +2168,13 @@ function refineDecision(input) {
         }
         return Object.assign(c, { note: '主牌便宜跟' });
       }
-      if (canRaise) return Object.assign(raise(), { note: '主牌无跟只能加' });
+      // 没有「跟」档时才只能加；但如果对面已经亮出比我们大的成牌（≥10），
+      // 加注就是送钱，宁可休/丢。
+      // （客服 2026-12-11：德高望重 板五九 9.68 对天杠 11，被这条硬加）
+      const visMain = maxVisibleOpponentFen(ctx);
+      if (canRaise && !(visMain >= 10 && visMain > Number(hand.tier))) {
+        return Object.assign(raise(), { note: '主牌无跟只能加' });
+      }
     }
 
     if (hand.strong) {
