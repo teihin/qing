@@ -1153,6 +1153,19 @@ function countVisibleMainCards(ctx) {
   return n;
 }
 
+// 外面可见的成型牌里，是否有跟我们这一门对子相当或更大的（对方还敢加注就是有更大的牌）。
+function visibleHasPairAbove(ctx, myTier) {
+  const table = Array.isArray(ctx.table) ? ctx.table : [];
+  const need = Number(myTier) - 1.5; // 保留同档位（比如都是对子）也算威胁
+  for (const item of table) {
+    const cards = (item && Array.isArray(item.cards) ? item.cards : []);
+    if (cards.length < 2) continue;
+    const fen = strategy.pairFen(cards[cards.length - 2], cards[cards.length - 1], ctx.opts || {});
+    if (fen >= need && fen >= 14) return true;
+  }
+  return false;
+}
+
 function visibleHasMainCard(ctx) {
   const table = Array.isArray(ctx.table) ? ctx.table : [];
   for (const item of table) {
@@ -1504,23 +1517,38 @@ function refineDecision(input) {
       if (call > 0 && legal.gen) return { chosen: 'gen', target: tableBet, note: '低波带主必跟' };
     }
   }
-  // 外面已经出现两个以上主牌、自己又是烂牌/散牌：多一块钱都不去
-  // （客服 2026-12-10：德高望重买完后外面出现两个主牌、自身牌也差，应该休了然后丢）。
-  if (call > 0 && countVisibleMainCards(ctx) >= 2 && !hand.hasMain
-    && (Number(hand.grade) <= 3 || Number(hand.tier) < 6) && !potCommittedIn(input)) {
-    const pMain2 = passive();
-    if (pMain2) return Object.assign(pMain2, { note: '外面两个主牌且自己牌差，不去' });
-  }
   // 审货（客服 2026-12-10）：对子及以上牌型，别人发招→我们跟（审货）→对方再反，
   // 这时对方已经不可能更便宜，直接大金额发招或敲。
+  // 但（客服 2026-12-11 修正）：**我们的对子是明牌、外面都看得到，对手还敢一路加注，
+  // 说明他有更大的牌**——这时对子也该止损，不能陪着一直加到全下。
+  // 判据：对子已经亮出来 + 对方连加 ≥3 手 + 追加注超过自己余额一半 → 认亏。
   if (call > 0 && money > 0 && myBet > 0 && Number(hand.grade) >= 6
     && num(ctx.raiserRaises, 0) >= 2 && !potCommittedIn(input)) {
+    const pairVisible = visibleHasPairAbove(ctx, Number(hand.tier));
+    // 主牌与否不影响这条：对手看得到我们的对子还敢反复加，说明他有更大的成型牌，
+    // 再跟下去就是送钱（客服 2026-12-11：欲望失宠 虎头对 J 一路跟到 6400，输 6360）。
+    // 「对方还敢加」的判据：连加 ≥3 手，或这轮追加注 ≥4 个底皮（底皮20 → 80 以上）
+    // 客服 2026-12-11：欲望失宠 对子明牌，对方 800→1600→3200→6400 一路加，
+    // 在 800 那一档就该走人，不该等到全下。
+    const oppVeryHot = num(ctx.raiserRaises, 0) >= 3
+      || (call >= 4 * unit && num(ctx.raiserRaises, 0) >= 2);
+    if (pairVisible && oppVeryHot) {
+      const pPair = passive();
+      if (pPair) return Object.assign(pPair, { note: '对子明牌对手还连加，认亏' });
+    }
     if (legal.qiao) {
       return { chosen: 'qiao', target: allIn, note: '对子审货后对方再反，直接敲' };
     }
     if (canRaise) {
       return { chosen: 'da', target: dynamicTargets[dynamicTargets.length - 1], note: '对子审货后对方再反，大金额发招' };
     }
+  }
+  // 外面已经出现两个以上主牌、自己又是烂牌/散牌：多一块钱都不去
+  // （客服 2026-12-10：德高望重买完后外面出现两个主牌、自身牌也差，应该休了然后丢）。
+  if (call > 0 && countVisibleMainCards(ctx) >= 2 && !hand.hasMain
+    && (Number(hand.grade) <= 3 || Number(hand.tier) < 6) && !potCommittedIn(input)) {
+    const pMain2 = passive();
+    if (pMain2) return Object.assign(pMain2, { note: '外面两个主牌且自己牌差，不去' });
   }
   // ① 已经跟过别人的发招，后面被反手：反招金额 ≤ 自己当前已投的 6 倍，就继续买
   // （客服 2026-12-10：只要跟过一手，被反 6 倍以内都不该白扔）。
