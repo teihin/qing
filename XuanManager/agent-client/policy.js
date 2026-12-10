@@ -1489,8 +1489,21 @@ function refineDecision(input) {
   }
   // 一般牌型（grade 4~5）接近必发招：没人下注且能加注就先发一手
   // （客服 2026-12-10：一般牌型要提高主动发招概率，接近必发）。
+  // 「一般牌型必发」也要看实际组合：两张牌组合不出成型牌（最好一门 <8）时不发。
+  // （客服 2026-12-11：2♦J♠ 只有 3 点，靠 grade=4 就必发了）
+  let twoFlatGeneral = false;
+  if (Number(ctx.handCount) <= 2) {
+    const l2v = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    let b2v = 0;
+    for (let a = 0; a < l2v.length; a += 1) {
+      for (let b = a + 1; b < l2v.length; b += 1) {
+        b2v = Math.max(b2v, strategy.pairFen(l2v[a], l2v[b], ctx.opts || {}));
+      }
+    }
+    twoFlatGeneral = b2v < 8;
+  }
   if (call <= 0 && canRaise && Number(hand.grade) >= 4 && Number(hand.grade) <= 5
-    && !hand.strong && Math.random() < 0.85) {
+    && !hand.strong && !twoFlatGeneral && Math.random() < 0.85) {
     return { chosen: 'da', target: dynamicTargets[0], note: '一般牌型必发' };
   }
   const sixDead = (Number(ctx.handCount) === 3 && bestHeadFen(ctx.hand, ctx.opts || {}) <= 7)
@@ -1556,7 +1569,21 @@ function refineDecision(input) {
         if (p3) return Object.assign(p3, { note: '烂牌高芒高波，偶尔不去' });
       }
     }
-    if (call <= 0 && canRaise && Math.random() < 0.3) {
+    // 两张牌阶段：如果这两张**组合不出成型牌**（最好一门 <8），就别主动发招。
+    // 8♥8♠ 这种颜色不同的 8 只有 6 点，不是对子，发招就是送钱。
+    // （客服 2026-12-11：欲望失宠 8♥8♠ 牌力 6.16 还在发招 40）
+    let twoCardFlat = false;
+    if (Number(ctx.handCount) <= 2) {
+      const l2 = (Array.isArray(ctx.hand) ? ctx.hand : []);
+      let b2 = 0;
+      for (let a = 0; a < l2.length; a += 1) {
+        for (let b = a + 1; b < l2.length; b += 1) {
+          b2 = Math.max(b2, strategy.pairFen(l2[a], l2[b], ctx.opts || {}));
+        }
+      }
+      twoCardFlat = b2 < 8;
+    }
+    if (call <= 0 && canRaise && Math.random() < 0.3 && !twoCardFlat) {
       return { chosen: 'da', target: dynamicTargets[0], note: '烂牌低芒发招' };
     }
   // 【硬规则】对面外面 2 张已经比我们「任意两两组合」都大 → 直接放弃，不再跟/加。
@@ -2281,7 +2308,20 @@ function refineDecision(input) {
   const isLastToAct = Number(ctx.roundActs || 0) >= Math.max(1, Number(ctx.playersLeft || 1) - 1)
     && call <= 0;
   // 散牌不享受「最后一个说话必发招」（客服口径：散牌基本不发招/不跟）。
-  if (isLastToAct && Number(hand.tier) >= 5 && Number(hand.grade) >= 3) {
+  // 但「两张牌阶段且组合不出成型牌（<8点）」时也不发：8♥8♠ 只有 6 点，
+  // 最后说话也不该拿它去发招。
+  let twoFlatLast = false;
+  if (Number(ctx.handCount) <= 2) {
+    const l2l = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    let b2l = 0;
+    for (let a = 0; a < l2l.length; a += 1) {
+      for (let b = a + 1; b < l2l.length; b += 1) {
+        b2l = Math.max(b2l, strategy.pairFen(l2l[a], l2l[b], ctx.opts || {}));
+      }
+    }
+    twoFlatLast = b2l < 8;
+  }
+  if (isLastToAct && Number(hand.tier) >= 5 && Number(hand.grade) >= 3 && !twoFlatLast) {
     // 有加注档才发招；没有档位时不能退化成敲（敲是全下，等于拿小牌梭哈）。
     if (canRaise && dynamicTargets.length > 0) {
       return { chosen: 'da', target: dynamicTargets[0], note: '最后一个说话，不白拿好牌' };
@@ -2350,7 +2390,22 @@ function refineDecision(input) {
     if (canRaise) return { chosen: 'da', target: dynamicTargets[0], note: '有主抢芒果发招' };
     if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '有主抢芒果敲' };
   }
-  if (bigMango && canRaise && hand.grade >= 4 && !hand.trashGrade) {
+  // 两张牌阶段：组合不出成型牌（最好一门 <8）时，「大芒果发招」也要收手——
+  // 芒果只有 200（1 个底皮级别）时更没必要拿 3 点的牌去发。
+  // （客服 2026-12-11：欲望失宠 8♥8♠、2♦J♠ 这类都在发招）
+  (function () {}());
+  let twoFlatMango = false;
+  if (Number(ctx.handCount) <= 2) {
+    const l2g = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    let b2g = 0;
+    for (let a = 0; a < l2g.length; a += 1) {
+      for (let b = a + 1; b < l2g.length; b += 1) {
+        b2g = Math.max(b2g, strategy.pairFen(l2g[a], l2g[b], ctx.opts || {}));
+      }
+    }
+    twoFlatMango = b2g < 8;
+  }
+  if (bigMango && canRaise && hand.grade >= 4 && !hand.trashGrade && !twoFlatMango) {
     return { chosen: 'da', target: dynamicTargets[0], note: '大芒果发招' };
   }
   // 没人下注：带主牌且牌力 ≥5，可以主动发招吃底皮芒果（客服：2+4 带主要发招）。
@@ -2385,6 +2440,24 @@ function refineDecision(input) {
       && ((visMain > 0 && visMain >= headMain) || (visSingle >= 8 && headMain <= visSingle))) {
       const pw = passive();
       if (pw) return Object.assign(pw, { note: '外面比我们大，有主也过和' });
+    }
+    // 两张牌阶段：如果这两张组合不出成型牌（最好一门 <8），带主也不发招。
+    // 8♥8♠ 颜色不同只有 6 点，不是对子，靠「带 8」就发招是送钱。
+    // （客服 2026-12-11：欲望失宠 8♥8♠ 牌力 6.16 发招 40）
+    let twoFlatMain = false;
+    if (Number(ctx.handCount) <= 2) {
+      const l2m = (Array.isArray(ctx.hand) ? ctx.hand : []);
+      let b2m = 0;
+      for (let a = 0; a < l2m.length; a += 1) {
+        for (let b = a + 1; b < l2m.length; b += 1) {
+          b2m = Math.max(b2m, strategy.pairFen(l2m[a], l2m[b], ctx.opts || {}));
+        }
+      }
+      twoFlatMain = b2m < 8;
+    }
+    if (twoFlatMain) {
+      const pf2 = passive();
+      if (pf2) return Object.assign(pf2, { note: '两张没成型，带主也不发招' });
     }
     return { chosen: 'da', target: dynamicTargets[0], note: '有主发招' };
   }
