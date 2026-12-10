@@ -651,6 +651,20 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
       }
     }
   }
+  // 【成型门优先】没有任何明牌时，先在所有拆法里找「最大门最高」的；
+  // 如果那个拆法的最大门 ≥8（丁长九/板五九/地杠/对子这类成型牌），就直接用它，
+  // 不要为了“两门都平”把成型门拆散。
+  // （客服 2026-12-11：沈子川 7♠4♠3♥6♣ 有丁长九 9.66，却被扯成 7.11/3.10。）
+  if (cards.length >= 4 && other === 0) {
+    const headTop = splitCandidates(cards, opts)
+      .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0];
+    if (headTop && headTop.hi >= 8 && headTop.lo < 6) {
+      return {
+        cards: headTop.cards.slice(0, 4),
+        reason: '保住成型门（' + headTop.hi + '/' + headTop.lo + '）',
+      };
+    }
+  }
   if (maxmax.fen < 10 && cards.length >= 4 && other === 0) {
     // 同点数优先用“门里更大的牌”组成头（Q+7 比 2+7 更强，客服 2026-12-09）。
     // 客服 2026-12-11 细化：点数相同（比如都是 9点/7点）时，要挑**大门头牌最大**的那种拆法——
@@ -718,6 +732,18 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
           reason: '外面压不过，但大门能赢他一门，把大门做大（' + winOne.hi + '/' + winOne.lo + '）',
         };
       }
+    }
+    // 连「大门赢一门」的空都没有时，也要先看有没有成型门（地杠/九王/对子）：
+    // 有就保住它，别为了“两门都均衡”把 10 点拆成 6/4。
+    // （客服 2026-12-11：地杠对天杠，拆成 6.18/4.16 而不是地杠 10。）
+    const formed = candidates
+      .filter((item) => item.hi >= 8)
+      .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo))[0];
+    if (formed && formed.hi >= 10) {
+      return {
+        cards: formed.cards.slice(0, 4),
+        reason: '外面压不过但保成型门（' + formed.hi + '/' + formed.lo + '）',
+      };
     }
     const fallback = candidates
       .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi)

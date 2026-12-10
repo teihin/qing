@@ -1517,6 +1517,26 @@ function refineDecision(input) {
     const pFoldRate = passive();
     if (pFoldRate) return Object.assign(pFoldRate, { note: '未成型，倍率高，放弃追加' });
   }
+  // 【四张两门都平庸（最大门 <8 且最小门 ≤4）】→ 抢芒果没意义，直接放弃。
+  // 客服 2026-12-11：陆青雪 6♠7♣8♠9♣ 拆出来最好 7点/3点，两门都废，
+  // 却跟着抢芒果 2760；而沈子川 7♠4♠3♥6♣ 有丁长九 9.66，反而该抢。
+  if (call > 0 && Number(ctx.handCount) >= 4 && !hand.strong && !potCommittedIn(input)) {
+    const spM = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+    const csM = (spM && spM.cards) || [];
+    if (csM.length >= 4) {
+      const m1 = strategy.pairFen(csM[0], csM[1], ctx.opts || {});
+      const m2 = strategy.pairFen(csM[2], csM[3], ctx.opts || {});
+      const hiM = Math.max(m1, m2);
+      // 「平庸」= 没有任何一门成型（最高门 <8）。只要有一门 8 点以上（含丁长九/
+      // 板五九这种 9 点、地杠 10），就值得抢芒果——哪怕另一门很薄。
+      // 客服 2026-12-11：沈子川 7♠4♠3♥6♣ 有丁长九 9.66 该抢；
+      // 陆青雪 6♠7♣8♠9♣ 最好只有 7 点、另一门 3 点，两门都废才不该抢。
+      if (hiM < 8) {
+        const pFlat = passive();
+        if (pFlat) return Object.assign(pFlat, { note: '两门都平庸，抢芒果没意义' });
+      }
+    }
+  }
   // 烂牌（歪招牌型，grade 3）：30% 机率低芒发招或跟；高芒果+高波波时留 10~20% 概率不去
   // （客服 2026-12-10）。
   if (Number(hand.grade) === 3 && !hand.strong) {
