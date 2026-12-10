@@ -672,7 +672,10 @@ function decideAmount(ctx, ruleDecision) {
   // → 一律不发招（芒果也不行），只能跟/休/丢
   // （客服 2026-12-10：洛子霜 J♣6♦10♣ 啥都没有还下 840，明显送钱；
   //  至少要“有可能组合出大牌”才许发招）。
-  if (chosen === 'da' && Number(ctx.handCount) === 3 && !hand.strong && !hand.hasMain
+  // 注意：这里不排除“带主”——bestHeadFen ≤7 已经说明三张里任何两两组合都到不了 8 点，
+  // 带 8/8 这种同数不同色（6 点）也组合不出大牌，照样不该发招
+  // （客服 2026-12-10：雾漫版 4♦8♠8♥ 已看到第四张，还下 358）。
+  if (chosen === 'da' && Number(ctx.handCount) >= 3 && !hand.strong
     && bestHeadFen(ctx.hand, ctx.opts || {}) <= 7) {
     const small3 = dynamicTargets.filter((v) => v > 0 && v <= 2 * unit).sort((a, b) => a - b)[0];
     if (call <= 0) {
