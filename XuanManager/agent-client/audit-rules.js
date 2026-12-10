@@ -1,0 +1,83 @@
+// 规则冲突审计：检查同一局面下，规则是否互相矛盾、是否出现明显不合理动作
+const strategy = require('./strategy');
+const policy = require('./policy');
+const path = require('path');
+policy.init({mode:'amount',persona:1,weakBetMinFen:7,modelPath:require('path').join(__dirname,'models','human_policy_v7.json'),
+  logger:()=>{},counterRaise:true,counterSmallUnits:1.5,counterMinTier:11,mainShoveChance:0.1,callGate:true,
+  callGateUnits:1.5,callGateStackRatio:0.5,gambleMinUnits:3,gambleMaxStackRatio:0.35,gambleChance:0.2,
+  mangoEnabled:true,mangoBase:1000,mangoMainMultiplier:1.5,mangoXiuBase:320,mangoCouBase:240,
+  mangoTrashLimit:320,mangoTrashStackMax:600,aggression:0.5});
+
+const issues = {};
+function flag(kind, detail, ctx, r) {
+  issues[kind] = issues[kind] || [];
+  if (issues[kind].length < 5) {
+    issues[kind].push({detail, action:r&&r.action, amount:r&&r.amount,
+      hand: (ctx.hand||[]).map(c=>c.join(':')).join(' '), call: ctx.genScore, money: ctx.money,
+      grade: strategy.handGrade(ctx.hand).name, note: (r&&r.reason||'').slice(-40)});
+  }
+}
+
+let seed = 777;
+const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+const pick = (a) => a[Math.floor(rnd()*a.length)];
+function randHand(n){ const used={}, out=[]; while(out.length<n){ const s=Math.floor(rnd()*4), v=1+Math.floor(rnd()*13); const k=s+':'+v; if(used[k])continue; used[k]=1; out.push([s,v]); } return out; }
+
+const N = Number(process.env.N || 30000);
+for (let i=0;i<N;i++){
+  const hc = pick([2,2,2,3,3,4,4]);
+  const hand = randHand(hc);
+  const unit = pick([1,20,20,50]);
+  const players = pick([2,2,3,4,5]);
+  const money = Math.max(unit*2, Math.round(rnd()*80)*unit);
+  const myBet = Math.round(rnd()*15)*unit;
+  const call = pick([0,0,unit,unit*2,unit*5,unit*10,unit*30]);
+  const table = [];
+  const others = Math.min(players-1, 3);
+  for (let j=0;j<others;j++){ if(rnd()<0.45) continue; table.push({seat:j+1, cards:randHand(Math.min(hc,2)), bet:Math.round(rnd()*8)*unit, money}); }
+  const ctx = {hand, handCount:hc, role:pick(['丢休敲大不不','丢休敲大跟滚','丢不敲大跟滚','丢不敲不不不','丢休敲不不不','丢不敲不跟不']),
+    weakBetMinFen:7, roomSetting:'底皮'+unit+'/'+unit*2, money, minBuyin:unit*10,
+    playersStart:players, playersLeft:players, foldsSoFar:0, roundActs:Math.round(rnd()*players),
+    ownActionCount:Math.round(rnd()*2), ownLastAction:pick(['none','大','敲','跟']),
+    seat:1, roundNumber:10, hour:12, weekday:4, isBanker:0, intent:'neutral',
+    genScore:call, tableBet:myBet+call, myBet, beicount:myBet+call,
+    mangAmount:Math.round(rnd()*30)*unit, mangTimes:Math.round(rnd()*2),
+    minOppMoney:money, raiserMoney:money, raiserRaises:Math.round(rnd()*3),
+    betUnits:[call||unit,(call||unit)*2], beiShuMax:call, table};
+  let r;
+  try { r = policy.decide(ctx, strategy.decide(ctx)); } catch(e){ flag('抛异常', e.message, ctx); continue; }
+  const grade = strategy.handGrade(hand).grade;
+
+  // ① 散牌却发招/跟（除高芒果例外）
+  const highMango = Number(ctx.mangAmount)>0 && Number(ctx.mangAmount) >= 0.5*money;
+  const hasMain0 = hand.some(c=>[2,8,12].includes(c[1]));
+  if (grade<=2 && !hasMain0 && (r.action==='da'||r.action==='gen') && !highMango) flag('散牌发招/跟', 'grade2 仍在买牌', ctx, r);
+  // ② 带主却弃（三种合法例外之外）
+  const hasMain = hand.some(c=>[2,8,12].includes(c[1]));
+  if (hasMain && r.action==='diu' && call>0) {
+    const sp = strategy.chooseSplit(hand,{},table); const cs=sp.cards||[];
+    const dead4 = hc>=4 && cs.length>=4 && Math.max(strategy.pairFen(cs[0],cs[1],{}),strategy.pairFen(cs[2],cs[3],{}))<=7;
+    let cands3 = 0;
+    if (hc===3) { for (let a=0;a<3;a++) for (let b=a+1;b<3;b++) cands3 = Math.max(cands3, strategy.pairFen(hand[a],hand[b],{})); }
+    const dead3 = hc===3 && cands3<=7;
+    const vis10 = Math.max(0,...table.map(t=>{const c=(t.cards||[]);return c.length>=2?strategy.pairFen(c[c.length-2],c[c.length-1],{}):0}));
+    if (!dead4 && !dead3 && !(vis10>=10)) flag('带主弃牌', 'hasMain 仍弃', ctx, r);
+  }
+  // ③ 跟注 0 却敲/跟
+  if (call===0 && (r.action==='qiao'||r.action==='gen') && ctx.tableBet<=myBet) flag('无注却跟/敲', 'call=0', ctx, r);
+  // ④ 加注超余额
+  if (r.action==='da' && Number(r.amount) > myBet+money) flag('加注超余额', 'amount>stack', ctx, r);
+  // ⑤ 四张死牌却敲/大
+  if ((r.action==='qiao'||r.action==='da') && hc>=4) {
+    const sp = strategy.chooseSplit(hand,{},table); const cs=sp.cards||[];
+    if (cs.length>=4 && Math.max(strategy.pairFen(cs[0],cs[1],{}),strategy.pairFen(cs[2],cs[3],{}))<=7 && !hasMain) flag('死牌敲/大', 'dead4 仍加注', ctx, r);
+  }
+  // ⑥ 最后说话（roundActs 够）且点力≥5 却休
+  const roleFlags = strategy.parseRole(ctx.role);
+  if (ctx.roundActs >= players-1 && call===0 && strategy.handGrade(hand).grade>=4
+      && roleFlags.da && r.action==='xiu') flag('最后说话却休', 'lastToAct xiu', ctx, r);
+}
+console.log('审计样本', N);
+const keys = Object.keys(issues);
+if (!keys.length) console.log('未发现问题');
+else { for (const k of keys) { console.log('\n【'+k+'】 '+issues[k].length+(issues[k].length>=5?'+':'')); issues[k].forEach(x=>console.log('   ', JSON.stringify(x))); } }

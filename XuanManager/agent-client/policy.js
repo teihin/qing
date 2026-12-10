@@ -578,11 +578,13 @@ function decideAmount(ctx, ruleDecision) {
     }
     const hiOnTable = ranks3.some((r) => r >= 7 || r === 2);
     if (hiOnTable && bestHeadFen(ctx.hand, ctx.opts || {}) < 8) {
+      // 低波（≤3000）且带主：客服要求“基本必发、必跟”，这里不降到休。
+      const lowStackMain = hand.hasMain && money > 0 && money <= 3000;
       if (call > 0 && legal.gen) {
         chosen = 'gen';
         target = tableBet;
         guardNote += '；面上有人买高牌，改跟';
-      } else if (legal.xiu) {
+      } else if (legal.xiu && !(lowStackMain && legal.da)) {
         chosen = 'xiu';
         target = null;
         guardNote += '；面上有人买高牌，改休';
@@ -594,11 +596,12 @@ function decideAmount(ctx, ruleDecision) {
     // J/K/10 这些凑不出大牌，不算威慑。
     const main3 = visibleHasMainCard(ctx);
     if (main3 && bestHeadFen(ctx.hand, ctx.opts || {}) < 9) {
+      const lowStackMain3 = hand.hasMain && money > 0 && money <= 3000;
       if (call > 0 && legal.gen) {
         chosen = 'gen';
         target = tableBet;
         guardNote += '；对面亮主牌，改跟';
-      } else if (legal.xiu) {
+      } else if (legal.xiu && !(lowStackMain3 && legal.da)) {
         chosen = 'xiu';
         target = null;
         guardNote += '；对面亮主牌，改休';
@@ -775,6 +778,27 @@ function decideAmount(ctx, ruleDecision) {
     guardNote += '；改敲';
   }
 
+  // 最终兜底④：本轮没人下注（call=0）时，「敲」和「跟」都没有意义
+  // （敲=全下梭哈、跟=跟 0）。有加注档就改成最小档发招，否则退回休/丢。
+  if ((chosen === 'qiao' || chosen === 'gen') && call <= 0) {
+    const smallT = dynamicTargets.filter((v) => v > 0).sort((a, b) => a - b)[0];
+    if (smallT) {
+      chosen = 'da';
+      target = smallT;
+      amount = null;
+      postChanges.push('无注改发招');
+    } else if (legal.xiu) {
+      chosen = 'xiu';
+      target = null;
+      amount = null;
+      postChanges.push('无注不许敲/跟→休');
+    } else if (legal.diu) {
+      chosen = 'diu';
+      target = null;
+      amount = null;
+      postChanges.push('无注不许敲/跟→丢');
+    }
+  }
   // 最终兜底②：四张已定型且明显不行（最小门 ≤1 或 最大门 ≤7）时，敲/大一律不允许。
   // 客服 2026-12-10：洛子霜 4 张全看完、牌差，别人都休下来了，他却主动敲。
   if ((chosen === 'qiao' || chosen === 'da') && Number(ctx.handCount) >= 4 && !hand.strong) {
@@ -801,6 +825,38 @@ function decideAmount(ctx, ruleDecision) {
           postChanges.push('死牌不许敲→弃');
         }
       }
+    }
+  }
+  // 最终兜底③：散牌（grade ≤2）且无主，不允许发招或跟牌，
+  // 只允许 休 / 丢（高芒果例外）。这条把「九点以上推」「已投入跟」「识破打鸡跟」
+  // 这些零散规则一次性兜住。
+  if ((chosen === 'da' || chosen === 'gen') && Number(hand.grade) <= 2 && !hand.hasMain) {
+    const mangX = num(ctx.mangAmount, 0);
+    const mangoOk = mangX > 0 && money > 0 && mangX >= 0.5 * money;
+    if (!mangoOk) {
+      if (legal.xiu) {
+        chosen = 'xiu';
+        target = null;
+        amount = null;
+        postChanges.push('散牌不许买→休');
+      } else if (legal.diu) {
+        chosen = 'diu';
+        target = null;
+        amount = null;
+        postChanges.push('散牌不许买→丢');
+      }
+    }
+  }
+  // 最终兜底⑤：我是这一圈最后一个说话、没人下注、牌级 ≥4（一般牌型以上）：
+  // 绝不能休（一休这一圈就结束，好牌白拿）。有加注档就发最小档。
+  if (chosen === 'xiu' && call <= 0 && Number(hand.grade) >= 4) {
+    const lastNow = Number(ctx.roundActs || 0) >= Math.max(1, Number(ctx.playersLeft || 1) - 1);
+    const lowT = dynamicTargets.filter((v) => v > 0).sort((a, b) => a - b)[0];
+    if (lastNow && lowT) {
+      chosen = 'da';
+      target = lowT;
+      amount = null;
+      postChanges.push('最后说话不许休→发招');
     }
   }
   // 最终兜底：带主牌不许弃（客服 2026-12-10 连续多次反馈）。
@@ -1384,8 +1440,10 @@ function refineDecision(input) {
   // （客服 2026-12-10：前面投了 1000、又跟了 800/600/700，不能突然直接丢）。
   // 上限只按「余额+已跟」的 6 倍判断（客服口径），不再额外卡半个身家，
   // 否则「投 1000、跟 700、反 3000」这种就没法连贯。钱不够时走敲。
+  // 真正的散牌（grade ≤2 且无主）不享受六倍连贯：散牌基本不跟（客服口径）。
+  const pureScatter = Number(hand.grade) <= 2 && !hand.hasMain;
   if (call > 0 && money > 0 && myBet > 0 && call <= 6 * (money + myBet) && !sixDead
-    && !potCommittedIn({ ctx })) {
+    && !pureScatter && !potCommittedIn({ ctx })) {
     const visSix = maxVisibleOpponentFen(ctx);
     if ((visSix === 0 || visSix < 10) && money >= call && legal.gen) {
       return { chosen: 'gen', target: tableBet, note: '跟过一手，被反六倍内，继续买' };
@@ -1433,7 +1491,7 @@ function refineDecision(input) {
   }
   // 外面已经出现两个以上主牌、自己又是烂牌/散牌：多一块钱都不去
   // （客服 2026-12-10：德高望重买完后外面出现两个主牌、自身牌也差，应该休了然后丢）。
-  if (call > 0 && countVisibleMainCards(ctx) >= 2
+  if (call > 0 && countVisibleMainCards(ctx) >= 2 && !hand.hasMain
     && (Number(hand.grade) <= 3 || Number(hand.tier) < 6) && !potCommittedIn(input)) {
     const pMain2 = passive();
     if (pMain2) return Object.assign(pMain2, { note: '外面两个主牌且自己牌差，不去' });
@@ -1472,8 +1530,9 @@ function refineDecision(input) {
       return { chosen: 'qiao', target: allIn, note: '身家小又已发招，直接敲' };
     }
   }
+  const pureScatter2 = Number(hand.grade) <= 2 && !hand.hasMain;
   if (call > 0 && money > 0 && myBet >= 5 * unit && Number(hand.tier) >= 5
-    && !potCommittedIn(input)) {
+    && !pureScatter2 && !potCommittedIn(input)) {
     const visDeep = maxVisibleOpponentFen(ctx);
     if (visDeep === 0 || visDeep < Number(hand.tier)) {
       if (money >= call && legal.gen) {
@@ -1495,7 +1554,7 @@ function refineDecision(input) {
   }
   // 已经跟满这一轮（已投 ≥ 跟注）、对面又是短码或注很小：直接跟，不要扔
   // （客服 2026-12-09：豆豆 已投 280、对面只有 420 敲了，不能丢）。
-  if (call > 0 && money > 0 && myBet >= call * 0.9 && !potCommittedIn(input)) {
+  if (call > 0 && money > 0 && myBet >= call * 0.9 && !pureScatter2 && !potCommittedIn(input)) {
     const raiserShort = num(ctx.raiserMoney, 0) > 0 && num(ctx.raiserMoney, 0) <= 2 * call;
     if ((raiserShort || call <= 5 * unit) && legal.gen) {
       return { chosen: 'gen', target: tableBet, note: '已跟满且对手短，跟' };
@@ -2011,8 +2070,11 @@ function refineDecision(input) {
   const isLastToAct = Number(ctx.roundActs || 0) >= Math.max(1, Number(ctx.playersLeft || 1) - 1)
     && call <= 0;
   // 散牌不享受「最后一个说话必发招」（客服口径：散牌基本不发招/不跟）。
-  if (isLastToAct && Number(hand.tier) >= 5 && canRaise && Number(hand.grade) >= 3) {
-    return { chosen: 'da', target: dynamicTargets[0], note: '最后一个说话，不白拿好牌' };
+  if (isLastToAct && Number(hand.tier) >= 5 && Number(hand.grade) >= 3) {
+    // 有加注档才发招；没有档位时不能退化成敲（敲是全下，等于拿小牌梭哈）。
+    if (canRaise && dynamicTargets.length > 0) {
+      return { chosen: 'da', target: dynamicTargets[0], note: '最后一个说话，不白拿好牌' };
+    }
   }
   // 散牌（2 级）一律不主动买牌，带主也一样——只有芒果够大时才去抢
   // （客服 2026-12-10：散牌都可以直接休、再丢；歪招牌型（烂牌 3 级）才可以偶尔买）。
