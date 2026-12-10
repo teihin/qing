@@ -1372,6 +1372,65 @@ function refineDecision(input) {
       }
     }
   }
+  // 一般牌型（grade 4~5）接近必发招：没人下注且能加注就先发一手
+  // （客服 2026-12-10：一般牌型要提高主动发招概率，接近必发）。
+  if (call <= 0 && canRaise && Number(hand.grade) >= 4 && Number(hand.grade) <= 5
+    && !hand.strong && Math.random() < 0.85) {
+    return { chosen: 'da', target: dynamicTargets[0], note: '一般牌型必发' };
+  }
+  const sixDead = (Number(ctx.handCount) === 3 && bestHeadFen(ctx.hand, ctx.opts || {}) <= 7)
+    || (Number(ctx.handCount) >= 4 && bestHeadFen(ctx.hand, ctx.opts || {}) <= 7);
+  // 反招上限按「自身余额 + 已跟金额」的 6 倍算，决策才前后连贯
+  // （客服 2026-12-10：前面投了 1000、又跟了 800/600/700，不能突然直接丢）。
+  // 上限只按「余额+已跟」的 6 倍判断（客服口径），不再额外卡半个身家，
+  // 否则「投 1000、跟 700、反 3000」这种就没法连贯。钱不够时走敲。
+  if (call > 0 && money > 0 && myBet > 0 && call <= 6 * (money + myBet) && !sixDead
+    && !potCommittedIn({ ctx })) {
+    const visSix = maxVisibleOpponentFen(ctx);
+    if ((visSix === 0 || visSix < 10) && money >= call && legal.gen) {
+      return { chosen: 'gen', target: tableBet, note: '跟过一手，被反六倍内，继续买' };
+    }
+    if ((visSix === 0 || visSix < 10) && legal.qiao && money < call) {
+      return { chosen: 'qiao', target: allIn, note: '跟过一手，被反六倍内，敲' };
+    }
+  }
+  // ② 还没成型的一般牌型 + 对方反招很猛 + 自己只投了最初的发招钱：
+  // 按倍率博一手（20% 跟 / 80% 弃），避免盲目追加
+  // （客服 2026-12-10：双向倍率，同时考虑继续跟注后被下皮的风险）。
+  if (call > 0 && money > 0 && myBet > 0 && call >= 3 * myBet
+    && Number(hand.grade) >= 3 && Number(hand.grade) <= 5 && Number(hand.tier) < 9
+    && !hand.hasMain
+    && !potCommittedIn({ ctx })) {
+    if (legal.gen && money >= call && Math.random() < 0.2) {
+      return { chosen: 'gen', target: tableBet, note: '未成型，倍率博一手跟' };
+    }
+    const pFoldRate = passive();
+    if (pFoldRate) return Object.assign(pFoldRate, { note: '未成型，倍率高，放弃追加' });
+  }
+  // 烂牌（歪招牌型，grade 3）：30% 机率低芒发招或跟；高芒果+高波波时留 10~20% 概率不去
+  // （客服 2026-12-10）。
+  if (Number(hand.grade) === 3 && !hand.strong) {
+    const mangNow3 = num(ctx.mangAmount, 0);
+    const highMango3 = mangNow3 >= 0.5 * money && money > 0;
+    const highStack3 = Number(ctx.playersLeft || 0) >= 2 && money >= 3000;
+    if (highMango3 && highStack3) {
+      if (Math.random() < 0.15) {
+        const p3 = passive();
+        if (p3) return Object.assign(p3, { note: '烂牌高芒高波，偶尔不去' });
+      }
+    }
+    if (call <= 0 && canRaise && Math.random() < 0.3) {
+      return { chosen: 'da', target: dynamicTargets[0], note: '烂牌低芒发招' };
+    }
+    if (call > 0 && legal.gen && Math.random() < 0.3) {
+      return { chosen: 'gen', target: tableBet, note: '烂牌跟一手' };
+    }
+    // 低波波（≤3000）且带主：基本必发、必跟
+    if (money <= 3000 && hand.hasMain) {
+      if (call <= 0 && canRaise) return { chosen: 'da', target: dynamicTargets[0], note: '低波带主必发' };
+      if (call > 0 && legal.gen) return { chosen: 'gen', target: tableBet, note: '低波带主必跟' };
+    }
+  }
   // 外面已经出现两个以上主牌、自己又是烂牌/散牌：多一块钱都不去
   // （客服 2026-12-10：德高望重买完后外面出现两个主牌、自身牌也差，应该休了然后丢）。
   if (call > 0 && countVisibleMainCards(ctx) >= 2
@@ -1394,31 +1453,6 @@ function refineDecision(input) {
   // （客服 2026-12-10：只要跟过一手，被反 6 倍以内都不该白扔）。
   // 另外加一道仓位保护：跟注不超过余额的一半，避免为了“守 6 倍”把身家全推出去
   // （客服提到“要综合考虑继续跟注后被下皮的风险”）。
-  const sixDead = (Number(ctx.handCount) === 3 && bestHeadFen(ctx.hand, ctx.opts || {}) <= 7)
-    || (Number(ctx.handCount) >= 4 && bestHeadFen(ctx.hand, ctx.opts || {}) <= 7);
-  if (call > 0 && money > 0 && myBet > 0 && call <= 6 * myBet && !sixDead
-    && call <= 0.5 * money && !potCommittedIn({ ctx })) {
-    const visSix = maxVisibleOpponentFen(ctx);
-    if ((visSix === 0 || visSix < 10) && money >= call && legal.gen) {
-      return { chosen: 'gen', target: tableBet, note: '跟过一手，被反六倍内，继续买' };
-    }
-    if ((visSix === 0 || visSix < 10) && legal.qiao && money < call) {
-      return { chosen: 'qiao', target: allIn, note: '跟过一手，被反六倍内，敲' };
-    }
-  }
-  // ② 还没成型的一般牌型 + 对方反招很猛 + 自己只投了最初的发招钱：
-  // 按倍率博一手（20% 跟 / 80% 弃），避免盲目追加
-  // （客服 2026-12-10：双向倍率，同时考虑继续跟注后被下皮的风险）。
-  if (call > 0 && money > 0 && myBet > 0 && call >= 3 * myBet
-    && Number(hand.grade) >= 3 && Number(hand.grade) <= 5 && Number(hand.tier) < 9
-    && !hand.hasMain
-    && !potCommittedIn({ ctx })) {
-    if (legal.gen && money >= call && Math.random() < 0.2) {
-      return { chosen: 'gen', target: tableBet, note: '未成型，倍率博一手跟' };
-    }
-    const pFoldRate = passive();
-    if (pFoldRate) return Object.assign(pFoldRate, { note: '未成型，倍率高，放弃追加' });
-  }
   // 自己已经下过注、这轮只是被「翻倍」（追加跟注 ≤ 自己已投的 1.2 倍）：
   // 不管牌多小（最多 6 点尾）都买一手，别把刚下的注白扔；
   // 但超过翻倍太多（>1.2 倍）就按原规则能丢就丢（客服 2026-12-10：归鹤鸣 去 200 被翻到 400 该买）。
@@ -1960,7 +1994,7 @@ function refineDecision(input) {
   // 自己是发招人、已经买了牌，面上没人买到比我们大的牌 → 继续发招。
   // 三张阶段对面只露 1 张，只要那张不比我们大，就按“没人买高牌”处理
   // （客服 2026-12-10：洛子霜买 7 点，面上没人买 7/8/9/Q/2，就该继续发招）。
-  if (Number(ctx.handCount) === 3 && canRaise && !hand.strong) {
+  if (Number(ctx.handCount) === 3 && canRaise && !hand.strong && Number(hand.grade) >= 3) {
     const rawRanks = [];
     for (const item of (Array.isArray(ctx.table) ? ctx.table : [])) {
       const cs = (item && Array.isArray(item.cards) ? item.cards : []);
@@ -1976,16 +2010,25 @@ function refineDecision(input) {
   // 我一休这圈就结束，好牌白拿（客服 2026-12-10）。
   const isLastToAct = Number(ctx.roundActs || 0) >= Math.max(1, Number(ctx.playersLeft || 1) - 1)
     && call <= 0;
-  if (isLastToAct && Number(hand.tier) >= 5 && canRaise) {
+  // 散牌不享受「最后一个说话必发招」（客服口径：散牌基本不发招/不跟）。
+  if (isLastToAct && Number(hand.tier) >= 5 && canRaise && Number(hand.grade) >= 3) {
     return { chosen: 'da', target: dynamicTargets[0], note: '最后一个说话，不白拿好牌' };
   }
   // 散牌（2 级）一律不主动买牌，带主也一样——只有芒果够大时才去抢
   // （客服 2026-12-10：散牌都可以直接休、再丢；歪招牌型（烂牌 3 级）才可以偶尔买）。
-  if (Number(hand.grade) <= 2 && baseAction === 'da' && !hand.strong) {
+  // 散牌（grade ≤2）：基本不允许发招和跟牌。识别后优先 休/丢：
+  // 70% 先休再丢、30% 直接丢；只有高芒果（≥ 一半余额）才允许尝试。
+  // （客服 2026-12-10 口径，不再看模型想干什么，直接拦。）
+  if (Number(hand.grade) <= 2 && !hand.strong) {
     const mangNow = num(ctx.mangAmount, 0);
     if (!(mangNow > 0 && money > 0 && mangNow >= 0.5 * money)) {
+      // 70% 先休（下一圈再丢），30% 直接丢。
+      if (Math.random() < 0.7 && legal.xiu) {
+        return { chosen: 'xiu', target: null, note: '散牌先休后丢' };
+      }
+      if (legal.diu) return { chosen: 'diu', target: null, note: '散牌直接丢' };
       const ps = passive();
-      if (ps) return Object.assign(ps, { note: '散牌不主动下注' });
+      if (ps) return Object.assign(ps, { note: '散牌不跟' });
     }
   }
   // 没人下注时的“慢打”：强牌偶尔先过，让对手以为我们牌小
