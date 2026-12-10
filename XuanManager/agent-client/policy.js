@@ -259,10 +259,16 @@ function handStats(cards) {
   const firstPairFen = strategy.pairFen(list[0], list[1], {});
   const best3 = bestPairIn(list);
   const singles = list.map(singleFen);
+  // 文档「核心规则：无黑2」——黑桃2 / 梅花2 不参与成牌（地牌、地杠、地九王都要红2），
+  // 所以“带主”判定里要把黑 2 排除，否则会把它当主牌去发招/必买。
+  const isRed = (card) => { const suit = Number(card[0]) || 0; return suit === 0 || suit === 2; };
   const nums = list.map((c) => Number(c[1]));
+  const mainNums = list
+    .filter((c) => !(Number(c[1]) === 2 && !isRed(c)))
+    .map((c) => Number(c[1]));
   const firstNums = [Number(list[0][1]), Number(list[1][1])];
   const firstHas = (value) => (firstNums.indexOf(value) >= 0 ? 1 : 0);
-  const has = (value) => (nums.indexOf(value) >= 0 ? 1 : 0);
+  const has = (value) => (mainNums.indexOf(value) >= 0 ? 1 : 0);
   const firstName = strategy.pairName(list[0], list[1], {});
   return {
     card_count: n,
