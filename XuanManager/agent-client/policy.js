@@ -855,7 +855,20 @@ function decideAmount(ctx, ruleDecision) {
   // 最终兜底③：散牌（grade ≤2）且无主，不允许发招或跟牌，
   // 只允许 休 / 丢（高芒果例外）。这条把「九点以上推」「已投入跟」「识破打鸡跟」
   // 这些零散规则一次性兜住。
-  if ((chosen === 'da' || chosen === 'gen') && Number(hand.grade) <= 2 && !hand.hasMain) {
+  // 豁免：拆牌后两门都不薄（都 ≥7）就不当散牌处理——
+  // handGrade 只看头门，像「2♥花牌Q♠8♦」（10点/8点）可能被判成散牌，
+  // 一拦就全丢了（客服 2026-12-11：陆青雪 10点/8点 的牌被当成散牌丢掉）。
+  const doorsThickForScatter = (function () {
+    if (Number(ctx.handCount) < 4) return false;
+    const sp = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+    const cs = (sp && sp.cards) || [];
+    if (cs.length < 4) return false;
+    const d1 = strategy.pairFen(cs[0], cs[1], ctx.opts || {});
+    const d2 = strategy.pairFen(cs[2], cs[3], ctx.opts || {});
+    return Math.min(d1, d2) >= 7;
+  })();
+  if ((chosen === 'da' || chosen === 'gen') && Number(hand.grade) <= 2 && !hand.hasMain
+    && !doorsThickForScatter) {
     const mangX = num(ctx.mangAmount, 0);
     const mangoOk = mangX > 0 && money > 0 && mangX >= 0.5 * money;
     if (!mangoOk) {
