@@ -1315,6 +1315,30 @@ function refineDecision(input) {
   }
   // 已经投了不少、这轮跟不起（跟注 > 余额）：能敲就敲，别直接把已投的钱扔掉
   // （客服 2026-12-10：不羁的风 地牌那一手已经喊到 280、剩 400 多，该去）。
+  // 对子及以上 + 我是这一圈最后一个说话的：不管当前有没有注，都要大金额发招/敲，
+  // 别人一直“受招/休”就是弱势，拿对子吃皮（客服 2026-12-10：德高望重 和对 17，
+  // 对面全程休，他也跟着休，白拿）。
+  if (canRaise && Number(hand.grade) >= 6) {
+    const lastActPair = Number(ctx.roundActs || 0) >= Math.max(1, Number(ctx.playersLeft || 1) - 1);
+    if (lastActPair) {
+      const visPair = maxVisibleOpponentFen(ctx);
+      if (visPair < 10) {
+        // 有合法加注档就取最大档；没有合法档（被加注上限挡住）就敲，别退化成休。
+        const bigTarget = dynamicTargets.length
+          ? dynamicTargets[dynamicTargets.length - 1]
+          : null;
+        if (bigTarget) {
+          return { chosen: 'da', target: bigTarget, note: '对子是最后说话，大金额发招吃皮' };
+        }
+        if (legal.qiao) {
+          return { chosen: 'qiao', target: allIn, note: '对子是最后说话，直接敲吃皮' };
+        }
+        if (legal.gen && call > 0) {
+          return { chosen: 'gen', target: tableBet, note: '对子是最后说话，跟' };
+        }
+      }
+    }
+  }
   // 外面已经出现两个以上主牌、自己又是烂牌/散牌：多一块钱都不去
   // （客服 2026-12-10：德高望重买完后外面出现两个主牌、自身牌也差，应该休了然后丢）。
   if (call > 0 && countVisibleMainCards(ctx) >= 2
