@@ -537,6 +537,37 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
   // 包牌（卡对面）：对面亮出的点不大、而我们存在“两门都压过它”的拆法时，
   // 就取两门都赢的拆法，不要只保大头（客服 2026-12-10：深沉对摸鱼 J5，
   // 该 6/7 —— 两门都比他的 5 点大，稳赢两门；给 9/4 就白丢一门）。
+  // 【正着 / 倒着 主动选择】（客服 2026-12-11）
+  // 手里同时有 Q/2 和两张 4/5/6 时，存在两种思路：
+  //   正着：Q/2 各带一张 → 两门都 6~7 点，平庸但都不低；
+  //   倒着：4/5/6 自成大门（板五九/和五九 9 点）→ 一门硬、一门送掉。
+  // 怎么选**按实际能赢几门算**，不靠感觉：
+  //   对面强（压过我们两门）→ 倒着，至少保住一门；
+  //   对面弱（我们两门都能赢）→ 正着，两门通吃。
+  if (cards.length >= 4 && other > 0) {
+    const bigOnes = cards.filter((c) => [12, 2].includes(cardNum(c)));
+    const smallOnes = cards.filter((c) => [4, 5, 6].includes(cardNum(c)));
+    if (bigOnes.length >= 1 && smallOnes.length >= 2) {
+      const cands = splitCandidates(cards, opts);
+      const isReverse = (item) => {
+        const pairA = [item.cards[0], item.cards[1]];
+        const pairB = [item.cards[2], item.cards[3]];
+        return [pairA, pairB].some((pair) => pair.filter((c) => smallOnes.includes(c)).length === 2)
+          && Math.max(item.hi, item.lo) >= 8;
+      };
+      const wins = (item) => (item.hi > other ? 1 : 0) + (item.lo > other ? 1 : 0);
+      const rev = cands.filter(isReverse).sort((a, b) => (wins(b) - wins(a)) || (b.hi - a.hi))[0];
+      const fwd = cands.filter((item) => !isReverse(item))
+        .sort((a, b) => (wins(b) - wins(a)) || (b.lo - a.lo) || (b.hi - a.hi))[0];
+      if (rev && fwd && wins(rev) > wins(fwd)) {
+        return {
+          cards: rev.cards.slice(0, 4),
+          reason: '倒着扯更划算（小点位自成大门 ' + rev.hi + '/' + rev.lo
+            + '，赢 ' + wins(rev) + ' 门 vs 正着 ' + wins(fwd) + ' 门）',
+        };
+      }
+    }
+  }
   // 对面亮出来的那一门非常小（≤5 点）：能读到的信息太少，他的另一门完全可能是 0，
   // 这时把最大的一门做大（保大头），只要另一门不是 0 也能拼一手
   // （客服 2026-12-10：沈子川 对 深沉亮出的 6/4，该扯 9/2，而不是 6/5）。
@@ -622,9 +653,14 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
   }
   if (maxmax.fen < 10 && cards.length >= 4 && other === 0) {
     // 同点数优先用“门里更大的牌”组成头（Q+7 比 2+7 更强，客服 2026-12-09）。
+    // 客服 2026-12-11 细化：点数相同（比如都是 9点/7点）时，要挑**大门头牌最大**的那种拆法——
+    // 德高望重 Q♥5♠7♣2♥ 应该扯 (Q+7)=9点 + (5+2)=7点，而不是 (Q+5)=7点 + (7+2)=9点，
+    // 因为 Q 是「天牌」头，同样 9 点也压得过别人。
+    const pointOf = (v) => Math.floor(Number(v) || 0);
     const balanced = splitCandidates(cards, opts).sort((a, b) =>
-      (b.lo - a.lo) || (b.hi - a.hi)
-      || (b.headScore - a.headScore) || (b.tailScore - a.tailScore))[0];
+      (pointOf(b.lo) - pointOf(a.lo))          // 先比小门点数（不能把尾门压小）
+      || (b.hi - a.hi)                         // 同点数时比大门「头牌强弱」（Q=天 20 > J 9 > 7 3）
+      || (b.tailScore - a.tailScore))[0];
     if (balanced) {
       return {
         cards: balanced.cards.slice(0, 4),
