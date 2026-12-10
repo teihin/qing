@@ -608,7 +608,7 @@ function decideAmount(ctx, ruleDecision) {
   // 四张牌已定型而且明显不行（最小门 ≤1，或最大门 ≤7）→ 一律不许发招，
   // 改休（没人下注）或跟（下注很小），别在第三轮还大注送钱
   // （客服 2026-12-10：洛子霜 4 张 1点/9点，已经知道不行了还 大 2560）。
-  if (chosen === 'da' && Number(ctx.handCount) >= 4 && !hand.strong) {
+  if ((chosen === 'da' || chosen === 'qiao') && Number(ctx.handCount) >= 4 && !hand.strong) {
     const splitNow = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
     const cs = (splitNow && splitNow.cards) || [];
     if (cs.length >= 4) {
@@ -629,6 +629,11 @@ function decideAmount(ctx, ruleDecision) {
           chosen = 'gen';
           target = tableBet;
           guardNote += '；四张定型不行，改跟';
+        } else {
+          // 只剩「敲」也不能敲：牌已经定型不行，敲就是送钱。
+          chosen = 'diu';
+          target = null;
+          guardNote += '；四张定型不行，改弃';
         }
       }
     }
@@ -770,6 +775,34 @@ function decideAmount(ctx, ruleDecision) {
     guardNote += '；改敲';
   }
 
+  // 最终兜底②：四张已定型且明显不行（最小门 ≤1 或 最大门 ≤7）时，敲/大一律不允许。
+  // 客服 2026-12-10：洛子霜 4 张全看完、牌差，别人都休下来了，他却主动敲。
+  if ((chosen === 'qiao' || chosen === 'da') && Number(ctx.handCount) >= 4 && !hand.strong) {
+    const spDead = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+    const csDead = (spDead && spDead.cards) || [];
+    if (csDead.length >= 4) {
+      const d1 = strategy.pairFen(csDead[0], csDead[1], ctx.opts || {});
+      const d2 = strategy.pairFen(csDead[2], csDead[3], ctx.opts || {});
+      if (Math.min(d1, d2) <= 1 || Math.max(d1, d2) <= 7) {
+        if (call > 0 && legal.gen && call <= 2 * unit) {
+          chosen = 'gen';
+          target = tableBet;
+          amount = null;
+          postChanges.push('死牌不许敲→跟');
+        } else if (legal.xiu) {
+          chosen = 'xiu';
+          target = null;
+          amount = null;
+          postChanges.push('死牌不许敲→休');
+        } else {
+          chosen = 'diu';
+          target = null;
+          amount = null;
+          postChanges.push('死牌不许敲→弃');
+        }
+      }
+    }
+  }
   // 最终兜底：带主牌不许弃（客服 2026-12-10 连续多次反馈）。
   // 前面二十多条弃牌规则各管一段，难免还有漏的；这里在返回前统一拦一次：
   // 有主 + 有人下注 + 还能动作（跟或敲）→ 一律跟/敲，不再弃。
