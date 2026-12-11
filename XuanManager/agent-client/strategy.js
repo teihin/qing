@@ -723,6 +723,23 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     // 而不是 6/5 —— 要把强的门放在能压过对面的那一侧）。
     const smallDoor = lowestOtherDoor(table, opts);
     if (smallDoor > 0) {
+      // 大门反正赢不过对面的大成牌，这时比的是「尾门谁更稳」：
+      // 先保证能赢对面小门（hi > smallDoor），再选**尾门最大**的拆法，
+      // 不要为了把大门堆高而把尾门压成 3 点。
+      // （客服 2026-12-11：沈子川 9♠4♣J♠8♣ 对 地九王 12，
+      //  应该扯 7.04/5.11（尾 5 点），而不是 9.09/3.11（尾 3 点））
+      const bothBigWin = candidates.filter((item) => item.hi > 13);
+      if (bothBigWin.length === 0) {
+        const tailBest = candidates
+          .filter((item) => item.hi > smallDoor)
+          .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi))[0];
+        if (tailBest) {
+          return {
+            cards: tailBest.cards.slice(0, 4),
+            reason: '大门压不过，比尾门更稳（' + tailBest.hi + '/' + tailBest.lo + '）',
+          };
+        }
+      }
       const winOne = candidates
         .filter((item) => item.hi > smallDoor)
         .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0];
