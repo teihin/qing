@@ -671,10 +671,18 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     if (headTop && headTop.hi >= 8 && headTop.lo < 6) {
       // 客服 2026-12-11：同样是「成型门 + 小尾门」的牌，真人不会 100% 都扯成杠，
       // 大约 90% 保成型门（如 天杠11 + 1点），10% 走均衡拆法（如 6/5），
-      // 这样对买时更像真人。只在**两门都 ≥5**（均衡拆法不算废）时才随机。
+      // 这样对买时更像真人。
+      // 但只有「成型门 ≥10（地杠以上、有压制力）」时才允许这种随机——
+      // 9 点那种成型门（板五九/丁长九）本身不够硬，拆成 6/5 反而更差，不该随机。
+      // 客服 2026-12-11 第 6 局：深沉 3♥2♥8♠8♥ 该扯 1 杠（地杠10+1点），
+      // 就是 6/5 那种均衡拆法不该出现。
       const balanced = splitCandidates(cards, opts)
         .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi))[0];
-      const canVary = balanced && balanced.lo >= 5 && balanced.hi < 10;
+      // 只有「天杠 11 ~ 地九王 12」这一档才偶尔走均衡（客服案例就是天杠牌型）。
+      // 地杠 10 及以下：拆成 6/5 反而丢了一门压制牌；
+      // 天九王 13 及以上：本身够硬，更不该拆。
+      const canVary = balanced && balanced.lo >= 5 && balanced.hi < 10
+        && headTop.hi >= 11 && headTop.hi < 13;
       if (canVary && Math.random() < 0.1) {
         return {
           cards: balanced.cards.slice(0, 4),
