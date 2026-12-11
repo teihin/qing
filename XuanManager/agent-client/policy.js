@@ -1576,6 +1576,25 @@ function refineDecision(input) {
     const d2 = strategy.pairFen(cs[2], cs[3], ctx.opts || {});
     return Math.max(d1, d2) < 8;
   })();
+  // 【尾门必输】四张拆出来「最小门 ≤2」且「最大门 <10」→ 有一门必输，
+  // 对方追加注 ≥6 个底皮时不再跟。
+  // （客服 2026-12-11：深沉 8♣4♣4♥5♣ 拆 9/2，第三轮还大 640，一路输）
+  // 门槛 16 个底皮（底皮20 → 320 起）：160 那种首轮跟注可以接受，
+  // 到 640、1280 这种就不该追了——客服原话「输 320 就该走」。
+  if (call > 0 && Number(ctx.handCount) >= 4 && !hand.strong && !potCommittedIn(input)
+    && call >= 12 * unit) {
+    const spN = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+    const csN = (spN && spN.cards) || [];
+    if (csN.length >= 4) {
+      const n1 = strategy.pairFen(csN[0], csN[1], ctx.opts || {});
+      const n2 = strategy.pairFen(csN[2], csN[3], ctx.opts || {});
+      // 用「点数」比较（2.11 属于 2 点档，规则里说的是 2 点），不是原始小数。
+      if (Math.floor(Math.min(n1, n2)) <= 2 && Math.floor(Math.max(n1, n2)) < 10) {
+        const pN = passive();
+        if (pN) return Object.assign(pN, { note: '一门必输（尾≤2），不跟大注' });
+      }
+    }
+  }
   if (call > 0 && money > 0 && myBet > 0 && call <= 6 * (money + myBet) && !sixDead
     && !pureScatter && !weak4six && !potCommittedIn({ ctx })) {
     const visSix = maxVisibleOpponentFen(ctx);
