@@ -1586,6 +1586,26 @@ function refineDecision(input) {
     if (call <= 0 && canRaise && Math.random() < 0.3 && !twoCardFlat) {
       return { chosen: 'da', target: dynamicTargets[0], note: '烂牌低芒发招' };
     }
+  // 【两门都不大】四张牌拆出来最大门 <9（8 点及以下）→ 没有压制力，
+  // 别人在发招时不要一路跟（跟过去就是输钱）。
+  // 客服 2026-12-11：月色黯然 10♥9♥8♠8♦ 拆 8.16/7.04，两头都不大，
+  // 外面还买了 9点/10 6 的牌，跟过去必输。
+  // 判据只看自己牌的两门，不依赖外面是否亮牌（亮不亮都是这手牌本身不行）。
+  if (call > 0 && Number(ctx.handCount) >= 4 && !hand.strong && !potCommittedIn(input)) {
+    const spW = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+    const csW = (spW && spW.cards) || [];
+    if (csW.length >= 4) {
+      const w1 = strategy.pairFen(csW[0], csW[1], ctx.opts || {});
+      const w2 = strategy.pairFen(csW[2], csW[3], ctx.opts || {});
+      const hiW = Math.max(w1, w2);
+      // 最大门 <9 且 对方追加注 ≥5 个底皮（一注就上百）：不硬跟；
+      // 小注（≤4 个底皮）还是可以跟一手看看，别把正常小注也一起挡掉。
+      if (hiW < 9 && call >= 5 * unit) {
+        const pWeak4 = passive();
+        if (pWeak4) return Object.assign(pWeak4, { note: '两门都不大，不跟大注' });
+      }
+    }
+  }
   // 【硬规则】对面外面 2 张已经比我们「任意两两组合」都大 → 直接放弃，不再跟/加。
   // 客服 2026-12-11：沈子川 10♠7♦10♥8♣ 对陆青雪 地九王 12，
   // 我们最好只有 8 点，明显打不过，还在跟 640。这种情况出现很多次。
