@@ -949,7 +949,7 @@ function decideAmount(ctx, ruleDecision) {
   const reason = '金额模型 ' + probText + '；预测下注 ' + Math.round(predicted)
     + '，候选 ' + candidateText + '，选择 ' + (target == null ? ACTION_TO_LABEL[chosen] : ACTION_TO_LABEL[chosen] + Math.round(target))
     + '；底皮 ' + unit + '，跟注 ' + call + '，余额 ' + money + '（' + (money > 0 && money <= config.counterSmallUnits * unit ? '短码' : '深码') + '）'
-    + '；牌力 ' + hand.tier + (hand.hasMain ? ' 含主' : '') + '；意图 ' + String(ctx.intent || 'neutral')
+    + '；牌力 ' + Math.floor(Number(hand.tier) || 0) + (hand.hasMain ? ' 含主' : '') + '；意图 ' + String(ctx.intent || 'neutral')
     + '；人设 ' + config.persona + '；激进 ' + aggression.toFixed(2)
     + (num(ctx.mangAmount, 0) > 0 ? '；芒果 ' + Math.round(num(ctx.mangAmount, 0)) : '')
     + guardNote

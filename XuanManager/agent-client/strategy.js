@@ -337,6 +337,15 @@ function pairHeadWeight(left, right) {
   return Math.max(headCardWeight(left), headCardWeight(right));
 }
 
+
+// 日志/说明里显示的牌力：牌型分本身是整数（对子14/杠10/九王13），
+// 同点数细分才带小数（8.20）。对外显示一律取整，避免出现 8.16/0.14 这种看不懂的数字。
+function fmtFen(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return String(v);
+  return String(Math.floor(n + 1e-9));
+}
+
 function pairFen(left, right, opts) {
   const name = pairName(left, right, opts);
   const fen = NAME_FEN[name];
@@ -488,14 +497,14 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
       const bothWin = pool.filter((item) => oppMax <= 0 || item.lo > oppMax)
         .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi) || (b.tailScore - a.tailScore))[0];
       if (bothWin) {
-        return { cards: bothWin.cards.slice(0, 4), reason: '抢芒果，两门都赢（' + bothWin.hi + '/' + bothWin.lo + '）' };
+        return { cards: bothWin.cards.slice(0, 4), reason: '抢芒果，两门都赢（' + fmtFen(bothWin.hi) + '/' + fmtFen(bothWin.lo) + '）' };
       }
       // 不存在“两门都赢”的拆法：退回保最大门，别把成型大牌拆散
       const byHead = cand.slice().sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0];
       if (byHead) {
         return {
           cards: byHead.cards.slice(0, 4),
-          reason: '抢芒果但两门赢不了，保最大门（' + byHead.hi + '/' + byHead.lo + '）',
+          reason: '抢芒果但两门赢不了，保最大门（' + fmtFen(byHead.hi) + '/' + fmtFen(byHead.lo) + '）',
         };
       }
     }
@@ -513,7 +522,7 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
       if (oppNow < pairBest.hi) {
         return {
           cards: pairBest.cards.slice(0, 4),
-          reason: '保住对子不拆（' + pairBest.pairName + ' ' + pairBest.hi + '/' + pairBest.lo + '）',
+          reason: '保住对子不拆（' + pairBest.pairName + ' ' + fmtFen(pairBest.hi) + '/' + fmtFen(pairBest.lo) + '）',
         };
       }
     }
@@ -530,7 +539,7 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     if (headBluff) {
       return {
         cards: headBluff.cards.slice(0, 4),
-        reason: '打鸡保大（' + headBluff.hi + '/' + headBluff.lo + '）',
+        reason: '打鸡保大（' + fmtFen(headBluff.hi) + '/' + fmtFen(headBluff.lo) + '）',
       };
     }
   }
@@ -563,7 +572,7 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
       if (rev && fwd && wins(rev) > wins(fwd)) {
         return {
           cards: rev.cards.slice(0, 4),
-          reason: '倒着扯更划算（小点位自成大门 ' + rev.hi + '/' + rev.lo
+          reason: '倒着扯更划算（小点位自成大门 ' + fmtFen(rev.hi) + '/' + fmtFen(rev.lo)
             + '，赢 ' + wins(rev) + ' 门 vs 正着 ' + wins(fwd) + ' 门）',
         };
       }
@@ -586,7 +595,7 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     if (headBig) {
       return {
         cards: headBig.cards.slice(0, 4),
-        reason: '对面亮的小（' + other + ' 点），把大门做大（' + headBig.hi + '/' + headBig.lo + '）',
+        reason: '对面亮的小（' + fmtFen(other) + ' 点），把大门做大（' + fmtFen(headBig.hi) + '/' + fmtFen(headBig.lo) + '）',
       };
     }
   }
@@ -597,7 +606,7 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     if (bothWin) {
       return {
         cards: bothWin.cards.slice(0, 4),
-        reason: '两门都压得过（' + bothWin.hi + '/' + bothWin.lo + '），卡住对面 ' + other + ' 点',
+        reason: '两门都压得过（' + fmtFen(bothWin.hi) + '/' + fmtFen(bothWin.lo) + '），卡住对面 ' + fmtFen(other) + ' 点',
       };
     }
   }
@@ -616,7 +625,7 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     if (headFirst) {
       return {
         cards: headFirst.cards.slice(0, 4),
-        reason: '外面下注很猛，保头子（' + headFirst.hi + '/' + headFirst.lo + '）',
+        reason: '外面下注很猛，保头子（' + fmtFen(headFirst.hi) + '/' + fmtFen(headFirst.lo) + '）',
       };
     }
   }
@@ -640,7 +649,7 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
       if (oppTooBig || (canUpgrade && noPair.lo >= 7)) {
         return {
           cards: noPair.cards.slice(0, 4),
-          reason: '拆对子拼两门（' + noPair.hi + '/' + noPair.lo + '）',
+          reason: '拆对子拼两门（' + fmtFen(noPair.hi) + '/' + fmtFen(noPair.lo) + '）',
         };
       }
       if (noPair && noPair.lo < 7 && pairOpts[0].lo >= noPair.lo) {
@@ -662,7 +671,7 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     if (headTop && headTop.hi >= 8 && headTop.lo < 6) {
       return {
         cards: headTop.cards.slice(0, 4),
-        reason: '保住成型门（' + headTop.hi + '/' + headTop.lo + '）',
+        reason: '保住成型门（' + fmtFen(headTop.hi) + '/' + fmtFen(headTop.lo) + '）',
       };
     }
   }
@@ -679,7 +688,7 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     if (balanced) {
       return {
         cards: balanced.cards.slice(0, 4),
-        reason: '牌力不足，扯最平（' + balanced.hi + '/' + balanced.lo + '）',
+        reason: '牌力不足，扯最平（' + fmtFen(balanced.hi) + '/' + fmtFen(balanced.lo) + '）',
       };
     }
   }
@@ -690,7 +699,7 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     || (maxmax.fen >= 15 && other > 0 && maxmax.fen > other)) {
     // 天对/地对/人对/和対这种大对子不拆；外面明牌对子更小时也保留大对子。
     useMax = true;
-    reason = '保留大对子（' + maxmax.name + (other > 0 ? '，外面最大 ' + other + ' 点' : '') + '）';
+    reason = '保留大对子（' + maxmax.name + (other > 0 ? '，外面最大 ' + fmtFen(other) + ' 点' : '') + '）';
   } else if (other > 0) {
     // 客服 2026-12-08：扯牌要看其他玩家外面两张。
     //   小门打得过 → 两门都要（两门都不输最稳）；
@@ -704,7 +713,7 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     if (pairKeep) {
       return {
         cards: pairKeep.cards.slice(0, 4),
-        reason: '保留对子（' + pairKeep.pairName + '，外面最大 ' + other + ' 点）',
+        reason: '保留对子（' + pairKeep.pairName + '，外面最大 ' + fmtFen(other) + ' 点）',
       };
     }
     // 客服 2026-12-08：不要一味追尾大。有能压过对面的大门时，先把大门做到最大，
@@ -716,7 +725,7 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     if (winHead) {
       return {
         cards: winHead.cards.slice(0, 4),
-        reason: '外面最大 ' + other + ' 点，保最大门（' + winHead.hi + '/' + winHead.lo + '）',
+        reason: '外面最大 ' + fmtFen(other) + ' 点，保最大门（' + fmtFen(winHead.hi) + '/' + fmtFen(winHead.lo) + '）',
       };
     }
     // 对面成牌我们压不过时，别双输：优先选“能赢他一门”的拆法，
@@ -737,7 +746,7 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
         if (tailBest) {
           return {
             cards: tailBest.cards.slice(0, 4),
-            reason: '大门压不过，比尾门更稳（' + tailBest.hi + '/' + tailBest.lo + '）',
+            reason: '大门压不过，比尾门更稳（' + fmtFen(tailBest.hi) + '/' + fmtFen(tailBest.lo) + '）',
           };
         }
       }
@@ -747,7 +756,7 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
       if (winOne) {
         return {
           cards: winOne.cards.slice(0, 4),
-          reason: '外面压不过，但大门能赢他一门，把大门做大（' + winOne.hi + '/' + winOne.lo + '）',
+          reason: '外面压不过，但大门能赢他一门，把大门做大（' + fmtFen(winOne.hi) + '/' + fmtFen(winOne.lo) + '）',
         };
       }
     }
@@ -760,7 +769,7 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     if (formed && formed.hi >= 10) {
       return {
         cards: formed.cards.slice(0, 4),
-        reason: '外面压不过但保成型门（' + formed.hi + '/' + formed.lo + '）',
+        reason: '外面压不过但保成型门（' + fmtFen(formed.hi) + '/' + fmtFen(formed.lo) + '）',
       };
     }
     const fallback = candidates
@@ -769,7 +778,7 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     if (fallback) {
       return {
         cards: fallback.cards.slice(0, 4),
-        reason: '外面最大 ' + other + ' 点压不过，改扯最均衡的 ' + fallback.hi + '/' + fallback.lo,
+        reason: '外面最大 ' + fmtFen(other) + ' 点压不过，改扯最均衡的 ' + fmtFen(fallback.hi) + '/' + fmtFen(fallback.lo),
       };
     }
   } else if (maxmax.fen >= 10 && maxmax.otherFen <= 2
@@ -779,23 +788,23 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     if (maxmax.fen >= 12) {
       // 天九王（13）这种顶级头子，哪怕尾门是 0 也值得留（客服 2026-12-09：不羁该扯 Q9）。
       useMax = true;
-      reason = '留天王（' + maxmax.fen + '/' + maxmax.otherFen + '）';
+      reason = '留天王（' + fmtFen(maxmax.fen) + '/' + fmtFen(maxmax.otherFen) + '）';
     } else if (other > 0 && maxmin.fen <= other && maxmax.fen > other) {
       useMax = true;
-      reason = '外面最大 ' + other + ' 点，保天杠压过（' + maxmax.fen + '/' + maxmax.otherFen + '）';
+      reason = '外面最大 ' + fmtFen(other) + ' 点，保天杠压过（' + fmtFen(maxmax.fen) + '/' + fmtFen(maxmax.otherFen) + '）';
     } else {
       useMax = false;
-      reason = '大牌带 2 点太薄，改小大（' + maxmin.fen + '/' + maxmin.otherFen + '）';
+      reason = '大牌带 2 点太薄，改小大（' + fmtFen(maxmin.fen) + '/' + fmtFen(maxmin.otherFen) + '）';
     }
   } else if (maxmin.fen >= 6 && maxmax.otherFen <= 4) {
     // 大大的尾门只有 4 点以下，宁可保留小大的 6 点尾，别为了大门把尾门打穿。
     useMax = false;
-    reason = '小大尾 ' + maxmin.fen + ' 点，比大大的 ' + maxmax.otherFen + ' 点尾更稳';
+    reason = '小大尾 ' + fmtFen(maxmin.fen) + ' 点，比大大的 ' + fmtFen(maxmax.otherFen) + ' 点尾更稳';
   } else if (maxmin.fen <= tuningOf(opts).weakLowFen) {
     useMax = true;
-    reason = '小大最小 ' + maxmin.fen + ' 点，改扯大大（' + maxmax.name + '）';
+    reason = '小大最小 ' + fmtFen(maxmin.fen) + ' 点，改扯大大（' + maxmax.name + '）';
   } else if (other > Math.max(maxmax.fen, maxmin.fen)) {
-    reason = '别人明牌 ' + other + ' 点更大，按小大扯';
+    reason = '别人明牌 ' + fmtFen(other) + ' 点更大，按小大扯';
   }
   const chosen = useMax ? maxmax : maxmin;
   // 同点数的拆法：优先让尾门（小门）拿到红牌，平局时更有利。
