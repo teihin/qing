@@ -2094,9 +2094,18 @@ function refineDecision(input) {
     // 跟不起时也只有“对面可见的牌没我们大（或看不到）”才全下；
     // 对面已经亮出更大的成牌（如天九王 13 压地九王 11），就跟不起别硬推
     // （客服 2026-12-09：多 2000 多要扯，要慎重）。
-    if (mustFollow && (visNow === 0 || visNow < Number(hand.tier))) {
+    // 但要区分「差多少」：
+    //   对面只是小赢我们一点（如地九王 12 vs 天杠 11，差 1 档），
+    //   而我们已经买了成型牌、又已投大头 → 该去（对方也可能只是普通大牌）。
+    //   只有当对面明显大我们一档以上（如天对 20 / 人对 18 / 丁皇 21）才真退。
+    // （客服 2026-12-11：归鹤鸣 8♠10♠6♠Q♠ 买 Q 成天杠 11，
+    //  对德高 地九王 12，只有敲档时直接弃牌了，不对）
+    const closeCall = mustFollow && visNow > 0 && Number(hand.tier) >= 10
+      && (visNow - Number(hand.tier)) <= 2;
+    if ((mustFollow && (visNow === 0 || visNow < Number(hand.tier))) || closeCall) {
       const q = shove();
-      if (q) return Object.assign(q, { note: '跟不起但赔率够，全下' });
+      if (q) return Object.assign(q, { note: closeCall && visNow >= Number(hand.tier)
+        ? '对面略大但我们够强，全下' : '跟不起但赔率够，全下' });
     }
     const p2 = passive();
     if (p2) return Object.assign(p2, { note: '对面明牌更大，不敲' });
