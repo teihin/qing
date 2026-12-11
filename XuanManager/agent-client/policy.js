@@ -1598,9 +1598,10 @@ function refineDecision(input) {
       const w1 = strategy.pairFen(csW[0], csW[1], ctx.opts || {});
       const w2 = strategy.pairFen(csW[2], csW[3], ctx.opts || {});
       const hiW = Math.max(w1, w2);
-      // 最大门 <9 且 对方追加注 ≥5 个底皮（一注就上百）：不硬跟；
-      // 小注（≤4 个底皮）还是可以跟一手看看，别把正常小注也一起挡掉。
-      if (hiW < 9 && call >= 5 * unit) {
+      // 最大门 <9 且 对方追加注 ≥6 个底皮：不硬跟。
+      // 小注（≤5 个底皮，底皮20 就是 ≤100）还是跟一手看看，别把正常小注也挡掉。
+      // （客服第 74 局 月色黯然 10♥8♠6♥8♦ 最好 8.16/4.07，跟 800 是白输）
+      if (hiW < 9 && call >= 6 * unit) {
         const pWeak4 = passive();
         if (pWeak4) return Object.assign(pWeak4, { note: '两门都不大，不跟大注' });
       }
