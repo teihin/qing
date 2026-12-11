@@ -811,8 +811,22 @@ function decideAmount(ctx, ruleDecision) {
   // 最终兜底④：本轮没人下注（call=0）时，「敲」和「跟」都没有意义
   // （敲=全下梭哈、跟=跟 0）。有加注档就改成最小档发招，否则退回休/丢。
   // 强牌（对子/杠/九王）无注时该「敲」吃皮，不能被这条改掉（客服反复反馈对子休牌）。
+  // 但三张/四张没成型（最好 <8）时也不能靠这条发招——牌不行就是不行。
+  // （客服 2026-12-11：天哥 2♦Q♦J♠ 三张只有 4 点、+10♥ 后 4/1，还在发招下注）
+  const flatNoBet = (function () {
+    const hc0 = Number(ctx.handCount);
+    if (hc0 <= 2) return false;
+    if (hc0 === 3) return Math.floor(bestHeadFen(ctx.hand, ctx.opts || {})) < 8;
+    const sp0 = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+    const cs0 = (sp0 && sp0.cards) || [];
+    if (cs0.length < 4) return false;
+    const d10 = strategy.pairFen(cs0[0], cs0[1], ctx.opts || {});
+    const d20 = strategy.pairFen(cs0[2], cs0[3], ctx.opts || {});
+    return Math.max(d10, d20) < 8;
+  })();
   if ((chosen === 'qiao' || chosen === 'gen') && call <= 0
-    && !hand.strong && Number(hand.grade) < 6 && Number(hand.tier) < 8) {
+    && !hand.strong && Number(hand.grade) < 6 && Number(hand.tier) < 8
+    && !flatNoBet) {
     const smallT = dynamicTargets.filter((v) => v > 0).sort((a, b) => a - b)[0];
     if (smallT) {
       chosen = 'da';
@@ -913,9 +927,25 @@ function decideAmount(ctx, ruleDecision) {
   // 但三张阶段如果最好一门 <8（完全没成型），不该靠这条强推：
   // 前 3 张就能看出牌不行，第 4 张凑成天杠/九王是运气，不该拿它当发招理由。
   // （客服 2026-12-11：德高 J♠5♠2♥ 三张 7 点靠这条在发招）
+  // 两张阶段同样：组合 <6 点（10♦2♥=2 这种）时也不该强推发招。
+  // （客服 2026-12-11：陆青雪 10♦2♥ 2 点靠这条在发招下注 2000）
+  const flatTwoLast = Number(ctx.handCount) <= 2
+    && Math.floor(bestHeadFen(ctx.hand, ctx.opts || {})) < 6;
   const flatThreeLast = Number(ctx.handCount) === 3
     && Math.floor(bestHeadFen(ctx.hand, ctx.opts || {})) < 8;
-  if (chosen === 'xiu' && call <= 0 && Number(hand.grade) >= 4 && !flatThreeLast) {
+  // 四张：拆出来两门都 <8（完全没成型）也不强推。
+  // （客服 2026-12-11：天哥 2♦Q♦J♠10♥ 四张 4/1，靠这条在发招）
+  const flatFourLast = (function () {
+    if (Number(ctx.handCount) < 4) return false;
+    const sp = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+    const cs = (sp && sp.cards) || [];
+    if (cs.length < 4) return false;
+    const d1 = strategy.pairFen(cs[0], cs[1], ctx.opts || {});
+    const d2 = strategy.pairFen(cs[2], cs[3], ctx.opts || {});
+    return Math.max(d1, d2) < 8;
+  })();
+  if (chosen === 'xiu' && call <= 0 && Number(hand.grade) >= 4
+    && !flatThreeLast && !flatTwoLast && !flatFourLast) {
     const lastNow = Number(ctx.roundActs || 0) >= Math.max(1, Number(ctx.playersLeft || 1) - 1);
     const lowT = dynamicTargets.filter((v) => v > 0).sort((a, b) => a - b)[0];
     if (lastNow && lowT) {
@@ -1665,7 +1695,7 @@ function refineDecision(input) {
   // （客服 2026-12-11：德高 J♠5♠2♥ 三张只有 7 点、天哥 J♠4♣2♦ 只有 6 点，
   //  靠 grade=4「一般牌型必发」在发招下注，第四张凑成地九王全靠运气）
   let twoFlatGeneral = false;
-  if (Number(ctx.handCount) <= 3) {
+  if (Number(ctx.handCount) >= 1) {
     const l2v = (Array.isArray(ctx.hand) ? ctx.hand : []);
     let b2v = 0;
     for (let a = 0; a < l2v.length; a += 1) {
@@ -1673,7 +1703,25 @@ function refineDecision(input) {
         b2v = Math.max(b2v, strategy.pairFen(l2v[a], l2v[b], ctx.opts || {}));
       }
     }
-    twoFlatGeneral = b2v < 8 && !(l2v.some((c) => Number(c[1]) === 2) && l2v.some((c) => Number(c[1]) === 12));
+    // 两张阶段：双刀（2+Q）豁免（第 3 张容易裂变成杠）
+    // 三张阶段：不豁免——2♦Q♦J♠ 只有 4 点，第 4 张也救不回来。
+    // （客服 2026-12-11：天哥 2♦Q♦J♠ 三张 4 点，靠双刀豁免在发招）
+    const dblExempt = Number(ctx.handCount) <= 2
+      && l2v.some((c) => Number(c[1]) === 2) && l2v.some((c) => Number(c[1]) === 12);
+    // 四张：用拆牌后的最大门判断（不是任意两两）
+    if (Number(ctx.handCount) >= 4) {
+      const spG = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+      const csG = (spG && spG.cards) || [];
+      if (csG.length >= 4) {
+        const g1 = strategy.pairFen(csG[0], csG[1], ctx.opts || {});
+        const g2 = strategy.pairFen(csG[2], csG[3], ctx.opts || {});
+        twoFlatGeneral = Math.max(g1, g2) < 8;
+      } else {
+        twoFlatGeneral = b2v < 8;
+      }
+    } else {
+      twoFlatGeneral = b2v < 8 && !dblExempt;
+    }
   }
   if (call <= 0 && canRaise && Number(hand.grade) >= 4 && Number(hand.grade) <= 5
     && !hand.strong && !twoFlatGeneral && Math.random() < 0.85) {
@@ -1848,6 +1896,14 @@ function refineDecision(input) {
       // 最大门 <9 且 对方追加注 ≥6 个底皮：不硬跟。
       // 小注（≤5 个底皮，底皮20 就是 ≤100）还是跟一手看看，别把正常小注也挡掉。
       // （客服第 74 局 月色黯然 10♥8♠6♥8♦ 最好 8.16/4.07，跟 800 是白输）
+      // 四张阶段两门都 <8（完全没成型）时，连 20% 的机会都不给——
+      // 这种牌第 5 张也救不回来（牌九只有 4 张）。
+      // （客服 2026-12-11：德高 7♥7♣8♠8♥ 四张最好 6/4，被反 2000 还有 14% 在跟）
+      const reallyFlat = hiW < 8;
+      if (hiW < 9 && call >= 6 * unit && reallyFlat) {
+        const pW0 = passive();
+        if (pW0) return Object.assign(pW0, { note: '四张两门都<8，不跟大注' });
+      }
       if (hiW < 9 && call >= 6 * unit) {
         // 但如果是「被别人翻倍」（call ≤ 1.2×已投），走 80/20 概率，
         // 给真人留一点「我买的牌被翻了一倍，跟一手看看」的余地。
@@ -2807,7 +2863,12 @@ function refineDecision(input) {
     return { chosen: 'xiu', target: null, note: '强牌慢打，先休' };
   }
   // 没人下注：九点以上（含天官九）对面都休过来时，继续发招压底皮。
-  if ((hand.medium || hand.tier >= 9) && canRaise && (baseAction === 'xiu' || baseAction === 'diu')) {
+  // 但 medium 只按 grade 判，会和实际点数脱节（2♦Q♦J♠ grade 5 但只有 4 点）。
+  // 这里要求实际点数 ≥8（成型）才发。
+  // （客服 2026-12-11：天哥 2♦Q♦J♠ 三张只有 4 点，靠 medium 在发招）
+  const nineRaiseOk = Number(hand.tier) >= 8;
+  if ((hand.medium || hand.tier >= 9) && canRaise && nineRaiseOk
+    && (baseAction === 'xiu' || baseAction === 'diu')) {
     if (Math.random() < 0.75) {
       return { chosen: 'da', target: dynamicTargets[0], note: '九点发招' };
     }
@@ -2867,8 +2928,12 @@ function refineDecision(input) {
   // 没人下注：带主牌且牌力 ≥5，可以主动发招吃底皮芒果（客服：2+4 带主要发招）。
   // 带天牌 Q、桌上人少（≤3）：天牌就主动发招，别跟着休
   // （客服 2026-12-09：深沉 买天牌要发招，人少更要主动）。
+  // 但三张/四张没成型（<8）时不适用——Q 只是主牌，凑不出组合照样是烂牌。
+  // （客服 2026-12-11：天哥 2♦Q♦J♠ 三张只有 4 点，靠「天牌人少发招」在下注）
   const fewPlayers = Math.max(0, num(ctx.playersLeft, 0)) > 0 && num(ctx.playersLeft, 0) <= 3;
-  if (hand.hasMain && canRaise && stats && stats.has_q && fewPlayers) {
+  const qRaiseOk = Number(ctx.handCount) <= 2
+    || Math.floor(bestHeadFen(ctx.hand, ctx.opts || {})) >= 8;
+  if (hand.hasMain && canRaise && stats && stats.has_q && fewPlayers && qRaiseOk) {
     return { chosen: 'da', target: dynamicTargets[0], note: '天牌人少发招' };
   }
   // 桌上有芒果、手里有主牌：直接发招吃芒果，不再被“可喊牌型这手不喊”的随机收回
@@ -2877,9 +2942,13 @@ function refineDecision(input) {
   // 客服 2026-12-09 反复反馈「有主不发招」。
   // 双刀：手里同时有 2 和 Q，很容易裂变成天杠/地杠这种大牌，一律按好牌发招
   // （客服 2026-12-09：陆青雪 2♦+Q，这种牌得发招）。
+  // 但三张阶段双刀如果只有 4 点（2♦Q♦J♠），第 4 张也常救不回来，不该无条件发。
+  // （客服 2026-12-11：天哥 2♦Q♦J♠ 三张 4 点靠这条在下注）
   const hasTwo = (ctx.hand || []).some((c) => Array.isArray(c) && Number(c[1]) === 2);
   const hasQueen = (ctx.hand || []).some((c) => Array.isArray(c) && Number(c[1]) === 12);
-  if (canRaise && hasTwo && hasQueen) {
+  const dblRaiseOk = Number(ctx.handCount) <= 2
+    || Math.floor(bestHeadFen(ctx.hand, ctx.opts || {})) >= 8;
+  if (canRaise && hasTwo && hasQueen && dblRaiseOk) {
     return { chosen: 'da', target: dynamicTargets[0], note: '双刀发招（2+Q）' };
   }
   // 有主牌也先看外面：别人买出来的牌比我们最大门还大，就过和，别白送
@@ -2905,7 +2974,7 @@ function refineDecision(input) {
     // 两张：门槛 6 点（主牌变化空间大，不花钱就试）
     // 三张：门槛 8 点（前 3 张就该定型，7 点以下凑第 4 张是运气）
     let twoFlatMain = false;
-    if (Number(ctx.handCount) <= 3) {
+    if (Number(ctx.handCount) >= 1) {
       const l2m = (Array.isArray(ctx.hand) ? ctx.hand : []);
       let b2m = 0;
       for (let a = 0; a < l2m.length; a += 1) {
@@ -2913,7 +2982,10 @@ function refineDecision(input) {
           b2m = Math.max(b2m, strategy.pairFen(l2m[a], l2m[b], ctx.opts || {}));
         }
       }
-      const isShuangDao = l2m.some((c) => Number(c[1]) === 2) && l2m.some((c) => Number(c[1]) === 12);
+      // 双刀豁免只对两张：两张 2+Q 第 3 张容易裂变；
+      // 三张 2♦Q♦J♠ 只有 4 点，第 4 张也常救不回来，不豁免。
+      const isShuangDao = Number(ctx.handCount) <= 2
+        && l2m.some((c) => Number(c[1]) === 2) && l2m.some((c) => Number(c[1]) === 12);
       // 异色同点（如 8♥8♠）：6 点但不算对子，不当成型牌
       const sameNumDiffColor = l2m.length === 2
         && Number(l2m[0][1]) === Number(l2m[1][1])
@@ -2921,7 +2993,9 @@ function refineDecision(input) {
       // 两张阶段：带主 4 点就够（8→地杠/天杠 有裂变空间）；
       // 无主必须 8（成型）。三张一律 8。
       // （客服 2026-12-11：归鹤鸣 6♥8♣ 4点带主该发；陆青雪 6♦J♠ 7点无主不该发）
-      const baseThreshold = Number(ctx.handCount) === 3 ? 8 : (hand.hasMain ? 4 : 8);
+      // 两张：带主 4 / 无主 8；三张、四张一律 8（必须成型）
+      const hcM = Number(ctx.handCount);
+      const baseThreshold = hcM <= 2 ? (hand.hasMain ? 4 : 8) : 8;
       const flatThreshold = sameNumDiffColor ? 8 : baseThreshold;
       twoFlatMain = Math.floor(b2m) < flatThreshold && !isShuangDao;
     }

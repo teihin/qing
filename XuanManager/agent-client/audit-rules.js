@@ -86,8 +86,15 @@ for (let i=0;i<N;i++){
   // ③ 跟注 0 却敲/跟
   const g0 = strategy.handGrade(hand).grade;
   const tier0 = (function(){ let m=0; for(let a=0;a<hand.length;a++)for(let b=a+1;b<hand.length;b++) m=Math.max(m, strategy.pairFen(hand[a],hand[b],{})); return m; })();
+  // 高芒果（≥ 自己余额或 ≥ 全部筹码）时抢芒果全下是允许的
+  // （policy 里 `芒果大于余额，全下抢` 这条）
+  // 芒果接近余额（≥60% 余额）也算允许——policy 里「散牌芒果接近余额，偶尔抢」
+  const mang0 = Number(ctx.mangAmount) || 0;
+  const mangGrab0 = mang0 > 0 && (mang0 > money || (money > 0 && mang0 >= 0.6 * money));
+  // 余额极小（≤ 2 个底皮）时全下等于象征性投入，不算问题
+  const tinyStack = money > 0 && money <= 2 * unit;
   if (call===0 && (r.action==='qiao'||r.action==='gen') && ctx.tableBet<=myBet
-      && g0 < 6 && tier0 < 8) {
+      && g0 < 6 && tier0 < 8 && !mangGrab0 && !tinyStack) {
     flag('无注却跟/敲', 'call=0', ctx, r);
   }
   // ④ 加注超余额
@@ -102,6 +109,11 @@ for (let i=0;i<N;i++){
   //    7 点以下凑第 4 张是运气，不该强推发招。
   //    （客服 2026-12-11：德高 J♠5♠2♥ 7 点、天哥 J♠4♣2♦ 6 点都在发招）
   const roleFlags = strategy.parseRole(ctx.role);
+  // 两张阶段组合 <6 点时休也是对的（10♦2♥=2 这种）
+  let flatTwo = false;
+  if (hc <= 2 && hand.length === 2) {
+    flatTwo = Math.floor(strategy.pairFen(hand[0],hand[1],{})) < 6;
+  }
   let flatThree = false;
   if (hc === 3) {
     let b3 = 0;
@@ -112,7 +124,7 @@ for (let i=0;i<N;i++){
     flatThree = Math.floor(b3) < 8;
   }
   if (ctx.roundActs >= players-1 && call===0 && strategy.handGrade(hand).grade>=4
-      && roleFlags.da && r.action==='xiu' && !flatThree) flag('最后说话却休', 'lastToAct xiu', ctx, r);
+      && roleFlags.da && r.action==='xiu' && !flatThree && !flatTwo) flag('最后说话却休', 'lastToAct xiu', ctx, r);
 }
 console.log('审计样本', N);
 const keys = Object.keys(issues);
