@@ -184,7 +184,8 @@ function singleFen(card) {
   return value === undefined ? 0 : value;
 }
 
-// 花色 4（花牌/听用）按 6 点算，与游戏内 DrhNameManager 一致。
+// 花色 4（花牌/听用）按 6 点算，与游戏内 DrhNameManager 一致，
+// 也与 服务器文档整理/牌型.txt 一致（文档里 "Q+大王" = 天高八 = 2+6=8）。
 function normalizedNum(card) {
   return card[0] === 4 ? 6 : card[1];
 }
