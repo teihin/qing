@@ -1425,6 +1425,37 @@ function refineDecision(input) {
       || (pot > 0 && call / (pot + call) > 0.3)));
   const canRaise = !!(legal.da && dynamicTargets.length > 0);
   const visNow = maxVisibleOpponentFen(ctx);
+  // 【硬规则】对面已经亮出成型牌（≥14 对子/杠/九王），而我们自己没有任何成型组合（<14）
+  //          → 直接放弃，不跟不敲。这条排在所有「主牌/已投/便宜」规则之前。
+  // （客服 2026-12-11：德高望重 2♥5♣7♣J♠ 最佳 9/6，对面天哥 天对20，
+  //  靠「主牌便宜跟」跟了 2240 —— 主牌救不回来）
+  const oppFormedHard = (function () {
+    const tb = Array.isArray(ctx.table) ? ctx.table : [];
+    for (const item of tb) {
+      const cs = item && item.cards;
+      if (!Array.isArray(cs) || cs.length < 2) continue;
+      const f = strategy.pairFen(cs[cs.length - 2], cs[cs.length - 1], ctx.opts || {});
+      if (f >= 10) return true; // ≥10 = 地杠/天杠/九王/对子，都算成型
+    }
+    return false;
+  })();
+  if (oppFormedHard && call > 0 && !potCommittedIn(input)) {
+    const myBestHard = (function () {
+      const l = (Array.isArray(ctx.hand) ? ctx.hand : []);
+      let b = 0;
+      for (let i = 0; i < l.length; i += 1) {
+        for (let j = i + 1; j < l.length; j += 1) {
+          b = Math.max(b, strategy.pairFen(l[i], l[j], ctx.opts || {}));
+        }
+      }
+      return b;
+    })();
+    if (myBestHard < 10) { // 我们连地杠都没到 = 完全没成型
+      // passive() 还没定义，这里直接按 legal 判断
+      if (legal.xiu) return { chosen: 'xiu', target: null, note: '对面成型牌，我们没有，认亏' };
+      if (legal.diu) return { chosen: 'diu', target: null, note: '对面成型牌，我们没有，认亏' };
+    }
+  }
   // 两张牌阶段：这两张能不能组成成型牌（≥8）。不成型就不许为芒果全下。
   // （客服 2026-12-11：沈子川 天牌Q+5 只有 7 点，被喊 400 却敲了 4160）
   const twoCardFormed = (function () {
@@ -2031,7 +2062,22 @@ function refineDecision(input) {
       const myLo = Math.min(d1, d2);
       // 对面能亮出 10 点以上，说明他把大牌堆在尾门，头门通常很小（4~6）；
       // 我们的小门 ≥5 就大概率能赢他那一门（客服 2026-12-09：7/5 对天九王 4/12 是 1 胜 1 负）。
-      if (myLo >= 5 && call <= 0.5 * money && legal.gen) {
+      // 但**对面两门都大**（如天对 20 那种，头尾都是成型牌）时不适用——
+      // 我们一门都赢不了，跟下去就是全输。
+      // （客服 2026-12-11：德高望重 2♥5♣7♣J♠ 对天哥 天对20，还在跟 2240）
+      // 判据：只要有**任何一家**已经亮出成型牌（≥14，对子/杠/九王），
+      // 就说明这轮有人在梭哈成型牌，我们 9/6 这种两边都不够硬，跟下去是白送。
+      const oppAllBig = (function () {
+        const tb = Array.isArray(ctx.table) ? ctx.table : [];
+        for (const item of tb) {
+          const cs = item && item.cards;
+          if (!Array.isArray(cs) || cs.length < 2) continue;
+          const f = strategy.pairFen(cs[cs.length - 2], cs[cs.length - 1], ctx.opts || {});
+          if (f >= 14) return true;
+        }
+        return false;
+      })();
+      if (myLo >= 5 && call <= 0.5 * money && legal.gen && !oppAllBig) {
         return { chosen: 'gen', target: tableBet, note: '小门能赢一门，跟' };
       }
     }
@@ -2361,7 +2407,21 @@ function refineDecision(input) {
     // 但 6+7 这种 3 点散牌不能“花 360 看一张牌”（客服 2026-12-08）：
     // 牌级 ≤2 且点力 ≤3 时不享受这条，直接走后面的弃牌逻辑。
     const tooWeakToBuy = hand.grade <= 2 && Number(hand.tier) <= 3;
-    if (affordable && alreadyIn && !hand.strong && hand.grade >= 2 && !tooWeakToBuy) {
+    // 对面已经亮出成型牌（≥14）时，这条也不该放行——
+    // 我们 9/6 这种两边都不够硬，跟下去是白送。
+    // （客服 2026-12-11：德高望重 对 天哥 天对20，还在跟 2240）
+    const oppHasFormed = (function () {
+      const tb = Array.isArray(ctx.table) ? ctx.table : [];
+      for (const item of tb) {
+        const cs = item && item.cards;
+        if (!Array.isArray(cs) || cs.length < 2) continue;
+        const f = strategy.pairFen(cs[cs.length - 2], cs[cs.length - 1], ctx.opts || {});
+        if (f >= 14) return true;
+      }
+      return false;
+    })();
+    if (affordable && alreadyIn && !hand.strong && hand.grade >= 2 && !tooWeakToBuy
+      && !oppHasFormed) {
       const c = callAction();
       if (c) return Object.assign(c, { note: '已投入且跟得起，跟' });
     }
