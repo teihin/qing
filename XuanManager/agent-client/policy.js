@@ -1333,13 +1333,50 @@ function mangoCallAction(ctx, hand, legal, call, money, unit, stats) {
   const poolGrade = (typeof strategy.handGrade === 'function'
     ? Number(strategy.handGrade(ctx.hand).grade) || 0 : 0);
   // 烂牌/散牌（≤3 级）不因为“芒果池盖住余额”就全下：牌本身不值这个价。
-  if (pool >= money && !deadBottom && poolGrade >= 4) {
+  // 两张牌组合不出成型牌时，芒果覆盖余额也不全下。
+  const formed2m = (function () {
+    if (Number(stats && stats.card_count) > 2) return true;
+    const l = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    let b = 0;
+    let h2 = false;
+    let hq = false;
+    for (let i = 0; i < l.length; i += 1) {
+      const n = Number(l[i] && l[i][1]);
+      if (n === 2) h2 = true;
+      if (n === 12) hq = true;
+      for (let j = i + 1; j < l.length; j += 1) {
+        b = Math.max(b, strategy.pairFen(l[i], l[j], ctx.opts || {}));
+      }
+    }
+    return b >= 8 || (h2 && hq);
+  })();
+  if (pool >= money && !deadBottom && poolGrade >= 4 && formed2m) {
     const action = toCall();
     if (action) return Object.assign(action, { note: '芒果池覆盖余额，跟' });
   }
   // 2) 带主牌：按基础簸簸 1.5 倍以内跟，超过再看牌力/赔率。
   const tianMain = !!(stats && stats.has_q);
-  if (hand.hasMain && (hand.tier >= 5 || tianMain) && call <= mainLimit && pool >= call && !deadBottom) {
+  // 两张牌不成型（如 天牌Q+5 只有 7 点）时，只有小注（≤5 个底皮）才跟；
+  // 400 这种（20 个底皮）就不跟了。
+  // （客服 2026-12-11：沈子川 天牌+5，被喊 400 不该跟/敲）
+  const formed2Limit = (function () {
+    if (Number(stats && stats.card_count) > 2) return true;
+    const l = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    let b = 0;
+    let h2 = false;
+    let hq = false;
+    for (let i = 0; i < l.length; i += 1) {
+      const n = Number(l[i] && l[i][1]);
+      if (n === 2) h2 = true;
+      if (n === 12) hq = true;
+      for (let j = i + 1; j < l.length; j += 1) {
+        b = Math.max(b, strategy.pairFen(l[i], l[j], ctx.opts || {}));
+      }
+    }
+    return b >= 8 || (h2 && hq);
+  })();
+  const limitCap = formed2Limit ? mainLimit : Math.min(mainLimit, 5 * (unit || 20));
+  if (hand.hasMain && (hand.tier >= 5 || tianMain) && call <= limitCap && pool >= call && !deadBottom) {
     const action = toCall();
     if (action) return Object.assign(action, { note: '主牌芒果上限内跟' });
   }
@@ -1388,6 +1425,19 @@ function refineDecision(input) {
       || (pot > 0 && call / (pot + call) > 0.3)));
   const canRaise = !!(legal.da && dynamicTargets.length > 0);
   const visNow = maxVisibleOpponentFen(ctx);
+  // 两张牌阶段：这两张能不能组成成型牌（≥8）。不成型就不许为芒果全下。
+  // （客服 2026-12-11：沈子川 天牌Q+5 只有 7 点，被喊 400 却敲了 4160）
+  const twoCardFormed = (function () {
+    if (Number(ctx.handCount) > 2) return true;
+    const l = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    let b = 0;
+    for (let i = 0; i < l.length; i += 1) {
+      for (let j = i + 1; j < l.length; j += 1) {
+        b = Math.max(b, strategy.pairFen(l[i], l[j], ctx.opts || {}));
+      }
+    }
+    return b >= 8;
+  })();
   const tableBet = tableMaxOf(ctx);
   const myBet = myBetOf(ctx);
   const totalStack = myBet + money;
@@ -1500,7 +1550,7 @@ function refineDecision(input) {
         b2v = Math.max(b2v, strategy.pairFen(l2v[a], l2v[b], ctx.opts || {}));
       }
     }
-    twoFlatGeneral = b2v < 8;
+    twoFlatGeneral = b2v < 8 && !(l2v.some((c) => Number(c[1]) === 2) && l2v.some((c) => Number(c[1]) === 12));
   }
   if (call <= 0 && canRaise && Number(hand.grade) >= 4 && Number(hand.grade) <= 5
     && !hand.strong && !twoFlatGeneral && Math.random() < 0.85) {
@@ -1677,15 +1727,23 @@ function refineDecision(input) {
     // 但如果三张牌**已经定型且最好一门 <8（根本没成型）**，带主也不该跟——
     // 那点主牌救不回来。
     // （客服 2026-12-11：欲望失宠 4♦8♣6♦ 最好 5 点，靠「低波带主必跟」跟了 800）
+    // 两张阶段同样适用：8♥8♠ 只有 6 点（异色不算对子），带主也不该必跟。
     const formed3Low = (function () {
-      if (Number(ctx.handCount) !== 3) return false;
+      const n3 = Number(ctx.handCount);
+      if (n3 !== 2 && n3 !== 3) return false;
       let b3 = 0;
+      let h2 = false;
+      let hq = false;
       const list = (Array.isArray(ctx.hand) ? ctx.hand : []);
-      for (let a = 0; a < list.length; a += 1) {
-        for (let b = a + 1; b < list.length; b += 1) {
-          b3 = Math.max(b3, strategy.pairFen(list[a], list[b], ctx.opts || {}));
+      for (let i = 0; i < list.length; i += 1) {
+        const v = Number(list[i] && list[i][1]);
+        if (v === 2) h2 = true;
+        if (v === 12) hq = true;
+        for (let b = i + 1; b < list.length; b += 1) {
+          b3 = Math.max(b3, strategy.pairFen(list[i], list[b], ctx.opts || {}));
         }
       }
+      if (h2 && hq) return false; // 双刀豁免
       return b3 < 8;
     })();
     if (money <= 3000 && hand.hasMain && !formed3Low) {
@@ -1791,7 +1849,22 @@ function refineDecision(input) {
   // （客服 2026-12-09 反复强调：有主、芒果大，不许休）。
   const visForMango = maxVisibleOpponentFen(ctx);
   const mangoHead = bestHeadFen(ctx.hand, ctx.opts || {});
+  // 但两张牌阶段如果「组合不出成型牌」（最好一门 <8，如 天牌Q+5 只有 7 点）
+  // 就不能全下抢芒果——那不是成型牌，全下就是拿 7 点梭哈。
+  // （客服 2026-12-11：沈子川 天牌+5 被喊 400，他直接敲了 4160，该丢）
+  let twoFlatMango2 = false;
+  if (Number(ctx.handCount) <= 2) {
+    const l2q = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    let b2q = 0;
+    for (let a = 0; a < l2q.length; a += 1) {
+      for (let b = a + 1; b < l2q.length; b += 1) {
+        b2q = Math.max(b2q, strategy.pairFen(l2q[a], l2q[b], ctx.opts || {}));
+      }
+    }
+    twoFlatMango2 = b2q < 8 && !(l2q.some((c) => Number(c[1]) === 2) && l2q.some((c) => Number(c[1]) === 12));
+  }
   if (money > 0 && num(ctx.mangAmount, 0) > money && hand.hasMain && !potCommittedIn(input)
+    && !twoFlatMango2
     && (visForMango === 0 || visForMango < mangoHead)) {
     if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '芒果大于余额，全下抢' };
     if (canRaise) return { chosen: 'da', target: allIn, note: '芒果大于余额，加到全下' };
@@ -2074,7 +2147,7 @@ function refineDecision(input) {
     // 超大芒果（≥50 个底皮）：只要手里有主牌就抢，哪怕是 2+3 这种小点
     // （客服 2026-12-09：打芒果的人就是等这种大芒果，拿到主牌、筹码合适就去抢）。
     const hugeMango = num(ctx.mangAmount, 0) >= 50 * unit;
-    if (hugeMango && hand.hasMain && canRaise && money > 0) {
+    if (hugeMango && hand.hasMain && canRaise && money > 0 && twoCardFormed) {
       if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '超大芒果，有主全下抢' };
       return { chosen: 'da', target: allIn, note: '超大芒果，有主推全下抢' };
     }
@@ -2082,7 +2155,7 @@ function refineDecision(input) {
     // 含 8 后面可能变地杠/天杠，含 2、Q 同理（客服 2026-12-09：洛子霜 8+10、剩 220、芒果 640 要去）。
     // 只要芒果比自己余额大 + 有主牌就推全下，不再要求芒果达到 15 个底皮
     // （客服 2026-12-09：陆野竹 天牌 Q、只剩 160，芒果 240 也要去）。
-    if (money > 0 && num(ctx.mangAmount, 0) > money && hand.hasMain && canRaise) {
+    if (money > 0 && num(ctx.mangAmount, 0) > money && hand.hasMain && canRaise && twoCardFormed) {
       // 芒果比余额大：把注加到全下（有敲就走敲，没有就用大推到底）。
       if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '芒果大于余额，全下抢' };
       return { chosen: 'da', target: allIn, note: '芒果大于余额，加到全下' };
@@ -2361,7 +2434,7 @@ function refineDecision(input) {
         b2l = Math.max(b2l, strategy.pairFen(l2l[a], l2l[b], ctx.opts || {}));
       }
     }
-    twoFlatLast = b2l < 8;
+    twoFlatLast = b2l < 8 && !(l2l.some((c) => Number(c[1]) === 2) && l2l.some((c) => Number(c[1]) === 12));
   }
   if (isLastToAct && Number(hand.tier) >= 5 && Number(hand.grade) >= 3 && !twoFlatLast) {
     // 有加注档才发招；没有档位时不能退化成敲（敲是全下，等于拿小牌梭哈）。
@@ -2412,11 +2485,11 @@ function refineDecision(input) {
   // 只有一般牌型以上才抢芒果；8 点这种烂牌（8+10）不要主动喊 1440
   // （客服 2026-12-08：月色 18 点不该喊钱）。
   const hugeMango2 = mangPool >= 50 * unit;
-  if (hugeMango2 && hand.hasMain && (canRaise || legal.qiao) && money > 0) {
+  if (hugeMango2 && hand.hasMain && (canRaise || legal.qiao) && money > 0 && twoCardFormed) {
     if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '超大芒果，有主全下抢' };
     return { chosen: 'da', target: allIn, note: '超大芒果，有主推全下抢' };
   }
-  if (money > 0 && mangPool > money && hand.hasMain && (canRaise || legal.qiao)) {
+  if (money > 0 && mangPool > money && hand.hasMain && (canRaise || legal.qiao) && twoCardFormed) {
     if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '芒果大于余额，全下抢' };
     return { chosen: 'da', target: allIn, note: '芒果大于余额，加到全下' };
   }
@@ -2445,7 +2518,7 @@ function refineDecision(input) {
         b2g = Math.max(b2g, strategy.pairFen(l2g[a], l2g[b], ctx.opts || {}));
       }
     }
-    twoFlatMango = b2g < 8;
+    twoFlatMango = b2g < 8 && !(l2g.some((c) => Number(c[1]) === 2) && l2g.some((c) => Number(c[1]) === 12));
   }
   if (bigMango && canRaise && hand.grade >= 4 && !hand.trashGrade && !twoFlatMango) {
     return { chosen: 'da', target: dynamicTargets[0], note: '大芒果发招' };
@@ -2495,7 +2568,7 @@ function refineDecision(input) {
           b2m = Math.max(b2m, strategy.pairFen(l2m[a], l2m[b], ctx.opts || {}));
         }
       }
-      twoFlatMain = b2m < 8;
+      twoFlatMain = b2m < 8 && !(l2m.some((c) => Number(c[1]) === 2) && l2m.some((c) => Number(c[1]) === 12));
     }
     if (twoFlatMain) {
       const pf2 = passive();
