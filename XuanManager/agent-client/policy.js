@@ -1439,7 +1439,11 @@ function refineDecision(input) {
     }
     return false;
   })();
-  if (oppFormedHard && call > 0 && !potCommittedIn(input)) {
+  // 注意：这条不看 potCommittedIn / 余额，因为「对面成型牌而我们没有」是必输结构，
+  // 哪怕已经投了很多也不该再送（余额 0 时 potCommittedIn 会算异常，不能依赖它）。
+  // （客服 2026-12-11 第 1 局：归鹤鸣 4♦6♦8♥10♦ 拆 8/0，对面天杠11+地九王12，
+  //  被反 2880 还在跟 —— 8 点对 12 全下就是白送）
+  if (oppFormedHard && call > 0) {
     const myBestHard = (function () {
       const l = (Array.isArray(ctx.hand) ? ctx.hand : []);
       let b = 0;
