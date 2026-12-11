@@ -874,7 +874,23 @@ function decideAmount(ctx, ruleDecision) {
     const d2 = strategy.pairFen(cs[2], cs[3], ctx.opts || {});
     return Math.min(d1, d2) >= 7;
   })();
-  if ((chosen === 'da' || chosen === 'gen') && Number(hand.grade) <= 2 && !hand.hasMain
+  // 同样按实际点数兜一道：7 点、8 点的牌不算真散牌。
+  // （客服 2026-12-11：陆青雪 6♦J♠ 7 点被判散牌，一路休）
+  const scatterPt = (function () {
+    const l = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    let b = 0;
+    if (l.length === 2) return Math.floor(strategy.pairFen(l[0], l[1], ctx.opts || {}));
+    for (let i = 0; i < l.length; i += 1) {
+      for (let j = i + 1; j < l.length; j += 1) {
+        b = Math.max(b, strategy.pairFen(l[i], l[j], ctx.opts || {}));
+      }
+    }
+    return Math.floor(b);
+  })();
+  // 无主要成型（≥8），带主 4 点就够（能裂变）
+  const scatterFloor2 = hand.hasMain ? 4 : 8;
+  const trueScatter = Number(hand.grade) <= 2 && scatterPt < scatterFloor2;
+  if ((chosen === 'da' || chosen === 'gen') && trueScatter && !hand.hasMain
     && !doorsThickForScatter) {
     const mangX = num(ctx.mangAmount, 0);
     const mangoOk = mangX > 0 && money > 0 && mangX >= 0.5 * money;
@@ -2748,7 +2764,29 @@ function refineDecision(input) {
   // 散牌（grade ≤2）：基本不允许发招和跟牌。识别后优先 休/丢：
   // 70% 先休再丢、30% 直接丢；只有高芒果（≥ 一半余额）才允许尝试。
   // （客服 2026-12-10 口径，不再看模型想干什么，直接拦。）
-  if (Number(hand.grade) <= 2 && !hand.strong) {
+  // 但 grade 只是「头牌权重」判出来的粗档，容易和实际点数脱节：
+  //   6♦J♠ = 7 点却被判 2 级散牌、大王+Q♠ = 8 点被判 1 级「其他」、
+  //   J♠8♦ = 灯笼九 9 点被判 3 级烂牌。
+  // 所以这里再按**实际点数**兜一道：两张组合 ≥6 点就不当散牌处理。
+  // （客服 2026-12-11 反复反馈：带主带Q带8、J8=9点的人全在休）
+  const twoCardPt = (function () {
+    const l = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    if (l.length < 2) return 0;
+    if (l.length === 2) return Math.floor(strategy.pairFen(l[0], l[1], ctx.opts || {}));
+    let b = 0;
+    for (let i = 0; i < l.length; i += 1) {
+      for (let j = i + 1; j < l.length; j += 1) {
+        b = Math.max(b, strategy.pairFen(l[i], l[j], ctx.opts || {}));
+      }
+    }
+    return Math.floor(b);
+  })();
+  // 带主牌时门槛 4：8♣6♥ 这种 4 点，第四张配 2/8/Q 就能变地杠/天杠。
+  // 无主必须成型（≥8）才算有牌力——6♦J♠ 7 点没主，第四张救不回来。
+  // （客服 2026-12-11：归鹤鸣 6♥8♣ 4 点带主不该休；陆青雪 6♦J♠ 7 点无主不该发招）
+  const scatterFloor = hand.hasMain ? 4 : 8;
+  const realScatter = Number(hand.grade) <= 2 && twoCardPt < scatterFloor;
+  if (realScatter && !hand.strong) {
     const mangNow = num(ctx.mangAmount, 0);
     if (!(mangNow > 0 && money > 0 && mangNow >= 0.5 * money)) {
       // 70% 先休（下一圈再丢），30% 直接丢。
@@ -2880,7 +2918,10 @@ function refineDecision(input) {
       const sameNumDiffColor = l2m.length === 2
         && Number(l2m[0][1]) === Number(l2m[1][1])
         && l2m[0][0] !== l2m[1][0];
-      const baseThreshold = Number(ctx.handCount) === 3 ? 8 : 6;
+      // 两张阶段：带主 4 点就够（8→地杠/天杠 有裂变空间）；
+      // 无主必须 8（成型）。三张一律 8。
+      // （客服 2026-12-11：归鹤鸣 6♥8♣ 4点带主该发；陆青雪 6♦J♠ 7点无主不该发）
+      const baseThreshold = Number(ctx.handCount) === 3 ? 8 : (hand.hasMain ? 4 : 8);
       const flatThreshold = sameNumDiffColor ? 8 : baseThreshold;
       twoFlatMain = Math.floor(b2m) < flatThreshold && !isShuangDao;
     }

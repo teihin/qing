@@ -54,7 +54,16 @@ for (let i=0;i<N;i++){
   // 与 policy 一致：拆牌后两门都 ≥7 就不算散牌
   let thick0 = false;
   if (hc >= 4) { const sp=strategy.chooseSplit(hand,{},table); const cs=sp.cards||[]; if (cs.length>=4) thick0 = Math.min(strategy.pairFen(cs[0],cs[1],{}),strategy.pairFen(cs[2],cs[3],{})) >= 7; }
-  if (grade<=2 && !hasMain0 && !thick0 && (r.action==='da'||r.action==='gen') && !highMango) flag('散牌发招/跟', 'grade2 仍在买牌', ctx, r);
+  // 与 policy 一致：按实际点数判断是否真散牌
+  //   带主：两张 ≥4 点就不算散牌（8♣6♥ 4 点，第四张能裂变地杠）
+  //   无主：两张 ≥6 点就不算散牌（6♦J♠ 7 点）
+  // （客服 2026-12-11：这些牌被判散牌一路休，反馈「改了无数次没根治」）
+  let realPt0 = 0;
+  if (hc === 2) realPt0 = Math.floor(strategy.pairFen(hand[0],hand[1],{}));
+  else { for (let a=0;a<hand.length;a++) for (let b=a+1;b<hand.length;b++) realPt0 = Math.max(realPt0, Math.floor(strategy.pairFen(hand[a],hand[b],{}))); }
+  const scatterFloor0 = hasMain0 ? 4 : 6;
+  const trueScatter0 = realPt0 < scatterFloor0;
+  if (grade<=2 && trueScatter0 && !hasMain0 && !thick0 && (r.action==='da'||r.action==='gen') && !highMango) flag('散牌发招/跟', 'grade2 仍在买牌', ctx, r);
   // ② 带主却弃（三种合法例外之外）
   const hasMain = hand.some(c=>[2,8,12].includes(c[1]) && !(Number(c[1])===2 && (Number(c[0])===1 || Number(c[0])===3)));
   if (hasMain && r.action==='diu' && call>0) {
