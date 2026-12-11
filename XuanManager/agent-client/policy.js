@@ -1759,7 +1759,23 @@ function refineDecision(input) {
       }
       formed3LowB = b3b < 8;
     }
-    if (call > 0 && legal.gen && Math.random() < 0.3 && !formed3LowB) {
+    // 【整体太弱】四张牌「任意两两组合」的最大值 ≤4 点（没有天地牌、没有成型门）：
+  // 对手加到 5 个底皮以上就别再跟了——这种牌第四张也救不回来。
+  // （客服 2026-12-11 第 86 局：沈子川 6♠8♦5♠ 最佳 4 点，被反 800 还在跟）
+  if (call >= 5 * unit && Number(ctx.handCount) >= 3 && !hand.strong && !potCommittedIn(input)) {
+    const lA = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    let bestA = 0;
+    for (let a = 0; a < lA.length; a += 1) {
+      for (let b = a + 1; b < lA.length; b += 1) {
+        bestA = Math.max(bestA, strategy.pairFen(lA[a], lA[b], ctx.opts || {}));
+      }
+    }
+    if (Math.floor(bestA) <= 4) {
+      const pA = passive();
+      if (pA) return Object.assign(pA, { note: '整体太弱（最好≤4点），不跟大注' });
+    }
+  }
+  if (call > 0 && legal.gen && Math.random() < 0.3 && !formed3LowB) {
       return { chosen: 'gen', target: tableBet, note: '烂牌跟一手' };
     }
     // 低波波（≤3000）且带主：基本必发、必跟。
