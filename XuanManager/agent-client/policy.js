@@ -1712,6 +1712,20 @@ function refineDecision(input) {
       // 小注（≤5 个底皮，底皮20 就是 ≤100）还是跟一手看看，别把正常小注也挡掉。
       // （客服第 74 局 月色黯然 10♥8♠6♥8♦ 最好 8.16/4.07，跟 800 是白输）
       if (hiW < 9 && call >= 6 * unit) {
+        // 但如果是「被别人翻倍」（call ≤ 1.2×已投），走 80/20 概率，
+        // 给真人留一点「我买的牌被翻了一倍，跟一手看看」的余地。
+        // （客服 2026-12-11：沈子川 5♣6♥10♠8♣ 最佳 8/1，对面人对 18，
+        //  翻倍跟 640 —— 要 80% 丢 / 20% 买）
+        const isDoubled = myBet > 0 && call <= 1.2 * myBet && legal.gen;
+        if (isDoubled) {
+          if (Math.random() < 0.8) {
+            const pW = passive();
+            if (pW) return Object.assign(pW, { note: '烂牌翻倍，大概率丢' });
+          }
+          if (money >= call) {
+            return { chosen: 'gen', target: tableBet, note: '烂牌翻倍，偶尔跟一手' };
+          }
+        }
         const pWeak4 = passive();
         if (pWeak4) return Object.assign(pWeak4, { note: '两门都不大，不跟大注' });
       }
@@ -1811,7 +1825,21 @@ function refineDecision(input) {
   // 但（客服 2026-12-11 修正）：**我们的对子是明牌、外面都看得到，对手还敢一路加注，
   // 说明他有更大的牌**——这时对子也该止损，不能陪着一直加到全下。
   // 判据：对子已经亮出来 + 对方连加 ≥3 手 + 追加注超过自己余额一半 → 认亏。
-  if (call > 0 && money > 0 && myBet > 0 && Number(hand.grade) >= 6
+  // 前提必须是「我们自己手里有对子」——天九王/地杠这类 grade 也是 6~7，
+  // 但不是对子，不该被这条判死。
+  // （客服 2026-12-11：沈子川 对面人对18 明牌，天九王被误判成「对子认亏」）
+  const myPairFen = (function () {
+    const l = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    let best = 0;
+    for (let i = 0; i < l.length; i += 1) {
+      for (let j = i + 1; j < l.length; j += 1) {
+        const f = strategy.pairFen(l[i], l[j], ctx.opts || {});
+        if (f >= 14) best = Math.max(best, f);
+      }
+    }
+    return best;
+  })();
+  if (call > 0 && money > 0 && myBet > 0 && myPairFen >= 14
     && num(ctx.raiserRaises, 0) >= 2 && !potCommittedIn(input)) {
     const pairVisible = visibleHasPairAbove(ctx, Number(hand.tier));
     // 主牌与否不影响这条：对手看得到我们的对子还敢反复加，说明他有更大的成型牌，
@@ -1863,6 +1891,27 @@ function refineDecision(input) {
   if (Number(ctx.handCount) <= 3 && call > 0 && money >= call && legal.gen
     && myBet >= 3 * unit && call <= 1.2 * myBet && !potCommittedIn(input)
     && !flatTriple) {
+    // 翻倍时的跟牌改成概率：烂牌 80% 丢 / 20% 跟。
+    // （客服 2026-12-11：沈子川 5♣6♥10♠8♣ 最佳 8/1，对面人对 18，
+    //  还翻倍跟 640 —— 烂牌买牌率太高，全是傻瓜输钱）
+    // 有成型牌（最好门 ≥8）时仍然跟，不打折。
+    const bestNow = (function () {
+      const l = (Array.isArray(ctx.hand) ? ctx.hand : []);
+      let b = 0;
+      for (let i = 0; i < l.length; i += 1) {
+        for (let j = i + 1; j < l.length; j += 1) {
+          b = Math.max(b, strategy.pairFen(l[i], l[j], ctx.opts || {}));
+        }
+      }
+      return Math.floor(b);
+    })();
+    if (bestNow < 8) {
+      if (Math.random() < 0.8) {
+        const pD = passive();
+        if (pD) return Object.assign(pD, { note: '烂牌翻倍，大概率丢' });
+      }
+      return { chosen: 'gen', target: tableBet, note: '烂牌翻倍，偶尔跟一手' };
+    }
     return { chosen: 'gen', target: tableBet, note: '被翻一倍，跟' };
   }
   // 已经投了很多（≥5 个底皮）、手里有点力（点力 ≥5）：这一轮别白扔，

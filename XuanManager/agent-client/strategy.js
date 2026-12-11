@@ -789,12 +789,30 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
         return pairFen(cs[cs.length - 2], cs[cs.length - 1], opts) >= 14;
       });
     if (pairVisible) {
-      const tailBig = candidates
-        .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi))[0];
-      if (tailBig) {
+      // 不再单纯比尾门大小，而是按「两门分别能赢对面几家明牌」算总分：
+      // 对子那门谁都赢不了，胜负点主要在另一门，但尾门太薄也会白白送掉一门。
+      // （客服 2026-12-11：既要比尾子大，也不能忽视大门能不能赢）
+      const oppDoors = [];
+      for (const item of (Array.isArray(table) ? table : [])) {
+        const cs = item && item.cards;
+        if (!Array.isArray(cs) || cs.length < 2) continue;
+        const f = pairFen(cs[cs.length - 2], cs[cs.length - 1], opts);
+        if (f > 0) oppDoors.push(f);
+      }
+      const scoreOf = (item) => oppDoors.reduce(
+        (sum, o) => sum + (item.hi > o ? 1 : 0) + (item.lo > o ? 1 : 0), 0,
+      );
+      // 平手时按尾门大小，再比大门。
+      const bestByScore = candidates.slice().sort((a, b) => {
+        const sa = scoreOf(a);
+        const sb = scoreOf(b);
+        return (sb - sa) || (b.lo - a.lo) || (b.hi - a.hi);
+      })[0];
+      if (bestByScore) {
         return {
-          cards: tailBig.cards.slice(0, 4),
-          reason: '对面已成对，扯尾子大（' + fmtFen(tailBig.hi) + '/' + fmtFen(tailBig.lo) + '）',
+          cards: bestByScore.cards.slice(0, 4),
+          reason: '对面已成对，按能赢几家选（' + fmtFen(bestByScore.hi) + '/'
+            + fmtFen(bestByScore.lo) + '，赢 ' + scoreOf(bestByScore) + ' 门次）',
         };
       }
     }
