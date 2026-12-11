@@ -1564,8 +1564,20 @@ function refineDecision(input) {
   // 否则「投 1000、跟 700、反 3000」这种就没法连贯。钱不够时走敲。
   // 真正的散牌（grade ≤2 且无主）不享受六倍连贯：散牌基本不跟（客服口径）。
   const pureScatter = Number(hand.grade) <= 2 && !hand.hasMain;
+  // 同理：四张牌两门都很小（最大门 <8，完全没成型）也不享受六倍连贯——
+  // 否则会「第一轮休 → 第二轮开始一路跟」，输得更多。
+  // （客服 2026-12-11 第 5 局：陆野竹 7♠7♦8♣9♣ 最好 7/4，一路跟到 -560）
+  const weak4six = (function () {
+    if (Number(ctx.handCount) < 4) return false;
+    const sp = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+    const cs = (sp && sp.cards) || [];
+    if (cs.length < 4) return false;
+    const d1 = strategy.pairFen(cs[0], cs[1], ctx.opts || {});
+    const d2 = strategy.pairFen(cs[2], cs[3], ctx.opts || {});
+    return Math.max(d1, d2) < 8;
+  })();
   if (call > 0 && money > 0 && myBet > 0 && call <= 6 * (money + myBet) && !sixDead
-    && !pureScatter && !potCommittedIn({ ctx })) {
+    && !pureScatter && !weak4six && !potCommittedIn({ ctx })) {
     const visSix = maxVisibleOpponentFen(ctx);
     if ((visSix === 0 || visSix < 10) && money >= call && legal.gen) {
       return { chosen: 'gen', target: tableBet, note: '跟过一手，被反六倍内，继续买' };
