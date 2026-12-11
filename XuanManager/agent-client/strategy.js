@@ -287,8 +287,17 @@ function handGrade(cards) {
   const hasQ = na === 12 || nb === 12;
   const has2 = na === 2 || nb === 2;
   const other = hasQ || has2 ? (na === 12 || na === 2 ? nb : na) : 0;
-  // 一般好牌：Q+8、Q+9、Q+2、2+8、2+9
-  if ((hasQ || has2) && [2, 8, 9, 12].includes(other)) {
+  // 天九王（Q+9）/ 地九王（2+9）是成型九王，必须算强牌，不能当「一般好牌」。
+  // （客服 2026-12-11：归鹤鸣 Q♥9♠10♠6♠ 有天九王 13，却被判成 5 级中牌，
+  //  对手下注时直接休了）
+  const pairLabel = pairName(a, b, {});
+  // 天九王13 / 地九王12 / 天杠11 / 地杠10 都是成型大牌，判 7 级（强牌）
+  if (pairLabel === '天九王' || pairLabel === '地九王'
+    || pairLabel === '天杠' || pairLabel === '地杠') {
+    return { grade: 7, name: GRADE_NAMES[7] };
+  }
+  // 一般好牌：Q+2、2+8（不是杠的）
+  if ((hasQ || has2) && [2, 8, 12].includes(other)) {
     return { grade: 5, name: GRADE_NAMES[5] };
   }
   // 一般牌型：Q/2 带 3、4、5、6、7、10、J
