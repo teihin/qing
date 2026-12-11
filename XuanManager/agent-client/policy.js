@@ -1489,6 +1489,17 @@ function refineDecision(input) {
       || (pot > 0 && call / (pot + call) > 0.3)));
   const canRaise = !!(legal.da && dynamicTargets.length > 0);
   const visNow = maxVisibleOpponentFen(ctx);
+  // 【对面成型牌远大于我们】对面明牌 ≥10（地杠/对子/九王）且比我们 tier 大一档以上，
+  // 我们手里也是成型牌但明显打不过 → 直接放弃，不再走「中牌便宜跟」等路径。
+  // （客服 2026-12-11：德高 虎头对 15 对 天对 20，差 5 档还在跟）
+  if (call > 0) {
+    const visBig = maxVisibleOpponentFen(ctx);
+    if (visBig >= 10 && visBig - Number(hand.tier) >= 3) {
+      const pBig = legal.xiu ? { chosen: 'xiu', target: null }
+        : (legal.diu ? { chosen: 'diu', target: null } : null);
+      if (pBig) return Object.assign(pBig, { note: '对面大牌远超我们（差' + (visBig - Number(hand.tier)) + '档），认亏' });
+    }
+  }
   // 【三张没成型不跟大注】三张阶段「任意两两组合」最大 <8 点，
   // 而对手追加注 ≥6 个底皮时，直接不跟——
   // 前 3 张就该看出这手不行，第 4 张凑成天杠/地九王纯属运气，不能拿它当跟注理由。
@@ -2636,7 +2647,12 @@ function refineDecision(input) {
     }
     const mangoAction = mangoCallAction(ctx, hand, legal, call, money, unit, stats);
     if (mangoAction) return mangoAction;
-    if (hand.tianGang) {
+    // 对面明牌已经是更大的成牌（≥10 且 > 我们 tier）时，这条「天杠以上跟/敲」不适用——
+    // 我们 15 打不过天对 20，跟下去就是白送。
+    // （客服 2026-12-11：德高 虎头对 15 对 天对 20，走「天杠以上跟」一路跟）
+    const tianVisible0 = maxVisibleOpponentFen(ctx);
+    const oppBiggerFormed = tianVisible0 >= 10 && tianVisible0 > Number(hand.tier);
+    if (hand.tianGang && !oppBiggerFormed) {
       // 被反超到大注（跟注 ≥ 剩余一半）时，天杠直接敲；但外面明牌已经比天杠大
       // （9 点以上能成地九王/对子）就别送，跟一手或小加（客服 2026-12-08 瑞幸 地九王 12）。
       const tianVisible = maxVisibleOpponentFen(ctx);
