@@ -1588,6 +1588,25 @@ function refineDecision(input) {
     if (call <= 0 && canRaise && Math.random() < 0.3 && !twoCardFlat) {
       return { chosen: 'da', target: dynamicTargets[0], note: '烂牌低芒发招' };
     }
+  // 【头张买到 4 点这种，后面救不回来】——客服 2026-12-11：
+  // 陆青雪 4♦J♠+7♥8♥，头张只到 4 点，四张最好也就 9/1、5/5、8/2，
+  // 尾门全是 1~5 点，跟大注就是送钱。
+  // 判据：四张拆出来「最小门 ≤2」且「最大门 <10」→ 一门必输，不跟大注。
+  if (call > 0 && Number(ctx.handCount) >= 4 && !hand.strong && !potCommittedIn(input)) {
+    const spN = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+    const csN = (spN && spN.cards) || [];
+    if (csN.length >= 4) {
+      const n1 = strategy.pairFen(csN[0], csN[1], ctx.opts || {});
+      const n2 = strategy.pairFen(csN[2], csN[3], ctx.opts || {});
+      const hiN = Math.max(n1, n2);
+      const loN = Math.min(n1, n2);
+      // 门槛 6 个底皮：小注（≤5 个底皮）还是可以跟一手看看。
+      if (loN <= 2 && hiN < 10 && call >= 6 * unit) {
+        const pN = passive();
+        if (pN) return Object.assign(pN, { note: '一门必输（尾≤2），不跟大注' });
+      }
+    }
+  }
   // 【两门都不大】四张牌拆出来最大门 <9（8 点及以下）→ 没有压制力，
   // 别人在发招时不要一路跟（跟过去就是输钱）。
   // 客服 2026-12-11：月色黯然 10♥9♥8♠8♦ 拆 8.16/7.04，两头都不大，
