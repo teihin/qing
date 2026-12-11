@@ -1551,7 +1551,9 @@ function refineDecision(input) {
       // 板五九这种 9 点、地杠 10），就值得抢芒果——哪怕另一门很薄。
       // 客服 2026-12-11：沈子川 7♠4♠3♥6♣ 有丁长九 9.66 该抢；
       // 陆青雪 6♠7♣8♠9♣ 最好只有 7 点、另一门 3 点，两门都废才不该抢。
-      if (hiM < 8) {
+      // 带主牌（Q/2/8）时不算「两门都平庸」——主牌还有组大牌的余地，
+      // 别因为当下拆出来小就一律判死。
+      if (hiM < 8 && !hand.hasMain) {
         const pFlat = passive();
         if (pFlat) return Object.assign(pFlat, { note: '两门都平庸，抢芒果没意义' });
       }

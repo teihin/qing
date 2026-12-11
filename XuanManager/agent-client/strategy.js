@@ -669,6 +669,18 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     const headTop = splitCandidates(cards, opts)
       .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0];
     if (headTop && headTop.hi >= 8 && headTop.lo < 6) {
+      // 客服 2026-12-11：同样是「成型门 + 小尾门」的牌，真人不会 100% 都扯成杠，
+      // 大约 90% 保成型门（如 天杠11 + 1点），10% 走均衡拆法（如 6/5），
+      // 这样对买时更像真人。只在**两门都 ≥5**（均衡拆法不算废）时才随机。
+      const balanced = splitCandidates(cards, opts)
+        .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi))[0];
+      const canVary = balanced && balanced.lo >= 5 && balanced.hi < 10;
+      if (canVary && Math.random() < 0.1) {
+        return {
+          cards: balanced.cards.slice(0, 4),
+          reason: '偶尔走均衡拆法（' + fmtFen(balanced.hi) + '/' + fmtFen(balanced.lo) + '）',
+        };
+      }
       return {
         cards: headTop.cards.slice(0, 4),
         reason: '保住成型门（' + fmtFen(headTop.hi) + '/' + fmtFen(headTop.lo) + '）',
