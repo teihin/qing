@@ -1588,8 +1588,16 @@ function refineDecision(input) {
     if (csN.length >= 4) {
       const n1 = strategy.pairFen(csN[0], csN[1], ctx.opts || {});
       const n2 = strategy.pairFen(csN[2], csN[3], ctx.opts || {});
-      // 用「点数」比较（2.11 属于 2 点档，规则里说的是 2 点），不是原始小数。
-      if (Math.floor(Math.min(n1, n2)) <= 2 && Math.floor(Math.max(n1, n2)) < 10) {
+      // 用「点数」比较（2.11 属于 2 点档），不是原始小数。
+      // 尾门 ≤3 算必输，但要分档：
+      //   大门 <10（板五九/丁长九 这种 9 点档）→ 尾门 ≤3 就放弃
+      //     （客服 2026-12-11：陆野竹 6♠7♣4♠5♠ 拆 板五九9/3，跟到 640 该走）
+      //   大门 ≥10（天杠11 / 地杠10 / 天九王13 / 对子）→ 只拦尾门 ≤2
+      //     （这类大门本身够硬，尾门略微薄一点还是值得博）
+      const hiPt = Math.floor(Math.max(n1, n2));
+      const loPt = Math.floor(Math.min(n1, n2));
+      const tailLimit = hiPt >= 10 ? 2 : 3;
+      if (loPt <= tailLimit && hiPt < 13) {
         const pN = passive();
         if (pN) return Object.assign(pN, { note: '一门必输（尾≤2），不跟大注' });
       }
