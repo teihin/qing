@@ -249,12 +249,21 @@ function eightGrade(eightCard, otherNum) {
 function handGrade(cards) {
   const list = (Array.isArray(cards) ? cards : []).filter((c) => Array.isArray(c) && cardNum(c) > 0);
   if (list.length < 2) return { grade: 1, name: GRADE_NAMES[1] };
-  // 4 张牌按“最佳拆法的头门”判级，别只看前两张（8♣5♣ 后面配成 9/9 的情况）。
+  // 判级要按「最佳组合」：4 张用 bestSplit 的头门，3 张用所有两两组合里最高的那对。
+  // （客服 2026-12-11：暮烟 4♠8♦Q♥ 有天杠 11，却因为只看前两张被判成 3 级烂牌）
   let a = list[0]; let b = list[1];
   if (list.length >= 4) {
     const split = bestSplit(list, {});
     if (split && split.maxmax && Array.isArray(split.maxmax.cards) && split.maxmax.cards.length >= 2) {
       a = split.maxmax.cards[0]; b = split.maxmax.cards[1];
+    }
+  } else if (list.length === 3) {
+    let bestFen = -1;
+    for (let i = 0; i < 3; i += 1) {
+      for (let j = i + 1; j < 3; j += 1) {
+        const fen = pairFen(list[i], list[j], {});
+        if (fen > bestFen) { bestFen = fen; a = list[i]; b = list[j]; }
+      }
     }
   }
   const na = cardNum(a); const nb = cardNum(b);
