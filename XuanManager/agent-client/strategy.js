@@ -184,10 +184,12 @@ function singleFen(card) {
   return value === undefined ? 0 : value;
 }
 
-// 花色 4（花牌/听用）按 6 点算，与游戏内 DrhNameManager 一致，
-// 也与 服务器文档整理/牌型.txt 一致（文档里 "Q+大王" = 天高八 = 2+6=8）。
+// 花色 4（花牌/听用）的游戏内点数 = 9（客服 2026-12-11 用实测牌局确认）：
+//   归鹤鸣 8♣6♦9♠花牌 → 截图显示 4点/8点
+//   只有 8+6=4、9+9=8（花牌当 9）才完全对得上。
+// 之前按 6 点是错的（那会算成 5/4、7/2）。
 function normalizedNum(card) {
-  return card[0] === 4 ? 6 : card[1];
+  return card[0] === 4 ? 9 : card[1];
 }
 
 function fallbackName(left, right) {
@@ -760,6 +762,19 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
       //  应该扯 7.04/5.11（尾 5 点），而不是 9.09/3.11（尾 3 点））
       const bothBigWin = candidates.filter((item) => item.hi > 13);
       if (bothBigWin.length === 0) {
+        // 客服 2026-12-11（归鹤鸣那手）：**尾门卡不住对面时，去扯头子（杠）**——
+        // 尾门反正赢不了，就把资源集中到大门做成杠/九王，至少稳赢一门。
+        // 优先序：① 能成型的大门（≥10，地杠/天杠/九王）→ 取最高的；
+        //        ② 否则才比尾门大小。
+        const formedHead = candidates
+          .filter((item) => item.hi >= 10)
+          .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo))[0];
+        if (formedHead) {
+          return {
+            cards: formedHead.cards.slice(0, 4),
+            reason: '尾门卡不住，改扯头子（' + fmtFen(formedHead.hi) + '/' + fmtFen(formedHead.lo) + '）',
+          };
+        }
         const tailBest = candidates
           .filter((item) => item.hi > smallDoor)
           .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi))[0];
