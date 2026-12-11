@@ -1846,8 +1846,23 @@ function refineDecision(input) {
   // 自己已经下过注、这轮只是被「翻倍」（追加跟注 ≤ 自己已投的 1.2 倍）：
   // 不管牌多小（最多 6 点尾）都买一手，别把刚下的注白扔；
   // 但超过翻倍太多（>1.2 倍）就按原规则能丢就丢（客服 2026-12-10：归鹤鸣 去 200 被翻到 400 该买）。
+  // 但「散牌/完全没成型」（三张最佳门 <6，如 4♦9♠6♠ 最好 5 点）不在此列——
+  // 那种牌翻倍也不该追，第一张买定就该走。
+  // （客服 2026-12-11 第 16 局：归鹤鸣 4♦9♠6♠7♠ 散牌，被反 320 还在跟）
+  const flatTriple = (function () {
+    if (Number(ctx.handCount) > 3) return false;
+    const l = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    let b = 0;
+    for (let i = 0; i < l.length; i += 1) {
+      for (let j = i + 1; j < l.length; j += 1) {
+        b = Math.max(b, strategy.pairFen(l[i], l[j], ctx.opts || {}));
+      }
+    }
+    return Math.floor(b) < 6;
+  })();
   if (Number(ctx.handCount) <= 3 && call > 0 && money >= call && legal.gen
-    && myBet >= 3 * unit && call <= 1.2 * myBet && !potCommittedIn(input)) {
+    && myBet >= 3 * unit && call <= 1.2 * myBet && !potCommittedIn(input)
+    && !flatTriple) {
     return { chosen: 'gen', target: tableBet, note: '被翻一倍，跟' };
   }
   // 已经投了很多（≥5 个底皮）、手里有点力（点力 ≥5）：这一轮别白扔，
@@ -1862,9 +1877,22 @@ function refineDecision(input) {
       return { chosen: 'qiao', target: allIn, note: '身家小又已发招，直接敲' };
     }
   }
+  // 烂牌（3 级）也算：三张最佳门 <6 的烂牌没成型，不享受「已投多」保护。
+  // （客服 2026-12-11：归鹤鸣 4♦9♠6♠ 烂牌最好 5 点，被反 320 还在跟）
+  const flatTriple2 = (function () {
+    if (Number(ctx.handCount) > 3) return false;
+    const l = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    let b = 0;
+    for (let i = 0; i < l.length; i += 1) {
+      for (let j = i + 1; j < l.length; j += 1) {
+        b = Math.max(b, strategy.pairFen(l[i], l[j], ctx.opts || {}));
+      }
+    }
+    return Math.floor(b) < 6;
+  })();
   const pureScatter2 = Number(hand.grade) <= 2 && !hand.hasMain;
   if (call > 0 && money > 0 && myBet >= 5 * unit && Number(hand.tier) >= 5
-    && !pureScatter2 && !potCommittedIn(input)) {
+    && !pureScatter2 && !flatTriple2 && !potCommittedIn(input)) {
     const visDeep = maxVisibleOpponentFen(ctx);
     if (visDeep === 0 || visDeep < Number(hand.tier)) {
       if (money >= call && legal.gen) {
