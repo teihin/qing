@@ -915,6 +915,19 @@ function decideAmount(ctx, ruleDecision) {
   // 只有两种例外保留弃牌：四张牌拆出来两门都打不动、以及对手亮出的成牌我们已经压不过。
   if (chosen === 'diu' && hand.hasMain && call > 0 && money > 0 && !potCommittedIn({ ctx })) {
     let keepFold = false;
+    // 两张阶段：组合 ≤4 点（8♦4♦=2 这种）时保留弃牌——主牌救不回来。
+    // （客服 2026-12-11：德高 8♦4♦ 2 点，被反 720/1440 还在跟）
+    if (Number(ctx.handCount) <= 2) {
+      const lf2 = (Array.isArray(ctx.hand) ? ctx.hand : []);
+      let bf2 = 0;
+      for (let i = 0; i < lf2.length; i += 1) {
+        for (let j = i + 1; j < lf2.length; j += 1) {
+          bf2 = Math.max(bf2, strategy.pairFen(lf2[i], lf2[j], ctx.opts || {}));
+        }
+      }
+      const dbl = lf2.some((c) => Number(c[1]) === 2) && lf2.some((c) => Number(c[1]) === 12);
+      if (Math.floor(bf2) <= 4 && !dbl) keepFold = true;
+    }
     // 三张阶段：组合确实定型很差（最好一门 ≤7）时保留弃牌（客服认可清欢 2♦Q♣J♥ 该丢）
     if (Number(ctx.handCount) === 3 && bestHeadFen(ctx.hand, ctx.opts || {}) <= 7) {
       keepFold = true;
@@ -1435,6 +1448,23 @@ function refineDecision(input) {
   // 前 3 张就该看出这手不行，第 4 张凑成天杠/地九王纯属运气，不能拿它当跟注理由。
   // （客服 2026-12-11：陆青雪 6♠7♠8♥ 三张只有 5 点，被反 720（36 个底皮）还在跟；
   //  德高 J♠5♠2♥ 7 点、天哥 J♠4♣2♦ 6 点都在发招下注）
+  // 【两张超烂不跟】两张组合 ≤4 点（8♦4♦=2 这种），对手追加注 ≥6 个底皮时直接丢。
+  // 主牌（8 算主）救不回来，跟下去就是白送。
+  // （客服 2026-12-11：德高 8♦4♦ 2 点，被反 720/1440 还在跟）
+  if (call >= 6 * unit && Number(ctx.handCount) <= 2 && !hand.strong) {
+    const l2u = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    let b2u = 0;
+    for (let i = 0; i < l2u.length; i += 1) {
+      for (let j = i + 1; j < l2u.length; j += 1) {
+        b2u = Math.max(b2u, strategy.pairFen(l2u[i], l2u[j], ctx.opts || {}));
+      }
+    }
+    const isDoubleBlade2 = l2u.some((c) => Number(c[1]) === 2) && l2u.some((c) => Number(c[1]) === 12);
+    if (Math.floor(b2u) <= 4 && !isDoubleBlade2) {
+      if (legal.diu) return { chosen: 'diu', target: null, note: '两张超烂（≤4点），不跟大注' };
+      if (legal.xiu) return { chosen: 'xiu', target: null, note: '两张超烂（≤4点），不跟大注' };
+    }
+  }
   if (call >= 6 * unit && Number(ctx.handCount) === 3 && !hand.strong) {
     const l3f = (Array.isArray(ctx.hand) ? ctx.hand : []);
     let b3f = 0;
@@ -1572,8 +1602,16 @@ function refineDecision(input) {
   // 两张牌、自己这一轮已经下过注、只是被反（追加跟注 ≤ 自己已投的 2 倍）：
   // 带主就跟，别因为“两张小牌不跟”把刚下的注扔掉
   // （客服 2026-12-10：沈子川 2♥10♥ 去了 240，被反到 480，应该去）。
+  // 但两张组合只有 2~3 点（8♦4♦ 这种）时，主牌救不回来，别拿它当理由跟。
+  // （客服 2026-12-11：德高 8♦4♦ = 2 点，被反 720 还在跟）
+  const twoPt = (function () {
+    const l = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    if (l.length < 2) return 0;
+    return Math.floor(strategy.pairFen(l[0], l[1], ctx.opts || {}));
+  })();
   if (Number(ctx.handCount) <= 2 && hand.hasMain && call > 0 && myBet >= 3 * unit
-    && call <= 2 * myBet && money >= call && legal.gen && !potCommittedIn(input)) {
+    && call <= 2 * myBet && money >= call && legal.gen && !potCommittedIn(input)
+    && twoPt >= 5) {
     return { chosen: 'gen', target: tableBet, note: '被反但便宜，带主跟看第三张' };
   }
   // 已经投了不少、这轮跟不起（跟注 > 余额）：能敲就敲，别直接把已投的钱扔掉
@@ -1633,6 +1671,20 @@ function refineDecision(input) {
   // 否则「投 1000、跟 700、反 3000」这种就没法连贯。钱不够时走敲。
   // 真正的散牌（grade ≤2 且无主）不享受六倍连贯：散牌基本不跟（客服口径）。
   const pureScatter = Number(hand.grade) <= 2 && !hand.hasMain;
+  // 两张牌组合 ≤4 点（8♦4♦=2 这种）也不享受六倍连贯——
+  // 主牌救不回来，被反就是该丢。
+  // （客服 2026-12-11：德高 8♦4♦ 2 点，被反 720/1440 还在跟）
+  const flat2six = (function () {
+    if (Number(ctx.handCount) > 2) return false;
+    const l = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    let b = 0;
+    for (let i = 0; i < l.length; i += 1) {
+      for (let j = i + 1; j < l.length; j += 1) {
+        b = Math.max(b, strategy.pairFen(l[i], l[j], ctx.opts || {}));
+      }
+    }
+    return Math.floor(b) <= 4;
+  })();
   // 同理：四张牌两门都很小（最大门 <8，完全没成型）也不享受六倍连贯——
   // 否则会「第一轮休 → 第二轮开始一路跟」，输得更多。
   // （客服 2026-12-11 第 5 局：陆野竹 7♠7♦8♣9♣ 最好 7/4，一路跟到 -560）
@@ -1673,7 +1725,7 @@ function refineDecision(input) {
     }
   }
   if (call > 0 && money > 0 && myBet > 0 && call <= 6 * (money + myBet) && !sixDead
-    && !pureScatter && !weak4six && !potCommittedIn({ ctx })) {
+    && !pureScatter && !weak4six && !flat2six && !potCommittedIn({ ctx })) {
     const visSix = maxVisibleOpponentFen(ctx);
     if ((visSix === 0 || visSix < 10) && money >= call && legal.gen) {
       return { chosen: 'gen', target: tableBet, note: '跟过一手，被反六倍内，继续买' };
