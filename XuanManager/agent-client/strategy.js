@@ -540,6 +540,27 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     }
   }
   const { maxmax, maxmin } = split;
+  // 【成型门兜底】bestSplit 的最大门落在 [10,15)（天杠11/地九王12/天九王13/地杠10）
+  // 时，前面的分支都不覆盖，会漏到「默认小大」把成型门拆散。
+  // 只有无明牌（other === 0）且两门差距 ≥2 时才兜——有明牌时上面已经处理过。
+  // （客服 2026-12-11 第 98 局：陆青雪 6♥Q♥8♥2♥ 该扯 天杠11+8，被拆成 地杠10+8）
+  const hasOppVisible = (function () {
+    if (!Array.isArray(table)) return false;
+    for (const item of table) {
+      const cs = item && item.cards;
+      if (Array.isArray(cs) && cs.length >= 2) return true;
+    }
+    return false;
+  })();
+  if (!hasOppVisible && cards.length >= 4
+    && Number(maxmax.fen) >= 10 && Number(maxmax.fen) < 15
+    && Number(maxmax.fen) - Number(maxmin.fen) >= 2
+    && Array.isArray(maxmax.cards) && maxmax.cards.length >= 4) {
+    return {
+      cards: maxmax.cards.slice(0, 4),
+      reason: '保住成型门（' + fmtFen(maxmax.fen) + '/' + fmtFen(maxmax.otherFen) + '）',
+    };
+  }
   let useMax = false;
   let reason = '默认小大';
   // 打鸡（自己上一手是大/敲，靠气势装大牌）：必须保最大门，尾门小一点无所谓
