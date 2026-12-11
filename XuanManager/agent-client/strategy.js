@@ -797,6 +797,26 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
         // 尾门反正赢不了，就把资源集中到大门做成杠/九王，至少稳赢一门。
         // 优先序：① 能成型的大门（≥10，地杠/天杠/九王）→ 取最高的；
         //        ② 否则才比尾门大小。
+        // 但**对面已经亮出成对**（≥14）时，比的是尾门大小——把尾门做厚，
+        // 因为对子那门我们大概率赢不了，尾门才是胜负点。
+        // （客服 2026-12-11 第 88 局：不羁的风 对 黑五对14，应该扯 9/7 尾子大，
+        //  而不是 12/5 那种尾门只有 5 点的拆法）
+        const pairVisible = candidates && table && Array.isArray(table)
+          && table.some((item) => {
+            const cs = item && item.cards;
+            if (!Array.isArray(cs) || cs.length < 2) return false;
+            return pairFen(cs[cs.length - 2], cs[cs.length - 1], opts) >= 14;
+          });
+        if (pairVisible) {
+          const tailBig = candidates
+            .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi))[0];
+          if (tailBig) {
+            return {
+              cards: tailBig.cards.slice(0, 4),
+              reason: '对面已成对，扯尾子大（' + fmtFen(tailBig.hi) + '/' + fmtFen(tailBig.lo) + '）',
+            };
+          }
+        }
         const formedHead = candidates
           .filter((item) => item.hi >= 10)
           .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo))[0];
