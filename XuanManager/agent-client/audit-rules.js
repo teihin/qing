@@ -84,9 +84,21 @@ for (let i=0;i<N;i++){
     if (cs.length>=4 && Math.max(strategy.pairFen(cs[0],cs[1],{}),strategy.pairFen(cs[2],cs[3],{}))<=7 && !hasMain) flag('死牌敲/大', 'dead4 仍加注', ctx, r);
   }
   // ⑥ 最后说话（roundActs 够）且点力≥5 却休
+  //    但三张阶段「没成型（最好 <8 点）」时休是对的——前 3 张就该定型，
+  //    7 点以下凑第 4 张是运气，不该强推发招。
+  //    （客服 2026-12-11：德高 J♠5♠2♥ 7 点、天哥 J♠4♣2♦ 6 点都在发招）
   const roleFlags = strategy.parseRole(ctx.role);
+  let flatThree = false;
+  if (hc === 3) {
+    let b3 = 0;
+    for (let a=0;a<hand.length;a++) for (let b=a+1;b<hand.length;b++)
+      b3 = Math.max(b3, strategy.pairFen(hand[a],hand[b],{}));
+    // 双刀（2+Q）虽然第四张容易裂变成杠，但三张时只有 4 点，
+    // 按客服口径「前 3 张就该看出牌不行」，仍算没成型。
+    flatThree = Math.floor(b3) < 8;
+  }
   if (ctx.roundActs >= players-1 && call===0 && strategy.handGrade(hand).grade>=4
-      && roleFlags.da && r.action==='xiu') flag('最后说话却休', 'lastToAct xiu', ctx, r);
+      && roleFlags.da && r.action==='xiu' && !flatThree) flag('最后说话却休', 'lastToAct xiu', ctx, r);
 }
 console.log('审计样本', N);
 const keys = Object.keys(issues);

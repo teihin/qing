@@ -894,7 +894,12 @@ function decideAmount(ctx, ruleDecision) {
   }
   // 最终兜底⑤：我是这一圈最后一个说话、没人下注、牌级 ≥4（一般牌型以上）：
   // 绝不能休（一休这一圈就结束，好牌白拿）。有加注档就发最小档。
-  if (chosen === 'xiu' && call <= 0 && Number(hand.grade) >= 4) {
+  // 但三张阶段如果最好一门 <8（完全没成型），不该靠这条强推：
+  // 前 3 张就能看出牌不行，第 4 张凑成天杠/九王是运气，不该拿它当发招理由。
+  // （客服 2026-12-11：德高 J♠5♠2♥ 三张 7 点靠这条在发招）
+  const flatThreeLast = Number(ctx.handCount) === 3
+    && Math.floor(bestHeadFen(ctx.hand, ctx.opts || {})) < 8;
+  if (chosen === 'xiu' && call <= 0 && Number(hand.grade) >= 4 && !flatThreeLast) {
     const lastNow = Number(ctx.roundActs || 0) >= Math.max(1, Number(ctx.playersLeft || 1) - 1);
     const lowT = dynamicTargets.filter((v) => v > 0).sort((a, b) => a - b)[0];
     if (lastNow && lowT) {
@@ -1425,6 +1430,31 @@ function refineDecision(input) {
       || (pot > 0 && call / (pot + call) > 0.3)));
   const canRaise = !!(legal.da && dynamicTargets.length > 0);
   const visNow = maxVisibleOpponentFen(ctx);
+  // 【三张没成型不跟大注】三张阶段「任意两两组合」最大 <8 点，
+  // 而对手追加注 ≥6 个底皮时，直接不跟——
+  // 前 3 张就该看出这手不行，第 4 张凑成天杠/地九王纯属运气，不能拿它当跟注理由。
+  // （客服 2026-12-11：陆青雪 6♠7♠8♥ 三张只有 5 点，被反 720（36 个底皮）还在跟；
+  //  德高 J♠5♠2♥ 7 点、天哥 J♠4♣2♦ 6 点都在发招下注）
+  if (call >= 6 * unit && Number(ctx.handCount) === 3 && !hand.strong) {
+    const l3f = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    let b3f = 0;
+    let h2f = false;
+    let hqf = false;
+    for (let i = 0; i < l3f.length; i += 1) {
+      const v = Number(l3f[i] && l3f[i][1]);
+      if (v === 2) h2f = true;
+      if (v === 12) hqf = true;
+      for (let j = i + 1; j < l3f.length; j += 1) {
+        b3f = Math.max(b3f, strategy.pairFen(l3f[i], l3f[j], ctx.opts || {}));
+      }
+    }
+    // 注意：三张阶段双刀（2+Q）只有 4 点，同样算没成型——
+    // 前 3 张就该看出牌不行，不能指望第 4 张裂变成杠。
+    if (Math.floor(b3f) < 8) {
+      if (legal.xiu) return { chosen: 'xiu', target: null, note: '三张没成型，不跟大注' };
+      if (legal.diu) return { chosen: 'diu', target: null, note: '三张没成型，不跟大注' };
+    }
+  }
   // 【硬规则】对面已经亮出成型牌（≥14 对子/杠/九王），而我们自己没有任何成型组合（<14）
   //          → 直接放弃，不跟不敲。这条排在所有「主牌/已投/便宜」规则之前。
   // （客服 2026-12-11：德高望重 2♥5♣7♣J♠ 最佳 9/6，对面天哥 天对20，
@@ -1576,8 +1606,12 @@ function refineDecision(input) {
   // （客服 2026-12-10：一般牌型要提高主动发招概率，接近必发）。
   // 「一般牌型必发」也要看实际组合：两张牌组合不出成型牌（最好一门 <8）时不发。
   // （客服 2026-12-11：2♦J♠ 只有 3 点，靠 grade=4 就必发了）
+  // 三张阶段同理：最好一门 <8（没成型）时不主动发招——
+  // 前 3 张发出来就能看出这手不行，第 4 张凑成天杠/地九王纯属运气。
+  // （客服 2026-12-11：德高 J♠5♠2♥ 三张只有 7 点、天哥 J♠4♣2♦ 只有 6 点，
+  //  靠 grade=4「一般牌型必发」在发招下注，第四张凑成地九王全靠运气）
   let twoFlatGeneral = false;
-  if (Number(ctx.handCount) <= 2) {
+  if (Number(ctx.handCount) <= 3) {
     const l2v = (Array.isArray(ctx.hand) ? ctx.hand : []);
     let b2v = 0;
     for (let a = 0; a < l2v.length; a += 1) {
@@ -2379,7 +2413,11 @@ function refineDecision(input) {
     }
     // 烂牌（客服名单里的 3 级）：芒果金额和跟注额相差不大时别一键全弃。
     // 散牌（2 级）和异色对子不在此列，直接弃（客服 2026-12-08：双花 7 在 160 就该丢）。
-    if (hand.gradeKnown && hand.grade === 3 && !hand.strong) {
+    // 三张阶段还要求有成型门（≥8）：5 点这种等着凑第 4 张的，别拿芒果当理由跟。
+    // （客服 2026-12-11：陆青雪 6♠7♠8♥ 三张 5 点，被反 720 还在跟）
+    const flatThreeMango = Number(ctx.handCount) === 3
+      && Math.floor(bestHeadFen(ctx.hand, ctx.opts || {})) < 8;
+    if (hand.gradeKnown && hand.grade === 3 && !hand.strong && !flatThreeMango) {
       const mang = num(ctx.mangAmount, 0);
       const closeMango = mang > 0 && call > 0
         && mang >= 0.6 * call && mang <= 2.2 * call;
@@ -2619,7 +2657,11 @@ function refineDecision(input) {
     }
     const bigOnTable = rawRanks.some((r) => r >= 7 || r === 2); // 7/8/9/Q/2 都算“高牌”
     const myBest3 = bestHeadFen(ctx.hand, ctx.opts || {});
-    if (!bigOnTable && myBest3 >= 5) {
+    // 门槛必须 ≥8（成型门）才继续发招。
+    // 5~7 点这种「三张还没成型」的牌，第 4 张凑成天杠/地九王纯属运气，
+    // 不该拿它当理由继续下注。
+    // （客服 2026-12-11：德高 J♠5♠2♥ 三张 7 点、天哥 J♠4♣2♦ 三张 6 点，都在发招）
+    if (!bigOnTable && myBest3 >= 8) {
       return { chosen: 'da', target: dynamicTargets[0], note: '面上没人买高牌，继续发招' };
     }
   }
@@ -2630,8 +2672,10 @@ function refineDecision(input) {
   // 散牌不享受「最后一个说话必发招」（客服口径：散牌基本不发招/不跟）。
   // 但「两张牌阶段且组合不出成型牌（<8点）」时也不发：8♥8♠ 只有 6 点，
   // 最后说话也不该拿它去发招。
+  // 三张阶段同样要检查成型：7 点、6 点这种「等着第 4 张凑牌」的，最后说话也别发招。
+  // （客服 2026-12-11：德高 J♠5♠2♥ / 天哥 J♠4♣2♦ 靠这条在发招）
   let twoFlatLast = false;
-  if (Number(ctx.handCount) <= 2) {
+  if (Number(ctx.handCount) <= 3) {
     const l2l = (Array.isArray(ctx.hand) ? ctx.hand : []);
     let b2l = 0;
     for (let a = 0; a < l2l.length; a += 1) {
@@ -2714,8 +2758,10 @@ function refineDecision(input) {
   // 芒果只有 200（1 个底皮级别）时更没必要拿 3 点的牌去发。
   // （客服 2026-12-11：欲望失宠 8♥8♠、2♦J♠ 这类都在发招）
   (function () {}());
+  // 三张阶段同样：7 点、6 点这种没成型的，大芒果也别拿去发招。
+  // （客服 2026-12-11：德高 J♠5♠2♥、天哥 J♠4♣2♦ 靠「大芒果发招」在下注）
   let twoFlatMango = false;
-  if (Number(ctx.handCount) <= 2) {
+  if (Number(ctx.handCount) <= 3) {
     const l2g = (Array.isArray(ctx.hand) ? ctx.hand : []);
     let b2g = 0;
     for (let a = 0; a < l2g.length; a += 1) {
@@ -2761,11 +2807,15 @@ function refineDecision(input) {
       const pw = passive();
       if (pw) return Object.assign(pw, { note: '外面比我们大，有主也过和' });
     }
-    // 两张牌阶段：如果这两张组合不出成型牌（最好一门 <8），带主也不发招。
-    // 8♥8♠ 颜色不同只有 6 点，不是对子，靠「带 8」就发招是送钱。
-    // （客服 2026-12-11：欲望失宠 8♥8♠ 牌力 6.16 发招 40）
+    // 两张牌阶段：组合不出成型牌时带主要不要发招？
+    //   门槛分两档（客服 2026-12-11 反复强调「有主、不用花钱、休」不能出现无数次）：
+    //     最好门 ≥6 点：直接发招（主牌还有很大变化空间，不花钱不试白不试）
+    //     最好门 <6 点：才拦（8♥8♠ 这种 6 点但异色不算对子的除外，见下）
+    //   8♥8♠ 颜色不同只有 6 点不是对子，靠「带 8」发招是送钱 —— 那种仍要拦。
+    // 两张：门槛 6 点（主牌变化空间大，不花钱就试）
+    // 三张：门槛 8 点（前 3 张就该定型，7 点以下凑第 4 张是运气）
     let twoFlatMain = false;
-    if (Number(ctx.handCount) <= 2) {
+    if (Number(ctx.handCount) <= 3) {
       const l2m = (Array.isArray(ctx.hand) ? ctx.hand : []);
       let b2m = 0;
       for (let a = 0; a < l2m.length; a += 1) {
@@ -2773,7 +2823,14 @@ function refineDecision(input) {
           b2m = Math.max(b2m, strategy.pairFen(l2m[a], l2m[b], ctx.opts || {}));
         }
       }
-      twoFlatMain = b2m < 8 && !(l2m.some((c) => Number(c[1]) === 2) && l2m.some((c) => Number(c[1]) === 12));
+      const isShuangDao = l2m.some((c) => Number(c[1]) === 2) && l2m.some((c) => Number(c[1]) === 12);
+      // 异色同点（如 8♥8♠）：6 点但不算对子，不当成型牌
+      const sameNumDiffColor = l2m.length === 2
+        && Number(l2m[0][1]) === Number(l2m[1][1])
+        && l2m[0][0] !== l2m[1][0];
+      const baseThreshold = Number(ctx.handCount) === 3 ? 8 : 6;
+      const flatThreshold = sameNumDiffColor ? 8 : baseThreshold;
+      twoFlatMain = Math.floor(b2m) < flatThreshold && !isShuangDao;
     }
     if (twoFlatMain) {
       const pf2 = passive();
