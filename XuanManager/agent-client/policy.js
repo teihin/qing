@@ -1031,6 +1031,36 @@ function decideAmount(ctx, ruleDecision) {
       }
     }
   }
+  // 【三张 8 点档（<9）不主动喊钱】——收口闸，管住所有把 chosen 改成 da 的规则。
+  // 前 3 张只有 8 点，第 4 张能不能凑出来全看运气；余额还厚的时候主动喊就是白送。
+  // 只有短码（余额 ≤3 个底皮，靠喊一把搏）才允许，双刀（2+Q）除外。
+  // （客服 2026-12-12 第53局：清欢 4♥2♦6♣ 三张 8.18、余额 6240，第二轮还主动喊 960）
+  if (chosen === 'da' && Number(ctx.handCount) === 3) {
+    const lG = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    let bG = 0;
+    let h2G = false;
+    let hqG = false;
+    for (let i = 0; i < lG.length; i += 1) {
+      const v = Number(lG[i] && lG[i][1]);
+      if (v === 2) h2G = true;
+      if (v === 12) hqG = true;
+      for (let j = i + 1; j < lG.length; j += 1) {
+        bG = Math.max(bG, strategy.pairFen(lG[i], lG[j], ctx.opts || {}));
+      }
+    }
+    const shortStackG = money > 0 && money <= 3 * unit;
+    if (Math.floor(bG) < 9 && !(h2G && hqG) && !shortStackG) {
+      const before = chosen;
+      const tableG = tableMaxOf(ctx);
+      if (tableG > 0 && legal.gen) { chosen = 'gen'; target = tableG; amount = null; }
+      else if (legal.xiu) { chosen = 'xiu'; target = null; amount = null; }
+      else if (legal.diu) { chosen = 'diu'; target = null; amount = null; }
+      if (chosen !== before) {
+        trackChange(before, chosen, '三张8点档不主动喊');
+        postChanges.push('三张8点档不主动喊');
+      }
+    }
+  }
   const probText = '丢' + pFold.toFixed(2) + ' 休' + pRest.toFixed(2) + ' 下注' + pBet.toFixed(2);
   const candidateText = [
     (legal.gen && tableBet > myBetOf(ctx)) ? '跟' + tableBet : '',
