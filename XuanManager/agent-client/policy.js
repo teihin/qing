@@ -2323,8 +2323,10 @@ function refineDecision(input) {
     }
     // 已经有人下注、我们只是普通牌（非强牌、点力 ≤9）：不要反加，跟就好
     // （客服 2026-12-09：欲望失宠 9 点，对面 1760，他又大 5020，很危险，虽然赢了）。
-    if (baseAction === 'da' && !hand.strong && Number(hand.tier) <= 9
-      && !hand.tianGang && Number(hand.tier) < 10 && legal.gen && !potCommittedIn(input)) {
+    // 门槛用 <8：天关九 9.95 / 地关九 9.93 / 特殊九点 9.5x 都是成型牌，不是「一般牌」。
+    // （客服 2026-12-12：天关九 9.95 被判成一般牌）
+    if (baseAction === 'da' && !hand.strong && Number(hand.tier) < 8
+      && !hand.tianGang && legal.gen && !potCommittedIn(input)) {
       return { chosen: 'gen', target: tableBet, note: '牌一般不反加，跟' };
     }
     // 对手本轮连续加注 ≥2 手：他在发力，我们不够 9 点就别硬顶
@@ -2448,9 +2450,15 @@ function refineDecision(input) {
     // （客服 2026-12-11：欲望失宠 和五九9.8 对 天杠11/天九王13 → 该丢；
     //  德高望重 板五九9.68 对 外面9点 → 该跟）
     const vis3 = maxVisibleOpponentFen(ctx);
-    if (best3 >= 8 && best3 < 10 && vis3 >= 10 && vis3 > best3) {
+    // 但 9 点档（天关九 9.95 / 地关九 9.93）本身是成型牌里最强的一档，
+    // 对天杠 11 只差 1 档，不该一刀切。
+    // （客服 2026-12-12：豆豆 7♠Q♦4♠ 天关九 9.95 被这条判死）
+    // 但差距要足够大才拦：天关九 9.95 对地九王 12 只差 2 档，值得博一手；
+    // 对天九王 13（差 3 档）或更高才真退。
+    // （客服 2026-12-12：豆豆 7♠Q♦4♠ 天关九 9.95 被这条判死）
+    if (best3 >= 8 && best3 < 10 && vis3 >= 10 && (vis3 - best3) >= 3) {
       const pFormed = passive();
-      if (pFormed) return Object.assign(pFormed, { note: '三张已定型且外面压过，不再跟大注' });
+      if (pFormed) return Object.assign(pFormed, { note: '三张已定型且外面压过 3 档以上，不再跟大注' });
     }
   }
   // 三张牌定型、最大门 ≤7、对面下注 ≥2 个底皮：不再买第四张
@@ -2466,7 +2474,13 @@ function refineDecision(input) {
     }
     // 对面外面牌不小（≥7）、还一直在加，我们点力又压不过、跟注超过一半余额：认亏弃。
     // 不只看对子（客服 2026-12-08：关键是对手牌不小还在加，我们牌不大就别送钱）。
-    if (visNow > 0 && visNow >= 7 && Number(hand.tier) < visNow
+    // 但成型牌（≥8，含天关九 9.95）只要差距 ≤2 档就值得博，不该一刀切。
+    // （客服 2026-12-12：豆豆 7♠Q♦4♠ 天关九 9.95 对地九王 12，只差 2 档被判死）
+    // 用 bestHeadFen 的原始小数（天关九 9.95），不用取整后的 hand.tier（9）。
+    const realHeadNow = bestHeadFen(ctx.hand, ctx.opts || {});
+    const formedNearNow = Math.floor(realHeadNow) >= 8
+      && (visNow - realHeadNow) <= 3;
+    if (visNow > 0 && visNow >= 7 && Number(hand.tier) < visNow && !formedNearNow
       && money > 0 && call >= 0.5 * money && !potCommittedIn(input)) {
       const pv = passive();
       if (pv) return Object.assign(pv, { note: '对面亮对子且注大，认亏' });
@@ -2487,7 +2501,8 @@ function refineDecision(input) {
     }
     // 第三圈（四张已定）牌力不够、对面又加到 10 个底皮以上：认亏走人，
     // 不再多输（客服 2026-12-08：陆青雪买定红十后还跟 780，多输一把）。
-    if (Number(ctx.handCount) >= 4 && !hand.strong && Number(hand.tier) < 10
+    // 门槛 <8：四张拆出的最大门 ≥8 就算成型，不该被判成「牌力不够」。
+    if (Number(ctx.handCount) >= 4 && !hand.strong && Number(hand.tier) < 8
       && call >= 10 * unit && !potCommittedIn(input)) {
       // 用“实际要提交的拆法”判断：两门都不超过 7 点就是定型差牌，认亏走人。
       const splitNow = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
@@ -2734,7 +2749,11 @@ function refineDecision(input) {
         const p = passive();
         if (p) return Object.assign(p, { note: '带地主牌多家人休' });
       }
-      if (mainExpensive && config.callGate) {
+      // 但成型牌（≥8，含天关九 9.95 / 地关九 9.93 / 特殊九点）不适用「主牌贵注不跟」——
+      // 这种牌跟不起就该等全下，不该直接休。
+      // （客服 2026-12-12：豆豆 7♠Q♦4♠ 天关九 9.95，余额 40 跟 360 跟不起，被这条判休）
+      const formedHeadExp = Math.floor(bestHeadFen(ctx.hand, ctx.opts || {})) >= 8;
+      if (mainExpensive && config.callGate && !formedHeadExp) {
         const visibleFen = maxVisibleOpponentFen(ctx);
         if (visibleFen > 0 && visibleFen < hand.tier && money > 0) {
           if (legal.gen) return { chosen: 'gen', target: tableBet, note: '看得到的牌弱，主牌跟' };
@@ -2980,7 +2999,8 @@ function refineDecision(input) {
     const visSingle = maxVisibleSingleNum(ctx);
     // 自己已经是地杠/九王/天杠档（≥10 点）时不受“外面更大就过和”限制
     // （客服 2026-12-09：深沉 地九王 也休了，这种必须发招）。
-    if (headMain < 10
+    // 门槛 <8：9 点档（天关九 9.95）算成型，不该被判「外面更大就过和」。
+    if (headMain < 8
       && ((visMain > 0 && visMain >= headMain) || (visSingle >= 8 && headMain <= visSingle))) {
       const pw = passive();
       if (pw) return Object.assign(pw, { note: '外面比我们大，有主也过和' });
