@@ -1664,11 +1664,29 @@ function refineDecision(input) {
   // 只要手里有主牌（2/8/Q），芒果金额比自己余额还大，就该全下把芒果吃下来，
   // 不能被"两张超烂/弱牌贵注"之类的规则拦成弃牌。
   // （客服 2026-12-12 第4局：沈子川 Q+10♦ 2 点，余额 540、芒果 560，被"两张超烂"判弃）
-  if (Number(ctx.handCount) <= 2 && call > 0 && money > 0 && hand.hasMain) {
+  if (Number(ctx.handCount) <= 2 && call > 0 && money > 0) {
     const mangNow = num(ctx.mangAmount, 0);
-    if (mangNow > money) {
-      if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '带主芒果大于余额，全下抢' };
-      if (legal.gen) return { chosen: 'gen', target: tableMaxOf(ctx), note: '带主芒果大于余额，跟到底抢' };
+    if (mangNow > 0) {
+      // 「相差不超过 1/3」按两者中较大的做分母，避免小额时判定过严。
+      const gapRatio = Math.abs(money - mangNow) / Math.max(1, Math.max(money, mangNow));
+      // 前面已经有人跟注（发招 + 至少一人跟）= 至少两个动作落在这个池子上
+      const calledAlready = Number(ctx.roundActs || 0) >= 2;
+      // ① 余额与芒果差 ≤1/3，且已经有人跟注 → 跟抢芒果（带不带主都抢）
+      if (calledAlready && gapRatio <= 1 / 3) {
+        if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '余额贴近芒果且已有人跟，全下抢' };
+        if (legal.gen) return { chosen: 'gen', target: tableMaxOf(ctx), note: '余额贴近芒果且已有人跟，跟抢' };
+      }
+      // ② 带主 + 芒果大于余额（保留原口径）
+      if (hand.hasMain && mangNow > money) {
+        if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '带主芒果大于余额，全下抢' };
+        if (legal.gen) return { chosen: 'gen', target: tableMaxOf(ctx), note: '带主芒果大于余额，跟到底抢' };
+      }
+      // ③ 余额与芒果差 >1/3（对不上），且前面已经有人去过 → 歪牌，99% 弃
+      // （客服 2026-12-13：歪牌跟注/发招率过高，这种局面几乎必输）
+      if (!hand.hasMain && calledAlready && gapRatio > 1 / 3
+        && legal.diu && Math.random() < 0.99) {
+        return { chosen: 'diu', target: null, note: '余额与芒果对不上，歪牌弃' };
+      }
     }
   }
   // 【两张超烂不跟】两张组合 ≤4 点（8♦4♦=2 这种），对手追加注 ≥6 个底皮时直接丢。
