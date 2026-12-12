@@ -1342,10 +1342,19 @@ function dynamicRaiseTargets(ctx, hand) {
 function pickRaiseTarget(targets, hand, aggression, allIn) {
   if (!targets.length) return null;
   let list = targets;
-  // 深码反招默认不把“大”直接顶到全下；要全下走 qiao，短码才允许从“大”转全下。
+  // 深码反招默认不把"大"直接顶到全下；要全下走 qiao，短码才允许从"大"转全下。
   if (list.length > 1 && allIn > 0 && list[list.length - 1] >= allIn - 1e-9) {
     list = list.slice(0, -1);
   }
+  // 【不把自己喊到见底】喊完后剩余 < 3 个底皮级别的筹码时，退一档——
+  // 「大 3200、余 220」这种用加注名义把自己逼到全下太机械，
+  // 真人要么直接敲，要么留点后手。
+  // （客服 2026-12-12 第 69 局：陆野竹 800 → 1600 → 3200，余 220）
+  // 阈值按比例：剩余不足总筹码的 12%（且不到 5 个底皮）时退一档。
+  // 「大 3200、余 220」= 剩 6.4%，太机械。
+  const floorKeep = Math.max(allIn * 0.12, 100);
+  const filtered = list.filter((v) => Number(v) > 0 && (allIn - Number(v)) >= floorKeep);
+  if (filtered.length) list = filtered;
   const base = hand.tianGang ? 0.6 : (hand.strong ? 0.45 : 0.35);
   const factor = clampNum(base + (aggression - 0.5) * 0.25 + (Math.random() - 0.5) * 0.35, 0, 0.999);
   return list[Math.min(list.length - 1, Math.floor(factor * list.length))];
@@ -1714,9 +1723,24 @@ function refineDecision(input) {
       const visPair = maxVisibleOpponentFen(ctx);
       if (visPair < 10) {
         // 有合法加注档就取最大档；没有合法档（被加注上限挡住）就敲，别退化成休。
-        const bigTarget = dynamicTargets.length
-          ? dynamicTargets[dynamicTargets.length - 1]
-          : null;
+        // 但「取最大档」会喊完只剩几个底皮（等于变相全下）——太机械。
+        // 真人是：要么直接敲，要么喊一个留 15% 以上筹码的数。
+        // （客服 2026-12-12 第 69 局：陆野竹 800→1600→3200，余 220）
+        const allInPair = myBetOf(ctx) + Math.max(0, num(ctx.money, 0));
+        const keepPair = Math.max(allInPair * 0.15, 100);
+        let bigTarget = dynamicTargets.length ? dynamicTargets[dynamicTargets.length - 1] : null;
+        if (bigTarget && (allInPair - Number(bigTarget)) < keepPair) {
+          const safer = dynamicTargets
+            .filter((v) => Number(v) > 0 && (allInPair - Number(v)) >= keepPair)
+            .sort((a, b) => b - a)[0];
+          if (safer) {
+            bigTarget = safer;
+          } else if (legal.qiao) {
+            // 没有更小的档可选 = 只能全下，那就用「敲」的名义，别用「大」。
+            // （客服 2026-12-12：陆野竹 大 3200 余 220，过于机械）
+            return { chosen: 'qiao', target: allIn, note: '对子全下，直接敲' };
+          }
+        }
         if (bigTarget) {
           return { chosen: 'da', target: bigTarget, note: '对子是最后说话，大金额发招吃皮' };
         }
