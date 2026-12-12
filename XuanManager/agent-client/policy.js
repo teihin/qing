@@ -1619,6 +1619,17 @@ function refineDecision(input) {
       if (legal.gen) return { chosen: 'gen', target: tableMaxOf(ctx), note: '已投六成以上，跟到底' };
     }
   }
+  // 【带主 + 芒果压过余额 → 必须抢】这是客服反复强调的硬口径：
+  // 只要手里有主牌（2/8/Q），芒果金额比自己余额还大，就该全下把芒果吃下来，
+  // 不能被"两张超烂/弱牌贵注"之类的规则拦成弃牌。
+  // （客服 2026-12-12 第4局：沈子川 Q+10♦ 2 点，余额 540、芒果 560，被"两张超烂"判弃）
+  if (Number(ctx.handCount) <= 2 && call > 0 && money > 0 && hand.hasMain) {
+    const mangNow = num(ctx.mangAmount, 0);
+    if (mangNow > money) {
+      if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '带主芒果大于余额，全下抢' };
+      if (legal.gen) return { chosen: 'gen', target: tableMaxOf(ctx), note: '带主芒果大于余额，跟到底抢' };
+    }
+  }
   // 【两张超烂不跟】两张组合 ≤4 点（8♦4♦=2 这种），对手追加注 ≥6 个底皮时直接丢。
   // 主牌（8 算主）救不回来，跟下去就是白送。
   // （客服 2026-12-11：德高 8♦4♦ 2 点，被反 720/1440 还在跟）
