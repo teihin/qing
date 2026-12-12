@@ -855,6 +855,23 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
       //  应该扯 7.04/5.11（尾 5 点），而不是 9.09/3.11（尾 3 点））
       const bothBigWin = candidates.filter((item) => item.hi > 13);
       if (bothBigWin.length === 0) {
+        // 但「对面明牌已经 ≥ 我们能做的最大头门」时，扯头子没意义——
+        // 头门反正压不过对面，就该把资源放在尾门，至少赢他那门。
+        // （客服 2026-12-12：豆豆 7♥4♠2♦8♥ 对 瑞幸 天九王13，
+        //  扯成 地杠10/1 当头也压不住，应该扯尾）
+        const maxPossibleHead = Math.max(...candidates.map((it) => Number(it.hi) || 0));
+        const oppMaxDoor = maxVisibleOpponentDoor(table, opts);
+        if (oppMaxDoor >= maxPossibleHead) {
+          const tailPriority = candidates
+            .slice()
+            .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi))[0];
+          if (tailPriority) {
+            return {
+              cards: tailPriority.cards.slice(0, 4),
+              reason: '对面头门已大过我们能做的，改扯尾（' + fmtFen(tailPriority.hi) + '/' + fmtFen(tailPriority.lo) + '）',
+            };
+          }
+        }
         // 客服 2026-12-11（归鹤鸣那手）：**尾门卡不住对面时，去扯头子（杠）**——
         // 尾门反正赢不了，就把资源集中到大门做成杠/九王，至少稳赢一门。
         // 优先序：① 能成型的大门（≥10，地杠/天杠/九王）→ 取最高的；
@@ -961,6 +978,19 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
 
 // 桌面上其他人最后两张明牌的最大牌型分（拿不到全桌信息时为 0）。
 // 对面亮出的两个门里较小那个（用来判断“我们至少能赢他一门”）。
+// 对面所有可见门里最大的那一门（用于判断我们做的头门能不能压住）。
+function maxVisibleOpponentDoor(table, opts) {
+  if (!Array.isArray(table)) return 0;
+  let best = 0;
+  for (const item of table) {
+    const cards = item && item.cards;
+    if (!Array.isArray(cards) || cards.length < 2) continue;
+    const fen = pairFen(cards[cards.length - 2], cards[cards.length - 1], opts);
+    if (fen > best) best = fen;
+  }
+  return best;
+}
+
 function lowestOtherDoor(table, opts) {
   if (!Array.isArray(table)) return 0;
   let best = 0;
