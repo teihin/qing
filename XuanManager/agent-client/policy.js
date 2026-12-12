@@ -1437,7 +1437,10 @@ function mangoCallAction(ctx, hand, legal, call, money, unit, stats) {
         b = Math.max(b, strategy.pairFen(l[i], l[j], ctx.opts || {}));
       }
     }
-    return b >= 8 || (h2 && hq);
+    // 三张阶段门槛提到 9：8 点档凑第 4 张成对子纯属运气，不该拿它当跟注理由。
+    // （客服 2026-12-12：沈子川 7♦8♦10♦ 三张 8.16，靠这条跟到 1960）
+    const floorM = Number(ctx.handCount) >= 3 ? 9 : 8;
+    return b >= floorM || (h2 && hq);
   })();
   const limitCap = formed2Limit ? mainLimit : Math.min(mainLimit, 5 * (unit || 20));
   if (hand.hasMain && (hand.tier >= 5 || tianMain) && call <= limitCap && pool >= call && !deadBottom) {
@@ -1582,6 +1585,32 @@ function refineDecision(input) {
   }
   // 两张牌阶段：这两张能不能组成成型牌（≥8）。不成型就不许为芒果全下。
   // （客服 2026-12-11：沈子川 天牌Q+5 只有 7 点，被喊 400 却敲了 4160）
+  // 【三张 8 点档不跟大注·总闸】三张阶段最佳只有 8 点（8.0~8.9，未到 9 点档）时，
+  // 对手追加注 ≥6 个底皮就不再跟——
+  // 前 3 张牌不大还一路压别人，第 4 张凑成对子「吃了人家的对子」太假。
+  // （客服 2026-12-12：沈子川 7♦8♦10♦ 三张 8.16，跟到 1960，第 4 张 8♥ 成人对 18）
+  // 例外：双刀（2+Q）容易裂变；对面明牌很小（<7）时我们 8 点也算大。
+  if (call >= 6 * unit && Number(ctx.handCount) === 3 && !hand.strong) {
+    const l8 = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    let b8 = 0;
+    let h28 = false;
+    let hq8 = false;
+    for (let i = 0; i < l8.length; i += 1) {
+      const v = Number(l8[i] && l8[i][1]);
+      if (v === 2) h28 = true;
+      if (v === 12) hq8 = true;
+      for (let j = i + 1; j < l8.length; j += 1) {
+        b8 = Math.max(b8, strategy.pairFen(l8[i], l8[j], ctx.opts || {}));
+      }
+    }
+    const oppVis8 = maxVisibleOpponentFen(ctx);
+    const oppSmall8 = oppVis8 > 0 && oppVis8 < 7;
+    if (Math.floor(b8) < 9 && !(h28 && hq8) && !oppSmall8) {
+      const p8 = legal.xiu ? { chosen: 'xiu', target: null }
+        : (legal.diu ? { chosen: 'diu', target: null } : null);
+      if (p8) return Object.assign(p8, { note: '三张只有8点，不跟大注（不该压人）' });
+    }
+  }
   const twoCardFormed = (function () {
     if (Number(ctx.handCount) > 2) return true;
     const l = (Array.isArray(ctx.hand) ? ctx.hand : []);
@@ -1802,8 +1831,27 @@ function refineDecision(input) {
       }
     }
   }
+  // 三张阶段「最佳 <9」（8 点档）也不享受六倍连贯——
+  // 前 3 张只有 8 点，第 4 张凑成对子纯属运气，不该一路跟到全下。
+  // （客服 2026-12-12：沈子川 7♦8♦10♦ 三张 8.16，被反 1960 还在跟）
+  const weak3six = (function () {
+    if (Number(ctx.handCount) !== 3) return false;
+    const l = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    let b = 0;
+    let h2 = false;
+    let hq = false;
+    for (let i = 0; i < l.length; i += 1) {
+      const v = Number(l[i] && l[i][1]);
+      if (v === 2) h2 = true;
+      if (v === 12) hq = true;
+      for (let j = i + 1; j < l.length; j += 1) {
+        b = Math.max(b, strategy.pairFen(l[i], l[j], ctx.opts || {}));
+      }
+    }
+    return Math.floor(b) < 9 && !(h2 && hq);
+  })();
   if (call > 0 && money > 0 && myBet > 0 && call <= 6 * (money + myBet) && !sixDead
-    && !pureScatter && !weak4six && !flat2six && !potCommittedIn({ ctx })) {
+    && !pureScatter && !weak4six && !flat2six && !weak3six && !potCommittedIn({ ctx })) {
     const visSix = maxVisibleOpponentFen(ctx);
     if ((visSix === 0 || visSix < 10) && money >= call && legal.gen) {
       return { chosen: 'gen', target: tableBet, note: '跟过一手，被反六倍内，继续买' };
@@ -2020,7 +2068,12 @@ function refineDecision(input) {
         }
       }
       if (h2 && hq) return false; // 双刀豁免
-      return b3 < 8;
+      // 三张阶段门槛提到 9：8 点档（8.16 这种）在第 4 张凑成对子纯属运气，
+      // 前面牌不大还主动压别人太假，不该无条件跟。
+      // （客服 2026-12-12：沈子川 7♦8♦10♦ 三张 8.16，跟到 1960，
+      //  第 4 张 8♥ 凑成人对 18 —— 「买出来把人家的对子吃了会太假」）
+      const floor3 = n3 === 3 ? 9 : 8;
+      return b3 < floor3;
     })();
     if (money <= 3000 && hand.hasMain && !formed3Low) {
       if (call <= 0 && canRaise) return { chosen: 'da', target: dynamicTargets[0], note: '低波带主必发' };
@@ -2568,8 +2621,9 @@ function refineDecision(input) {
     // 散牌（2 级）和异色对子不在此列，直接弃（客服 2026-12-08：双花 7 在 160 就该丢）。
     // 三张阶段还要求有成型门（≥8）：5 点这种等着凑第 4 张的，别拿芒果当理由跟。
     // （客服 2026-12-11：陆青雪 6♠7♠8♥ 三张 5 点，被反 720 还在跟）
+    // 三张阶段门槛 9：8 点档不该靠芒果相近就跟。
     const flatThreeMango = Number(ctx.handCount) === 3
-      && Math.floor(bestHeadFen(ctx.hand, ctx.opts || {})) < 8;
+      && Math.floor(bestHeadFen(ctx.hand, ctx.opts || {})) < 9;
     if (hand.gradeKnown && hand.grade === 3 && !hand.strong && !flatThreeMango) {
       const mang = num(ctx.mangAmount, 0);
       const closeMango = mang > 0 && call > 0
@@ -2624,8 +2678,13 @@ function refineDecision(input) {
       }
       return false;
     })();
+    // 三张阶段最佳 <9（8 点档）不享受「已投入就跟得起」——
+    // 前面牌不大还一路跟，第 4 张凑成对子纯属运气。
+    // （客服 2026-12-12：沈子川 7♦8♦10♦ 三张 8.16，被反 560 靠这条继续跟）
+    const flat3Invested = Number(ctx.handCount) === 3
+      && Math.floor(bestHeadFen(ctx.hand, ctx.opts || {})) < 9;
     if (affordable && alreadyIn && !hand.strong && hand.grade >= 2 && !tooWeakToBuy
-      && !oppHasFormed) {
+      && !oppHasFormed && !flat3Invested) {
       const c = callAction();
       if (c) return Object.assign(c, { note: '已投入且跟得起，跟' });
     }
@@ -2752,7 +2811,9 @@ function refineDecision(input) {
       // 但成型牌（≥8，含天关九 9.95 / 地关九 9.93 / 特殊九点）不适用「主牌贵注不跟」——
       // 这种牌跟不起就该等全下，不该直接休。
       // （客服 2026-12-12：豆豆 7♠Q♦4♠ 天关九 9.95，余额 40 跟 360 跟不起，被这条判休）
-      const formedHeadExp = Math.floor(bestHeadFen(ctx.hand, ctx.opts || {})) >= 8;
+      // 三张阶段门槛 9（8 点档凑第 4 张成对子纯属运气）。
+      const floorExp = Number(ctx.handCount) >= 3 ? 9 : 8;
+      const formedHeadExp = Math.floor(bestHeadFen(ctx.hand, ctx.opts || {})) >= floorExp;
       if (mainExpensive && config.callGate && !formedHeadExp) {
         const visibleFen = maxVisibleOpponentFen(ctx);
         if (visibleFen > 0 && visibleFen < hand.tier && money > 0) {
@@ -2762,12 +2823,19 @@ function refineDecision(input) {
         const p = passive();
         if (p) return Object.assign(p, { note: '主牌贵注不跟' });
       }
-      const c = callAction();
-      if (c) {
-        if (smallBet && aggressive && canRaise && Math.random() < 0.12) {
-          return Object.assign(raise(), { note: '主牌小反招' });
+      // 三张阶段最佳 <9（8 点档）时不给「便宜跟」通道——
+      // 前 3 张只有 8 点就不该跟大注，交给后面的贵注/止损逻辑处理。
+      // （客服 2026-12-12：沈子川 7♦8♦10♦ 三张 8.16 靠「主牌便宜跟」跟到 1960）
+      const flat3Cheap = Number(ctx.handCount) === 3
+        && Math.floor(bestHeadFen(ctx.hand, ctx.opts || {})) < 9;
+      if (!flat3Cheap) {
+        const c = callAction();
+        if (c) {
+          if (smallBet && aggressive && canRaise && Math.random() < 0.12) {
+            return Object.assign(raise(), { note: '主牌小反招' });
+          }
+          return Object.assign(c, { note: '主牌便宜跟' });
         }
-        return Object.assign(c, { note: '主牌便宜跟' });
       }
       // 没有「跟」档时才只能加；但如果对面已经亮出比我们大的成牌（≥10），
       // 加注就是送钱，宁可休/丢。
