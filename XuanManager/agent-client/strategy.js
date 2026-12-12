@@ -1377,6 +1377,7 @@ module.exports = {
   bestSplit,
   handIsBig,
   chooseSplit,
+  opponentBigHint,
   parseRole,
   roomTypeOf,
   profitIntent,

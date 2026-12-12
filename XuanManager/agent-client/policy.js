@@ -1687,7 +1687,13 @@ function refineDecision(input) {
       }
     }
     const oppVis8 = maxVisibleOpponentFen(ctx);
-    const oppSmall8 = oppVis8 > 0 && oppVis8 < 7;
+    // 对面"亮的小"要看是不是配牌：他买出 8/Q/2/10/9 时，真实门可能到 9~11，
+    // 这时不能再按可见那两点豁免我们发招。
+    // （客服 2026-12-12 第32局：不羁的风 可见 8♠+7♣=5 点，但 8 能配地杠 10，
+    //   洛子霜三张 8.16 还主动喊钱）
+    const oppHint8 = typeof strategy.opponentBigHint === 'function'
+      ? strategy.opponentBigHint(ctx.table) : 0;
+    const oppSmall8 = oppVis8 > 0 && oppVis8 < 7 && oppHint8 < 9;
     if (Math.floor(b8) < 9 && !(h28 && hq8) && !oppSmall8) {
       const tableNow = tableMaxOf(ctx);
       // ① 已经投入六成以上：跟不起也去（敲），能跟就跟——不能白扔已投入的钱。
