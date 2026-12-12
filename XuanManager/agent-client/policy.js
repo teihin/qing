@@ -1574,6 +1574,22 @@ function refineDecision(input) {
   // 够不够格反加别人：九王档（≥12）或真对子（tier≥14）才反，
   // 天杠 11 / 地杠 10 只跟不反（客服 2026-12-12 第97局 不羁的风）。
   const canReraiseByStature = Number(hand.tier) >= 12;
+  // 【最前置·两张带主必买】客服反复强调「带主不要去休弃牌」。
+  // 两张阶段只要有人下注、手里有主牌（2/8/Q），就必须买第三张：
+  // 跟得起跟、跟不起敲，绝不弃；已投入八成以上的另算。
+  // 放在函数最前面，确保不会被后面任何「贵注/弱牌/超烂/人多」规则抢先拦掉。
+  // （客服 2026-12-13：月色黯然 Q♥+10♥ 2 点带主，面对 160 被「主牌贵注不跟」判弃）
+  // 但只到「小注」为止：跟注超过 15 个底皮（大注）时，两张牌再带主也不该硬跟，
+  // 那种局面留给后面的认亏规则。
+  // （客服 2026-12-11：德高 8♦+4♦ 2点，被反 720 = 36 个底皮，该停手）
+  if (Number(ctx.handCount) <= 2 && Number(call) > 0 && hand.hasMain
+    && Number(call) <= 15 * unit && !potCommittedIn(input)) {
+    if (legal.gen) return { chosen: 'gen', target: tableMaxOf(ctx), note: '两张带主必买，跟' };
+    if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '两张带主必买，敲' };
+    if (legal.da && Array.isArray(dynamicTargets) && dynamicTargets.length) {
+      return { chosen: 'da', target: dynamicTargets[0], note: '两张带主必买，加最小注' };
+    }
+  }
   const shoutHand = isShoutHand(ctx.hand, hand);
   const shortStack = money > 0 && money <= config.counterSmallUnits * unit;
   const smallBet = call > 0 && call <= config.callGateUnits * unit;
@@ -2255,22 +2271,9 @@ function refineDecision(input) {
       if (pA) return Object.assign(pA, { note: '整体太弱（最好≤4点），不跟大注' });
     }
   }
-  // 带主但两张不足 4 点（如 8♦4♦ 2点）：不弃（主牌还在），但也不跟钱，休一手。
-  // 必须放在「烂牌跟一手」随机之前，否则 30% 的随机跟会把它盖掉。
-  if (Number(ctx.handCount) <= 2 && call > 0 && hand.hasMain && legal.xiu
-    && !potCommittedIn(input)) {
-    let bSmall = 0;
-    const lSm = (Array.isArray(ctx.hand) ? ctx.hand : []);
-    for (let i = 0; i < lSm.length; i += 1) {
-      for (let j = i + 1; j < lSm.length; j += 1) {
-        bSmall = Math.max(bSmall, strategy.pairFen(lSm[i], lSm[j], ctx.opts || {}));
-      }
-    }
-    if (Math.floor(bSmall) < 4) {
-      return { chosen: 'xiu', target: null, note: '带主但不足4点，休一手' };
-    }
-  }
-  if (call > 0 && legal.gen && Math.random() < 0.3 && !formed3LowB) {
+  // 只对三张以上生效：两张阶段的随机跟会让「带主小注必买」飘忽不定，
+  // 也会让 2 点的大注局面出现 30% 的送钱跟。
+  if (Number(ctx.handCount) >= 3 && call > 0 && legal.gen && Math.random() < 0.3 && !formed3LowB) {
       return { chosen: 'gen', target: tableBet, note: '烂牌跟一手' };
     }
     // 低波波（≤3000）且带主：基本必发、必跟。
