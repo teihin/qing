@@ -590,9 +590,25 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
   // 打鸡（自己上一手是大/敲，靠气势装大牌）：必须保最大门，尾门小一点无所谓
   // （客服 2026-12-09：红8+J 这种，8/4 也比 6/7 好）。
   if (bluff && cards.length >= 4) {
-    const headBluff = splitCandidates(cards, opts)
-      .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo)
-        || (b.headScore - a.headScore) || (b.tailScore - a.tailScore))[0];
+    const candsBluff = splitCandidates(cards, opts).sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo)
+      || (b.headScore - a.headScore) || (b.tailScore - a.tailScore));
+    const headBluff = candsBluff[0];
+    // 但「保最大门」只在大门压得住对面时才有意义——
+    // 对面亮出的门已经大过我们能做的最大门时，保大门是白保，应该改扯尾：让小门尽量大。
+    // （客服 2026-12-12 第3局：豆豆 5♣J♠6♥Q♥ 对深沉 7♥Q♥（天关九9.95），
+    //   打成 8/6 两门都不够厚，该扯 7/7 —— 小门 7 > 6，还能卡住他对面 6 点的头门）
+    const oppMaxBluff = maxVisibleOpponentDoor(table, opts);
+    if (headBluff && oppMaxBluff > 0 && oppMaxBluff >= Number(headBluff.hi)) {
+      const tailBluff = candsBluff
+        .slice()
+        .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi))[0];
+      if (tailBluff && Number(tailBluff.lo) > Number(headBluff.lo)) {
+        return {
+          cards: tailBluff.cards.slice(0, 4),
+          reason: '打鸡但对面头门更大，改扯尾（' + fmtFen(tailBluff.hi) + '/' + fmtFen(tailBluff.lo) + '）',
+        };
+      }
+    }
     if (headBluff) {
       return {
         cards: headBluff.cards.slice(0, 4),
