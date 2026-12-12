@@ -1063,7 +1063,23 @@ function decideAmount(ctx, ruleDecision) {
   };
 }
 
+// 【硬约束】桌面可见牌永远只有对手买出来的第 3、4 张（两张）。
+// 客户端 refreshPublicTable 已经只放这两张；这里再兜一道：
+// 任何来源送了 >2 张，一律截成"最后两张"，让暗牌在结构上无法参与计算。
+// （客服多次强调：不许拿看不见的第 1、2 张做计算）
+function clampVisibleTable(ctx) {
+  if (!ctx || !Array.isArray(ctx.table)) return ctx;
+  ctx.table = ctx.table.map((item) => {
+    if (!item || !Array.isArray(item.cards)) return item;
+    const valid = item.cards.filter((c) => Array.isArray(c) && Number(c[1]) > 0);
+    if (valid.length <= 2) return item;
+    return Object.assign({}, item, { cards: valid.slice(-2) });
+  });
+  return ctx;
+}
+
 function decide(ctx, ruleDecision) {
+  clampVisibleTable(ctx);
   if (config.mode === 'off' || !model) return ruleDecision;
   return decideAmount(ctx, ruleDecision);
 }

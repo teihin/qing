@@ -7426,3 +7426,67 @@ audit-rules 4 万局面：未发现问题
 **纪律**：`ctx.table` 只装对手第 3、4 张。任何"对面是什么牌型"的推断都不许越过这条线。
 这份文档里 #220 的分析前提（对面 13）就是错的，结论虽保留（visible≥13 才认亏，本例不触发），
 但**推理过程作废**——以后不得再这样算。
+
+## 222. 【硬约束】暗牌在任何层都无法进入计算（客服反复强调，2026-12-12 23:09）
+
+客服第二次强调：**算规则只能用能看见的牌，不许拿看不见的第 1、2 张来算。**
+「这已经不是第一次出现这个问题了。」
+
+这次不做"记住"处理，**直接在代码里上锁**。
+
+### 三层防护
+
+**① 入口归一化（policy.js）**
+
+```js
+function clampVisibleTable(ctx) {
+  // 每个对手项只保留最后两张有效牌；多出来的（暗牌）一律丢弃
+  ctx.table = ctx.table.map((item) => {
+    const valid = item.cards.filter(有效牌);
+    return valid.length <= 2 ? item : {...item, cards: valid.slice(-2)};
+  });
+}
+// decide() 第一行调用
+```
+
+**② 拆牌层归一化（strategy.js）**
+
+```js
+function clampOpponentTable(table) { ... 同样的截断 ... }
+function chooseSplit(cards, opts, table, ...) {
+  table = clampOpponentTable(table);   // 入口第一行
+```
+
+**③ `opponentBigHint` 只读最后两张**
+
+之前它 `for (const card of cs)` 遍历全部，泄漏时会用到暗牌；现在先 `filter(有效).slice(-2)`。
+
+### 固定回归（不变量检查）
+
+`regress-all.js` 新增第 ⑤ 层「暗牌防泄漏」：
+
+```text
+同一手牌，分别用「正确的两张」和「故意塞 4 张」跑决策 + 拆牌，
+两者必须完全一致 —— 不等价就说明暗牌泄漏。
+```
+
+当前：**3/3 ✓**（天杠11 / 天关九 / 8点档 三组各跑 25 次决策 + 拆牌比对）
+
+**验证**
+
+```
+regress-all.js：牌型 37/37、拆牌 9/9、一致性 468/468、决策 63/63、防泄漏 3/3 全部通过
+audit-rules 4 万局面：未发现问题
+线上（重启后 1.7 分钟，166 次决策）：异常 0，30 台在线
+```
+
+部署：2026-12-12 23:09，30 台在线；
+`policy.js 1e3f2225…`（远端 md5 `a927d1f1`）、`strategy.js 0ac88bc8…`（`cddf2dc1`）；
+备份 `policy.js.bak-clamp-202612122308`、`strategy.js.bak-clamp-202612122308`。
+
+### 为什么这次不一样
+
+前几次都是在文档里写"要记住"，靠人工自觉，结果又犯。
+这次是**代码级不变量**：即使上游（客户端/服务端/测试脚本）送进 4 张牌，
+policy / chooseSplit 拿到的也只有最后两张；再多也进不来。
+万一将来有人改 `client.js` 的 `refreshPublicTable` 放开了，也只会在第 ③ 层上游被截断，不会污染策略。

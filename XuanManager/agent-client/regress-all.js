@@ -169,6 +169,43 @@ for(const [name,cc,expect] of SCEN){
 }
 report('决策场景',p4,f4,d4);
 
+// ── ⑤ 暗牌防泄漏（不变量：桌面只能有对手买出来的两张）
+section('⑤ 暗牌防泄漏（塞 4 张必须等价于只留最后 2 张）');
+{
+  const cases = [
+    ['天杠11', [[0,12],[4,1],[1,8],[2,4]], [[0,2],[0,12],[0,6],[3,9]]],
+    ['天关九', [[0,2],[2,7],[2,12],[1,9]], [[3,6],[0,12],[0,2],[2,7]]],
+    ['8点档', [[0,2],[2,6],[1,4],[3,8]], [[1,3],[2,12],[2,7],[1,5]]],
+  ];
+  let p5 = 0, f5 = 0; const d5 = [];
+  for (const [name, hand, four] of cases) {
+    const last2 = four.slice(-2);
+    const mk = (tb) => ({
+      hand, handCount: hand.length, role: '丢不敲大跟滚', weakBetMinFen: 7,
+      roomSetting: '底皮20/40', money: 3000, minBuyin: 200, playersStart: 3,
+      playersLeft: 3, foldsSoFar: 0, roundActs: 2, ownActionCount: 2,
+      ownLastAction: '跟', seat: 2, roundNumber: 1, hour: 22, weekday: 6,
+      isBanker: 0, intent: 'neutral', genScore: 480, tableBet: 480, myBet: 120,
+      beicount: 480, mangAmount: 120, mangTimes: 1, minOppMoney: 20000,
+      raiserMoney: 20000, raiserRaises: 1, beiShuMax: 480,
+      betUnits: [20, 40, 120, 480], table: [{ cards: tb }],
+    });
+    const a = []; const b = [];
+    for (let i = 0; i < 25; i += 1) {
+      a.push(policy.decide(mk(last2), strategy.decide(mk(last2))).action);
+      b.push(policy.decide(mk(four), strategy.decide(mk(four))).action);
+    }
+    const same = a.join() === b.join();
+    // 拆牌层同样检查
+    const spA = strategy.chooseSplit(hand, {}, [{ cards: last2 }]);
+    const spB = strategy.chooseSplit(hand, {}, [{ cards: four }]);
+    const sameSplit = JSON.stringify(spA.cards) === JSON.stringify(spB.cards);
+    if (same && sameSplit) p5 += 1;
+    else { f5 += 1; d5.push(name + ' 泄漏：决策=' + same + ' 拆牌=' + sameSplit); }
+  }
+  report('防泄漏', p5, f5, d5);
+}
+
 // ── 总结
 console.log('\n'+'='.repeat(50));
 if(totalFail===0) console.log('全部通过 ✓');

@@ -522,8 +522,9 @@ function opponentBigHint(table) {
   if (!Array.isArray(table)) return 0;
   let hint = 0;
   for (const item of table) {
-    const cs = item && item.cards;
-    if (!Array.isArray(cs)) continue;
+    const csRaw = item && item.cards;
+    if (!Array.isArray(csRaw)) continue;
+    const cs = csRaw.filter((c) => Array.isArray(c) && Number(c[1]) > 0).slice(-2);
     for (const card of cs) {
       if (!Array.isArray(card)) continue;
       const n = Number(card[1]);
@@ -533,6 +534,17 @@ function opponentBigHint(table) {
     }
   }
   return hint;
+}
+
+// 【硬约束】对手可见牌只有买出来的两张；多于两张一律只取最后两张。
+function clampOpponentTable(table) {
+  if (!Array.isArray(table)) return [];
+  return table.map((item) => {
+    if (!item || !Array.isArray(item.cards)) return item;
+    const valid = item.cards.filter((c) => Array.isArray(c) && Number(c[1]) > 0);
+    if (valid.length <= 2) return item;
+    return Object.assign({}, item, { cards: valid.slice(-2) });
+  });
 }
 
 function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
