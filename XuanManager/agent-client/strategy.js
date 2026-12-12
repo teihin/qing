@@ -709,6 +709,18 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
   // 但对手买出来的牌里有 8/Q/2 时，他面上那对不代表真实强度（可能是杠），
   // 这时不再"把大门做大"，改走后面的小门最大逻辑。
   if (hasVis && other <= 5 && cards.length >= 4 && bigHint < 9) {
+    // 先看能不能「两门都赢」（包牌）——那是最优，别为了堆大门只赢一门。
+    // （客服 2026-12-12：清欢 对 洛子霜可见 7+王=3 点，
+    //   5/5 两门都赢，却被「把大门做大」改成 8/2 只赢一门）
+    const bothSmall = splitCandidates(cards, opts)
+      .filter((item) => item.lo >= other)
+      .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi) || (b.tailScore - a.tailScore))[0];
+    if (bothSmall) {
+      return {
+        cards: bothSmall.cards.slice(0, 4),
+        reason: '两门都压得过（' + fmtFen(bothSmall.hi) + '/' + fmtFen(bothSmall.lo) + '），卡住对面 ' + fmtFen(other) + ' 点',
+      };
+    }
     const headBig = splitCandidates(cards, opts)
       .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0];
     if (headBig) {
