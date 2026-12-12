@@ -1639,9 +1639,22 @@ function refineDecision(input) {
     const oppVis8 = maxVisibleOpponentFen(ctx);
     const oppSmall8 = oppVis8 > 0 && oppVis8 < 7;
     if (Math.floor(b8) < 9 && !(h28 && hq8) && !oppSmall8) {
-      // 已经跟满（call===0 且桌上有注）时给「跟住」就够，不必休；
-      // 其余情况（跟不起 / 先手）一律休，不要主动加注。
       const tableNow = tableMaxOf(ctx);
+      // ① 已经投入六成以上：跟不起也去（敲），能跟就跟——不能白扔已投入的钱。
+      // （客服 2026-12-12：洛子霜 4♠2♦王 8.18，已投 280 只剩 100，还握着地牌 2，
+      //   该全下跟到底，不该弃）
+      const myB8 = myBetOf(ctx);
+      const tot8 = myB8 + Math.max(0, num(ctx.money, 0));
+      const commit8 = tot8 > 0 ? myB8 / tot8 : 0;
+      if (commit8 >= 0.6) {
+        if (legal.gen && money >= call) {
+          return { chosen: 'gen', target: tableNow, note: '三张8点但已投六成以上，跟到底' };
+        }
+        if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '三张8点但已投六成以上，全下' };
+        if (legal.gen) return { chosen: 'gen', target: tableNow, note: '三张8点但已投六成以上，跟到底' };
+      }
+      // ② 已经跟满（call===0 且桌上有注）时给「跟住」就够，不必休；
+      // 其余情况（跟不起 / 先手）一律休，不要主动加注。
       if (call <= 0 && tableNow > 0 && legal.gen) {
         return { chosen: 'gen', target: tableNow, note: '三张只有8点，跟住不喊（不该压人）' };
       }
