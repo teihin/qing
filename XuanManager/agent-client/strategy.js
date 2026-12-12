@@ -514,6 +514,27 @@ function unitOfCtx(ctx) {
   return 1;
 }
 
+// 对手买出来的牌里有 8 / Q / 2 时，他很可能凑成杠/九王（8+天牌=天杠11、8+2=地杠10），
+// 这时不能把他"面上那一对"当成他的真实强度。
+// （客服 2026-12-12 第10局：不羁的风 面上买 4、8，洛子霜以为他才 2 点就把大门做大成 9/0，
+//   实际 8+天牌 = 天杠 11，9 点白搭，应该扯 6/3 让小门也活着）
+function opponentBigHint(table) {
+  if (!Array.isArray(table)) return 0;
+  let hint = 0;
+  for (const item of table) {
+    const cs = item && item.cards;
+    if (!Array.isArray(cs)) continue;
+    for (const card of cs) {
+      if (!Array.isArray(card)) continue;
+      const n = Number(card[1]);
+      if (n === 8) hint = Math.max(hint, 10);       // 8 + 任意主牌 = 杠
+      else if (n === 12) hint = Math.max(hint, 11); // Q + 8 = 天杠
+      else if (n === 2) hint = Math.max(hint, 10);  // 2 + 8 = 地杠
+    }
+  }
+  return hint;
+}
+
 function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
   const split = bestSplit(cards, opts);
   if (!split) return { cards: Array.isArray(cards) ? cards.slice(0, 4) : [], reason: '手牌不足 4 张，按原顺序扯' };
@@ -597,7 +618,7 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     // 对面亮出的门已经大过我们能做的最大门时，保大门是白保，应该改扯尾：让小门尽量大。
     // （客服 2026-12-12 第3局：豆豆 5♣J♠6♥Q♥ 对深沉 7♥Q♥（天关九9.95），
     //   打成 8/6 两门都不够厚，该扯 7/7 —— 小门 7 > 6，还能卡住他对面 6 点的头门）
-    const oppMaxBluff = maxVisibleOpponentDoor(table, opts);
+    const oppMaxBluff = Math.max(maxVisibleOpponentDoor(table, opts), opponentBigHint(table));
     if (headBluff && oppMaxBluff > 0 && oppMaxBluff >= Number(headBluff.hi)) {
       const tailBluff = candsBluff
         .slice()
@@ -662,7 +683,10 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
       if (Array.isArray(cs) && cs.length >= 2) { hasVis = true; break; }
     }
   }
-  if (hasVis && other <= 5 && cards.length >= 4) {
+  const bigHint = opponentBigHint(table);
+  // 但对手买出来的牌里有 8/Q/2 时，他面上那对不代表真实强度（可能是杠），
+  // 这时不再"把大门做大"，改走后面的小门最大逻辑。
+  if (hasVis && other <= 5 && cards.length >= 4 && bigHint < 9) {
     const headBig = splitCandidates(cards, opts)
       .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0];
     if (headBig) {
