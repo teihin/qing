@@ -680,9 +680,12 @@ function decideAmount(ctx, ruleDecision) {
     // （差 2 点以内）→ 照常发招，别退。
     // （客服 2026-12-11：德高望重 5♠2♥4♣ 板五九 9.68，外面才 9 点，不该休）
     const headF = bestHeadFen(ctx.hand, ctx.opts || {});
-    // 对面比我们明显大（≥2 点）就不算“只大一点点”，仍按原规则收手。
+    // 对面比我们明显大就不算“只大一点点”，仍按原规则收手。
+    // 但 9 点档（天关九 9.95 / 地关九 9.93）是成型牌里最强的一档，
+    // 对面地九王 12 只差 2.05 档，值得博一手——放宽到差 3 档以内。
+    // （客服 2026-12-12 18:52 第15局：洛子霜 2♦7♥Q♥ 天关九，对面12点，被这条判休）
     const formedHeadBeats = Number(ctx.handCount) <= 3 && headF >= 9
-      && visBig > 0 && visBig < headF + 2;
+      && visBig > 0 && visBig < headF + 2.5;
     if (visBig >= 9 && visBig >= headF && !thickDoors && !formedHeadBeats) {
       if (call > 0 && legal.gen) {
         chosen = 'gen';
@@ -944,7 +947,13 @@ function decideAmount(ctx, ruleDecision) {
     const d2 = strategy.pairFen(cs[2], cs[3], ctx.opts || {});
     return Math.max(d1, d2) < 8;
   })();
-  if (chosen === 'xiu' && call <= 0 && Number(hand.grade) >= 4
+  // 注意：call = tableBet - myBet，所以 call===0 有两种含义——
+  //   ① 桌上没人下注（tableBet===0）
+  //   ② 我已经跟满这一轮（tableBet===myBet）
+  // 只有 ① 才该「最后一个说话就发招」；② 时对手已经成牌，改成发招就是白送。
+  // （客服 2026-12-12 18:52 第15局：洛子霜 天关九 vs 对面13点，
+  //   本来改成休，又被这条 call<=0 误判改成发招）
+  if (chosen === 'xiu' && call <= 0 && Number(tableMaxOf(ctx)) <= 0 && Number(hand.grade) >= 4
     && !flatThreeLast && !flatTwoLast && !flatFourLast) {
     const lastNow = Number(ctx.roundActs || 0) >= Math.max(1, Number(ctx.playersLeft || 1) - 1);
     const lowT = dynamicTargets.filter((v) => v > 0).sort((a, b) => a - b)[0];
