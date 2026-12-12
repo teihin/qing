@@ -1570,6 +1570,21 @@ function refineDecision(input) {
   // 前 3 张就该看出这手不行，第 4 张凑成天杠/地九王纯属运气，不能拿它当跟注理由。
   // （客服 2026-12-11：陆青雪 6♠7♠8♥ 三张只有 5 点，被反 720（36 个底皮）还在跟；
   //  德高 J♠5♠2♥ 7 点、天哥 J♠4♣2♦ 6 点都在发招下注）
+  // 【已投入六成以上 → 不许弃】三张及以上，钱已经压进去大半，
+  // 跟得起就跟、跟不起就敲（服务端全下），不能白扔。
+  // （客服 2026-12-12 第13局：清欢 Q3♥10♠ 三张 5.20，已投 400 只剩 120（77%），
+  //   "就算定了也要买" —— 弃牌等于把已投的 400 白送）
+  if (Number(ctx.handCount) >= 3 && (call > 0 || tableMaxOf(ctx) > 0)) {
+    const myB0 = myBetOf(ctx);
+    const tot0 = myB0 + Math.max(0, num(ctx.money, 0));
+    if (tot0 > 0 && myB0 / tot0 >= 0.6) {
+      if (legal.gen && money >= call) {
+        return { chosen: 'gen', target: tableMaxOf(ctx), note: '已投六成以上，跟到底' };
+      }
+      if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '已投六成以上，全下' };
+      if (legal.gen) return { chosen: 'gen', target: tableMaxOf(ctx), note: '已投六成以上，跟到底' };
+    }
+  }
   // 【两张超烂不跟】两张组合 ≤4 点（8♦4♦=2 这种），对手追加注 ≥6 个底皮时直接丢。
   // 主牌（8 算主）救不回来，跟下去就是白送。
   // （客服 2026-12-11：德高 8♦4♦ 2 点，被反 720/1440 还在跟）
