@@ -1658,7 +1658,10 @@ function refineDecision(input) {
   // 【两张超烂不跟】两张组合 ≤4 点（8♦4♦=2 这种），对手追加注 ≥6 个底皮时直接丢。
   // 主牌（8 算主）救不回来，跟下去就是白送。
   // （客服 2026-12-11：德高 8♦4♦ 2 点，被反 720/1440 还在跟）
-  if (call >= 6 * unit && Number(ctx.handCount) <= 2 && !hand.strong) {
+  // 带主牌不适用这条：主牌还有裂变空间（2/8/Q 配第 3 张能成杠/九王），
+  // 弃了就白扔；带主交给后面的「带主不弃」闸处理（跟或敲）。
+  // （客服 2026-12-13 第6局：洛子霜 6♦+8♠ 4 点带主，被这条判弃）
+  if (call >= 6 * unit && Number(ctx.handCount) <= 2 && !hand.strong && !hand.hasMain) {
     const l2u = (Array.isArray(ctx.hand) ? ctx.hand : []);
     let b2u = 0;
     for (let i = 0; i < l2u.length; i += 1) {
@@ -2252,6 +2255,21 @@ function refineDecision(input) {
       if (pA) return Object.assign(pA, { note: '整体太弱（最好≤4点），不跟大注' });
     }
   }
+  // 带主但两张不足 4 点（如 8♦4♦ 2点）：不弃（主牌还在），但也不跟钱，休一手。
+  // 必须放在「烂牌跟一手」随机之前，否则 30% 的随机跟会把它盖掉。
+  if (Number(ctx.handCount) <= 2 && call > 0 && hand.hasMain && legal.xiu
+    && !potCommittedIn(input)) {
+    let bSmall = 0;
+    const lSm = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    for (let i = 0; i < lSm.length; i += 1) {
+      for (let j = i + 1; j < lSm.length; j += 1) {
+        bSmall = Math.max(bSmall, strategy.pairFen(lSm[i], lSm[j], ctx.opts || {}));
+      }
+    }
+    if (Math.floor(bSmall) < 4) {
+      return { chosen: 'xiu', target: null, note: '带主但不足4点，休一手' };
+    }
+  }
   if (call > 0 && legal.gen && Math.random() < 0.3 && !formed3LowB) {
       return { chosen: 'gen', target: tableBet, note: '烂牌跟一手' };
     }
@@ -2435,8 +2453,26 @@ function refineDecision(input) {
   // 带主牌兜底（放在所有「弱牌不跟」之前）：跟注 ≤30% 余额、对面没亮出压过我们的牌，
   // 就先跟一手看第三张，不再被「人多弱牌不跟 / 两张小牌不跟 / 对手连加」这些规则弃掉。
   // （客服 2026-12-10：有主弃牌不应该，截图里 7♥8♠、8♥5♠、8♣6♣、Q♠6♣ 全被弃）
+  // 去掉 grade>=3 的门槛：两张阶段凡带主牌就该买第三张（客服反复强调带主不许休/弃）。
+  // （客服 2026-12-13 第6局：洛子霜 6♦+8♠ 4点带主，grade=2 被「人多弱牌不跟」判休）
+  // 判据用「实际点数 ≥4」而不是 handGrade：handGrade 把 6♦8♠（4点）判成散牌 grade2、
+  // 把 8♦4♦（2点）判成烂牌 grade3，正好反了。带主 + 4 点以上就该买第三张。
+  const best2Main = (function () {
+    if (Number(ctx.handCount) > 2) return 0;
+    const lM = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    let bM = 0;
+    for (let i = 0; i < lM.length; i += 1) {
+      for (let j = i + 1; j < lM.length; j += 1) {
+        bM = Math.max(bM, strategy.pairFen(lM[i], lM[j], ctx.opts || {}));
+      }
+    }
+    return bM;
+  })();
   if (Number(ctx.handCount) <= 2 && call > 0 && hand.hasMain && money > 0
-    && Number(hand.grade) >= 3 && call <= 0.3 * money && legal.gen && !potCommittedIn(input)) {
+    && call <= 0.3 * money && Math.floor(best2Main) >= 4 && !potCommittedIn(input)) {
+    if (!legal.gen && legal.qiao) {
+      return { chosen: 'qiao', target: allIn, note: '带主4点以上，敲进去看第三张' };
+    }
     // 两张牌阶段对面亮什么都还没定型，不再拿“外面比我们大”挡这里（客服 2026-12-10：
     // 洛子霜 Q♦+4♥ 有主还有红4，钱也不多，就该买）。
     return { chosen: 'gen', target: tableBet, note: '带主跟一手' };
