@@ -1571,7 +1571,10 @@ function refineDecision(input) {
       }
       return b;
     })();
-    if (myBestHard < 10) { // 我们连地杠都没到 = 完全没成型
+    // 门槛必须 <8，不是 <10：天关九 9.95 / 地关九 9.93 是成型牌（9 点档最前），
+    // 用 <10 会把它们误判成「没成型」。
+    // （客服 2026-12-12 00:33：豆豆 7♠Q♠4♠ 天关九 9.95，对面亮天杠 11 就被这条判死）
+    if (myBestHard < 8) { // 我们连 8 点成型门都没到 = 完全没成型
       // passive() 还没定义，这里直接按 legal 判断
       if (legal.xiu) return { chosen: 'xiu', target: null, note: '对面成型牌，我们没有，认亏' };
       if (legal.diu) return { chosen: 'diu', target: null, note: '对面成型牌，我们没有，认亏' };
