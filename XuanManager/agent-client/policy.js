@@ -1524,6 +1524,18 @@ function refineDecision(input) {
   // （客服 2026-12-11：德高 虎头对 15 对 天对 20，差 5 档还在跟）
   if (call > 0) {
     const visBig = maxVisibleOpponentFen(ctx);
+    // 对面已是九王档（≥12）而我们最好门压不过 → 认亏，不看我们是不是"强牌"。
+    // 天杠 11 被 grade 判成"红对子/强牌"，会跳过后面所有认亏规则，
+    // 结果跟到全下送钱。
+    // （客服 2026-12-12 第97局：不羁的风 天杠11 对瑞幸 天九王13，
+    //   反加 960、再敲 3660，-3660）
+    // 门槛取 13（天九王及以上）：地九王 12 时只差一两档，博一手是合理的
+    // （#194 天杠11 对地九王12 该敲、#203a 天关九9.95 对地九王12 该跟，都保留）。
+    if (visBig >= 13 && visBig > Number(hand.tier) && !potCommittedIn(input)) {
+      const pNine = legal.xiu ? { chosen: 'xiu', target: null }
+        : (legal.diu ? { chosen: 'diu', target: null } : null);
+      if (pNine) return Object.assign(pNine, { note: '对面九王档压过我们，认亏' });
+    }
     if (visBig >= 10 && visBig - Number(hand.tier) >= 3) {
       const pBig = legal.xiu ? { chosen: 'xiu', target: null }
         : (legal.diu ? { chosen: 'diu', target: null } : null);
