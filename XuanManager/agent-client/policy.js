@@ -974,6 +974,13 @@ function decideAmount(ctx, ruleDecision) {
       const dbl = lf2.some((c) => Number(c[1]) === 2) && lf2.some((c) => Number(c[1]) === 12);
       if (Math.floor(bf2) <= 4 && !dbl) keepFold = true;
     }
+    // 三张阶段 8 点档（<9）：带主也不该被这条兜底改成「敲」——
+    // 前 3 张只有 8 点，第 4 张凑成对子是运气，敲全下就是拿运气赌。
+    // （客服 2026-12-12 第 94 局：陆野竹 10♥6♥8♥ 三张 8.16，被「带主不弃→敲」改成敲）
+    if (Number(ctx.handCount) === 3
+      && Math.floor(bestHeadFen(ctx.hand, ctx.opts || {})) < 9) {
+      keepFold = true;
+    }
     // 三张阶段：组合确实定型很差（最好一门 ≤7）时保留弃牌（客服认可清欢 2♦Q♣J♥ 该丢）
     if (Number(ctx.handCount) === 3 && bestHeadFen(ctx.hand, ctx.opts || {}) <= 7) {
       keepFold = true;

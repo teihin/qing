@@ -72,6 +72,8 @@ for (let i=0;i<N;i++){
     let cands3 = 0;
     if (hc===3) { for (let a=0;a<3;a++) for (let b=a+1;b<3;b++) cands3 = Math.max(cands3, strategy.pairFen(hand[a],hand[b],{})); }
     const dead3 = hc===3 && cands3<=7;
+    // 三张 8 点档（<9）：带主也不该被「带主不弃」保护（前3张只有8点，第4张凑对子是运气）
+    const dead3b = hc===3 && cands3 < 9;
     // 两张超烂（≤4 点）：主牌救不回来，弃是对的
     // （客服 2026-12-11：德高 8♦4♦ 2 点，被反 720/1440 还在跟）
     let cands2 = 0;
@@ -81,7 +83,7 @@ for (let i=0;i<N;i++){
     // 跟不起又没有「敲」时，弃是唯一可行动作，不算问题
     const rf = strategy.parseRole(ctx.role);
     const canAct = (call <= money && rf.gen) || (rf.qiao && call > money);
-    if (!dead4 && !dead3 && !dead2 && !(vis10>=10) && canAct) flag('带主弃牌', 'hasMain 仍弃', ctx, r);
+    if (!dead4 && !dead3 && !dead3b && !dead2 && !(vis10>=10) && canAct) flag('带主弃牌', 'hasMain 仍弃', ctx, r);
   }
   // ③ 跟注 0 却敲/跟
   const g0 = strategy.handGrade(hand).grade;
