@@ -1009,6 +1009,10 @@ function decideAmount(ctx, ruleDecision) {
         // 两门都小（最大门 ≤7）才算真死牌，才允许带主弃；
         // 有一门 8 点以上就还有赢面，不该白丢。
         if (Math.max(g1, g2) <= 7) keepFold = true;
+        // 或者「有死门」（最小门 ≤2）且大门不是九王/对子（<13）——
+        // 一门必输、另一门也不硬，跟着喊钱就是送。
+        // （客服 2026-12-12 第45局：不羁的风 8♣5♠4♣3♥ 拆 9/1，被这条改成敲）
+        if (Math.min(g1, g2) <= 2 && Math.max(g1, g2) < 13) keepFold = true;
       }
     }
     const visFinal = maxVisibleOpponentFen(ctx);
@@ -1976,8 +1980,20 @@ function refineDecision(input) {
     }
     return Math.floor(b) < 9 && !(h2 && hq);
   })();
+  // 【有死门不享受六倍连贯】四张拆出来的小门 ≤2（必输一门）且大门 <13 时，
+  // 不管"跟注只占身家多少"都不该一路买——组合不出大牌还跟着喊钱就是送。
+  // （客服 2026-12-12 第45局：不羁的风 8♣5♠4♣3♥ 拆 9/1，第三轮还在跟 1280）
+  const dead4six = (function () {
+    if (Number(ctx.handCount) < 4) return false;
+    const spD = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+    const csD = (spD && spD.cards) || [];
+    if (csD.length < 4) return false;
+    const aD = strategy.pairFen(csD[0], csD[1], ctx.opts || {});
+    const bD = strategy.pairFen(csD[2], csD[3], ctx.opts || {});
+    return Math.min(aD, bD) <= 2 && Math.max(aD, bD) < 13;
+  })();
   if (call > 0 && money > 0 && myBet > 0 && call <= 6 * (money + myBet) && !sixDead
-    && !pureScatter && !weak4six && !flat2six && !weak3six && !potCommittedIn({ ctx })) {
+    && !pureScatter && !weak4six && !flat2six && !weak3six && !dead4six && !potCommittedIn({ ctx })) {
     const visSix = maxVisibleOpponentFen(ctx);
     if ((visSix === 0 || visSix < 10) && money >= call && legal.gen) {
       return { chosen: 'gen', target: tableBet, note: '跟过一手，被反六倍内，继续买' };
@@ -2201,7 +2217,19 @@ function refineDecision(input) {
       const floor3 = n3 === 3 ? 9 : 8;
       return b3 < floor3;
     })();
-    if (money <= 3000 && hand.hasMain && !formed3Low) {
+    // 四张「有死门」（最小门 ≤2 且大门 <13）不享受低波带主必发/必跟——
+    // 一门必输、另一门也不硬，带主也救不回来。
+    // （客服 2026-12-12 第45局：不羁的风 8♣5♠4♣3♥ 拆 9/1，第三轮还跟 1280）
+    const deadDoor4Low = (function () {
+      if (Number(ctx.handCount) < 4) return false;
+      const spL = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+      const csL = (spL && spL.cards) || [];
+      if (csL.length < 4) return false;
+      const aL = strategy.pairFen(csL[0], csL[1], ctx.opts || {});
+      const bL = strategy.pairFen(csL[2], csL[3], ctx.opts || {});
+      return Math.min(aL, bL) <= 2 && Math.max(aL, bL) < 13;
+    })();
+    if (money <= 3000 && hand.hasMain && !formed3Low && !deadDoor4Low) {
       if (call <= 0 && canRaise) return { chosen: 'da', target: dynamicTargets[0], note: '低波带主必发' };
       if (call > 0 && legal.gen) return { chosen: 'gen', target: tableBet, note: '低波带主必跟' };
     }
