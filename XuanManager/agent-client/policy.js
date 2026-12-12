@@ -1816,7 +1816,13 @@ function refineDecision(input) {
         if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '三张8点但已投六成以上，全下' };
         if (legal.gen) return { chosen: 'gen', target: tableNow, note: '三张8点但已投六成以上，跟到底' };
       }
-      // ② 已经跟满（call===0 且桌上有注）时给「跟住」就够，不必休；
+      // ② 小额跟注（≤25 个底皮，如 200/400）还是可以跟一手——8 点尾门本身能卡小门，
+      // 真要弃的是被人加到很贵的时候。
+      // （客服 2026-12-13 第15局：月色黯然 2♥5♠3♥ 尾门 8 点，去了 200、对方翻倍到 400，该跟）
+      if (call > 0 && call <= 25 * unit && legal.gen && money >= call) {
+        return { chosen: 'gen', target: tableNow, note: '三张8点小注跟一手' };
+      }
+      // ③ 已经跟满（call===0 且桌上有注）时给「跟住」就够，不必休；
       // 其余情况（跟不起 / 先手）一律休，不要主动加注。
       if (call <= 0 && tableNow > 0 && legal.gen) {
         return { chosen: 'gen', target: tableNow, note: '三张只有8点，跟住不喊（不该压人）' };
