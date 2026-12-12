@@ -519,6 +519,10 @@ function decideAmount(ctx, ruleDecision) {
   const hand = handClass(stats, ctx.hand);
   const shoutHand = isShoutHand(ctx.hand, hand);
   const dynamicTargets = legal.da ? dynamicRaiseTargets(ctx, hand) : [];
+  // 够不够格「反加别人」：只有九王档（≥12）或对子（grade≥6）才反，
+  // 天杠 11 / 地杠 10 这种只跟不反——不是特别大的牌，反别人就是白送。
+  // （客服 2026-12-12 第97局：不羁的风 天杠11，瑞幸主动喊 480 后他反到 960，最后 -3660）
+  const canReraiseByStature = Number(hand.tier) >= 12 || Number(hand.grade) >= 6;
   const aggression = Math.max(0, Math.min(1, num(config.aggression, 0.8)));
   let guardNote = '';
   let refinedByRule = false;
@@ -1492,6 +1496,9 @@ function refineDecision(input) {
     ctx, hand, legal, stats, chosen: baseAction, call, money, unit, pot, allIn, aggression, dynamicTargets,
   } = input;
   const aggressive = aggression >= 0.55;
+  // 够不够格反加别人：九王档（≥12）或真对子（tier≥14）才反，
+  // 天杠 11 / 地杠 10 只跟不反（客服 2026-12-12 第97局 不羁的风）。
+  const canReraiseByStature = Number(hand.tier) >= 12;
   const shoutHand = isShoutHand(ctx.hand, hand);
   const shortStack = money > 0 && money <= config.counterSmallUnits * unit;
   const smallBet = call > 0 && call <= config.callGateUnits * unit;
@@ -1772,7 +1779,10 @@ function refineDecision(input) {
   // 对子及以上 + 我是这一圈最后一个说话的：不管当前有没有注，都要大金额发招/敲，
   // 别人一直“受招/休”就是弱势，拿对子吃皮（客服 2026-12-10：德高望重 和对 17，
   // 对面全程休，他也跟着休，白拿）。
-  if (canRaise && Number(hand.grade) >= 6) {
+  // 门槛用 tier>=12（九王）而不是 grade>=6：天杠 11 被 grade 判成「红对子」，
+  // 会在这里被当成对子去「吃皮」反加别人。
+  // （客服 2026-12-12 第97局：不羁的风 天杠11 反到 960，最后 -3660）
+  if (canRaise && Number(hand.tier) >= 12) {
     const lastActPair = Number(ctx.roundActs || 0) >= Math.max(1, Number(ctx.playersLeft || 1) - 1);
     if (lastActPair) {
       const visPair = maxVisibleOpponentFen(ctx);
@@ -2816,8 +2826,10 @@ function refineDecision(input) {
         const q = shove();
         if (q) return Object.assign(q, { note: '天杠大注敲' });
       }
-      const chance = smallBet ? (aggressive ? 0.65 : 0.4) : (aggressive ? 0.4 : 0.25);
-      if (canRaise && Math.random() < chance) {
+      const chance = canReraiseByStature
+        ? (smallBet ? (aggressive ? 0.65 : 0.4) : (aggressive ? 0.4 : 0.25))
+        : 0;
+      if (canRaise && chance > 0 && Math.random() < chance) {
         return Object.assign(raise(), { note: '天杠以上反招' });
       }
       const c = callAction();
@@ -2927,10 +2939,10 @@ function refineDecision(input) {
 
     if (hand.strong) {
       // 8 人桌一家喊钱，天红杠以上（对子/天杠以上）允许反加。
-      if (playersStart >= 8 && canRaise && Math.random() < 0.5) {
+      if (playersStart >= 8 && canRaise && canReraiseByStature && Math.random() < 0.5) {
         return Object.assign(raise(), { note: '天红杠以上反加' });
       }
-      if (smallBet && aggressive && canRaise && Math.random() < 0.3) {
+      if (smallBet && aggressive && canRaise && canReraiseByStature && Math.random() < 0.3) {
         return Object.assign(raise(), { note: '强牌小反招' });
       }
       const c = callAction();
