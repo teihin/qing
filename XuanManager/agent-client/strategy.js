@@ -532,6 +532,7 @@ function opponentBigHint(table) {
       else if (n === 12) hint = Math.max(hint, 11); // Q + 8 = 天杠
       else if (n === 2) hint = Math.max(hint, 10);  // 2 + 8 = 地杠
       else if (n === 10) hint = Math.max(hint, 9);  // 10 + 暗牌 = 最高 9 点（双花十不能当 0 点）
+      else if (n === 9) hint = Math.max(hint, 9);   // 9 + 暗牌 = 最高 9 点（单张 9 也不能当没有）
     }
   }
   return hint;
