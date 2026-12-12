@@ -934,8 +934,10 @@ function decideAmount(ctx, ruleDecision) {
   // （客服 2026-12-11：陆青雪 10♦2♥ 2 点靠这条在发招下注 2000）
   const flatTwoLast = Number(ctx.handCount) <= 2
     && Math.floor(bestHeadFen(ctx.hand, ctx.opts || {})) < 6;
+  // 三张 <9（含 8 点档）都不强推发招：8 点在第 4 张凑对子全靠运气，
+  // 前面牌不大还主动喊钱就是白送（客服 2026-12-12 第22局 洛子霜 8.18 被这条改成喊 780）。
   const flatThreeLast = Number(ctx.handCount) === 3
-    && Math.floor(bestHeadFen(ctx.hand, ctx.opts || {})) < 8;
+    && Math.floor(bestHeadFen(ctx.hand, ctx.opts || {})) < 9;
   // 四张：拆出来两门都 <8（完全没成型）也不强推。
   // （客服 2026-12-11：天哥 2♦Q♦J♠10♥ 四张 4/1，靠这条在发招）
   const flatFourLast = (function () {
@@ -1550,7 +1552,10 @@ function refineDecision(input) {
       if (legal.xiu) return { chosen: 'xiu', target: null, note: '两张超烂（≤4点），不跟大注' };
     }
   }
-  if (call >= 6 * unit && Number(ctx.handCount) === 3 && !hand.strong) {
+  // call>=0 都要拦：不止「跟大注」，三张只有 8 点时「主动加注」同样不该有
+  // （客服 2026-12-12 第22局：洛子霜 2♦6♥4♣ 三张 8.18，先手/已跟满都还主动喊 780，
+  //   豆豆是天九王，喊多少输多少，该休给他喊）
+  if (call >= 0 && Number(ctx.handCount) === 3 && !hand.strong) {
     const l3f = (Array.isArray(ctx.hand) ? ctx.hand : []);
     let b3f = 0;
     let h2f = false;
@@ -1615,7 +1620,10 @@ function refineDecision(input) {
   // 前 3 张牌不大还一路压别人，第 4 张凑成对子「吃了人家的对子」太假。
   // （客服 2026-12-12：沈子川 7♦8♦10♦ 三张 8.16，跟到 1960，第 4 张 8♥ 成人对 18）
   // 例外：双刀（2+Q）容易裂变；对面明牌很小（<7）时我们 8 点也算大。
-  if (call >= 6 * unit && Number(ctx.handCount) === 3 && !hand.strong) {
+  // call>=0 都要拦：不止「跟大注」，三张只有 8 点时「主动加注」同样不该有
+  // （客服 2026-12-12 第22局：洛子霜 2♦6♥4♣ 三张 8.18，先手/已跟满都还主动喊 780，
+  //   豆豆是天九王，喊多少输多少，该休给他喊）
+  if (call >= 0 && Number(ctx.handCount) === 3 && !hand.strong) {
     const l8 = (Array.isArray(ctx.hand) ? ctx.hand : []);
     let b8 = 0;
     let h28 = false;
@@ -1631,6 +1639,12 @@ function refineDecision(input) {
     const oppVis8 = maxVisibleOpponentFen(ctx);
     const oppSmall8 = oppVis8 > 0 && oppVis8 < 7;
     if (Math.floor(b8) < 9 && !(h28 && hq8) && !oppSmall8) {
+      // 已经跟满（call===0 且桌上有注）时给「跟住」就够，不必休；
+      // 其余情况（跟不起 / 先手）一律休，不要主动加注。
+      const tableNow = tableMaxOf(ctx);
+      if (call <= 0 && tableNow > 0 && legal.gen) {
+        return { chosen: 'gen', target: tableNow, note: '三张只有8点，跟住不喊（不该压人）' };
+      }
       const p8 = legal.xiu ? { chosen: 'xiu', target: null }
         : (legal.diu ? { chosen: 'diu', target: null } : null);
       if (p8) return Object.assign(p8, { note: '三张只有8点，不跟大注（不该压人）' });
