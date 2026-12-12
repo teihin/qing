@@ -531,6 +531,7 @@ function opponentBigHint(table) {
       if (n === 8) hint = Math.max(hint, 10);       // 8 + 任意主牌 = 杠
       else if (n === 12) hint = Math.max(hint, 11); // Q + 8 = 天杠
       else if (n === 2) hint = Math.max(hint, 10);  // 2 + 8 = 地杠
+      else if (n === 10) hint = Math.max(hint, 9);  // 10 + 暗牌 = 最高 9 点（双花十不能当 0 点）
     }
   }
   return hint;
@@ -650,6 +651,14 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     }
   }
   let other = highestOtherPair(table, opts);
+  // 对手买出来的牌可能只是"配牌"（8/Q/2/10），他的真实门比表面那一对大得多。
+  // 算"能赢几门"时按威胁值来，不能按可见对。
+  // （客服 2026-12-12：瑞幸面上买双花十=0 点，实际门 8/9；不羁的风按 0 点算出 6/8，
+  //   两门全输，应该扯 9/5 卡住他的 8）
+  const oppThreat = Math.max(other, opponentBigHint(table));
+  // 对手买出来的是"配牌"（8/Q/2/10）时，他的真实门比可见对高得多，后面所有
+  // "能赢几门 / 两门都压过" 的判断都按威胁值走，不再按可见对。
+  if (oppThreat > other) other = oppThreat;
   // 包牌（卡对面）：对面亮出的点不大、而我们存在“两门都压过它”的拆法时，
   // 就取两门都赢的拆法，不要只保大头（客服 2026-12-10：深沉对摸鱼 J5，
   // 该 6/7 —— 两门都比他的 5 点大，稳赢两门；给 9/4 就白丢一门）。
