@@ -1061,6 +1061,31 @@ function decideAmount(ctx, ruleDecision) {
       }
     }
   }
+  // 【顶配牌 95% 发招 / 5% 休】三张已经是 9 点档（梅十九/板五九/和五九…）这种顶配时，
+  // 默认就该发招硬顶；只有同时满足「人多（≥4家）+ 头家发招 + 对方买出 8/9/Q/2 高牌」
+  // 才有小概率（5%）休一手做节奏，其余一律发招/跟。
+  // 两个人对买时几乎不会休。
+  // （客服 2026-12-13 第2局：陆野竹 8♠10♠9♣ 梅十九 9.7，这种牌不该休）
+  if (Number(ctx.handCount) === 3 && (chosen === 'gen' || chosen === 'da')
+    && !potCommittedIn({ ctx })) {
+    const bestTop = bestHeadFen(ctx.hand, ctx.opts || {});
+    const people = Number(ctx.playersStart || 0);
+    const raiserN = Number(ctx.raiserRaises || 0);
+    const visCards = (Array.isArray(ctx.table) ? ctx.table : []).reduce((acc, it) => {
+      const cs = (it && Array.isArray(it.cards) ? it.cards : [])
+        .filter((c) => Array.isArray(c) && Number(c[1]) > 0).slice(-2);
+      return acc.concat(cs);
+    }, []);
+    const hasHigh = visCards.some((c) => [2, 8, 9, 12].includes(Number(c[1])));
+    const canRest = people >= 4 && raiserN >= 1 && hasHigh;
+    if (Math.floor(bestTop) >= 9 && canRest && legal.xiu && Math.random() < 0.05) {
+      trackChange(chosen, 'xiu', '顶配牌偶尔休一手(5%)');
+      chosen = 'xiu';
+      target = null;
+      amount = null;
+      postChanges.push('顶配牌偶尔休一手(5%)');
+    }
+  }
   const probText = '丢' + pFold.toFixed(2) + ' 休' + pRest.toFixed(2) + ' 下注' + pBet.toFixed(2);
   const candidateText = [
     (legal.gen && tableBet > myBetOf(ctx)) ? '跟' + tableBet : '',
