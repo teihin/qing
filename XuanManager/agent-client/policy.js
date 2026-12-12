@@ -3102,7 +3102,12 @@ function refineDecision(input) {
       // （客服 2026-12-11：归鹤鸣 6♥8♣ 4点带主该发；陆青雪 6♦J♠ 7点无主不该发）
       // 两张：带主 4 / 无主 8；三张、四张一律 8（必须成型）
       const hcM = Number(ctx.handCount);
-      const baseThreshold = hcM <= 2 ? (hand.hasMain ? 4 : 8) : 8;
+      // 含天牌 Q 时（两张阶段）0 点也发：Q 是主牌里变化空间最大的
+      // （配 8=天杠、配 9=天九王、配任意=7~2 点牌），不花钱就该喊一手。
+      // （客服 2026-12-12：陆野竹 10♠Q♥ 两张 2 点含天牌，却因「没成型」被判休）
+      const hasQ2 = (Array.isArray(ctx.hand) ? ctx.hand : []).some((c) => Number(c && c[1]) === 12);
+      let baseThreshold = hcM <= 2 ? (hand.hasMain ? 4 : 8) : 8;
+      if (hcM <= 2 && hasQ2) baseThreshold = 0;
       const flatThreshold = sameNumDiffColor ? 8 : baseThreshold;
       twoFlatMain = Math.floor(b2m) < flatThreshold && !isShuangDao;
     }
