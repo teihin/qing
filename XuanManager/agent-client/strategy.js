@@ -927,6 +927,26 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     }
     // 客服 2026-12-08：不要一味追尾大。有能压过对面的大门时，先把大门做到最大，
     // 尾门小一点无所谓（9Q/85 比 98/Q5 安全：7/7 两头都不大，容易被吃掉）。
+    // 但对面买出来的牌有明显配牌迹象（8/9/Q/2/10，能凑九王或杠）时，
+    // 他那门大概率 ≥9，我们"保最大门"保出来的小门（如 9/6 的 6）就是白送。
+    // 这时改选「最小门最大」的拆法——两门都厚才撑得住。
+    // （客服 2026-12-13 第35局：陆野竹 2♥4♠4♥5♣ 对洛子霜可见 3♥9♠（可成地九王），
+    //   该扯 8/7 而不是 9/6）
+    const seenHint = opponentBigHint(table);
+    // 只有拆不出成型牌（≥10 的杠/九王/对子）时才走这条路；
+    // 能拆出地九王 12 这种当然保它（#223 不羁的风案例）。
+    const hasFormed = candidates.some((item) => Math.max(item.hi, item.lo) >= 10);
+    if (seenHint >= 9 && !hasFormed) {
+      const thick = candidates
+        .slice()
+        .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi))[0];
+      if (thick && Math.min(thick.hi, thick.lo) >= 7) {
+        return {
+          cards: thick.cards.slice(0, 4),
+          reason: '对面有配牌(≥9)，两门都厚的拆法（' + fmtFen(thick.hi) + '/' + fmtFen(thick.lo) + '）',
+        };
+      }
+    }
     const winHead = candidates
       .filter((item) => item.hi > other)
       .sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo)
