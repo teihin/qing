@@ -594,6 +594,19 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
       .sort((a, b) => (b.pairFen - a.pairFen) || (b.lo - a.lo))[0];
     if (pairBest) {
       const oppNow = highestOtherPair(table, opts);
+      // 例外：拆开后**两门都是成型牌（≥10）**时不该保对子——
+      // 那种拆法两门都硬，比"对子 + 一门软牌"更能拿皮。
+      // （客服 2026-12-13：暮烟 9♠2♥2♦8♠ 拆成 地九王12 / 地杠10，
+      //   比保地对19 得到 7/19 更好——7 点那门太软，压不住清欢的 8 点）
+      const twoHard = allP.filter((item) => item.pairFen < 14)
+        .filter((item) => Math.min(item.hi, item.lo) >= 10)
+        .sort((a, b) => (Math.min(b.hi, b.lo) - Math.min(a.hi, a.lo)) || (b.hi - a.hi))[0];
+      if (twoHard) {
+        return {
+          cards: twoHard.cards.slice(0, 4),
+          reason: '拆对子换两门成型（' + fmtFen(twoHard.hi) + '/' + fmtFen(twoHard.lo) + '）',
+        };
+      }
       if (oppNow < pairBest.hi) {
         return {
           cards: pairBest.cards.slice(0, 4),

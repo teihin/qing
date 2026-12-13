@@ -1221,6 +1221,16 @@ const TRASH_COMBOS = [
 const SHOUT_COMBOS = ['4+9', '5+9', '4+8', '5+8', '1+8', '1+9', '8+11'];
 
 function isShoutHand(hand, handClassValue) {
+  // 【总闸·烂牌不许主动喊】客服 2026-12-13：'很多烂牌喊钱，主丢了的牌型，为啥还有，很多次了'。
+  // 分级表里烂牌(3)/散牌(2)/其他(1) 且点数 <8 的一律不许主动喊——
+  // 烂牌策略原文是「芒果与余额相差不大时可以跟进」，是**跟进**，不是喊钱。
+  const shoutList = (Array.isArray(hand) ? hand : [])
+    .filter((c) => Array.isArray(c) && Number(c[1]) > 0).slice(0, 2);
+  if (shoutList.length === 2) {
+    const shoutBest = Math.floor(strategy.pairFen(shoutList[0], shoutList[1], {}));
+    const shoutGrade = strategy.handGrade(shoutList).grade;
+    if (shoutBest < 8 && shoutGrade <= 3) return false;
+  }
   // 散牌（2 级）不再算“可主动喊”：6+8、4+8 这类虽然带主/在名单里，
   // 但本质是烂牌，主动下注只会送钱（客服 2026-12-09：散牌要少买牌）。
   if (handClassValue && handClassValue.hasMain) return true;
@@ -1574,6 +1584,20 @@ function refineDecision(input) {
   // 够不够格反加别人：九王档（≥12）或真对子（tier≥14）才反，
   // 天杠 11 / 地杠 10 只跟不反（客服 2026-12-12 第97局 不羁的风）。
   const canReraiseByStature = Number(hand.tier) >= 12;
+  // 【两门是否真的都输】牌九是头比头、尾比尾：赢一门就有价值（能吃皮吃芒果）。
+  // 对面只亮出一门大牌时，另一门是暗牌；我们只要还有一门 ≥8，那门大概率赢，
+  // 就不该一刀切认亏。四张按实际拆法看两门；三张及以下没有两门可比，返回 true（保持原逻辑）。
+  // （客服 2026-12-13：欲望失宠 7♥2♦9♠Q♥ 拆 13/9，13 输梅十对16，但 9 点能赢他暗门）
+  const twoDoorHopeless = () => {
+    const l = (Array.isArray(ctx.hand) ? ctx.hand : []).filter((c) => Array.isArray(c));
+    if (l.length < 4) return true;
+    const sp = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+    const cs = (sp && sp.cards) || [];
+    if (cs.length < 4) return true;
+    const d1 = strategy.pairFen(cs[0], cs[1], ctx.opts || {});
+    const d2 = strategy.pairFen(cs[2], cs[3], ctx.opts || {});
+    return Math.floor(Math.min(d1, d2)) < 8;
+  };
   // 【最前置·两张带主必买】客服反复强调「带主不要去休弃牌」。
   // 两张阶段只要有人下注、手里有主牌（2/8/Q），就必须买第三张：
   // 跟得起跟、跟不起敲，绝不弃；已投入八成以上的另算。
@@ -1629,12 +1653,16 @@ function refineDecision(input) {
     //   反加 960、再敲 3660，-3660）
     // 门槛取 13（天九王及以上）：地九王 12 时只差一两档，博一手是合理的
     // （#194 天杠11 对地九王12 该敲、#203a 天关九9.95 对地九王12 该跟，都保留）。
-    if (visBig >= 13 && visBig > Number(hand.tier) && !potCommittedIn(input)) {
+    // 【单门压制豁免】牌九两门对两门：对面只亮一门大牌时，另一门是暗牌，
+    // 我们只要还有一门 ≥8（如 9 点），那一门大概率赢 —— 1 胜 1 负照样吃皮吃芒果。
+    // 只有对面**两门**都压过我们才真认亏。
+    // （客服 2026-12-13：欲望失宠 7♥2♦9♠Q♥ 拆 13/9，13 输梅十对16，但 9 点能赢他暗门）
+    if (visBig >= 13 && visBig > Number(hand.tier) && twoDoorHopeless() && !potCommittedIn(input)) {
       const pNine = legal.xiu ? { chosen: 'xiu', target: null }
         : (legal.diu ? { chosen: 'diu', target: null } : null);
       if (pNine) return Object.assign(pNine, { note: '对面九王档压过我们，认亏' });
     }
-    if (visBig >= 10 && visBig - Number(hand.tier) >= 3) {
+    if (visBig >= 10 && visBig - Number(hand.tier) >= 3 && twoDoorHopeless()) {
       const pBig = legal.xiu ? { chosen: 'xiu', target: null }
         : (legal.diu ? { chosen: 'diu', target: null } : null);
       if (pBig) return Object.assign(pBig, { note: '对面大牌远超我们（差' + (visBig - Number(hand.tier)) + '档），认亏' });
@@ -2249,7 +2277,13 @@ function refineDecision(input) {
         myMax = Math.max(myMax, strategy.pairFen(hList[a], hList[b], ctx.opts || {}));
       }
     }
-    if (myMax > 0 && myMax < visBest) {
+    // 【单门压制豁免】牌九是两门对两门：尾比尾、头比头。
+    // 对面只亮出**一门**大牌（比如买出一对 10 = 16）时，另一门是暗牌，
+    // 我们只要还有一门够厚，就能赢下那一门 —— **1 胜 1 负照样吃皮吃芒果**，
+    // 不是必须两门都赢才赢钱，所以不该一刀切认亏。
+    // （客服 2026-12-13 第X局：欲望失宠 7♥2♦9♠Q♥ 拆 13/9，
+    //   13 打不过清欢梅十对16，但 9 点大概率赢他暗门，却被这条判弃）
+    if (myMax > 0 && myMax < visBest && twoDoorHopeless()) {
       const pHard = passive();
       if (pHard) return Object.assign(pHard, { note: '外面明牌已大过我们所有组合，认亏' });
     }
@@ -3393,6 +3427,11 @@ function refineDecision(input) {
       const hasQ2 = (Array.isArray(ctx.hand) ? ctx.hand : []).some((c) => Number(c && c[1]) === 12);
       let baseThreshold = hcM <= 2 ? (hand.hasMain ? 4 : 8) : 8;
       if (hcM <= 2 && hasQ2) baseThreshold = 0;
+      // 但「带主就 4 点可喊」不适用于烂牌/散牌：6+8(4点)、7+8(5点)、8+9(7点)
+      // 在分级表里都是散牌/烂牌，主动喊只会送钱。
+      // （客服 2026-12-13：'很多烂牌喊钱，主丢了的牌型，为啥还有，很多次了'）
+      // Q/2 开头的（一般牌型/一般好牌 grade>=4）不受影响，照常喊。
+      if (hcM <= 2 && Number(hand.grade) <= 3 && Math.floor(b2m) < 8) baseThreshold = 8;
       const flatThreshold = sameNumDiffColor ? 8 : baseThreshold;
       twoFlatMain = Math.floor(b2m) < flatThreshold && !isShuangDao;
     }
