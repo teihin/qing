@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{width:750px;height:1334px;overflow:hidden;background:#050507;}
+  .stage{position:relative;width:750px;height:1334px;overflow:hidden;
+        font-family:"PingFang SC","Hiragino Sans GB",sans-serif;}
+  .bg{position:absolute;left:0;top:0;width:750px;height:1334px;
+      background:url(bg.png) center/cover no-repeat;filter:brightness(.92) saturate(.96);}
+  .formshade{position:absolute;left:0;top:520px;width:750px;height:640px;
+      background:radial-gradient(56% 56% at 50% 46%,rgba(0,0,0,.58) 0%,rgba(0,0,0,.30) 55%,rgba(0,0,0,0) 100%);}
+  .vignette{position:absolute;left:0;top:0;width:750px;height:1334px;
+      background:radial-gradient(125% 92% at 50% 38%,rgba(0,0,0,0) 46%,rgba(0,0,0,.52) 100%);pointer-events:none;}
+
+  /* ---------- 牌：常规大王 / 红桃3 ---------- */
+  .card{position:absolute;background-size:100% 100%;background-repeat:no-repeat;
+      filter:sepia(.06) brightness(.95) saturate(1.03)
+             drop-shadow(0 0 2px rgba(255,190,150,.42))
+             drop-shadow(0 0 16px rgba(255,96,60,.16))
+             drop-shadow(0 18px 28px rgba(0,0,0,.70));}
+  .card.tl{left:150px;top:178px;width:176px;height:248px;transform:rotate(-18deg);background-image:url(joker.png);}
+  .card.tr{left:424px;top:178px;width:176px;height:248px;transform:rotate(18deg);background-image:url(heart3.png);}
+
+  /* ---------- 徽章 ---------- */
+  .logoshade{position:absolute;left:120px;top:130px;width:510px;height:500px;
+      background:radial-gradient(50% 50% at 50% 46%,rgba(2,2,4,.62) 0%,rgba(2,2,4,.34) 54%,rgba(2,2,4,0) 100%);}
+  .logoglow{position:absolute;left:140px;top:118px;width:470px;height:480px;
+      background:radial-gradient(closest-side,rgba(255,30,36,.24) 0%,rgba(255,30,36,.08) 56%,rgba(255,30,36,0) 100%);filter:blur(12px);}
+  .emblem{position:absolute;left:207.6px;top:160.4px;width:332px;height:410px;
+      background:url(emblem.png) center/contain no-repeat;
+      filter:drop-shadow(0 0 22px rgba(255,22,30,.40)) drop-shadow(0 10px 26px rgba(0,0,0,.85));}
+
+  .ver{position:absolute;left:38px;top:41px;font-size:20px;line-height:30px;color:#8a8a90;letter-spacing:.5px;}
+
+  /* ---------- 输入行 ---------- */
+  .row{position:absolute;left:111px;width:528px;}
+  .row.a{top:599px;height:117px;}
+  .row.b{top:731px;height:118px;}
+  .glow{position:absolute;inset:0;filter:drop-shadow(0 0 8px rgba(255,36,40,.26)) drop-shadow(0 0 2px rgba(255,90,80,.30));}
+  .edge{position:absolute;inset:0;
+      clip-path:polygon(15px 0,calc(100% - 15px) 0,100% 15px,100% calc(100% - 15px),calc(100% - 15px) 100%,15px 100%,0 calc(100% - 15px),0 15px);
+      background:linear-gradient(180deg,rgba(255,150,134,.62) 0%,rgba(232,74,70,.34) 7%,rgba(120,20,24,.24) 52%,rgba(255,96,84,.44) 100%);}
+  .glass{position:absolute;left:1.4px;top:1.4px;right:1.4px;bottom:1.4px;
+      clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);
+      background:
+        linear-gradient(180deg,rgba(255,205,185,.10) 0,rgba(255,205,185,0) 13%),
+        linear-gradient(180deg,rgba(42,25,25,.52) 0%,rgba(12,9,10,.93) 42%,rgba(5,4,5,.97) 100%);
+      box-shadow:inset 0 1px 0 rgba(255,214,190,.18),
+                 inset 0 -18px 26px rgba(0,0,0,.55),
+                 inset 0 0 0 1px rgba(236,178,132,.10);}
+  .ico{position:absolute;left:52px;top:50%;width:52px;height:52px;transform:translateY(-50%) rotate(45deg);
+      background:radial-gradient(120% 120% at 30% 22%,#d31a24 0%,#8b0b13 52%,#3a0307 100%);
+      border:1px solid rgba(242,198,146,.80);
+      box-shadow:0 0 11px rgba(255,60,50,.50),inset 0 1px 0 rgba(255,220,190,.45);}
+  .ico svg{position:absolute;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%) rotate(-45deg);}
+  .divider{position:absolute;left:121px;top:50%;width:1px;height:56px;transform:translateY(-50%);
+      background:linear-gradient(180deg,rgba(255,150,120,0),rgba(255,168,128,.80) 50%,rgba(255,150,120,0));}
+  .ph{position:absolute;left:158px;top:50%;transform:translateY(-50%);
+      font-size:30px;color:#ece3e3;letter-spacing:1.5px;font-weight:400;white-space:nowrap;
+      text-shadow:0 1px 2px rgba(0,0,0,.85);}
+
+  /* ---------- 辅助链接 ---------- */
+  .link{position:absolute;top:882px;width:160px;text-align:center;font-size:26px;font-weight:300;
+      color:#ecd3b6;letter-spacing:2px;text-shadow:0 0 10px rgba(255,70,60,.35),0 1px 2px rgba(0,0,0,.9);}
+  .link.left{left:107px;}
+  .link.right{left:479px;}
+  .link i{position:absolute;left:50%;top:39px;width:38px;height:1.5px;transform:translateX(-50%);
+      background:linear-gradient(90deg,rgba(255,90,80,0),rgba(255,104,90,.85),rgba(255,90,80,0));
+      box-shadow:0 0 8px rgba(255,60,50,.75);}
+
+  /* ---------- 登录按钮 ---------- */
+  .btn{position:absolute;left:111px;top:967px;width:528px;height:104px;
+      filter:drop-shadow(0 0 18px rgba(255,32,36,.52)) drop-shadow(0 8px 22px rgba(0,0,0,.62));cursor:pointer;}
+  .btn .edge{clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 16px,100% calc(100% - 16px),calc(100% - 16px) 100%,16px 100%,0 calc(100% - 16px),0 16px);
+      background:linear-gradient(180deg,#ff9a86 0%,#ff4a44 11%,#a80d18 62%,#ff6a5e 100%);}
+  .btn .face{position:absolute;left:1.6px;top:1.6px;right:1.6px;bottom:1.6px;
+      clip-path:polygon(15px 0,calc(100% - 15px) 0,100% 15px,100% calc(100% - 15px),calc(100% - 15px) 100%,15px 100%,0 calc(100% - 15px),0 15px);
+      background:
+        repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,rgba(255,255,255,0) 1px 4px),
+        linear-gradient(180deg,rgba(255,186,166,.32) 0%,rgba(255,96,90,.10) 15%,rgba(104,4,10,.55) 48%,rgba(190,12,20,.80) 100%),
+        linear-gradient(105deg,rgba(255,255,255,0) 26%,rgba(255,226,214,.16) 44%,rgba(255,255,255,0) 60%),
+        linear-gradient(90deg,#4a0409 0%,#ae0f19 24%,#df1f29 50%,#ae0f19 76%,#4a0409 100%);
+      box-shadow:inset 0 1px 0 rgba(255,206,190,.55),
+                 inset 0 0 0 1px rgba(240,190,140,.22),
+                 inset 0 -16px 26px rgba(66,0,4,.62),
+                 inset 0 12px 20px rgba(255,130,120,.12);}
+  .btn .shine{position:absolute;left:9%;top:4px;width:82%;height:26px;
+      background:linear-gradient(180deg,rgba(255,226,214,.20),rgba(255,255,255,0));border-radius:50%;filter:blur(2px);}
+  .btn span{position:absolute;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+      font-size:40px;font-weight:600;color:#fff;letter-spacing:10px;text-indent:10px;
+      text-shadow:0 2px 4px rgba(80,0,0,.85),0 0 18px rgba(255,120,110,.45);}
+
+  .noise{position:absolute;inset:0;opacity:.34;mix-blend-mode:overlay;pointer-events:none;
+      background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.12'/></svg>");}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bg"></div>
+  <div class="formshade"></div>
+  <div class="vignette"></div>
+
+  <div class="card tl"></div>
+  <div class="card tr"></div>
+  <div class="logoshade"></div>
+  <div class="logoglow"></div>
+  <div class="emblem"></div>
+  <div class="ver">ver 1.0</div>
+
+  <!-- 账号 -->
+  <div class="row a">
+    <div class="glow">
+      <div class="edge"></div>
+      <div class="glass"></div>
+    </div>
+    <div class="ico">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round">
+        <circle cx="12" cy="7.2" r="3.6"/>
+        <path d="M4.6 20.2c0-4.1 3.3-6.4 7.4-6.4s7.4 2.3 7.4 6.4"/>
+      </svg>
+    </div>
+    <div class="divider"></div>
+    <div class="ph">请输入账号</div>
+  </div>
+
+  <!-- 密码 -->
+  <div class="row b">
+    <div class="glow">
+      <div class="edge"></div>
+      <div class="glass"></div>
+    </div>
+    <div class="ico" style="background:radial-gradient(120% 120% at 30% 22%,#8e1219 0%,#54070c 52%,#220205 100%);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#f4cc95" stroke-width="1.7" stroke-linecap="round">
+        <rect x="5.4" y="10.4" width="13.2" height="9.4" rx="2.2"/>
+        <path d="M8.4 10.2V7.9a3.6 3.6 0 0 1 7.2 0v2.3"/>
+        <circle cx="12" cy="14.7" r="1.25" fill="#f4cc95" stroke="none"/>
+        <path d="M12 15.6v2.2"/>
+      </svg>
+    </div>
+    <div class="divider"></div>
+    <div class="ph">请输入密码</div>
+  </div>
+
+  <!-- 链接 -->
+  <div class="link left">重置密码<i></i></div>
+  <div class="link right">快速注册<i></i></div>
+
+  <!-- 登录 -->
+  <div class="btn">
+    <div class="edge"></div>
+    <div class="face"></div>
+    <div class="shine"></div>
+    <span>登 录</span>
+  </div>
+
+  <div class="noise"></div>
+</div>
+</body>
+</html>

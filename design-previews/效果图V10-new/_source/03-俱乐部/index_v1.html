@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{width:750px;height:1624px;overflow:hidden;background:#05060A;}
+  .stage{position:relative;width:750px;height:1624px;overflow:hidden;
+      font-family:"PingFang SC","Hiragino Sans GB",sans-serif;color:#ECEDF0;}
+
+  .bg{position:absolute;inset:0;background:url("art/bg_club.png") center/cover no-repeat;filter:brightness(.96) saturate(.96);}
+  .shade{position:absolute;inset:0;
+      background:
+        linear-gradient(180deg,rgba(3,4,7,.58) 0%,rgba(4,4,7,.52) 10%,rgba(5,5,8,.36) 22%,rgba(5,6,9,.60) 34%,rgba(5,6,9,.76) 52%,rgba(5,6,9,.86) 72%,#08070A 100%),
+        radial-gradient(60% 26% at 50% 0%,rgba(168,24,34,.20) 0%,rgba(168,24,34,0) 72%);
+  }
+  .vig{position:absolute;inset:0;background:radial-gradient(118% 82% at 50% 42%,rgba(0,0,0,0) 36%,rgba(0,0,0,.58) 100%);}
+  .noise{position:absolute;inset:0;opacity:.13;mix-blend-mode:overlay;pointer-events:none;
+      background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.14'/></svg>");}
+  .beam{position:absolute;left:116px;top:-120px;width:520px;height:760px;pointer-events:none;
+      background:radial-gradient(50% 54% at 50% 28%,rgba(255,150,104,.16) 0%,rgba(255,150,104,0) 72%);filter:blur(42px);}
+  .glow{position:absolute;inset:0;pointer-events:none;
+      background:
+        radial-gradient(48% 18% at 50% 2%,rgba(255,90,72,.16) 0%,rgba(255,90,72,0) 74%),
+        radial-gradient(30% 18% at 50% 27%,rgba(232,200,143,.10) 0%,rgba(232,200,143,0) 72%),
+        radial-gradient(72% 32% at 50% 48%,rgba(150,26,34,.14) 0%,rgba(150,26,34,0) 74%),
+        radial-gradient(60% 22% at 50% 91%,rgba(0,0,0,.44) 0%,rgba(0,0,0,0) 74%);}
+  .stage::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;z-index:9;
+      background:linear-gradient(90deg,transparent 4%,rgba(232,200,143,.55) 50%,transparent 96%);}
+
+  /* ---------- 顶部品牌 ---------- */
+  .brand{position:absolute;left:30px;top:38px;display:flex;align-items:center;gap:12px;z-index:5;}
+  .ng{width:56px;height:56px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+      background:linear-gradient(160deg,#F12A32 0%,#D4141D 55%,#A80B13 100%);
+      box-shadow:0 6px 16px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.18),inset 0 -8px 14px rgba(80,0,4,.5);}
+  .ng b{font-family:"Arial Black","Helvetica Neue",sans-serif;font-size:31px;color:#fff;line-height:1;letter-spacing:-1px;transform:translateY(-1px);}
+  .brand .word{font-family:"Helvetica Neue",Arial,sans-serif;font-weight:600;font-size:29px;letter-spacing:5px;color:#F4F5F7;}
+
+  .club-tag{position:absolute;right:30px;top:38px;z-index:5;text-align:right;}
+  .club-tag span{display:block;font-family:"Helvetica Neue",Arial,sans-serif;font-size:12px;letter-spacing:4px;color:#C1A272;}
+  .club-tag i{display:block;margin-top:9px;margin-left:auto;width:112px;height:1px;
+      background:linear-gradient(90deg,rgba(232,200,143,0),rgba(232,200,143,.55));position:relative;}
+  .club-tag i::after{content:"";position:absolute;right:-1px;top:-3px;width:7px;height:7px;transform:rotate(45deg);
+      background:linear-gradient(135deg,#FFE6B8,#A9783C);border:1px solid rgba(255,231,190,.55);box-shadow:0 0 8px rgba(232,200,143,.35);}
+
+  /* ---------- 俱乐部标题 ---------- */
+  .hero{position:absolute;left:0;top:154px;width:750px;height:146px;z-index:3;text-align:center;pointer-events:none;}
+  .hero::before{content:"";position:absolute;left:150px;right:150px;top:-8px;height:154px;border-radius:50%;
+      background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.34) 0%,rgba(0,0,0,.12) 55%,rgba(0,0,0,0) 76%);filter:blur(12px);}
+  .hero h1{position:relative;font-size:64px;line-height:1;font-weight:700;letter-spacing:12px;padding-left:12px;
+      background:linear-gradient(180deg,#FFF8E9 0%,#F5E2C4 26%,#E5C18A 56%,#B48445 100%);
+      -webkit-background-clip:text;background-clip:text;color:transparent;
+      filter:drop-shadow(0 2px 0 rgba(52,22,0,.48)) drop-shadow(0 0 20px rgba(232,200,143,.18));}
+  .hero p{position:relative;margin-top:14px;font-size:20px;color:#D0BB9F;letter-spacing:2px;
+      text-shadow:0 2px 8px rgba(0,0,0,.65);}
+  .side{position:absolute;top:194px;width:150px;height:1px;
+      background:linear-gradient(90deg,rgba(232,200,143,0),rgba(232,200,143,.52));}
+  .side.l{left:74px;}
+  .side.r{right:74px;background:linear-gradient(90deg,rgba(232,200,143,.52),rgba(232,200,143,0));}
+  .side::after{content:"";position:absolute;top:-3px;width:7px;height:7px;transform:rotate(45deg);
+      background:rgba(232,200,143,.70);border:1px solid rgba(255,236,200,.30);}
+  .side.l::after{right:0;}
+  .side.r::after{left:0;}
+  .hero .rule{position:absolute;left:50%;top:126px;width:330px;height:1px;transform:translateX(-50%);
+      background:linear-gradient(90deg,rgba(232,200,143,0),rgba(232,200,143,.20) 30%,rgba(232,200,143,.20) 70%,rgba(232,200,143,0));}
+  .hero .rule::after{content:"";position:absolute;left:50%;top:-3px;width:7px;height:7px;transform:translateX(-50%) rotate(45deg);
+      background:linear-gradient(135deg,#B3121D,#70060B);border:1px solid rgba(255,214,160,.60);box-shadow:0 0 7px rgba(193,26,36,.35);}
+
+  /* ---------- 创建 / 加入 ---------- */
+  .features{position:absolute;left:31px;top:330px;width:688px;display:flex;gap:20px;z-index:4;}
+  .feature{position:relative;width:334px;height:468px;border-radius:24px;overflow:hidden;
+      background:
+        radial-gradient(86% 42% at 50% 20%,rgba(193,26,36,.20) 0%,rgba(193,26,36,0) 70%),
+        repeating-linear-gradient(135deg,rgba(255,255,255,.014) 0 1px,rgba(255,255,255,0) 1px 4px),
+        linear-gradient(180deg,rgba(43,27,29,.96) 0%,rgba(18,13,15,.98) 48%,rgba(6,6,8,.99) 100%);
+      border:1px solid rgba(226,184,118,.30);
+      box-shadow:0 26px 52px rgba(0,0,0,.62),0 8px 18px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.08),inset 0 -46px 78px rgba(0,0,0,.52);}
+  .feature::before{content:"";position:absolute;left:16px;right:16px;top:0;height:1px;
+      background:linear-gradient(90deg,transparent,rgba(255,198,160,.42) 22%,rgba(255,230,190,.70) 50%,rgba(255,198,160,.42) 78%,transparent);}
+  .feature::after{content:"";position:absolute;inset:0;border-radius:24px;pointer-events:none;
+      background:radial-gradient(62% 26% at 50% 100%,rgba(0,0,0,.48) 0%,rgba(0,0,0,0) 72%);
+      box-shadow:inset 0 0 40px rgba(0,0,0,.30);}
+  .feature .frame{position:absolute;inset:11px;border:1px solid rgba(232,200,143,.10);border-radius:17px;pointer-events:none;}
+  .feature .frame::before,.feature .frame::after{content:"";position:absolute;width:28px;height:28px;pointer-events:none;}
+  .feature .frame::before{left:-1px;top:-1px;border-left:1px solid rgba(255,220,170,.45);border-top:1px solid rgba(255,220,170,.45);}
+  .feature .frame::after{right:-1px;bottom:-1px;border-right:1px solid rgba(255,220,170,.35);border-bottom:1px solid rgba(255,220,170,.35);}
+  .feature .pin{position:absolute;left:50%;top:10px;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);
+      background:linear-gradient(135deg,#D01C28,#7A070D);border:1px solid rgba(255,215,160,.65);box-shadow:0 0 10px rgba(193,26,36,.45);z-index:2;}
+
+  .art{position:absolute;left:32px;top:22px;width:270px;height:252px;z-index:1;}
+  .art .arch{position:absolute;inset:0;width:100%;height:100%;opacity:.42;}
+  .art .halo{position:absolute;left:18px;right:18px;top:10px;height:228px;border-radius:50%;
+      background:radial-gradient(50% 50% at 50% 46%,rgba(255,214,160,.16) 0%,rgba(255,214,160,.04) 54%,rgba(255,214,160,0) 74%);filter:blur(8px);}
+  .art .shadow{position:absolute;left:50%;bottom:12px;width:188px;height:22px;transform:translateX(-50%);
+      background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.62) 0%,rgba(0,0,0,0) 72%);filter:blur(6px);}
+  .art img{position:absolute;left:12px;top:14px;width:246px;height:218px;object-fit:contain;
+      filter:drop-shadow(0 16px 22px rgba(0,0,0,.58)) brightness(1.01) saturate(.94);}
+  .art .baseline{position:absolute;left:50%;bottom:5px;width:180px;height:1px;transform:translateX(-50%);
+      background:linear-gradient(90deg,rgba(232,200,143,0),rgba(232,200,143,.32) 50%,rgba(232,200,143,0));}
+  .art .baseline::after{content:"";position:absolute;left:50%;top:-3px;width:6px;height:6px;transform:translateX(-50%) rotate(45deg);background:rgba(232,200,143,.45);}
+
+  .feature .title{position:absolute;left:0;right:0;top:286px;text-align:center;font-size:34px;font-weight:600;letter-spacing:3px;
+      color:#F5E7D0;text-shadow:0 2px 8px rgba(0,0,0,.65),0 0 18px rgba(232,200,143,.12);z-index:2;}
+  .feature .desc{position:absolute;left:0;right:0;top:334px;text-align:center;font-size:19px;color:#BDA891;letter-spacing:1.5px;z-index:2;}
+  .feature .cta{position:absolute;left:56px;top:400px;width:222px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;
+      font-size:21px;font-weight:500;letter-spacing:2px;z-index:2;}
+  .feature.create .cta{background:linear-gradient(180deg,#AE1822 0%,#861017 58%,#5F070C 100%);
+      border:1px solid rgba(255,140,124,.34);color:#FFE8D8;
+      box-shadow:0 5px 0 rgba(40,0,3,.50),0 9px 18px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,225,205,.22),inset 0 -10px 18px rgba(55,0,4,.42);}
+  .feature.join .cta{background:linear-gradient(180deg,rgba(112,76,35,.78) 0%,rgba(52,35,20,.78) 58%,rgba(20,14,9,.86) 100%);
+      border:1px solid rgba(240,206,152,.62);color:#FFE6C2;
+      box-shadow:0 5px 0 rgba(30,16,0,.45),0 9px 18px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,238,200,.12),inset 0 -10px 18px rgba(0,0,0,.32);}
+  .feature .cta svg{width:16px;height:16px;stroke:#FFE2B8;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+
+  /* ---------- 我的俱乐部 ---------- */
+  .section{position:absolute;left:30px;top:840px;width:690px;height:44px;z-index:4;}
+  .section .line{position:absolute;top:21px;width:194px;height:1px;
+      background:linear-gradient(90deg,rgba(232,200,143,0),rgba(232,200,143,.42));}
+  .section .line.l{left:0;}
+  .section .line.r{right:0;background:linear-gradient(90deg,rgba(232,200,143,.42),rgba(232,200,143,0));}
+  .section .line::after{content:"";position:absolute;top:-3px;width:6px;height:6px;transform:rotate(45deg);background:rgba(232,200,143,.60);}
+  .section .line.l::after{right:0;}
+  .section .line.r::after{left:0;}
+  .section h2{position:absolute;left:0;right:0;top:0;text-align:center;font-size:29px;font-weight:600;letter-spacing:6px;padding-left:6px;color:#E9C995;
+      text-shadow:0 2px 6px rgba(0,0,0,.65),0 0 14px rgba(232,200,143,.12);}
+
+  .clubs{position:absolute;left:30px;top:892px;width:690px;height:500px;border-radius:24px;z-index:4;overflow:hidden;
+      background:
+        radial-gradient(70% 45% at 50% 0%,rgba(193,26,36,.12) 0%,rgba(193,26,36,0) 70%),
+        linear-gradient(180deg,rgba(27,22,24,.88) 0%,rgba(10,10,13,.96) 44%,rgba(5,6,8,.99) 100%);
+      border:1px solid rgba(217,174,98,.22);
+      box-shadow:0 24px 48px rgba(0,0,0,.60),inset 0 1px 0 rgba(255,255,255,.07),inset 0 -40px 70px rgba(0,0,0,.44);}
+  .clubs::before{content:"";position:absolute;left:18px;right:18px;top:0;height:1px;
+      background:linear-gradient(90deg,transparent,rgba(232,200,143,.42) 50%,transparent);}
+  .clubs::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:24px;
+      box-shadow:inset 0 0 36px rgba(0,0,0,.30);}
+
+  .club-row{position:absolute;left:0;width:690px;height:144px;}
+  .club-row.one{top:12px;}
+  .club-row.two{top:158px;}
+  .club-row.three{top:304px;}
+  .club-row.one::after,.club-row.two::after{content:"";position:absolute;left:24px;right:24px;bottom:-1px;height:1px;
+      background:linear-gradient(90deg,rgba(232,200,143,0),rgba(232,200,143,.18) 22%,rgba(232,200,143,.18) 78%,rgba(232,200,143,0));}
+  .club-row.one::before{content:"";position:absolute;left:0;top:24px;width:3px;height:96px;
+      background:linear-gradient(180deg,rgba(232,200,143,0),rgba(232,200,143,.60) 35%,rgba(193,26,36,.55) 72%,rgba(193,26,36,0));}
+
+  .crest{position:absolute;left:26px;top:14px;width:74px;height:74px;border-radius:50%;overflow:hidden;
+      background:radial-gradient(circle at 50% 34%,#4A1F20 0%,#261113 48%,#0C0809 100%);
+      border:1px solid rgba(232,200,143,.54);
+      box-shadow:0 9px 20px rgba(0,0,0,.62),0 0 0 4px rgba(0,0,0,.34),0 0 0 5px rgba(232,200,143,.12),inset 0 1px 0 rgba(255,255,255,.10);}
+  .crest::before{content:"";position:absolute;inset:6px;border-radius:50%;border:1px solid rgba(232,200,143,.25);}
+  .crest svg{position:absolute;left:50%;top:50%;width:38px;height:38px;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 3px rgba(0,0,0,.55));}
+  .crest .gem{position:absolute;left:50%;top:50%;width:8px;height:8px;transform:translate(-50%,-50%) rotate(45deg);
+      background:linear-gradient(135deg,#D5222E,#78060C);border:1px solid rgba(255,210,160,.65);box-shadow:0 0 7px rgba(193,26,36,.35);}
+
+  .name-line{position:absolute;left:122px;top:20px;display:flex;align-items:center;gap:10px;}
+  .name{font-size:28px;font-weight:600;color:#F1F2F4;letter-spacing:1px;text-shadow:0 2px 6px rgba(0,0,0,.55);}
+  .badge{height:24px;padding:0 8px;border-radius:4px;display:flex;align-items:center;gap:4px;font-size:13px;letter-spacing:1px;}
+  .badge svg{width:12px;height:12px;}
+  .badge.owner{color:#3B1800;background:linear-gradient(180deg,#FFE3B1,#DDB274);border:1px solid rgba(255,238,200,.55);box-shadow:0 2px 6px rgba(0,0,0,.35);}
+  .badge.owner svg{stroke:#6A3300;}
+  .badge.member{color:#D7BD97;background:rgba(255,255,255,.04);border:1px solid rgba(232,200,143,.34);}
+  .badge.member svg{stroke:#D7BD97;}
+
+  .club-id{position:absolute;left:122px;top:62px;display:flex;align-items:center;gap:8px;font-size:17px;color:#9096A0;letter-spacing:1px;}
+  .club-id i{width:5px;height:5px;transform:rotate(45deg);background:rgba(232,200,143,.55);}
+  .club-id em{font-style:normal;color:#B6A088;}
+
+  .chev{position:absolute;right:26px;top:52px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;}
+  .chev svg{width:26px;height:26px;stroke:#D9BA86;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round;
+      filter:drop-shadow(0 2px 5px rgba(0,0,0,.5));}
+
+  .clubs .foot{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:16px;color:#7E858F;letter-spacing:2px;}
+  .clubs .foot::before{content:"";display:block;width:620px;height:1px;margin:0 auto 14px;
+      background:linear-gradient(90deg,rgba(232,200,143,0),rgba(232,200,143,.14) 50%,rgba(232,200,143,0));}
+
+  /* ---------- 底栏 ---------- */
+  .nav{position:absolute;left:24px;top:1484px;width:702px;height:120px;border-radius:28px;z-index:7;
+      background:linear-gradient(180deg,rgba(30,24,23,.96) 0%,rgba(6,7,10,.98) 100%);
+      border:1px solid rgba(232,200,143,.30);
+      box-shadow:0 16px 38px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.45),0 0 24px rgba(193,26,36,.12),inset 0 1px 0 rgba(255,240,210,.12),inset 0 0 34px rgba(193,26,36,.08);}
+  .nav::before{content:"";position:absolute;left:26px;right:26px;top:0;height:1px;
+      background:linear-gradient(90deg,transparent,rgba(232,200,143,.55) 50%,transparent);}
+  .nav::after{content:"";position:absolute;left:50%;top:-40px;width:260px;height:180px;transform:translateX(-50%);
+      background:radial-gradient(50% 50% at 50% 50%,rgba(193,26,36,.16) 0%,rgba(193,26,36,0) 70%);pointer-events:none;}
+  .ni{position:absolute;top:20px;width:110px;display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .ni svg{width:33px;height:33px;stroke:#A6ADB7;fill:none;stroke-width:1.6;stroke-linecap:round;}
+  .ni span{font-size:19px;color:#B0B6BF;letter-spacing:1px;}
+  .ni.on svg{stroke:#F0D49E;filter:drop-shadow(0 0 6px rgba(232,200,143,.35));}
+  .ni.on span{color:#F0D49E;}
+  .ni.on::after{content:"";position:absolute;bottom:-3px;width:26px;height:2px;
+      background:linear-gradient(90deg,rgba(232,200,143,0),rgba(232,200,143,.75),rgba(232,200,143,0));}
+  .center{position:absolute;left:321px;top:6px;width:108px;height:108px;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;
+      background:linear-gradient(160deg,#F42B33 0%,#D4141D 52%,#9E0A12 100%);
+      border:1px solid rgba(240,196,130,.55);
+      box-shadow:0 5px 0 rgba(40,0,3,.55),0 12px 28px rgba(0,0,0,.65),0 0 0 1px rgba(232,200,143,.45),0 0 0 5px rgba(7,8,11,.85),0 0 26px rgba(255,46,46,.26),0 0 52px rgba(193,26,36,.14),inset 0 1px 0 rgba(255,255,255,.28),inset 0 -18px 26px rgba(70,0,4,.50);}
+  .center::after{content:"";position:absolute;left:4px;right:4px;top:4px;height:24px;border-radius:18px 18px 0 0;
+      background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0));}
+  .center b{position:relative;z-index:1;font-family:"Arial Black","Helvetica Neue",sans-serif;font-size:46px;line-height:1;color:#fff;letter-spacing:-1px;text-shadow:0 2px 0 rgba(80,0,0,.35);}
+  .center i{position:relative;z-index:1;font-family:"Helvetica Neue",Arial,sans-serif;font-style:normal;font-size:10px;letter-spacing:2.4px;color:#FFE7E1;margin-top:4px;}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bg"></div>
+  <div class="shade"></div>
+  <div class="noise"></div>
+  <div class="glow"></div>
+  <div class="vig"></div>
+  <div class="beam"></div>
+
+  <div class="brand">
+    <div class="ng"><b>NG</b></div>
+    <div class="word">POKER</div>
+  </div>
+
+  <div class="club-tag">
+    <span>CLUB</span>
+    <i></i>
+  </div>
+
+  <div class="hero">
+    <div class="side l"></div>
+    <div class="side r"></div>
+    <h1>俱乐部</h1>
+    <p>与牌友一起 · 享受更精彩的扑克之旅</p>
+    <div class="rule"></div>
+  </div>
+
+  <div class="features">
+    <div class="feature create">
+      <div class="frame"></div>
+      <div class="pin"></div>
+      <div class="art">
+        <svg class="arch" viewBox="0 0 270 252" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M18 236 V92 C18 38 66 20 135 20 C204 20 252 38 252 92 V236" fill="none" stroke="#E8C88F" stroke-width="1.1" opacity=".60"/>
+          <path d="M30 236 V96 C30 50 74 32 135 32 C196 32 240 50 240 96 V236" fill="none" stroke="#E8C88F" stroke-width=".6" opacity=".30"/>
+        </svg>
+        <div class="halo"></div>
+        <div class="shadow"></div>
+        <img src="art/crown.png" alt="">
+        <div class="baseline"></div>
+      </div>
+      <div class="title">创建俱乐部</div>
+      <div class="desc">邀请好友 共建牌友圈</div>
+      <div class="cta">立即创建
+        <svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+      </div>
+    </div>
+
+    <div class="feature join">
+      <div class="frame"></div>
+      <div class="pin"></div>
+      <div class="art">
+        <svg class="arch" viewBox="0 0 270 252" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M18 236 V92 C18 38 66 20 135 20 C204 20 252 38 252 92 V236" fill="none" stroke="#E8C88F" stroke-width="1.1" opacity=".60"/>
+          <path d="M30 236 V96 C30 50 74 32 135 32 C196 32 240 50 240 96 V236" fill="none" stroke="#E8C88F" stroke-width=".6" opacity=".30"/>
+        </svg>
+        <div class="halo"></div>
+        <div class="shadow"></div>
+        <img src="art/rings.png" alt="">
+        <div class="baseline"></div>
+      </div>
+      <div class="title">加入俱乐部</div>
+      <div class="desc">输入邀请码 加入牌友</div>
+      <div class="cta">输入邀请码
+        <svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="line l"></div>
+    <div class="line r"></div>
+    <h2>我的俱乐部</h2>
+  </div>
+
+  <div class="clubs">
+    <div class="club-row one">
+      <div class="crest">
+        <svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M22 6l5.2 11.4 12.4 1.4-9.2 8.6 2.6 12.2-11-6.3-11 6.3 2.6-12.2-9.2-8.6 12.4-1.4z"
+                fill="#DDB274" fill-opacity=".30" stroke="#F4D8A6" stroke-width="1.6" opacity=".95"/>
+          <path d="M22 13l3.3 7.2 7.9.9-5.9 5.5 1.7 7.8-7-4-7 4 1.7-7.8-5.9-5.5 7.9-.9z"
+                fill="#DDB274" fill-opacity=".42" stroke="none"/>
+        </svg>
+        <span class="gem"></span>
+      </div>
+      <div class="name-line">
+        <span class="name">星海俱乐部</span>
+        <span class="badge owner">
+          <svg viewBox="0 0 24 24"><path d="M4 18h16M5 9l4 3 3-7 3 7 4-3-1.5 9h-15z"/></svg>盟主
+        </span>
+      </div>
+      <div class="club-id"><i></i>ID&nbsp;<em>123456</em></div>
+      <div class="chev"><svg viewBox="0 0 24 24"><path d="M8 4l9 8-9 8"/></svg></div>
+    </div>
+
+    <div class="club-row two">
+      <div class="crest">
+        <svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M22 5l13 17-13 17L9 22z" fill="#DDB274" fill-opacity=".28" stroke="#F4D8A6" stroke-width="1.7" opacity=".95"/>
+          <path d="M22 13l8 9-8 9-8-9z" fill="#FFE4B0" fill-opacity=".30" stroke="none"/>
+        </svg>
+        <span class="gem"></span>
+      </div>
+      <div class="name-line">
+        <span class="name">北辰俱乐部</span>
+        <span class="badge member">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.8 3-6 7-6s7 2.2 7 6"/></svg>成员
+        </span>
+      </div>
+      <div class="club-id"><i></i>ID&nbsp;<em>880217</em></div>
+      <div class="chev"><svg viewBox="0 0 24 24"><path d="M8 4l9 8-9 8"/></svg></div>
+    </div>
+
+
+    <div class="club-row three">
+      <div class="crest">
+        <svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M22 5l14 8v14l-14 8-14-8V13z" fill="#DDB274" fill-opacity=".26" stroke="#F4D8A6" stroke-width="1.6" opacity=".95"/>
+          <path d="M22 12l8 10-8 10-8-10z" fill="#FFE4B0" fill-opacity=".30" stroke="none"/>
+        </svg>
+        <span class="gem"></span>
+      </div>
+      <div class="name-line">
+        <span class="name">云顶俱乐部</span>
+        <span class="badge member">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.8 3-6 7-6s7 2.2 7 6"/></svg>成员
+        </span>
+      </div>
+      <div class="club-id"><i></i>ID&nbsp;<em>660915</em></div>
+      <div class="chev"><svg viewBox="0 0 24 24"><path d="M8 4l9 8-9 8"/></svg></div>
+    </div>
+    <div class="foot">点击俱乐部 · 进入专属牌局</div>
+  </div>
+
+  <nav class="nav">
+    <div class="ni" style="left:35px;">
+      <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-8 8H6l-3 2 1.2-3.4A8 8 0 1 1 20 12z"/><path d="M8 11h8M8 14h5"/></svg>
+      <span>客服</span>
+    </div>
+    <div class="ni on" style="left:167px;">
+      <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M2.8 19c0-3.4 2.8-5.2 6.2-5.2s6.2 1.8 6.2 5.2"/><circle cx="17" cy="9.2" r="2.3"/><path d="M16 14.2c3 .2 5 1.8 5 4.8"/></svg>
+      <span>俱乐部</span>
+    </div>
+    <div class="center"><b>NG</b><i>POKER</i></div>
+    <div class="ni" style="left:452px;">
+      <svg viewBox="0 0 24 24"><path d="M4 10v4l3 .8V9.2z"/><path d="M7 9.2L15 4v16l-8-4.8"/><path d="M17.5 8.5a5 5 0 0 1 0 7"/></svg>
+      <span>推广</span>
+    </div>
+    <div class="ni" style="left:584px;">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.2"/><path d="M5 20c0-3.8 3-6 7-6s7 2.2 7 6"/></svg>
+      <span>我的</span>
+    </div>
+  </nav>
+</div>
+</body>
+</html>

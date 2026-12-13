@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>NG POKER · 消息</title>
+<style>
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:#05060a;}
+  body{font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",Arial,sans-serif;-webkit-font-smoothing:antialiased;}
+  .stage{position:relative;width:750px;height:1624px;overflow:hidden;background:#05060a;}
+  .bg{position:absolute;inset:0;
+      background:
+        radial-gradient(56% 26% at 50% 1%,rgba(228,76,62,.28) 0%,rgba(228,76,62,0) 72%),
+        radial-gradient(40% 30% at 16% 26%,rgba(168,28,42,.16) 0%,rgba(168,28,42,0) 72%),
+        radial-gradient(40% 32% at 86% 34%,rgba(156,20,36,.12) 0%,rgba(156,20,36,0) 74%),
+        radial-gradient(40% 30% at 50% 52%,rgba(196,34,44,.09) 0%,rgba(196,34,44,0) 76%),
+        radial-gradient(72% 38% at 50% 94%,rgba(128,14,28,.22) 0%,rgba(128,14,28,0) 76%),
+        linear-gradient(180deg,#2B0914 0%,#1B050E 38%,#12040A 68%,#080207 100%);}
+  .bg::before{content:"";position:absolute;inset:0;
+      background:
+        radial-gradient(52% 30% at 50% 6%,rgba(236,176,108,.08) 0%,rgba(236,176,108,0) 70%),
+        linear-gradient(115deg,transparent 22%,rgba(255,190,150,.025) 42%,transparent 58%);}
+
+  .shade{position:absolute;inset:0;
+      background:
+        linear-gradient(180deg,rgba(5,1,3,.42) 0%,rgba(6,2,4,.30) 16%,rgba(6,2,4,.24) 42%,rgba(6,2,4,.38) 68%,rgba(4,1,3,.68) 100%),
+        radial-gradient(62% 28% at 50% 0%,rgba(216,36,48,.28) 0%,rgba(216,36,48,0) 74%),
+        radial-gradient(42% 38% at 0% 78%,rgba(202,26,40,.16) 0%,rgba(202,26,40,0) 72%),
+        radial-gradient(42% 38% at 100% 78%,rgba(202,26,40,.16) 0%,rgba(202,26,40,0) 72%);}
+  .vig{position:absolute;inset:0;background:radial-gradient(122% 84% at 50% 40%,rgba(0,0,0,0) 38%,rgba(0,0,0,.48) 100%);}
+  .noise{position:absolute;inset:0;opacity:.12;mix-blend-mode:overlay;pointer-events:none;
+      background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.14'/></svg>");}
+  .beam{position:absolute;left:80px;top:-100px;width:590px;height:660px;pointer-events:none;
+      background:radial-gradient(50% 50% at 50% 26%,rgba(255,178,120,.16) 0%,rgba(255,178,120,0) 72%);filter:blur(38px);}
+  .glow{position:absolute;inset:0;pointer-events:none;
+      background:
+        radial-gradient(48% 18% at 50% 1%,rgba(255,94,74,.16) 0%,rgba(255,94,74,0) 74%),
+        radial-gradient(40% 22% at 50% 22%,rgba(232,200,143,.10) 0%,rgba(232,200,143,0) 72%),
+        radial-gradient(80% 26% at 50% 92%,rgba(176,30,42,.18) 0%,rgba(176,30,42,0) 74%);}
+  .stage::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;z-index:9;
+      background:linear-gradient(90deg,transparent 4%,rgba(232,200,143,.58) 50%,transparent 96%);}
+
+  /* ---------- 顶部 ---------- */
+  .header{position:absolute;left:0;top:0;width:750px;height:152px;z-index:5;}
+  .title-gem{position:absolute;left:30px;top:40px;width:8px;height:8px;transform:rotate(45deg);
+      background:linear-gradient(135deg,#E12B35,#7A070D);border:1px solid rgba(255,220,175,.65);box-shadow:0 0 10px rgba(214,34,46,.45);}
+  .title{position:absolute;left:38px;top:22px;font-size:65px;line-height:74px;font-weight:600;letter-spacing:4px;
+      color:#F8EBD8;text-shadow:0 3px 10px rgba(0,0,0,.70),0 0 24px rgba(255,188,118,.10);}
+  .kicker{position:absolute;left:42px;top:103px;font-size:10px;letter-spacing:4.2px;color:rgba(236,201,151,.62);}
+  .title-rule{position:absolute;left:41px;top:122px;width:52px;height:1px;
+      background:linear-gradient(90deg,rgba(240,201,139,.75),rgba(240,201,139,0));}
+  .title-rule::after{content:"";position:absolute;left:55px;top:-2px;width:5px;height:5px;transform:rotate(45deg);background:rgba(240,201,139,.55);}
+
+  .hosting{position:absolute;right:30px;top:44px;width:330px;height:64px;border-radius:14px;z-index:6;
+      display:flex;align-items:center;padding:0 13px;gap:8px;overflow:hidden;
+      background:
+        radial-gradient(90% 120% at 0% 0%,rgba(214,34,46,.20) 0%,rgba(214,34,46,0) 66%),
+        linear-gradient(180deg,rgba(62,19,28,.86) 0%,rgba(16,5,10,.92) 100%);
+      border:1px solid rgba(236,195,128,.32);
+      box-shadow:0 9px 22px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,232,196,.12),inset 0 -16px 24px rgba(0,0,0,.24);}
+  .hosting::before{content:"";position:absolute;left:12px;right:12px;top:0;height:1px;
+      background:linear-gradient(90deg,transparent,rgba(255,221,176,.54) 50%,transparent);}
+  .hosting .hl{font-size:20px;color:#F1DDC2;letter-spacing:.5px;white-space:nowrap;}
+  .hosting .dot{width:7px;height:7px;border-radius:50%;background:#F0CD94;box-shadow:0 0 9px rgba(240,205,148,.75);}
+  .hosting .hs{font-size:18px;color:#F0CB8C;letter-spacing:.5px;white-space:nowrap;}
+  .switch{margin-left:auto;position:relative;width:68px;height:34px;border-radius:17px;
+      background:linear-gradient(180deg,#F4D39B 0%,#D9A45E 100%);
+      border:1px solid rgba(255,236,196,.55);
+      box-shadow:0 3px 9px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.38);}
+  .switch::after{content:"";position:absolute;right:3px;top:3px;width:26px;height:26px;border-radius:50%;
+      background:linear-gradient(180deg,#FFFDF4,#EFE2C8);box-shadow:0 2px 5px rgba(80,34,0,.32);}
+
+  /* ---------- 最近会话 ---------- */
+  .section{position:absolute;left:30px;top:166px;width:690px;height:30px;z-index:4;}
+  .section .bar{position:absolute;left:0;top:4px;width:3px;height:22px;border-radius:2px;
+      background:linear-gradient(180deg,#E1323C,#79070E);box-shadow:0 0 9px rgba(210,30,42,.30);}
+  .section h2{position:absolute;left:14px;top:0;font-size:24px;font-weight:600;color:#F2D8B2;letter-spacing:2px;}
+  .section .count{position:absolute;right:0;top:3px;font-size:20px;color:#C7B09A;letter-spacing:.5px;}
+  .section-line{position:absolute;left:30px;top:199px;width:690px;height:1px;z-index:4;
+      background:linear-gradient(90deg,rgba(238,198,132,.42),rgba(238,198,132,.16) 48%,rgba(238,198,132,.38));}
+  .section-line::after{content:"";position:absolute;left:50%;top:-3px;width:6px;height:6px;transform:translateX(-50%) rotate(45deg);
+      background:#B87A32;border:1px solid rgba(255,222,170,.55);}
+
+  /* ---------- 会话行 ---------- */
+  .row{position:absolute;left:30px;width:690px;height:118px;border-radius:18px;z-index:4;overflow:hidden;
+      background:
+        linear-gradient(112deg,transparent 30%,rgba(255,222,195,.045) 43%,rgba(255,222,195,0) 58%),
+        radial-gradient(82% 92% at 0% 0%,rgba(214,34,46,.18) 0%,rgba(214,34,46,0) 62%),
+        linear-gradient(160deg,rgba(78,18,31,.94) 0%,rgba(32,8,16,.97) 60%,rgba(17,5,10,.98) 100%);
+      border:1px solid rgba(234,193,128,.28);
+      box-shadow:0 12px 26px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,235,204,.10),inset 0 -20px 32px rgba(0,0,0,.20);}
+  .row::after{content:"";position:absolute;inset:7px;border:1px solid rgba(232,200,143,.08);border-radius:12px;pointer-events:none;}
+  .row.unread{border-color:rgba(235,118,108,.40);
+      box-shadow:0 13px 28px rgba(0,0,0,.34),0 0 22px rgba(204,27,41,.14),inset 0 1px 0 rgba(255,235,204,.12);}
+  .row.official{
+      background:
+        radial-gradient(86% 96% at 0% 0%,rgba(206,150,72,.22) 0%,rgba(206,150,72,0) 64%),
+        linear-gradient(160deg,rgba(88,37,26,.94) 0%,rgba(35,12,13,.97) 58%,rgba(18,5,9,.98) 100%);
+      border-color:rgba(238,196,128,.38);}
+  .avatar{position:absolute;left:18px;top:19px;width:80px;height:80px;border-radius:50%;z-index:2;
+      border:2px solid rgba(238,198,132,.62);background:#18070c;overflow:visible;
+      box-shadow:0 7px 16px rgba(0,0,0,.48),0 0 0 4px rgba(4,1,3,.34),0 0 0 5px rgba(232,200,143,.10),inset 0 1px 0 rgba(255,255,255,.10);}
+  .avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;}
+  .avatar::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 20px rgba(0,0,0,.38);pointer-events:none;}
+  .official-avatar{background:radial-gradient(circle at 50% 32%,#7A2930 0%,#310D14 58%,#130409 100%);display:flex;align-items:center;justify-content:center;}
+  .official-avatar svg{width:42px;height:42px;stroke:#F0CE96;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 4px rgba(0,0,0,.55));}
+  .badge{position:absolute;right:-4px;top:-4px;width:24px;height:24px;border-radius:50%;z-index:3;
+      display:flex;align-items:center;justify-content:center;
+      background:linear-gradient(180deg,#F23B43,#B20C15);border:1px solid rgba(255,214,190,.45);
+      color:#fff;font-size:14px;font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.42),0 0 12px rgba(220,30,42,.35);}
+  .official-avatar .online{position:absolute;right:1px;bottom:2px;width:12px;height:12px;border-radius:50%;
+      background:#7DE0A6;border:2px solid #1A070C;box-shadow:0 0 8px rgba(110,230,160,.6);}
+
+  .txt{position:absolute;left:116px;top:22px;width:500px;z-index:2;}
+  .name{font-size:27px;line-height:33px;color:#F7F0E4;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .name .club{color:#EDCEA0;font-size:24px;}
+  .name .role{color:#C8B39D;font-size:21px;}
+  .name .offbadge{display:inline-flex;align-items:center;height:22px;padding:0 7px;margin-left:7px;vertical-align:2px;border-radius:4px;
+      color:#3B1800;background:linear-gradient(180deg,#FFE2B1,#DFB476);border:1px solid rgba(255,238,200,.55);
+      font-size:14px;font-weight:600;letter-spacing:1px;}
+  .preview{display:block;margin-top:6px;width:480px;font-size:21px;line-height:27px;color:#C8B8A4;letter-spacing:.1px;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .row.unread .preview{color:#E8D6BF;}
+  .time{position:absolute;right:20px;top:23px;z-index:2;font-size:19px;color:#C9B49D;letter-spacing:.4px;}
+  .row.unread .time{color:#F0D09A;}
+
+  /* ---------- 空态 ---------- */
+  .empty{position:absolute;left:0;top:840px;width:750px;text-align:center;z-index:3;}
+  .empty .rule{width:286px;height:1px;margin:0 auto 42px;
+      background:linear-gradient(90deg,rgba(232,200,143,0),rgba(232,200,143,.46) 50%,rgba(232,200,143,0));}
+  .orb{position:relative;width:148px;height:148px;margin:0 auto;border-radius:50%;
+      background:
+        radial-gradient(circle at 42% 26%,rgba(255,235,205,.12) 0%,rgba(255,235,205,0) 40%),
+        radial-gradient(circle at 50% 54%,rgba(210,32,45,.22) 0%,rgba(51,10,17,.92) 62%,rgba(17,4,9,.96) 100%);
+      border:1px solid rgba(236,195,128,.34);
+      box-shadow:0 16px 34px rgba(0,0,0,.36),0 0 32px rgba(200,24,38,.14),inset 0 1px 0 rgba(255,255,255,.10);}
+  .orb::before{content:"";position:absolute;inset:11px;border-radius:50%;border:1px solid rgba(238,198,132,.17);}
+  .orb::after{content:"";position:absolute;inset:-18px;border-radius:50%;border:1px solid rgba(232,200,143,.07);}
+  .orb svg{position:absolute;left:50%;top:50%;width:58px;height:58px;transform:translate(-50%,-50%);
+      stroke:#E8C58B;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 5px rgba(0,0,0,.55));}
+  .empty h3{margin:30px 0 0;font-size:26px;font-weight:500;color:#E9D6BA;letter-spacing:2px;}
+  .empty p{margin:11px 0 0;font-size:18px;color:#AE9B88;letter-spacing:1.4px;}
+  .page-foot{position:absolute;left:0;top:1372px;width:750px;text-align:center;z-index:3;
+      font-size:13px;letter-spacing:4px;color:rgba(235,199,148,.58);}
+  .page-foot::before{content:"";display:block;width:240px;height:1px;margin:0 auto 12px;
+      background:linear-gradient(90deg,rgba(232,200,143,0),rgba(232,200,143,.28) 50%,rgba(232,200,143,0));}
+
+  /* ---------- 底栏：与大厅/俱乐部完全一致 ---------- */
+  .nav{position:absolute;left:24px;top:1484px;width:702px;height:120px;border-radius:28px;z-index:7;
+      background:linear-gradient(180deg,rgba(30,24,23,.96) 0%,rgba(6,7,10,.98) 100%);
+      border:1px solid rgba(232,200,143,.30);
+      box-shadow:0 16px 38px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.45),0 0 24px rgba(193,26,36,.12),inset 0 1px 0 rgba(255,240,210,.12),inset 0 0 34px rgba(193,26,36,.08);}
+  .nav::before{content:"";position:absolute;left:26px;right:26px;top:0;height:1px;
+      background:linear-gradient(90deg,transparent,rgba(232,200,143,.55) 50%,transparent);}
+  .nav::after{content:"";position:absolute;left:50%;top:-40px;width:260px;height:180px;transform:translateX(-50%);
+      background:radial-gradient(50% 50% at 50% 50%,rgba(193,26,36,.16) 0%,rgba(193,26,36,0) 70%);pointer-events:none;}
+  .ni{position:absolute;top:20px;width:110px;display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .ni svg{width:33px;height:33px;stroke:#A6ADB7;fill:none;stroke-width:1.6;stroke-linecap:round;}
+  .ni span{font-size:19px;color:#B0B6BF;letter-spacing:1px;}
+  .ni.on svg{stroke:#F0D49E;filter:drop-shadow(0 0 6px rgba(232,200,143,.35));}
+  .ni.on span{color:#F0D49E;}
+  .ni.on::after{content:"";position:absolute;bottom:-3px;width:26px;height:2px;
+      background:linear-gradient(90deg,rgba(232,200,143,0),rgba(232,200,143,.75),rgba(232,200,143,0));}
+  .center{position:absolute;left:321px;top:6px;width:108px;height:108px;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;
+      background:linear-gradient(160deg,#F42B33 0%,#D4141D 52%,#9E0A12 100%);
+      border:1px solid rgba(240,196,130,.55);
+      box-shadow:0 5px 0 rgba(40,0,3,.55),0 12px 28px rgba(0,0,0,.65),0 0 0 1px rgba(232,200,143,.45),0 0 0 5px rgba(7,8,11,.85),0 0 26px rgba(255,46,46,.26),0 0 52px rgba(193,26,36,.14),inset 0 1px 0 rgba(255,255,255,.28),inset 0 -18px 26px rgba(70,0,4,.50);}
+  .center::after{content:"";position:absolute;left:4px;right:4px;top:4px;height:24px;border-radius:18px 18px 0 0;
+      background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0));}
+  .center b{position:relative;z-index:1;font-family:"Arial Black","Helvetica Neue",sans-serif;font-size:46px;line-height:1;color:#fff;letter-spacing:-1px;text-shadow:0 2px 0 rgba(80,0,0,.35);}
+  .center i{position:relative;z-index:1;font-family:"Helvetica Neue",Arial,sans-serif;font-style:normal;font-size:10px;letter-spacing:2.4px;color:#FFE7E1;margin-top:4px;}
+
+  /* ================= 黑红提亮 v2 ================= */
+  .bg{background:
+      radial-gradient(58% 26% at 50% 0%,rgba(255,52,68,.32) 0%,rgba(255,52,68,0) 72%),
+      radial-gradient(36% 30% at 0% 24%,rgba(244,30,48,.15) 0%,rgba(244,30,48,0) 72%),
+      radial-gradient(36% 30% at 100% 34%,rgba(244,30,48,.13) 0%,rgba(244,30,48,0) 74%),
+      radial-gradient(74% 36% at 50% 94%,rgba(226,26,42,.18) 0%,rgba(226,26,42,0) 76%),
+      linear-gradient(180deg,#050508 0%,#090408 34%,#060307 66%,#030306 100%);}
+  .bg::before{background:
+      radial-gradient(50% 28% at 50% 4%,rgba(255,188,120,.11) 0%,rgba(255,188,120,0) 70%),
+      linear-gradient(116deg,transparent 24%,rgba(255,190,150,.030) 42%,transparent 58%);}
+  .shade{background:
+      linear-gradient(180deg,rgba(3,2,5,.30) 0%,rgba(3,2,5,.22) 18%,rgba(3,2,5,.18) 42%,rgba(3,2,5,.28) 68%,rgba(2,2,4,.60) 100%),
+      radial-gradient(62% 28% at 50% 0%,rgba(255,50,66,.26) 0%,rgba(255,50,66,0) 74%),
+      radial-gradient(42% 38% at 0% 78%,rgba(240,26,42,.14) 0%,rgba(240,26,42,0) 72%),
+      radial-gradient(42% 38% at 100% 78%,rgba(240,26,42,.14) 0%,rgba(240,26,42,0) 72%);}
+  .vig{background:radial-gradient(122% 84% at 50% 40%,rgba(0,0,0,0) 42%,rgba(0,0,0,.58) 100%);}
+  .beam{background:radial-gradient(50% 50% at 50% 26%,rgba(255,180,120,.17) 0%,rgba(255,180,120,0) 72%);}
+  .glow{background:
+      radial-gradient(38% 18% at 50% 0%,rgba(255,60,74,.24) 0%,rgba(255,60,74,0) 72%),
+      radial-gradient(50% 18% at 50% 100%,rgba(240,26,42,.16) 0%,rgba(240,26,42,0) 74%);}
+
+  .row{background:
+      linear-gradient(112deg,transparent 30%,rgba(255,222,195,.06) 43%,rgba(255,222,195,0) 58%),
+      radial-gradient(84% 96% at 0% 0%,rgba(222,32,48,.18) 0%,rgba(222,32,48,0) 62%),
+      linear-gradient(160deg,rgba(20,17,22,.94) 0%,rgba(9,8,12,.97) 58%,rgba(4,4,7,.99) 100%);
+    border:1px solid rgba(250,70,84,.40);
+    box-shadow:0 12px 26px rgba(0,0,0,.38),0 0 18px rgba(226,28,44,.10),inset 0 1px 0 rgba(255,235,204,.11),inset 0 -20px 32px rgba(0,0,0,.26);}
+  .row::after{border-color:rgba(255,214,158,.12);}
+  .row.unread{border-color:rgba(255,92,104,.68);box-shadow:0 13px 28px rgba(0,0,0,.38),0 0 24px rgba(230,30,46,.22),inset 0 1px 0 rgba(255,235,204,.12);}
+  .row.official{background:
+      radial-gradient(86% 96% at 0% 0%,rgba(232,170,88,.22) 0%,rgba(232,170,88,0) 64%),
+      linear-gradient(160deg,rgba(20,17,21,.94) 0%,rgba(9,7,10,.97) 58%,rgba(4,3,6,.99) 100%);
+    border-color:rgba(255,213,150,.48);}
+  .row .name{color:#FCFBF8;}
+  .row .msg{color:#C9D0D9;}
+  .row .time{color:#C9BBA6;}
+  .row .online-txt{color:#FFD99D;}
+  .avatar{border-color:rgba(255,214,158,.72);background:#0E0810;box-shadow:0 7px 16px rgba(0,0,0,.52),0 0 0 4px rgba(2,2,4,.42),0 0 0 5px rgba(255,210,150,.14),0 0 14px rgba(226,30,46,.12),inset 0 1px 0 rgba(255,255,255,.12);}
+  .official-avatar{background:radial-gradient(circle at 50% 32%,#7A2028 0%,#27080E 58%,#0A0306 100%);}
+  .title{color:#FFFDF9;text-shadow:0 3px 12px rgba(0,0,0,.72),0 0 24px rgba(240,40,54,.14);}
+  .sub{color:#CBB9A4;}
+  .sub i{background:rgba(255,218,170,.70);}
+  .toggle{background:linear-gradient(180deg,rgba(18,16,21,.94),rgba(5,5,9,.97));border-color:rgba(255,212,154,.30);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 16px rgba(220,30,44,.08);}
+  .toggle .lab{color:#F6E8D5;}
+  .toggle .dot{background:radial-gradient(circle at 34% 28%,#FFF7E6,#F5CE92 48%,#C08436 100%);box-shadow:0 2px 8px rgba(0,0,0,.35),0 0 12px rgba(245,206,146,.28);}
+  .sec-title{color:#FFDFAD;}
+  .sec-title .bar{background:linear-gradient(180deg,#FF5360,#C41420);box-shadow:0 0 12px rgba(240,34,50,.30);}
+  .sec-title .line{background:linear-gradient(90deg,rgba(255,218,170,.60),rgba(232,200,143,0));}
+  .count{color:#C7B9A6;}
+  .empty-ring{border-color:rgba(255,214,158,.26);box-shadow:inset 0 0 60px rgba(196,26,40,.22),0 0 30px rgba(0,0,0,.34);}
+  .empty-ring i{border-color:rgba(255,214,158,.16);}
+  .empty-ic{background:radial-gradient(circle at 50% 32%,#6A2028 0%,#22080E 56%,#090306 100%);border-color:rgba(255,214,158,.50);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 22px rgba(226,30,46,.18);}
+  .empty-ic svg{stroke:#FFD89D;}
+  .empty-title{color:#FBF6EC;}
+  .empty-sub{color:#C8B7A2;}
+  .foot{color:#8F8578;}
+
+
+  /* ================= 底栏红霓虹统一 ================= */
+  .nav{border-radius:32px;
+    background:
+      linear-gradient(180deg,rgba(255,255,255,.065) 0%,rgba(255,255,255,0) 26%),
+      radial-gradient(58% 150% at 50% 52%,rgba(255,32,42,.17) 0%,rgba(120,6,14,.05) 62%,rgba(0,0,0,0) 82%),
+      linear-gradient(180deg,rgba(42,7,12,.95) 0%,rgba(10,3,7,.975) 100%);
+    border:1px solid rgba(255,84,70,.62);
+    box-shadow:
+      0 0 0 1px rgba(255,30,42,.20),
+      0 0 18px rgba(255,30,44,.34),
+      0 0 46px rgba(255,18,34,.20),
+      0 16px 38px rgba(0,0,0,.66),
+      inset 0 1px 0 rgba(255,255,255,.16),
+      inset 0 -1px 0 rgba(255,78,66,.46),
+      inset 0 -30px 44px rgba(0,0,0,.48);}
+  .nav::before{left:18px;right:18px;top:0;height:2px;
+    background:linear-gradient(90deg,transparent,rgba(255,94,78,.72) 18%,rgba(255,236,216,.96) 50%,rgba(255,94,78,.72) 82%,transparent);
+    box-shadow:0 0 10px rgba(255,34,44,.50);}
+  .nav::after{left:50%;top:-58px;width:330px;height:240px;
+    background:radial-gradient(50% 50% at 50% 50%,rgba(255,32,44,.26) 0%,rgba(255,24,38,0) 70%);}
+  .ni svg{stroke:#DED7D0;}
+  .ni span{color:#EAE4DD;}
+  .ni.on svg{stroke:#FFD99D;filter:drop-shadow(0 0 7px rgba(255,196,120,.45));}
+  .ni.on span{color:#FFD99D;}
+  .center{box-shadow:0 10px 24px rgba(0,0,0,.62),0 0 0 4px rgba(4,3,6,.82),0 0 0 5px rgba(255,86,70,.24),0 0 30px rgba(255,30,44,.44),inset 0 1px 0 rgba(255,255,255,.24),inset 0 -18px 26px rgba(70,0,4,.48);}
+
+
+  /* 底栏图标放大提亮 + 光影加强（与大厅一致） */
+  .ni{top:18px;gap:7px;}
+  .ni svg{width:38px;height:38px;stroke:#F7F2EC;
+    filter:drop-shadow(0 0 5px rgba(255,255,255,.25)) drop-shadow(0 0 12px rgba(255,36,46,.32));}
+  .ni span{font-size:20px;color:#F6F1EA;font-weight:600;
+    text-shadow:0 0 10px rgba(255,36,46,.22),0 1px 0 rgba(0,0,0,.35);}
+  .ni.on svg{stroke:#FFD99D;filter:drop-shadow(0 0 8px rgba(255,196,120,.62)) drop-shadow(0 0 16px rgba(255,150,70,.28));}
+  .ni.on span{color:#FFD99D;text-shadow:0 0 10px rgba(255,196,120,.28);}
+  .nav{
+    background:
+      linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 24%),
+      radial-gradient(58% 150% at 50% 48%,rgba(255,42,52,.24) 0%,rgba(130,6,16,.07) 62%,rgba(0,0,0,0) 84%),
+      linear-gradient(180deg,rgba(46,8,13,.96) 0%,rgba(11,4,8,.98) 100%);
+    border:1px solid rgba(255,102,82,.78);
+    box-shadow:
+      0 0 0 1px rgba(255,36,46,.28),
+      0 0 22px rgba(255,32,46,.46),
+      0 0 62px rgba(255,18,36,.30),
+      0 18px 42px rgba(0,0,0,.70),
+      inset 0 1px 0 rgba(255,255,255,.22),
+      inset 0 -1px 0 rgba(255,92,74,.54),
+      inset 0 -34px 50px rgba(0,0,0,.48);}
+  .nav::before{height:3px;
+    background:linear-gradient(90deg,transparent,rgba(255,106,88,.78) 16%,rgba(255,250,238,1) 50%,rgba(255,106,88,.78) 84%,transparent);
+    box-shadow:0 0 14px rgba(255,40,48,.62);}
+  .nav::after{top:-62px;width:344px;height:250px;
+    background:radial-gradient(50% 50% at 50% 50%,rgba(255,28,34,.27) 0%,rgba(255,20,30,0) 72%);}
+
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bg"></div>
+  <div class="shade"></div>
+  <div class="noise"></div>
+  <div class="beam"></div>
+  <div class="glow"></div>
+  <div class="vig"></div>
+
+  <div class="header">
+    <div class="title-gem"></div>
+    <div class="title">消息</div>
+    <div class="kicker">MESSAGES · PRIVATE CLUB</div>
+    <div class="title-rule"></div>
+
+    <div class="hosting">
+      <span class="hl">聊天托管</span>
+      <span class="dot"></span>
+      <span class="hs">已开启</span>
+      <span class="switch"></span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="bar"></div>
+    <h2>最近会话</h2>
+    <div class="count">共 2 个</div>
+  </div>
+  <div class="section-line"></div>
+
+  <div class="row official" style="top:214px;">
+    <div class="avatar official-avatar">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 13v-2a8 8 0 0 1 16 0v2"/>
+        <path d="M4 13h2.2v5H5.2A1.2 1.2 0 0 1 4 16.8zM20 13h-2.2v5h.8a1.2 1.2 0 0 0 1.2-1.2z"/>
+        <path d="M17.2 18.2c-.8 1.7-2.4 2.6-4.6 2.8"/>
+      </svg>
+      <span class="online"></span>
+    </div>
+    <div class="txt">
+      <div class="name">官方客服<span class="offbadge">官方</span></div>
+      <div class="preview">账号、充值、活动问题都可以找我</div>
+    </div>
+    <div class="time">在线</div>
+  </div>
+
+  <div class="row unread" style="top:348px;">
+    <div class="avatar">
+      <img src="art/peer_a3.png" alt="">
+      <span class="badge">3</span>
+    </div>
+    <div class="txt">
+      <div class="name">a3 <span class="club">[A3俱乐部]</span><span class="role">（群主）</span></div>
+      <div class="preview">234234</div>
+    </div>
+    <div class="time">13:01</div>
+  </div>
+
+  <div class="row" style="top:482px;">
+    <div class="avatar"><img src="art/peer_a2.png" alt=""></div>
+    <div class="txt">
+      <div class="name">a2 <span class="club">[A1俱乐部]</span></div>
+      <div class="preview">玩家 a2 上分 100 成功（客服托管…</div>
+    </div>
+    <div class="time">13:55</div>
+  </div>
+
+  <div class="empty">
+    <div class="rule"></div>
+    <div class="orb">
+      <svg viewBox="0 0 24 24">
+        <path d="M20 12a8 8 0 0 1-8 8H6l-3 2 1.2-3.4A8 8 0 1 1 20 12z"/>
+        <path d="M8 11h8M8 14h5"/>
+      </svg>
+    </div>
+    <h3>暂无更多会话</h3>
+    <p>下拉刷新 · 查看更多</p>
+  </div>
+
+  <div class="page-foot">NG POKER · PRIVATE CLUB</div>
+
+  <nav class="nav">
+    <div class="ni on" style="left:35px;">
+      <svg viewBox="0 0 24 24">
+        <path d="M20 12a8 8 0 0 1-8 8H6l-3 2 1.2-3.4A8 8 0 1 1 20 12z"/>
+        <path d="M8 11h8M8 14h5"/>
+      </svg>
+      <span>客服</span>
+    </div>
+    <div class="ni" style="left:167px;">
+      <svg viewBox="0 0 24 24">
+        <circle cx="9" cy="8" r="3"/>
+        <path d="M2.8 19c0-3.4 2.8-5.2 6.2-5.2s6.2 1.8 6.2 5.2"/>
+        <circle cx="17" cy="9.2" r="2.3"/>
+        <path d="M16 14.2c3 .2 5 1.8 5 4.8"/>
+      </svg>
+      <span>俱乐部</span>
+    </div>
+    <div class="center"><b>NG</b><i>POKER</i></div>
+    <div class="ni" style="left:452px;">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 10v4l3 .8V9.2z"/>
+        <path d="M7 9.2L15 4v16l-8-4.8"/>
+        <path d="M17.5 8.5a5 5 0 0 1 0 7"/>
+      </svg>
+      <span>推广</span>
+    </div>
+    <div class="ni" style="left:584px;">
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="7.5" r="3.2"/>
+        <path d="M5 20c0-3.8 3-6 7-6s7 2.2 7 6"/>
+      </svg>
+      <span>我的</span>
+    </div>
+  </nav>
+</div>
+</body>
+</html>
