@@ -90,7 +90,8 @@ export default class panelLogin extends UIPanelViewBase {
             //PC版读取本地配置账号
             //this._loginUserName = "testabc";
         }
-        this.node.getChildByName("ver").getComponent(cc.Label).string = GameDataManager.getInstance().strLocalVertion;
+        let localVer = GameDataManager.getInstance().strLocalVertion;
+        this.node.getChildByName("ver").getComponent(cc.Label).string = (localVer && localVer !== "-") ? localVer : "ver 1.0";
 
 
         KBEngine.Event.register("onLoginSuccessfully", this, "onLoginSuccessfully");   
