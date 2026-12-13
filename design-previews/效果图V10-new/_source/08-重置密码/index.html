@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{width:750px;height:1624px;overflow:hidden;background:#04050A;}
+  .stage{position:relative;width:750px;height:1624px;overflow:hidden;font-family:"PingFang SC","Hiragino Sans GB",sans-serif;}
+  .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+  .veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,7,12,.58) 0%,rgba(6,7,12,.74) 46%,rgba(3,4,8,.86) 100%);}
+  .topglow{position:absolute;left:-120px;top:-260px;width:980px;height:800px;border-radius:50%;background:radial-gradient(closest-side,rgba(213,28,44,.38),rgba(213,28,44,0) 72%);filter:blur(8px);}
+  .goldglow{position:absolute;right:-180px;top:760px;width:520px;height:760px;border-radius:50%;background:radial-gradient(closest-side,rgba(211,163,88,.15),rgba(211,163,88,0) 72%);}
+  .ver{position:absolute;left:38px;top:38px;font-size:19px;letter-spacing:.6px;color:rgba(169,176,188,.58);}
+  .ghost{position:absolute;left:0;top:88px;width:100%;display:flex;flex-direction:column;align-items:center;opacity:.12;}
+  .ghost .gm{width:78px;height:78px;border-radius:14px;background:linear-gradient(160deg,#EE2A34 0%,#C8131D 60%,#930811 100%);box-shadow:0 10px 24px rgba(0,0,0,.50),inset 0 1px 0 rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;}
+  .ghost .gm b{font-family:"Arial Black",sans-serif;font-size:45px;color:#fff;letter-spacing:-2px;line-height:1;transform:translateY(-1px);}
+  .ghost .gw{margin-top:11px;font-family:"Helvetica Neue",Arial,sans-serif;font-size:21px;font-weight:600;letter-spacing:6px;text-indent:6px;color:#E7E9ED;}
+
+  .card{position:absolute;left:48px;top:300px;width:654px;height:1008px;border-radius:24px;
+    background:
+      radial-gradient(126% 62% at 8% -10%,rgba(255,74,89,.24) 0%,rgba(255,74,89,0) 58%),
+      radial-gradient(96% 46% at 98% 104%,rgba(213,158,72,.10) 0%,rgba(213,158,72,0) 72%),
+      linear-gradient(180deg,#292C34 0%,#21252E 18%,#171B23 58%,#10131A 100%);
+    border:1px solid rgba(152,66,72,.72);
+    box-shadow:0 42px 104px rgba(0,0,0,.80),0 14px 34px rgba(0,0,0,.58),0 0 0 1px rgba(236,57,72,.17),0 0 82px rgba(197,20,36,.23);
+    overflow:hidden;}
+  .card:before{content:"";position:absolute;left:30px;right:30px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,96,107,.80) 20%,rgba(244,195,117,.78) 50%,rgba(255,96,107,.80) 80%,transparent);}
+  .card:after{content:"";position:absolute;inset:0;border-radius:24px;pointer-events:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 -80px 110px rgba(0,0,0,.30);}
+  .corner{position:absolute;width:38px;height:38px;pointer-events:none;opacity:.88;}
+  .corner.tl{left:18px;top:18px;border-left:1px solid rgba(238,188,111,.46);border-top:1px solid rgba(238,188,111,.46);border-radius:9px 0 0 0;}
+  .corner.br{right:18px;bottom:18px;border-right:1px solid rgba(238,188,111,.38);border-bottom:1px solid rgba(238,188,111,.38);border-radius:0 0 9px 0;}
+  .inner{position:absolute;inset:0;padding:34px 38px;}
+
+  .head{position:relative;height:192px;}
+  .brandline{display:flex;align-items:center;height:48px;}
+  .minimark{width:42px;height:42px;border-radius:9px;background:linear-gradient(160deg,#EE2A34 0%,#CA141E 60%,#990A12 100%);box-shadow:0 4px 12px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.20),inset 0 -6px 10px rgba(80,0,4,.42);display:flex;align-items:center;justify-content:center;flex:none;}
+  .minimark b{font-family:"Arial Black",sans-serif;font-size:23px;color:#fff;letter-spacing:-1.2px;line-height:1;transform:translateY(-1px);}
+  .miniwrap{margin-left:11px;display:flex;flex-direction:column;justify-content:center;}
+  .miniwrap .w{font-family:"Helvetica Neue",Arial,sans-serif;font-size:14px;font-weight:600;letter-spacing:5px;color:#F0F1F4;line-height:16px;}
+  .miniwrap .s{margin-top:4px;font-size:10px;letter-spacing:2.1px;color:#909AA8;line-height:12px;}
+
+  .close{position:absolute;right:0;top:1px;width:48px;height:48px;border-radius:50%;background:linear-gradient(180deg,rgba(48,53,63,.96),rgba(18,21,27,.96));border:1px solid rgba(195,162,103,.48);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 16px rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;}
+  .close:before,.close:after{content:"";position:absolute;width:18px;height:1.5px;background:#C9B184;border-radius:2px;}
+  .close:before{transform:rotate(45deg);}.close:after{transform:rotate(-45deg);}
+
+  .eyebrow{margin-top:22px;display:flex;align-items:center;gap:10px;font-family:"Helvetica Neue",Arial,sans-serif;font-size:10px;font-weight:600;letter-spacing:3px;color:#C6A46E;}
+  .eyebrow i{width:26px;height:1px;background:linear-gradient(90deg,rgba(202,161,98,.2),rgba(202,161,98,.8));display:block;}
+  .title{margin-top:9px;font-size:44px;line-height:50px;font-weight:600;color:#FFFFFF;letter-spacing:2px;text-shadow:0 2px 14px rgba(0,0,0,.55);}
+  .subtitle{margin-top:7px;font-size:18px;line-height:24px;font-weight:400;color:#BBC5D1;letter-spacing:1.1px;}
+  .subtitle em{font-style:normal;color:#D7BA86;}
+  .headline{position:absolute;left:0;right:0;bottom:8px;height:1px;background:linear-gradient(90deg,rgba(178,132,72,.48),rgba(178,132,72,.10) 32%,rgba(255,80,94,.24) 50%,rgba(178,132,72,.10) 68%,rgba(178,132,72,.48));}
+  .headline i{position:absolute;left:50%;top:-2px;width:52px;height:5px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,83,96,.78),rgba(255,83,96,0));filter:blur(1px);}
+
+  .form{position:relative;margin-top:22px;}
+  .field{position:relative;margin-top:20px;}
+  .field.first{margin-top:0;}
+  .flabel{display:flex;align-items:center;height:24px;margin-bottom:7px;padding-left:3px;}
+  .flabel b{font-size:21px;font-weight:500;color:#F0F3F7;letter-spacing:1.5px;}
+  .flabel i{width:15px;height:1px;background:rgba(216,174,106,.72);margin-right:9px;display:block;}
+  .flabel span{margin-left:9px;font-family:"Helvetica Neue",Arial,sans-serif;font-size:12.5px;letter-spacing:1.8px;color:#8E99A8;}
+  .row{height:78px;border-radius:15px;background:linear-gradient(180deg,#2A3240 0%,#202834 48%,#171E28 100%);border:1px solid #46505D;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 5px 14px rgba(0,0,0,.28);display:flex;align-items:center;}
+  .row:after{content:"";position:absolute;left:16px;right:16px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.10),transparent);}
+  .ico{width:40px;height:40px;margin-left:18px;border-radius:10px;flex:none;background:linear-gradient(180deg,rgba(74,59,39,.72),rgba(29,32,39,.58));border:1px solid rgba(204,164,101,.40);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;}
+  .ico svg{width:23px;height:23px;stroke:#D1AF75;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;}
+  .ph{margin-left:15px;font-size:24px;color:#C3CDDA;letter-spacing:1px;white-space:nowrap;}
+  .hint{margin-left:auto;margin-right:18px;font-size:18px;color:#8F9AA8;letter-spacing:.6px;white-space:nowrap;}
+  .hint.gold{color:#C7A66F;}
+
+  .safety{position:relative;margin-top:22px;height:70px;border-radius:14px;background:linear-gradient(90deg,rgba(100,30,35,.40),rgba(30,32,40,.50));border:1px solid rgba(150,79,70,.44);box-shadow:inset 0 1px 0 rgba(255,255,255,.04);display:flex;align-items:center;}
+  .safety .bar{width:3px;height:38px;margin-left:0;border-radius:0 2px 2px 0;background:linear-gradient(180deg,#F09B6E,#B9433C);box-shadow:0 0 10px rgba(230,80,64,.45);}
+  .safety svg{width:23px;height:23px;margin-left:16px;stroke:#E1AF7E;fill:none;stroke-width:1.6;stroke-linejoin:round;}
+  .safety p{margin-left:12px;font-size:15px;line-height:21px;color:#D5C6B4;letter-spacing:.5px;}
+  .safety p b{color:#F0D2A6;font-weight:500;}
+
+  .btn{position:relative;margin-top:24px;height:82px;border-radius:15px;background:linear-gradient(180deg,#FFE4AD 0%,#F4C778 28%,#D99E48 70%,#B97A2D 100%);box-shadow:0 12px 28px rgba(189,112,33,.24),0 5px 12px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.58);display:flex;align-items:center;justify-content:center;}
+  .btn:before{content:"";position:absolute;left:12px;right:12px;top:6px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.62),transparent);}
+  .btn span{font-size:32px;font-weight:600;letter-spacing:4px;color:#2B1A05;text-shadow:0 1px 0 rgba(255,255,255,.24);}
+  .foot{margin-top:18px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;letter-spacing:.6px;color:#A99066;}
+  .foot svg{width:17px;height:17px;stroke:#B99B6A;fill:none;stroke-width:1.5;}
+  .grain{position:absolute;inset:0;opacity:.10;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");}
+</style>
+</head>
+<body>
+<div class="stage">
+  <img class="bg" src="../../../../assets/V10/01-登录界面/login_bg.png" alt="">
+  <div class="veil"></div>
+  <div class="topglow"></div>
+  <div class="goldglow"></div>
+  <div class="ver">ver 1.0</div>
+  <div class="ghost"><div class="gm"><b>NG</b></div><div class="gw">POKER</div></div>
+
+  <div class="card">
+    <div class="corner tl"></div><div class="corner br"></div>
+    <div class="inner">
+      <div class="head">
+        <div class="brandline">
+          <div class="minimark"><b>NG</b></div>
+          <div class="miniwrap"><div class="w">POKER</div><div class="s">PRIVATE CLUB</div></div>
+          <div class="close"></div>
+        </div>
+        <div class="eyebrow"><i></i><span>SECURE ACCOUNT RECOVERY</span></div>
+        <div class="title">重置密码</div>
+        <div class="subtitle">验证账号信息，设置<em>新的登录密码</em></div>
+        <div class="headline"><i></i></div>
+      </div>
+
+      <div class="form">
+        <div class="field first">
+          <div class="flabel"><i></i><b>账号</b><span>ACCOUNT</span></div>
+          <div class="row">
+            <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.7 20c.9-4.1 3.4-6.2 7.3-6.2s6.4 2.1 7.3 6.2"/></svg></div>
+            <div class="ph">中文、英文或数字</div><div class="hint">登录账号</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="flabel"><i></i><b>新密码</b><span>NEW PASSWORD</span></div>
+          <div class="row">
+            <div class="ico"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2.4"/><path d="M8.4 10V7.5a3.6 3.6 0 0 1 7.2 0V10"/><circle cx="12" cy="15" r="1.3"/></svg></div>
+            <div class="ph">设置新的登录密码</div><div class="hint gold">6–32 位</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="flabel"><i></i><b>确认密码</b><span>CONFIRM</span></div>
+          <div class="row">
+            <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3.8 19 6.6v5.1c0 4.2-2.7 7.2-7 8.5-4.3-1.3-7-4.3-7-8.5V6.6l7-2.8Z"/><path d="m8.6 12 2.4 2.4 4.5-4.7"/></svg></div>
+            <div class="ph">请再次输入新密码</div><div class="hint">需与上方一致</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="flabel"><i></i><b>交易密码</b><span>TRADE PASSWORD</span></div>
+          <div class="row">
+            <div class="ico"><svg viewBox="0 0 24 24"><rect x="3.6" y="6.2" width="16.8" height="12" rx="2.2"/><path d="M3.6 10.2h16.8"/><path d="M7.2 15.1h3"/></svg></div>
+            <div class="ph">请输入交易密码</div><div class="hint gold">身份核验</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="safety">
+        <div class="bar"></div>
+        <svg viewBox="0 0 24 24"><path d="M12 3.9 18.6 6.5v4.7c0 3.9-2.5 6.7-6.6 7.9-4.1-1.2-6.6-4-6.6-7.9V6.5L12 3.9Z"/><path d="M12 9.8v3.9M12 16.2h.01"/></svg>
+        <p><b>安全提醒：</b>请勿使用与其他平台相同密码，<br>可降低账号被盗风险！</p>
+      </div>
+
+      <div class="btn"><span>确认修改</span></div>
+      <div class="foot"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2.2"/><path d="M8.3 10V7.5a3.7 3.7 0 1 1 7.4 0V10"/></svg><span>重置成功后请使用新密码登录</span></div>
+    </div>
+    <div class="grain"></div>
+  </div>
+</div>
+</body>
+</html>

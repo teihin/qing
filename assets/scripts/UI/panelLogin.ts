@@ -212,7 +212,7 @@ export default class panelLogin extends UIPanelViewBase {
     {
         this._registerAvatarIndex = ImageManager.getInstance().NormalizeAvatarIndex(avatarValue);
         ImageManager.getInstance().SetLocalAvatar(this._registerAvatarSprite,this._registerAvatarIndex);
-        this._registerAvatarLabel.string = "点击选择头像";
+        this._registerAvatarLabel.string = "点击更换头像 · 左右切换";
         this.refreshRegisterAvatarPickerSelection();
         if(!this._registerSubmitting)
             this.showRegisterStatus("已选择头像 " + this._registerAvatarIndex,false);
@@ -303,7 +303,7 @@ export default class panelLogin extends UIPanelViewBase {
             return;
         let rowSprite = editBox.node.parent.getComponent(cc.Sprite);
         if(rowSprite != null)
-            rowSprite.enabled = this._registerInputEditing[key] || editBox.string.length > 0;
+            rowSprite.enabled = true;
     }
 
     private initResetUI()
@@ -497,6 +497,14 @@ export default class panelLogin extends UIPanelViewBase {
         for(let key in this._registerInputs)
             this.refreshRegisterInputArt(key);
         this._registerPanel.active = true;
+        let registerTitle = Tool.GetChild(this._registerDialog,"注册标题");
+        this.scheduleOnce(()=>{
+            if(registerTitle != null && cc.isValid(registerTitle))
+            {
+                registerTitle.active = false;
+                registerTitle.active = true;
+            }
+        },0.25);
         this._registerDialog.stopAllActions();
         this._registerDialog.opacity = 0;
         this._registerDialog.scale = 0.96;
