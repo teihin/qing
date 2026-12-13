@@ -221,3 +221,12 @@
 - 预置文字：`ver 1.0`（`panelLogin.ts` 保留远端版本，取不到时兜底）；占位 31px、链接 27px；输入框 654×117/118，按钮 654×104。按 750×1624 实际运行预览与效果图逐像素核对，红块、按钮、输入框边界一致。
 - 本轮只改 Prefab/素材/`panelLogin.ts`，未构建、未发版本；用户明确后续编译由用户执行。
 - 已提交并推送：`7f71b082`，远端 `codex/club-ui`；登录相关改动仅限上述文件和 `assets/V10/01-登录界面/` 素材，其他任务改动未混入。
+
+### 启动更新页 panelUpdate 实施（2026-12-13）
+
+- 复用登录素版：背景 `assets/V10/01-登录界面/login_bg.png`，品牌 `login_logo.png` + `login_word.png`；新增素材统一放 `assets/V10/00-启动更新/`。
+- 保留 `panelUpdate.prefab` 原节点名、序列化字段和脚本绑定（`fileLabel/fileLabel/byteLabel/info/fileProgressNode/byteProgressNode/savepath` 及 `ver/网络异常/启动动画`），只改布局、图片、文案和显隐。
+- 750×1624：品牌 200×280 `top=280`；进度卡 `bk` 654×320 `top=720`；卡内 `SECURE UPDATE`、正在加载资源、金色 62%、600×18 进度条、20px 状态「正在检查资源完整性」；底部红光 750×260、`ver 1.0` 右下、安全说明底部居中。
+- 网络异常弹层：全屏黑 mask + 560×320 深色金红边面板，30px 标题、19px 副标题、300×78 金色「重试」；旧第二个重试节点隐藏。
+- 新切图 7 张及 `.meta` 已写入；`Editor.assetdb.queryAssets` 已识别全部 7 张 texture，`refresh` 返回 null；资源管理器目录树可能仍显示为空，重开面板/编辑器可刷新显示。源 `.meta` 为最终依据，不依赖手动 `library` 预览副本。
+- 静态运行态截图 `/tmp/update_final.png`（750×1624）、`/tmp/update_error.png`；未构建、未提交。生成工具 `tools/apply_v10_update_plain.py` 非幂等，重跑前需从 `/tmp/panelUpdate_before_v10.json` 恢复 Prefab。
