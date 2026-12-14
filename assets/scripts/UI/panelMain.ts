@@ -689,7 +689,8 @@ export default class panelMain extends UIPanelViewBase {
             idLabel.active = rowVisible;
             const label = idLabel.getComponent(cc.Label);
             if(label)
-                label.string = rowVisible ? "俱乐部邀请码：" + code : "";
+                // V10 版式：卡片自带「俱乐部邀请码」小标签，这里只填号码本身
+                label.string = rowVisible ? code : "";
         }
         const copyButton = Tool.GetChild(promotionPanel,"复制推广ID");
         if(copyButton)
