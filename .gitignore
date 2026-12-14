@@ -55,3 +55,7 @@ hot-update-output/
 
 # 注册客户端构建密钥：由 tools/generate_reg_secret.py --write 生成，不入库
 qing_reg_secret.h
+
+# 热更限速网关的本地编译产物（由 tools/build_hotupd.sh 生成）
+XuanManager/server/hotupd
+dist/

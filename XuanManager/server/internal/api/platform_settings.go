@@ -32,8 +32,13 @@ const (
 	settingRegistrationAttestRollout     = "registration.attest_rollout"
 	settingAndroidPackageNames           = "registration.android_package_names"
 	settingAndroidSignatureSHA256        = "registration.android_signature_sha256"
-	settingRegistrationClientSecrets     = "registration.client_secrets"
-	platformSettingCacheTTL              = 10 * time.Second
+	// 热更限速网关（hotupd）的实时参数：改完 10 秒内生效，不需要重启网关。
+	settingHotupdateBandwidthMB      = "hotupdate.bandwidth_mb"
+	settingHotupdateBigFileKB        = "hotupdate.big_file_threshold_kb"
+	settingHotupdateMaxGlobal        = "hotupdate.max_global"
+	settingHotupdateMaxConn          = "hotupdate.max_conn"
+	settingRegistrationClientSecrets = "registration.client_secrets"
+	platformSettingCacheTTL          = 10 * time.Second
 	// 全服日注册上限的默认值与取值范围：后台没配置或配置非法时按默认 300 生效。
 	defaultRegistrationDailyLimit = 300
 	maxRegistrationDailyLimit     = 100000
@@ -107,6 +112,11 @@ type platformSecuritySettings struct {
 	ClientSecretsConfigured bool `json:"clientSecretsConfigured"`
 	// 已配置的构建密钥数量，便于运营核对是否轮换过多把。
 	ClientSecretCount int `json:"clientSecretCount"`
+	// 热更限速网关（hotupd）的实时参数。
+	HotupdateBandwidthMB int `json:"hotupdateBandwidthMb"`
+	HotupdateBigFileKB   int `json:"hotupdateBigFileKb"`
+	HotupdateMaxGlobal   int `json:"hotupdateMaxGlobal"`
+	HotupdateMaxConn     int `json:"hotupdateMaxConn"`
 }
 
 func (s *Server) loadPlatformSettings(ctx context.Context) map[string]string {
@@ -377,6 +387,10 @@ func (s *Server) handleGetPlatformSecurity(w http.ResponseWriter, r *http.Reques
 		AndroidSignatureSHA256:  androidSignatures,
 		ClientSecretsConfigured: s.clientSecretsConfigured(r.Context()),
 		ClientSecretCount:       len(s.clientSecretsList(r.Context())),
+		HotupdateBandwidthMB:    s.platformSettingInt(r.Context(), settingHotupdateBandwidthMB, defaultHotupdateBandwidthMB),
+		HotupdateBigFileKB:      s.platformSettingInt(r.Context(), settingHotupdateBigFileKB, defaultHotupdateBigFileKB),
+		HotupdateMaxGlobal:      s.platformSettingInt(r.Context(), settingHotupdateMaxGlobal, defaultHotupdateMaxGlobal),
+		HotupdateMaxConn:        s.platformSettingInt(r.Context(), settingHotupdateMaxConn, defaultHotupdateMaxConn),
 	})
 }
 
@@ -390,6 +404,11 @@ func (s *Server) savePlatformSetting(ctx context.Context, key, value, operator s
 VALUES (?, ?, ?)
 ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_by = VALUES(updated_by)`,
 		key, value, operator)
+	if err == nil {
+		// 保存后立刻丢掉缓存：否则同一请求内的回读会拿到 10 秒前的旧值，
+		// 表现为「保存了但页面显示的还是老数字」。
+		s.invalidatePlatformSettings()
+	}
 	return err
 }
 
@@ -413,6 +432,11 @@ type updatePlatformSecurityRequest struct {
 	AndroidSignatureSHA256             *string  `json:"androidSignatureSha256"`
 	// ClientSecrets 传空表示不改；传值表示整体覆盖（64 位十六进制，逗号分隔）。
 	ClientSecrets *string `json:"clientSecrets"`
+	// 热更限速参数：0 表示不限制，具体含义见 hotupd 的 flag 说明。
+	HotupdateBandwidthMB *int `json:"hotupdateBandwidthMb"`
+	HotupdateBigFileKB   *int `json:"hotupdateBigFileKb"`
+	HotupdateMaxGlobal   *int `json:"hotupdateMaxGlobal"`
+	HotupdateMaxConn     *int `json:"hotupdateMaxConn"`
 }
 
 func (s *Server) handleUpdatePlatformSecurity(w http.ResponseWriter, r *http.Request, p principal) {
@@ -604,6 +628,33 @@ func (s *Server) handleUpdatePlatformSecurity(w http.ResponseWriter, r *http.Req
 		// 只记录把数，不记录内容。
 		changes["clientSecretCount"] = len(s.clientSecretsList(r.Context()))
 	}
+	// 热更限速参数：逐项独立保存，网关 10 秒内自动生效，不需要重启。
+	hotupdateItems := []struct {
+		value *int
+		key   string
+		name  string
+		min   int
+		max   int
+	}{
+		{req.HotupdateBandwidthMB, settingHotupdateBandwidthMB, "hotupdateBandwidthMb", 0, 200},
+		{req.HotupdateBigFileKB, settingHotupdateBigFileKB, "hotupdateBigFileKb", 0, 102400},
+		{req.HotupdateMaxGlobal, settingHotupdateMaxGlobal, "hotupdateMaxGlobal", 0, 2000},
+		{req.HotupdateMaxConn, settingHotupdateMaxConn, "hotupdateMaxConn", 0, 20000},
+	}
+	for _, item := range hotupdateItems {
+		if item.value == nil {
+			continue
+		}
+		if *item.value < item.min || *item.value > item.max {
+			writeError(w, http.StatusBadRequest, "INVALID_ARGUMENT", "热更限速参数超出允许范围")
+			return
+		}
+		if err := s.savePlatformSetting(r.Context(), item.key, strconv.Itoa(*item.value), p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes[item.name] = *item.value
+	}
 	if req.AttestMode != nil {
 		mode := strings.ToLower(strings.TrimSpace(*req.AttestMode))
 		if err := s.savePlatformSetting(r.Context(), settingRegistrationAttestMode, mode, p.Username); err != nil {
@@ -674,6 +725,12 @@ func (s *Server) handleUpdatePlatformSecurity(w http.ResponseWriter, r *http.Req
 		AttestRollout:           currentAttest.Rollout,
 		ClientSecretsConfigured: s.clientSecretsConfigured(r.Context()),
 		ClientSecretCount:       len(s.clientSecretsList(r.Context())),
+		// PUT 的返回值会被前端直接用于刷新界面，这四个字段必须一并带上，
+		// 否则 Go 会按零值序列化成 0，页面看起来像「保存后全变成 0」。
+		HotupdateBandwidthMB: s.platformSettingInt(r.Context(), settingHotupdateBandwidthMB, defaultHotupdateBandwidthMB),
+		HotupdateBigFileKB:   s.platformSettingInt(r.Context(), settingHotupdateBigFileKB, defaultHotupdateBigFileKB),
+		HotupdateMaxGlobal:   s.platformSettingInt(r.Context(), settingHotupdateMaxGlobal, defaultHotupdateMaxGlobal),
+		HotupdateMaxConn:     s.platformSettingInt(r.Context(), settingHotupdateMaxConn, defaultHotupdateMaxConn),
 	}
 	if req.CaptchaEnabled != nil {
 		current.CaptchaEnabled = *req.CaptchaEnabled

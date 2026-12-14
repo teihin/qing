@@ -21,6 +21,10 @@ type SecuritySettings = {
   androidSignatureSha256: string;
   clientSecretsConfigured: boolean;
   clientSecretCount: number;
+  hotupdateBandwidthMb: number;
+  hotupdateBigFileKb: number;
+  hotupdateMaxGlobal: number;
+  hotupdateMaxConn: number;
 };
 
 const minDailyLimit = 1;
@@ -60,6 +64,10 @@ export default function SecurityConfigurationPage({ can, notify }: {
     androidSignatureSha256: "",
     clientSecretsConfigured: false,
     clientSecretCount: 0,
+    hotupdateBandwidthMb: 4,
+    hotupdateBigFileKb: 512,
+    hotupdateMaxGlobal: 24,
+    hotupdateMaxConn: 256,
   });
   const [limitInput, setLimitInput] = useState("300");
   const [stableLimitInput, setStableLimitInput] = useState("2");
@@ -67,6 +75,10 @@ export default function SecurityConfigurationPage({ can, notify }: {
   const [fpLimitInput, setFpLimitInput] = useState("0");
   const [fpWindowInput, setFpWindowInput] = useState("24");
   const [clientSecretsInput, setClientSecretsInput] = useState("");
+  const [hotBwInput, setHotBwInput] = useState("4");
+  const [hotBigFileInput, setHotBigFileInput] = useState("512");
+  const [hotGlobalInput, setHotGlobalInput] = useState("24");
+  const [hotConnInput, setHotConnInput] = useState("256");
   const [attestMode, setAttestMode] = useState("off");
   const [attestPlatforms, setAttestPlatforms] = useState<string[]>(["android"]);
   const [attestFallback, setAttestFallback] = useState("restricted");
@@ -85,6 +97,10 @@ export default function SecurityConfigurationPage({ can, notify }: {
     setFpWindowInput(String(result.registrationFingerprintWindowHours));
     // 密钥不回显：留空表示不修改。
     setClientSecretsInput("");
+    setHotBwInput(String(result.hotupdateBandwidthMb));
+    setHotBigFileInput(String(result.hotupdateBigFileKb));
+    setHotGlobalInput(String(result.hotupdateMaxGlobal));
+    setHotConnInput(String(result.hotupdateMaxConn));
     setAttestMode(result.attestMode);
     setAttestPlatforms(result.attestPlatforms);
     setAttestFallback(result.attestFallback);
@@ -116,6 +132,14 @@ export default function SecurityConfigurationPage({ can, notify }: {
   const fpWindowValid = Number.isInteger(parsedFpWindow) && parsedFpWindow >= 1 && parsedFpWindow <= 168;
   const clientSecretList = clientSecretsInput.split(",").map((value) => value.trim()).filter((value) => value !== "");
   const clientSecretsValid = clientSecretList.every((value) => /^[0-9a-fA-F]{64}$/.test(value));
+  const parsedHotBw = Number(hotBwInput);
+  const hotBwValid = Number.isInteger(parsedHotBw) && parsedHotBw >= 0 && parsedHotBw <= 200;
+  const parsedHotBigFile = Number(hotBigFileInput);
+  const hotBigFileValid = Number.isInteger(parsedHotBigFile) && parsedHotBigFile >= 0 && parsedHotBigFile <= 102400;
+  const parsedHotGlobal = Number(hotGlobalInput);
+  const hotGlobalValid = Number.isInteger(parsedHotGlobal) && parsedHotGlobal >= 0 && parsedHotGlobal <= 2000;
+  const parsedHotConn = Number(hotConnInput);
+  const hotConnValid = Number.isInteger(parsedHotConn) && parsedHotConn >= 0 && parsedHotConn <= 20000;
   const parsedAttestRollout = Number(attestRolloutInput);
   const attestRolloutValid = Number.isInteger(parsedAttestRollout) && parsedAttestRollout >= 0 && parsedAttestRollout <= 100;
   const androidPackageList = androidPackageInput.split(",").map((value) => value.trim()).filter((value) => value !== "");
@@ -134,6 +158,10 @@ export default function SecurityConfigurationPage({ can, notify }: {
     String(original.registrationFingerprintLimit) !== fpLimitInput.trim() ||
     String(original.registrationFingerprintWindowHours) !== fpWindowInput.trim() ||
     clientSecretsInput.trim() !== "" ||
+    String(original.hotupdateBandwidthMb) !== hotBwInput.trim() ||
+    String(original.hotupdateBigFileKb) !== hotBigFileInput.trim() ||
+    String(original.hotupdateMaxGlobal) !== hotGlobalInput.trim() ||
+    String(original.hotupdateMaxConn) !== hotConnInput.trim() ||
     original.attestMode !== attestMode ||
     original.attestPlatforms.join(",") !== attestPlatforms.join(",") ||
     original.attestFallback !== attestFallback ||
@@ -168,6 +196,10 @@ export default function SecurityConfigurationPage({ can, notify }: {
       notify("构建密钥必须是 64 位十六进制，多个用英文逗号分隔", "error");
       return;
     }
+    if (!hotBwValid) { notify("热更带宽上限必须是 0 到 200 之间的整数", "error"); return; }
+    if (!hotBigFileValid) { notify("大文件阈值必须是 0 到 102400 之间的整数", "error"); return; }
+    if (!hotGlobalValid) { notify("全局并发必须是 0 到 2000 之间的整数", "error"); return; }
+    if (!hotConnValid) { notify("连接数上限必须是 0 到 20000 之间的整数", "error"); return; }
     if (attestPlatforms.length === 0) {
       notify("设备证明至少选择一个生效端", "error");
       return;
@@ -196,6 +228,10 @@ export default function SecurityConfigurationPage({ can, notify }: {
           registrationFingerprintLimit: parsedFpLimit,
           registrationFingerprintWindowHours: parsedFpWindow,
           ...(clientSecretsInput.trim() !== "" ? { clientSecrets: clientSecretsInput.trim() } : {}),
+          hotupdateBandwidthMb: parsedHotBw,
+          hotupdateBigFileKb: parsedHotBigFile,
+          hotupdateMaxGlobal: parsedHotGlobal,
+          hotupdateMaxConn: parsedHotConn,
           attestMode,
           attestPlatforms,
           attestFallback,
@@ -205,6 +241,8 @@ export default function SecurityConfigurationPage({ can, notify }: {
         }),
       });
       applyResult(result);
+      // 保存后再拉一次权威值：即使某个接口将来漏返回字段，界面也不会显示成 0。
+      await load();
       notify("注册防护设置已保存，立即生效", "success");
     } catch (reason) {
       notify(reason instanceof ApiError ? reason.message : "保存失败", "error");
@@ -570,6 +608,105 @@ export default function SecurityConfigurationPage({ can, notify }: {
               <p>
                 只有「设备证明」选到「强制」或「只拦高风险」时，服务端才强制要求这把密钥的证明；
                 选「观察」时只记录不拦。切换强制之前，请先确认线上包已经带上了这里配置的密钥。
+              </p>
+            </div>
+          </header>
+        </div>
+      </section>
+
+      <section className="panel">
+        <header className="configuration-card-heading">
+          <div>
+            <span className="eyebrow">热更限速</span>
+            <h2>热更资源限速网关</h2>
+            <p>
+              热更走独立端口 28804，经过限速网关后回源。这里的参数改完保存，
+              网关会在 10 秒内自动拉取并生效，不需要重启服务，也不用登录服务器。
+              填 0 表示不限制。
+            </p>
+          </div>
+          <strong style={{ color: "#1a7f5a" }}>
+            {draft.hotupdateBandwidthMb > 0
+              ? `上限 ${draft.hotupdateBandwidthMb} MB/s`
+              : "当前不限速"}
+          </strong>
+        </header>
+
+        <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
+          <label style={{ display: "grid", gap: 6 }}>
+            <span>全局带宽上限（MB/s）</span>
+            <input
+              type="number"
+              min={0}
+              max={200}
+              value={hotBwInput}
+              disabled={!can("configuration.security.update") || busy}
+              onChange={(event) => setHotBwInput(event.target.value)}
+              style={{ padding: "8px 10px", borderRadius: 10, border: "1px solid #cfe0e2" }}
+            />
+            <small style={{ color: "#70868c" }}>
+              所有热更下载共享这个总量。50Mbps 出口建议 4，留出余量给游戏长连接。
+            </small>
+          </label>
+
+          <label style={{ display: "grid", gap: 6 }}>
+            <span>大文件阈值（KB）</span>
+            <input
+              type="number"
+              min={0}
+              max={102400}
+              value={hotBigFileInput}
+              disabled={!can("configuration.security.update") || busy}
+              onChange={(event) => setHotBigFileInput(event.target.value)}
+              style={{ padding: "8px 10px", borderRadius: 10, border: "1px solid #cfe0e2" }}
+            />
+            <small style={{ color: "#70868c" }}>
+              小于此值的文件不限速。设 512 可让增量热更完全无感，只有大图和大字体受限制。
+            </small>
+          </label>
+
+          <label style={{ display: "grid", gap: 6 }}>
+            <span>全局并发上限</span>
+            <input
+              type="number"
+              min={0}
+              max={2000}
+              value={hotGlobalInput}
+              disabled={!can("configuration.security.update") || busy}
+              onChange={(event) => setHotGlobalInput(event.target.value)}
+              style={{ padding: "8px 10px", borderRadius: 10, border: "1px solid #cfe0e2" }}
+            />
+            <small style={{ color: "#70868c" }}>
+              同时正在进行的下载连接数。过低会拖慢并发下载，过高会占用文件描述符。
+            </small>
+          </label>
+
+          <label style={{ display: "grid", gap: 6 }}>
+            <span>连接数硬上限</span>
+            <input
+              type="number"
+              min={0}
+              max={20000}
+              value={hotConnInput}
+              disabled={!can("configuration.security.update") || busy}
+              onChange={(event) => setHotConnInput(event.target.value)}
+              style={{ padding: "8px 10px", borderRadius: 10, border: "1px solid #cfe0e2" }}
+            />
+            <small style={{ color: "#70868c" }}>
+              超过这个连接数直接在 TCP 层拒绝，是抗连接洪水的兜底。
+            </small>
+          </label>
+        </div>
+
+        <div className="activity-step">
+          <header>
+            <span>i</span>
+            <div>
+              <h3>参数怎么定</h3>
+              <p>
+                全局带宽 ≈ 出口带宽(Mbps) ÷ 8 × 0.7。例如 50Mbps 出口取 4（约 32Mbps），
+                留 18Mbps 给游戏，单人首次热更 134MB 约需 33 秒；
+                被批量下载时总量被这个值封住，站点不会被打挂。
               </p>
             </div>
           </header>

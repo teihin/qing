@@ -4,6 +4,12 @@
 
 规则见 `AGENTS.md`；版本与 UI 见 [决策](DECISIONS.md)、[专题](topics/v7-ui.md)。未发布与待验证汇总见[剩余问题清单](handoffs/2026-10-28-open-issues-backlog.md)。
 
+## 2026-12-14 登录页弹窗换皮（注册 V13 / 重置 V14）
+
+- 注册弹窗：690×1306 面板、登录同款输入底、字号行距放大、金色渐变主按钮、新增「返回登录」。见[交接](handoffs/2026-12-14-register-popup-v13.md)。
+- 重置密码弹窗：同语言重做，690×1060 面板（新切图 `reset_panel_dark.png`），四行输入/按钮/关闭重排；节点名未动，脚本零改动。见[交接](handoffs/2026-12-14-reset-popup-v14.md)。
+- 两者编辑器可正常加载、资源已导入；未做预览/真机验收，未提交。
+
 ## 2026-12-13 V10 启动/热更页换皮
 
 - `panelUpdate` 已完成，切图在 `assets/V10/00-启动更新/`；待验收。见[交接](handoffs/2026-12-13-v10-login-design.md)。
@@ -232,14 +238,14 @@ agent `gameHost` 空 → 连了测试服（已改 127.0.0.1:20013）；正式服
 
 ## 2026-11-26 机器人批量上分 / 下分（走俱乐部积分，测试服已部署）
 
-原文见 [`archive/2026-11-26/current-robot-club-gold.md`](archive/2026-11-26/current-robot-club-gold.md)。要点：`POST /api/automation/robots/club-gold`，上分走 `异步_发放_玩家_奖励`、下分走 `添加_俱乐部_成员_积分`（回 1280 需回读余额校验）；未加入俱乐部的跳过，多俱乐部必须选一个。
+原文见 [`archive/2026-11-26/current-robot-club-gold.md`](archive/2026-11-26/current-robot-club-gold.md)。
 
 ## 2026-11-26 自动输赢平衡：名单回包 + 候选状态列
 
 两台已部署。见[`归档`](archive/2026-11-26/current-balance-list.md)。
 ## 2026-11-25 机器人设备绑定 + Worker 离线即时转移（测试服已部署）
 
-原文见 [`archive/2026-11-25/current-device-and-offline.md`](archive/2026-11-25/current-device-and-offline.md)。要点：机器人账号统一绑 `xuanagent-worker-fleet-v1`（`anti_theft_on=1`），只有 worker 能登录，冒名设备回 2563；节点离线（正常退出/断链 6 秒/巡检）立即把机器人收回并重新分配，Worker 列表默认只显示在线。
+原文见 [`archive/2026-11-25/current-device-and-offline.md`](archive/2026-11-25/current-device-and-offline.md)。
 
 ## 2026-11-25 自动化通道改实时（WS + SSE）
 
@@ -263,7 +269,7 @@ agent `gameHost` 空 → 连了测试服（已改 127.0.0.1:20013）；正式服
 
 ## 2026-11-19 实时战绩头像框：环不再缩在头像里（Prefab 就绪，未导入/构建/热更/真机）
 
-原文见 [`archive/2026-11-26/current-2026-11-19-avatar-ring.md`](archive/2026-11-26/current-2026-11-19-avatar-ring.md)。要点：只改 `观战对象.prefab` 的 `V8头像框` 与 `带入记录.prefab` 的 `ring` 两处 `_contentSize`（64→100、46→72），PNG/`.meta`/UUID 未动。
+原文见 [`archive/2026-11-26/current-2026-11-19-avatar-ring.md`](archive/2026-11-26/current-2026-11-19-avatar-ring.md)。
 
 ## 更早批次
 

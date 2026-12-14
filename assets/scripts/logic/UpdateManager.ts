@@ -45,21 +45,13 @@ export default class UpdateManager extends cc.Component {
 
 
         this._am = new jsb.AssetsManager('', this._storagePath, this.versionCompareHanle.bind(this));
-                let self = this;
-                this._am.setVerifyCallback( function(path , asset) {
-                        let compressed = asset.compressed;
-                        let expectedMD5 = asset.md5;
-                        let relativePath = asset.path;
-                        let size = asset.size;
-                        if( compressed ){
-                            console.log("Verification passed : " + relativePath);
-                            return true;
-                        }
-                        else{
-                            console.log("Verification passed : " + relativePath + "(" + expectedMD5 + ")");
-                            return true;
-                        }
-                    });
+        // 说明：这里不做 md5 比对。热更资源被篡改只能影响改动者自己的客户端，
+        // 服务端才是权威，所以当前策略是「不防篡改」；带宽压力由 OSS 承载，
+        // 源站不再直接对外提供热更文件。
+        // 保留回调是为了将来需要做完整性校验时接原生实现。
+        this._am.setVerifyCallback(function(path , asset) {
+            return true;
+        });
     }
  //版本比较
  private versionCompareHanle( versionA : string , versionB : string ){

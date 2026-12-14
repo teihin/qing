@@ -186,6 +186,8 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/game/registration-captcha", s.handleRegistrationCaptcha)
 	s.mux.Handle("GET /api/configuration/security", s.authorized("configuration.security.view", false, s.handleGetPlatformSecurity))
 	s.mux.Handle("PUT /api/configuration/security", s.authorized("configuration.security.update", true, s.handleUpdatePlatformSecurity))
+	// 热更限速网关轮询此接口取实时参数；handler 内部校验来源必须是本机。
+	s.mux.HandleFunc("GET /api/internal/hotupd-config", s.handleHotupdateConfig)
 	s.mux.HandleFunc("OPTIONS /api/game/registrations", s.handleRegistrationOptions)
 	s.mux.HandleFunc("POST /api/game/registrations", s.handleRegistrationMoved)
 	s.mux.HandleFunc("OPTIONS /api/game/change-login-password", s.handleChangePasswordOptions)
