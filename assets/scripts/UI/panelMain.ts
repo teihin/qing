@@ -1151,7 +1151,38 @@ export default class panelMain extends UIPanelViewBase {
         const lobbyName = Tool.GetChild(this.node,"Main/发现/资料卡/name");
         if(lobbyName != null)
             lobbyName.getComponent(cc.Label).string = playerName;
+        this.LayoutMyNameRow();
         MobileManager.getInstance().SetAccount();
+    }
+    /**
+     * 「我的」资料卡姓名行按姓名实际宽度排布：姓名 → VIP 牌（有 VIP 时）→ 编辑铅笔，
+     * 避免长名字把 VIP 牌/铅笔压住，也避免短名字右侧留出大片空白。
+     */
+    private LayoutMyNameRow():void
+    {
+        const info = Tool.GetChild(this.node,"Main/我的/信息");
+        if(info == null)
+            return;
+        const nameNode = Tool.GetChild(info,"name");
+        const nameLabel = nameNode == null ? null : nameNode.getComponent(cc.Label);
+        if(nameLabel == null)
+            return;
+        const text = nameLabel.string == null ? "" : nameLabel.string;
+        let width = 0;
+        for(let i = 0;i < text.length;i++)
+            width += text.charCodeAt(i) > 255 ? nameLabel.fontSize : nameLabel.fontSize * 0.56;
+        if(width > nameNode.width)
+            width = nameNode.width;
+        const vip = Tool.GetChild(info,"V10VIP");
+        const edit = Tool.GetChild(info,"编辑资料");
+        let x = nameNode.x + width + 9;
+        if(vip != null && vip.active)
+        {
+            vip.setPosition(x + vip.width / 2,nameNode.y);
+            x += vip.width + 9;
+        }
+        if(edit != null)
+            edit.setPosition(x + edit.width / 2,nameNode.y);
     }
     /**
      * 「我的」资料卡上的玩家 ID 显示 Account.custom_id（后台绑定的靓号），
@@ -1172,6 +1203,13 @@ export default class panelMain extends UIPanelViewBase {
         const guuid = account == null || account.guuid == null ? "" : account.guuid.toString().trim();
         const displayId = customId !== "" ? customId : guuid;
         label.string = displayId;
+        // 我的页「复制ID」紧跟 ID 文本，避免固定在右侧造成大片空白。
+        const copy = Tool.GetChild(this.node,"Main/我的/信息/复制ID");
+        if(copy != null) {
+            // ID 字号 26、等宽数字，实测单字宽约 16.6px；按文本实际宽度把复制图标贴在数字右边。
+            const textWidth = Math.max(30,displayId.length * 16.6);
+            copy.setPosition(idNode.x + textWidth + 10 + copy.width / 2,idNode.y);
+        }
         const lobbyId = Tool.GetChild(this.node,"Main/发现/资料卡/id");
         if(lobbyId != null)
             lobbyId.getComponent(cc.Label).string = "ID: " + (displayId === "" ? "--" : displayId);
@@ -1512,6 +1550,8 @@ export default class panelMain extends UIPanelViewBase {
             Tool.GetChild(this.node,"Main/我的/数据/翻牌率").getComponent(cc.Label).string = nFanPer.toFixed(0).toString()+"%";
             Tool.GetChild(this.node,"Main/我的/数据/翻牌胜率").getComponent(cc.Label).string = nFanWin.toFixed(0).toString()+"%";
             Tool.GetChild(this.node,"Main/我的/数据/获胜手数").getComponent(cc.Label).string = nWin.toString();
+            Tool.GetChild(this.node,"Main/我的/数据/平局手数").getComponent(cc.Label).string = nHe.toString();
+            Tool.GetChild(this.node,"Main/我的/数据/失败手数").getComponent(cc.Label).string = nLose.toString();
             Tool.GetChild(this.node,"Main/我的/数据/总胜率").getComponent(cc.Label).string =  nWinPer.toFixed(0).toString()+"%";
             Tool.GetChild(this.node,"Main/我的/数据/入池率").getComponent(cc.Label).string =  nRuChi.toFixed(0).toString()+"%";
 
@@ -4624,7 +4664,7 @@ export default class panelMain extends UIPanelViewBase {
     /** 「数据统计」入口只看管理范围（union_manage / club_manage），属性变化后立即重算。 */
     private RefreshBossEntryVisibility():void
     {
-        const node = Tool.GetChild(this.node,"Main/我的/数据统计");
+        const node = Tool.GetChild(this.node,"Main/我的/滚动区/view/content/数据统计");
         if(node)
             node.active = GameDataManager.HasManageScope();
     }
@@ -5375,11 +5415,11 @@ export default class panelMain extends UIPanelViewBase {
                 row.destroy();
             }
         }
-        // 条目卡高 231；行距按「卡高 + 24」留出肉眼可见的间隔（原来的固定 218 会让相邻卡片叠住 13px）。
-        const rowPitch = Math.max(231,template.height) + 24;
-        content.height = Math.max(list.height,ids.length * rowPitch);
+        // V10 条目高 150，三行 462（含顶部 12）；底部留独立提示行。
+        const rowPitch = Math.max(150,template.height);
+        content.height = Math.max(list.height,12 + ids.length * rowPitch);
         Tool.GetChild(page,"空状态").active = ids.length === 0;
-        list.active = ids.length > 0;
+        list.active = true;
         if(ids.length === 0)
             return;
 
@@ -5387,14 +5427,14 @@ export default class panelMain extends UIPanelViewBase {
             const row = cc.instantiate(template);
             row.name = "俱乐部条目_" + id;
             row.parent = content;
-            row.setPosition(0,-index * rowPitch);
+            row.setPosition(0,-12 - index * rowPitch);
             row.active = true;
             row.on("click",this.onButtonClickVirtual,this);
             const info = this.clubDetails[id];
             const name = info && info.club_name ? String(info.club_name) : "俱乐部 " + id;
             const agent = this.clubAgentInfo[id];
             const account = GameDataManager.getAccount();
-            const ownerIds = String(account.club_make || "").split(",");
+            const ownerIds = String((account && account.club_make) || "").split(",");
             const isOwner = ownerIds.indexOf(id) >= 0 || !!(agent && Number(agent.is_creator) === 1);
             // 管理员（club_manage）只表示被创建者授权管理这家俱乐部，和创建者/代理是两个维度；
             // 身份牌优先级沿用「我的」卡片口径：创建者 > 管理员 > 合伙人。
@@ -5415,56 +5455,85 @@ export default class panelMain extends UIPanelViewBase {
                 const suffix = unionName || (unionId ? "联盟" + unionId : "");
                 const label = nameLabel.getComponent(cc.Label);
                 label.string = unionId ? name + "(" + suffix + ")" : name;
-                // 带联盟后缀时整体降一档字号，避免 260 宽的标题在缺省字号下被压得过小。
-                label.fontSize = unionId ? 32 : 38;
+                // 条目标题 36px；带联盟后缀时降到 32px，避免压住右侧身份牌。
+                label.fontSize = unionId ? 32 : 36;
                 label.lineHeight = unionId ? 36 : 40;
+                label.overflow = cc.Label.Overflow.SHRINK;
+            }
+            const idLabel = row.getChildByName("俱乐部ID");
+            if(idLabel)
+            {
+                const label = idLabel.getComponent(cc.Label);
+                label.string = "ID " + id;
+                label.overflow = cc.Label.Overflow.SHRINK;
             }
             const unionBadge = row.getChildByName("联盟徽记");
             if(unionBadge)
                 unionBadge.active = unionId !== "";
             if(unionId)
                 this.RequestClubUnionName(id);
+            const gold = this.GetClubGold(id);
+            const showGold = gold !== "";
             const goldLabel = row.getChildByName("俱乐部金币");
             if(goldLabel)
             {
-                goldLabel.active = true;
-                goldLabel.getComponent(cc.Label).string = this.GetClubGold(id);
+                goldLabel.active = showGold;
+                const label = goldLabel.getComponent(cc.Label);
+                label.string = showGold ? gold : "";
+                label.overflow = cc.Label.Overflow.SHRINK;
             }
+            const goldCaption = row.getChildByName("金币标题");
+            if(goldCaption)
+                goldCaption.active = showGold;
+            const goldIcon = row.getChildByName("金币图标容器");
+            if(goldIcon)
+                goldIcon.active = showGold;
             const unionQuota = this.UnionQuotaDisplay(id);
             const quotaLabel = row.getChildByName("额度");
             if(quotaLabel)
             {
+                // 额度只对创建者/有额度权限的俱乐部显示；成员不占位，和旧逻辑保持一致。
                 quotaLabel.active = unionQuota.visible;
-                if(unionQuota.visible)
-                    quotaLabel.getComponent(cc.Label).string = unionQuota.label + "：" + unionQuota.text;
+                const label = quotaLabel.getComponent(cc.Label);
+                label.string = unionQuota.visible ? "额度 " + unionQuota.text : "";
+                label.overflow = cc.Label.Overflow.SHRINK;
             }
             const poolFen = this.UnionPoolFen(id);
             const poolLabel = row.getChildByName("联盟池");
             if(poolLabel)
             {
+                // 联盟池只给总群主；普通成员不显示，和旧逻辑保持一致。
                 const showPool = poolFen !== undefined;
                 poolLabel.active = showPool;
-                if(showPool)
-                    poolLabel.getComponent(cc.Label).string = "联盟池：" + this.FormatFen(poolFen) + " 元";
+                const label = poolLabel.getComponent(cc.Label);
+                label.string = showPool ? "联盟池 " + this.FormatFen(poolFen) : "";
+                label.overflow = cc.Label.Overflow.SHRINK;
             }
             // 邀请码每人都展示：代理/老板显示自己的码，普通成员回包里带的就是他上级的码（服务端口径）。
-            // 注意这个码只影响「展示」，身份判定仍只看 is_agent，两者互不牵连。
-            // 代理信息未到（或只有老板的码在俱乐部信息里）时回退一次，避免这一行空白。
+            // 未回包时不伪造占位，保持旧版“没有就不显示”的逻辑。
             const agentCode = agent && agent.invite_code ? String(agent.invite_code).trim() : "";
             const infoCode = info && info.invite_code ? String(info.invite_code).trim() : "";
             const inviteCode = agentCode || infoCode;
             const inviteLabel = row.getChildByName("邀请码");
             if(inviteLabel)
-                inviteLabel.getComponent(cc.Label).string = inviteCode ? "邀请码 " + inviteCode : "";
-            // The club emblem is only a placeholder in the card background. The live
-            // avatar belongs to the club creator and must be loaded by creator ID.
-            const ownerId = info && (info.club_owner || info.owner_guuid || info.owner_id) ?
-                String(info.club_owner || info.owner_guuid || info.owner_id) :
-                isOwner ? String(account.guuid || "") : "";
+            {
+                const label = inviteLabel.getComponent(cc.Label);
+                label.string = inviteCode ? "邀请码 " + inviteCode : "";
+                label.overflow = cc.Label.Overflow.SHRINK;
+            }
+            const inviteIcon = row.getChildByName("邀请码图标");
+            if(inviteIcon)
+                inviteIcon.active = inviteCode !== "";
+            // 左侧是该俱乐部创建者的真实头像，不再固定显示皇冠徽记。
+            const ownerId = this.ClubOwnerId(id) ||
+                (info && String(info.club_owner || info.owner_guuid || info.owner_id || "").trim()) ||
+                (isOwner && account ? String(account.guuid || "") : "");
             const avatarNode = row.getChildByName("头像") || row.getChildByName("徽记");
             const avatar = avatarNode ? avatarNode.getComponent(cc.Sprite) : null;
             if(avatar)
             {
+                // 先清掉模板里的皇冠占位，避免加载真实头像前闪一下错误图标。
+                avatar.spriteFrame = null;
                 if(ownerId)
                     ImageManager.getInstance().BindPlayerListAvatar(ownerId,avatar);
                 else
@@ -5474,15 +5543,28 @@ export default class panelMain extends UIPanelViewBase {
                 isAgent ? "合伙人" : "";
             const playerBase = row.getComponent(cc.Sprite);
             if(playerBase)
-                playerBase.enabled = role === "";
+                playerBase.enabled = true;
+            // V10 行底由 row 自身承担；身份牌只在有角色时显示，普通成员不占位。
+            // V10 行底由 row 自身承担；旧 V8 的 690×150 整卡底图必须保持隐藏，
+            // 否则会把上一版的蓝色卡片重新盖到 V10 美术上。
             const roleBase = row.getChildByName("角色条目底图");
             if(roleBase)
-                roleBase.active = role !== "";
+                roleBase.active = false;
+            // 身份底与身份字必须同显同隐；成员按旧逻辑不占位，避免留下一个空徽章。
+            const roleBadge = row.getChildByName("身份底");
+            if(roleBadge)
+                roleBadge.active = role !== "";
             const roleLabel = row.getChildByName("身份");
             if(roleLabel)
-                roleLabel.getComponent(cc.Label).string = role;
-            // 「我是这家俱乐部的管理员」是独立标记，不占身份牌：管理员兼合伙人/群主时两者同时显示。
-            // 图标贴在条目右下角（身份牌右侧 46px），没有身份牌时落在空着的右下角。
+            {
+                roleLabel.active = role !== "";
+                const label = roleLabel.getComponent(cc.Label);
+                label.string = role;
+                roleLabel.color = isOwner ? cc.color(255,239,206) :
+                    isAgent ? cc.color(255,224,185) : cc.color(216,202,184);
+            }
+            // 「我是这家俱乐部的管理员」仍是独立标记，不占身份牌；管理员兼合伙人/群主时两者同时显示。
+            // 齿轮图标已右移，避开最右侧箭头。
             const adminIcon = row.getChildByName("管理员图标");
             if(adminIcon)
                 adminIcon.active = isManager;
@@ -6254,20 +6336,17 @@ export default class panelMain extends UIPanelViewBase {
                 if(data["is_vip"] == 1)
                 {
                     let level = data["vip_level"].toString()
-                    Tool.GetChild(this.node,"Main/我的/信息/VIP").active = true
-                    let arrayAll = Tool.GetChild(this.node,"Main/我的/信息/VIP/VIP类型").children
-                    for(let one of arrayAll)
+                    // V10 资料卡用右侧姓名行的一枚小号 VIP 牌，旧 V8 蓝底 VIP 大卡不再显示。
+                    Tool.GetChild(this.node,"Main/我的/信息/VIP").active = false
+                    const myVipPill = Tool.GetChild(this.node,"Main/我的/信息/V10VIP");
+                    if(myVipPill != null)
                     {
-                        if(one.name == level)
-                        {
-                            one.active = true
-                        }
-                        else
-                        {
-                            one.active = false
-                        }
+                        myVipPill.active = true;
+                        const myVipText = myVipPill.getChildByName("V10VIP文字");
+                        if(myVipText != null)
+                            myVipText.getComponent(cc.Label).string = "VIP " + level;
                     }
-                    Tool.GetChild(this.node,"Main/我的/信息/VIP/VIP到期时间").getComponent(cc.Label).string = data["vip_due_datetime"]+"到期"
+                    this.LayoutMyNameRow();
                     const lobbyVip = Tool.GetChild(this.node,"Main/发现/资料卡/VIP文字");
                     if(lobbyVip != null)
                     {
@@ -6278,6 +6357,9 @@ export default class panelMain extends UIPanelViewBase {
                 else
                 {
                     Tool.GetChild(this.node,"Main/我的/信息/VIP").active = false
+                    const myVipPillOff = Tool.GetChild(this.node,"Main/我的/信息/V10VIP");
+                    if(myVipPillOff != null) myVipPillOff.active = false;
+                    this.LayoutMyNameRow();
                     const lobbyVip = Tool.GetChild(this.node,"Main/发现/资料卡/VIP文字");
                     if(lobbyVip != null) lobbyVip.active = false;
                 }

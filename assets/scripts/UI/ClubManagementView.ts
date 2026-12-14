@@ -488,14 +488,25 @@ export default class ClubManagementView {
         const showIdentity = !!next.id && (next.role === "owner" || next.role === "agent");
         this.text("身份",!showIdentity ? "" : next.role === "owner" ? this.creatorRole(next) : "合伙人",card);
         this.active("身份底",showIdentity,card);
+        // 身份底和身份文字是两个并列节点，只亮底图会出现「只有一个空框、没有角色类型」。
+        this.active("身份",showIdentity,card);
         // 上方只保留俱乐部信息；联盟名+联盟号、额度、联盟池整体放到卡片下方联盟区。
         const unionId = next.id ? String(next.unionId || "").trim() : "";
         const showUnion = unionId !== "";
         const unionName = String(next.unionName || "").trim();
-        this.active("栏目",false,card);
+        this.active("栏目",true,card);
         this.active("联盟徽记",showUnion,card);
         // 左侧固定位显示俱乐部创建者（大盟主/盟主/群主）的真实头像；没有俱乐部时整块隐藏。
         this.active("俱乐部徽记",!!next.id,card);
+        // V10 资料卡头像下方的身份小牌；成员也按设计显示身份。
+        const profileInfo = this.at("Main/我的/信息");
+        const profileRole = !next.id ? "" :
+            next.role === "owner" ? this.creatorRole(next) :
+            next.role === "agent" ? "合伙人" :
+            next.role === "manager" ? "管理员" : "成员";
+        this.active("V10资料身份底",profileRole !== "",profileInfo);
+        this.active("V10资料身份",profileRole !== "",profileInfo);
+        this.text("V10资料身份",profileRole,profileInfo);
         const crest = next.id ? this.at("俱乐部徽记",card) : null;
         const crestSprite = crest && crest.getComponent(cc.Sprite);
         if(crestSprite) {
@@ -518,14 +529,18 @@ export default class ClubManagementView {
         const canCreateJoin = this.canCreateJoin(next);
         const showUnionSection = this.unionSectionVisible(next);
         this.active("联盟信息",showUnionSection,card);
+        this.active("V10联盟池",false,card);
         if(showUnionSection) {
             const isClubOwner = next.role === "owner";
             const poolFen = Number(next.unionQuotaFen);
             const parts:string[] = [];
             if(showUnion) parts.push(unionName ? unionName + "（" + unionId + "）" : "联盟号 " + unionId);
             else parts.push("尚未加入联盟");
-            if(isClubOwner && next.unionQuotaIsPool && Number.isFinite(poolFen))
-                parts.push("联盟池 " + this.fenText(poolFen) + " 元");
+            // V10 设计把联盟名放左侧，联盟池额度右对齐单独一行。
+            if(showUnionSection && isClubOwner && next.unionQuotaIsPool && Number.isFinite(poolFen)) {
+                this.active("V10联盟池",true,card);
+                this.text("V10联盟池","联盟池 " + this.fenText(poolFen) + " 元",card);
+            }
             this.text("联盟信息",parts.join("  "),card);
         }
         // 联盟状态刷新后已不是总群主（联盟解散/切换俱乐部）时，关闭已打开的审批弹窗。
@@ -537,7 +552,7 @@ export default class ClubManagementView {
         // 已提交申请也保留两个入口：审核通过前仍可继续创建联盟或申请其它联盟。
         const joinButton = this.at("联盟操作/加入联盟",card);
         if(joinButton) {
-            joinButton.setPosition(158,0);
+            joinButton.setPosition(164,0);
             joinButton.opacity = 255;
             const joinLabel = this.at("文字",joinButton);
             if(joinLabel) this.text("文字","加入联盟",joinButton);
@@ -549,15 +564,15 @@ export default class ClubManagementView {
         // 联盟创建者额外显示「联盟红利」，复用我的红利面板的联盟口径。
         this.active("联盟红利",canReviewUnion,card);
         // 与「创建/加入联盟」同宽同排版；同时兜底文案，旧 Prefab 缓存里若是「加入联盟」也能纠正。
-        for(const pair of [["入盟申请","入盟申请",-158],["盟友管理","盟友管理",158]]) {
+        for(const pair of [["创建联盟","创建联盟",-164],["加入联盟","加入联盟",164],["入盟申请","入盟申请",-164],["盟友管理","盟友管理",164]]) {
             const button = this.at("联盟操作/" + pair[0],card);
             if(!button) continue;
-            button.setContentSize(292,48);
+            button.setContentSize(314,46);
             button.setPosition(Number(pair[2]),0);
             const icon = this.at("图标",button);
-            if(icon) { icon.setContentSize(28,28);icon.setPosition(-98,0); }
+            if(icon) { icon.setContentSize(22,22);icon.setPosition(-115,0); }
             const label = this.at("文字",button);
-            if(label) { label.setContentSize(180,40);label.setPosition(20,0); }
+            if(label) { label.setContentSize(200,34);label.setPosition(20,0); }
             this.text("文字",pair[1],button);
         }
         const dot = this.approver() && (this.counts[next.id] || 0) > 0;
@@ -589,7 +604,7 @@ export default class ClubManagementView {
         if(layout) layout.updateLayout();
         const buttons = row.children.filter(child => child.active);
         if(buttons.length === 0) return;
-        const spacing = layout ? layout.spacingX : 16;
+        const spacing = layout ? layout.spacingX : 21;
         let total = spacing * (buttons.length - 1);
         for(const button of buttons) total += button.width;
         let cursor = -total / 2;
@@ -602,51 +617,49 @@ export default class ClubManagementView {
     /**
      * 「我的」滚动区内容高度。
      *
-     * 「操作」是两列 Grid，行数 = 可见入口数 / 2：
-     * 大盟主/盟主有 9 个入口（赠送 / 兑换钻石 / 上下分记录 / 钻石池消耗 / 额度授权记录 等），5 行 529.13；
-     * 其他成员看不到「额度授权记录」只有 8 个，4 行 421.96；无俱乐部时只剩 4 个固定入口，沿用 314.05。
-     * 卡片紧跟在按钮区下面（间距 12），所以卡片、内容高度都要跟着下移。
+     * V10 我的页从下往上排：俱乐部卡（326）→ 常用功能标题（36）→ 功能格 Grid。
+     * 功能格是 4 列 Grid（容器自适应），可见入口越多行数越多（大盟主/盟主 9~12 个入口、普通成员更少），
+     * 所以内容高度必须按实际排版算出来：超出可视区才滚动，不足时不留大片空白。
      */
     public syncProfileScroll(hasClub?:boolean,hasUnion?:boolean):void {
         const current = this.getContext();
         if(hasClub === undefined)
             hasClub = !!current && !!current.id;
-        if(hasUnion === undefined)
-            hasUnion = this.unionSectionVisible(current);
-        const operation = this.at("Main/我的/滚动区/view/content/操作");
-        const opRows = operation == null ? 0 :
-            Math.ceil(operation.children.filter(child => child.active).length / 2);
-        // 行高 = 按钮 101.17 + Grid spacingY 6。入口从 11 涨到 12（逃跑惩罚统计）后固定档位不够，
-        // 第 6 行会被 content 高度裁掉，所以直接按实际行数算。
-        const opHeight = hasClub ? Math.max(opRows * 107.17,314.05) : 314.05;
-        if(operation && Math.abs(operation.height - opHeight) > 0.5)
-            operation.height = opHeight;
-
-        // 联盟创建者多一行「联盟红利」，卡片从 320 增高到 410。
-        const showUnionBonus = hasUnion && this.canReviewUnion(current);
-        const cardHeight = hasClub ? (hasUnion ? (showUnionBonus ? 410 : 320) : 200) : 0;
-        const card = this.at("Main/我的/滚动区/view/content/当前俱乐部");
-        if(card) {
-            if(Math.abs(card.height - cardHeight) > 0.5) card.height = cardHeight;
-            const widget = card.getComponent(cc.Widget);
-            if(widget) {
-                widget.top = opHeight + 12;
-                widget.updateAlignment();
-            }
-            const shift = hasUnion ? 60 : 0;
-            for(const child of card.children) {
-                if(this.cardBaseY[child.name] === undefined) this.cardBaseY[child.name] = child.y;
-                child.y = this.cardBaseY[child.name] + shift;
-            }
-        }
         const content = this.at("Main/我的/滚动区/view/content");
         const view = this.at("Main/我的/滚动区/view");
         if(!content) return;
-        const viewHeight = view ? view.height : 0;
-        const height = Math.max(opHeight + (hasClub ? 12 + cardHeight + 24 : 36),viewHeight);
-        if(Math.abs(content.height - height) > 0.5) content.height = height;
-        // content 顶部锚点，贴住 view 顶边；否则缩高后内容会整体下移。
-        if(view) content.setPosition(0,viewHeight / 2);
+        const card = this.at("当前俱乐部",content);
+        const title = this.at("V10常用功能标题",content);
+        const operation = this.at("操作",content);
+        // 俱乐部卡 → 常用功能标题 → 功能格 依次往下排；功能格是 4 列 Grid，行数随可见入口增减自动撑高。
+        const cardGap = 26,titleH = 36,titleGap = 10,bottomPad = 14;
+        let cursor = 0;
+        if(card) {
+            card.active = hasClub;
+            card.height = 326;
+            if(hasClub) {
+                card.setPosition(0,cursor - card.height / 2);
+                cursor -= card.height + cardGap;
+            }
+        }
+        if(title) {
+            title.height = titleH;
+            title.setPosition(0,cursor - titleH / 2);
+            // 「数据统计」入口贴在常用功能标题行右侧，随内容一起滚动。
+            const boss = this.at("数据统计",content);
+            if(boss) boss.setPosition(252,cursor - titleH / 2);
+            cursor -= titleH + titleGap;
+        }
+        if(operation) {
+            const layout = operation.getComponent(cc.Layout);
+            if(layout) layout.updateLayout();
+            operation.setPosition(0,cursor - operation.height / 2);
+            cursor -= operation.height;
+        }
+        // 内容高度 = 实际排版高度；只有真正超出可视区时才产生滚动，短屏/入口变多时自动可滑动。
+        const need = -cursor + bottomPad;
+        if(Math.abs(content.height - need) > 0.5) content.height = need;
+        if(view) content.setPosition(0,view.height / 2);
     }
 
     public HandleButton(button:cc.Button):boolean {

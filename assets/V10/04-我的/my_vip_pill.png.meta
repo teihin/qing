@@ -1,0 +1,38 @@
+{
+  "ver": "2.3.7",
+  "uuid": "2efe8035-c86e-4a5c-85e5-c238f0440807",
+  "importer": "texture",
+  "type": "sprite",
+  "wrapMode": "clamp",
+  "filterMode": "bilinear",
+  "premultiplyAlpha": false,
+  "genMipmaps": false,
+  "packable": true,
+  "width": 124,
+  "height": 50,
+  "platformSettings": {},
+  "subMetas": {
+    "my_vip_pill": {
+      "ver": "1.0.6",
+      "uuid": "2bc8ef5b-dc0d-483c-b105-89cb6b7facfb",
+      "importer": "sprite-frame",
+      "rawTextureUuid": "2efe8035-c86e-4a5c-85e5-c238f0440807",
+      "trimType": "auto",
+      "trimThreshold": 1,
+      "rotated": false,
+      "offsetX": 0,
+      "offsetY": 0,
+      "trimX": 0,
+      "trimY": 0,
+      "width": 124,
+      "height": 50,
+      "rawWidth": 124,
+      "rawHeight": 50,
+      "borderTop": 0,
+      "borderBottom": 0,
+      "borderLeft": 0,
+      "borderRight": 0,
+      "subMetas": {}
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "ver": "2.3.7",
+  "uuid": "4faa4b02-7694-5e6e-a294-d2a1b168ee37",
+  "importer": "texture",
+  "type": "sprite",
+  "wrapMode": "clamp",
+  "filterMode": "bilinear",
+  "premultiplyAlpha": false,
+  "genMipmaps": false,
+  "packable": true,
+  "width": 1380,
+  "height": 652,
+  "platformSettings": {},
+  "subMetas": {
+    "my_club_card": {
+      "ver": "1.0.6",
+      "uuid": "cc846b3d-72ea-5cd8-accc-96e65682e2b4",
+      "importer": "sprite-frame",
+      "rawTextureUuid": "4faa4b02-7694-5e6e-a294-d2a1b168ee37",
+      "trimType": "custom",
+      "trimThreshold": 1,
+      "rotated": false,
+      "offsetX": 0,
+      "offsetY": 0,
+      "trimX": 0,
+      "trimY": 0,
+      "width": 1380,
+      "height": 652,
+      "rawWidth": 1380,
+      "rawHeight": 652,
+      "borderTop": 0,
+      "borderBottom": 0,
+      "borderLeft": 0,
+      "borderRight": 0,
+      "subMetas": {}
+    }
+  }
+}
