@@ -279,7 +279,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 632,
-      "height": 840
+      "height": 860
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -291,7 +291,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -28,
+        0,
         0,
         0,
         0,
@@ -313,7 +313,12 @@
     "_is3DNode": false,
     "_groupIndex": 0,
     "groupIndex": 0,
-    "_id": ""
+    "_id": "",
+    "_originalSize": {
+      "__type__": "cc.Size",
+      "width": 632,
+      "height": 860
+    }
   },
   {
     "__type__": "cc.Node",
@@ -455,8 +460,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 220,
-      "height": 72
+      "width": 300,
+      "height": 92
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -468,14 +473,14 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -361,
+        -358,
         0,
         0,
         0,
         0,
         1,
-        1.2,
-        1.2,
+        1,
+        1,
         0
       ]
     },
@@ -490,7 +495,12 @@
     "_is3DNode": false,
     "_groupIndex": 0,
     "groupIndex": 0,
-    "_id": ""
+    "_id": "",
+    "_originalSize": {
+      "__type__": "cc.Size",
+      "width": 300,
+      "height": 92
+    }
   },
   {
     "__type__": "cc.Sprite",
@@ -508,7 +518,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "e1ed9a76-d632-501b-b195-d95aa11ede2f"
+      "__uuid__": "e6c51c7f-e6c3-4d46-98c0-66e255ecfd7d"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -633,27 +643,27 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 72,
-      "height": 72
+      "width": 46,
+      "height": 46
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
-      "x": 0.4268073320035591,
+      "x": 0.5,
       "y": 0.5
     },
     "_trs": {
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        270,
-        370,
+        253,
+        363,
         0,
         0,
         0,
         0,
         1,
-        1.2,
-        1.2,
+        1,
+        1,
         0
       ]
     },
@@ -668,7 +678,12 @@
     "_is3DNode": false,
     "_groupIndex": 0,
     "groupIndex": 0,
-    "_id": ""
+    "_id": "",
+    "_originalSize": {
+      "__type__": "cc.Size",
+      "width": 46,
+      "height": 46
+    }
   },
   {
     "__type__": "cc.Button",
@@ -779,8 +794,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 325,
-      "height": 73
+      "width": 220,
+      "height": 88
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -791,14 +806,14 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -155.03,
-        -134.237,
+        -120,
+        -358,
         0,
         0,
         0,
         0,
         1,
-        0.8,
+        1,
         1,
         1
       ]
@@ -814,7 +829,12 @@
     "_is3DNode": false,
     "_groupIndex": 0,
     "groupIndex": 0,
-    "_id": ""
+    "_id": "",
+    "_originalSize": {
+      "__type__": "cc.Size",
+      "width": 220,
+      "height": 88
+    }
   },
   {
     "__type__": "cc.Sprite",
@@ -831,9 +851,11 @@
     ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
-    "_spriteFrame": null,
+    "_spriteFrame": {
+      "__uuid__": "8fc403dd-4383-4be2-b228-70b3cd3dc780"
+    },
     "_type": 0,
-    "_sizeMode": 1,
+    "_sizeMode": 0,
     "_fillType": 0,
     "_fillCenter": {
       "__type__": "cc.Vec2",
@@ -842,7 +864,7 @@
     },
     "_fillStart": 0,
     "_fillRange": 0,
-    "_isTrimmedMode": true,
+    "_isTrimmedMode": false,
     "_atlas": null,
     "_id": ""
   },
@@ -1369,7 +1391,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f4bf410b-2260-5611-975f-f2a79b161e17"
+      "__uuid__": "56021a5c-1916-4d62-8c6e-7cf451cce7cd"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -1507,8 +1529,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 586,
-      "height": 644
+      "width": 592,
+      "height": 606
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -1520,7 +1542,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        13,
+        -1,
         0,
         0,
         0,
@@ -1542,7 +1564,12 @@
     "_is3DNode": false,
     "_groupIndex": 0,
     "groupIndex": 0,
-    "_id": ""
+    "_id": "",
+    "_originalSize": {
+      "__type__": "cc.Size",
+      "width": 592,
+      "height": 606
+    }
   },
   {
     "__type__": "cc.Node",
@@ -1575,8 +1602,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 586,
-      "height": 644
+      "width": 592,
+      "height": 606
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -1610,7 +1637,12 @@
     "_is3DNode": false,
     "_groupIndex": 0,
     "groupIndex": 0,
-    "_id": ""
+    "_id": "",
+    "_originalSize": {
+      "__type__": "cc.Size",
+      "width": 592,
+      "height": 606
+    }
   },
   {
     "__type__": "cc.Node",
@@ -1639,8 +1671,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 586,
-      "height": 644
+      "width": 592,
+      "height": 606
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -1652,7 +1684,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        322,
+        303,
         0,
         0,
         0,
@@ -1674,7 +1706,12 @@
     "_is3DNode": false,
     "_groupIndex": 0,
     "groupIndex": 0,
-    "_id": ""
+    "_id": "",
+    "_originalSize": {
+      "__type__": "cc.Size",
+      "width": 592,
+      "height": 606
+    }
   },
   {
     "__type__": "cc.Node",
@@ -1696,14 +1733,14 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 232,
-      "g": 195,
-      "b": 146,
+      "r": 220,
+      "g": 216,
+      "b": 212,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 530,
+      "width": 552,
       "height": 45
     },
     "_anchorPoint": {
@@ -1716,7 +1753,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -24,
+        -18,
         0,
         0,
         0,
@@ -1738,7 +1775,12 @@
     "_is3DNode": false,
     "_groupIndex": 0,
     "groupIndex": 0,
-    "_id": ""
+    "_id": "",
+    "_originalSize": {
+      "__type__": "cc.Size",
+      "width": 552,
+      "height": 45
+    }
   },
   {
     "__type__": "cc.Label",
@@ -1758,7 +1800,7 @@
     "_string": "健康游戏提示\n理性娱乐  适度游戏\n\n请合理安排游戏时间，避免沉迷。\n请勿修改充值金额。",
     "_N$string": "健康游戏提示\n理性娱乐  适度游戏\n\n请合理安排游戏时间，避免沉迷。\n请勿修改充值金额。",
     "_fontSize": 26,
-    "_lineHeight": 44,
+    "_lineHeight": 42,
     "_enableWrapText": true,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -1881,7 +1923,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "e1ed9a76-d632-501b-b195-d95aa11ede2f"
+      "__uuid__": "67cdf72e-9c98-4bf7-8659-1e11caf9b2dc"
     },
     "_type": 0,
     "_sizeMode": 0,

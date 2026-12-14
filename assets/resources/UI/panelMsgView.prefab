@@ -263,8 +263,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 532,
-      "height": 366
+      "width": 560,
+      "height": 430
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -276,7 +276,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        13,
+        0,
         0,
         0,
         0,
@@ -298,7 +298,12 @@
     "_is3DNode": false,
     "_groupIndex": 0,
     "groupIndex": 0,
-    "_id": ""
+    "_id": "",
+    "_originalSize": {
+      "__type__": "cc.Size",
+      "width": 560,
+      "height": 430
+    }
   },
   {
     "__type__": "cc.Node",
@@ -320,15 +325,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 232,
-      "g": 195,
-      "b": 146,
+      "r": 226,
+      "g": 222,
+      "b": 218,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 450,
-      "height": 132
+      "width": 502,
+      "height": 150
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -340,7 +345,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        35,
+        -5,
         0,
         0,
         0,
@@ -362,7 +367,12 @@
     "_is3DNode": false,
     "_groupIndex": 0,
     "groupIndex": 0,
-    "_id": ""
+    "_id": "",
+    "_originalSize": {
+      "__type__": "cc.Size",
+      "width": 502,
+      "height": 150
+    }
   },
   {
     "__type__": "cc.Label",
@@ -381,8 +391,8 @@
     "_dstBlendFactor": 771,
     "_string": "操作成功！",
     "_N$string": "操作成功！",
-    "_fontSize": 30,
-    "_lineHeight": 40,
+    "_fontSize": 28,
+    "_lineHeight": 42,
     "_enableWrapText": true,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -440,8 +450,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 210,
-      "height": 64
+      "width": 220,
+      "height": 88
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -453,14 +463,14 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -94,
+        -115,
         0,
         0,
         0,
         0,
         1,
-        1.2,
-        1.2,
+        1,
+        1,
         0
       ]
     },
@@ -475,7 +485,12 @@
     "_is3DNode": false,
     "_groupIndex": 0,
     "groupIndex": 0,
-    "_id": ""
+    "_id": "",
+    "_originalSize": {
+      "__type__": "cc.Size",
+      "width": 220,
+      "height": 88
+    }
   },
   {
     "__type__": "cc.Sprite",
@@ -493,7 +508,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "e1ed9a76-d632-501b-b195-d95aa11ede2f"
+      "__uuid__": "36442a32-c3b5-4a0b-ac97-d0653e2d7de9"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -618,8 +633,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 200,
-      "height": 64
+      "width": 220,
+      "height": 88
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -630,14 +645,14 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -135,
-        -112,
+        -120,
+        -115,
         0,
         0,
         0,
         0,
         1,
-        0.8,
+        1,
         1,
         1
       ]
@@ -653,7 +668,12 @@
     "_is3DNode": false,
     "_groupIndex": 0,
     "groupIndex": 0,
-    "_id": ""
+    "_id": "",
+    "_originalSize": {
+      "__type__": "cc.Size",
+      "width": 220,
+      "height": 88
+    }
   },
   {
     "__type__": "cc.Sprite",
@@ -671,7 +691,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "e1ed9a76-d632-501b-b195-d95aa11ede2f"
+      "__uuid__": "8fc403dd-4383-4be2-b228-70b3cd3dc780"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -782,7 +802,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "6f230ed9-33c6-5835-b1c5-be16254a193d"
+      "__uuid__": "0eea7165-4d83-453e-848b-eb599c5d9629"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -963,7 +983,7 @@
     "node": {
       "__id__": 24
     },
-    "_enabled": true,
+    "_enabled": false,
     "_materials": [
       {
         "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"

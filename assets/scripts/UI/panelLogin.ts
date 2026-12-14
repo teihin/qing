@@ -495,7 +495,7 @@ export default class panelLogin extends UIPanelViewBase {
         this._registerAntiTheftToggle.isChecked = false;
         this._registerAvatarPicker.active = false;
         this.setRegisterAvatar(ImageManager.getInstance().RandomAvatarIndex());
-        this.showRegisterStatus("请完整填写注册资料",false);
+        this.hideRegisterStatus();
         for(let key in this._registerInputs)
             this.refreshRegisterInputArt(key);
         this._registerPanel.active = true;
@@ -680,10 +680,21 @@ export default class panelLogin extends UIPanelViewBase {
         this._registerStatus.string = message;
         this._registerStatus.node.color = isHighlight ? new cc.Color(249,226,181,255) : new cc.Color(236,202,149,255);
         this._registerStatus.node.active = true;
+        // V13 版式去掉了旧的红底状态块与图标，提示只保留按钮上方一行淡金文字。
         if(this._registerStatusBackground != null)
-            this._registerStatusBackground.active = true;
+            this._registerStatusBackground.active = false;
         if(this._registerStatusIcon != null)
-            this._registerStatusIcon.active = true;
+            this._registerStatusIcon.active = false;
+    }
+
+    private hideRegisterStatus()
+    {
+        if(this._registerStatus != null)
+            this._registerStatus.node.active = false;
+        if(this._registerStatusBackground != null)
+            this._registerStatusBackground.active = false;
+        if(this._registerStatusIcon != null)
+            this._registerStatusIcon.active = false;
     }
 
     /**
@@ -920,6 +931,10 @@ export default class panelLogin extends UIPanelViewBase {
             this.openRegisterPanel();
         }
         else if(button.node.name === "关闭注册")
+        {
+            this.closeRegisterPanel();
+        }
+        else if(button.node.name === "返回登录")
         {
             this.closeRegisterPanel();
         }

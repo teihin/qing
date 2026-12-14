@@ -35,24 +35,33 @@ export default class panelMsgView extends UIPanelViewBase {
         if(isAnnouncement)
             return;
 
-        let confirmButton = this.node.getChildByName("bk").getChildByName("确定");
-        let cancelButton = this.node.getChildByName("bk").getChildByName("取消");
-        let dualButtonArt = this.node.getChildByName("bk").getChildByName("V7双按钮底");
+        let bk = this.node.getChildByName("bk");
+        let confirmButton = bk.getChildByName("确定");
+        let cancelButton = bk.getChildByName("取消");
+        let dualButtonArt = bk.getChildByName("V7双按钮底");
         let isConfirmation = this.arrayEx != null && typeof this.arrayEx[0] === "function";
         cancelButton.active = isConfirmation;
+        // V10 起双按钮自带美术底板，旧的“双按钮底”装饰不再显示。
         if(dualButtonArt != null)
-            dualButtonArt.active = isConfirmation;
+            dualButtonArt.active = false;
+        // 按钮纵坐标按容器高度推：底边距 56 + 按钮半高，
+        // 430（新提示框）/366（登录异常框）两种版式都不用再各写一套常量。
+        let buttonY = -bk.height / 2 + 56 + confirmButton.height / 2;
         if(isConfirmation)
         {
-            confirmButton.x = 135;
-            confirmButton.y = -112;
-            cancelButton.x = -135;
-            cancelButton.y = -112;
+            let confirmW = confirmButton.width * Math.abs(confirmButton.scaleX);
+            let cancelW = cancelButton.width * Math.abs(cancelButton.scaleX);
+            let gapX = Math.max(confirmW, cancelW) / 2 + 10;
+            confirmButton.x = gapX;
+            confirmButton.y = buttonY;
+            cancelButton.x = -gapX;
+            cancelButton.y = buttonY;
         }
         else
         {
+            // 只有确定时按钮居中
             confirmButton.x = 0;
-            confirmButton.y = -94;
+            confirmButton.y = buttonY;
         }
 
     }
