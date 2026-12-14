@@ -34,6 +34,14 @@ export default class scrollview2 extends cc.Component {
     @property(cc.Float)
     spaceY: number = 20;
 
+    /** 横向列数；大厅房间列表为 2 列，排行榜等单列列表保持 1。 */
+    @property(cc.Integer)
+    columns: number = 1;
+
+    /** 多列时的横向间距。 */
+    @property(cc.Float)
+    spaceX: number = 0;
+
     public main: UIPanelViewBase = null;
 
     private readonly bufferRows: number = 2;
@@ -165,17 +173,19 @@ export default class scrollview2 extends cc.Component {
         this.data = Array.isArray(sourceData) ? sourceData : [];
         this.dataCount = this.data.length;
         this.itemHeight = this.itemPrefab.getContentSize().height;
+        const columns = this.getColumns();
 
         const rowStride = this.getRowStride();
-        const visibleCount = rowStride > 0 ? Math.max(1, Math.ceil(this.view.height / rowStride)) : 1;
-        const desiredPoolCapacity = Math.min(this.dataCount, visibleCount + this.bufferRows * 2);
+        const visibleRows = rowStride > 0 ? Math.max(1, Math.ceil(this.view.height / rowStride)) : 1;
+        const desiredPoolCapacity = Math.min(this.dataCount, (visibleRows + this.bufferRows * 2) * columns);
 
         this.ensurePoolCapacity(desiredPoolCapacity);
         this.poolCapacity = desiredPoolCapacity;
         this.renderedStartIndex = -1;
 
-        const logicalHeight = this.dataCount > 0
-            ? this.paddingTop + this.paddingBottom + this.dataCount * this.itemHeight + (this.dataCount - 1) * this.spaceY
+        const rowCount = Math.ceil(this.dataCount / columns);
+        const logicalHeight = rowCount > 0
+            ? this.paddingTop + this.paddingBottom + rowCount * this.itemHeight + (rowCount - 1) * this.spaceY
             : this.paddingTop + this.paddingBottom;
         this.content.height = Math.max(this.view.height + this.minScrollableDistance, logicalHeight);
 
@@ -199,10 +209,11 @@ export default class scrollview2 extends cc.Component {
         if (stride <= 0)
             return "";
         const offsetY = Math.max(0, this.selfViewNoEnd.getScrollOffset().y);
-        const index = Math.min(this.dataCount - 1,
+        const rowIndex = Math.min(Math.ceil(this.dataCount / this.getColumns()) - 1,
             Math.floor(Math.max(0, offsetY - this.paddingTop) / stride));
+        const index = rowIndex * this.getColumns();
         const row = this.data[index];
-        this.anchorRemainder = Math.max(0, offsetY - (this.paddingTop + index * stride));
+        this.anchorRemainder = Math.max(0, offsetY - (this.paddingTop + rowIndex * stride));
         return Array.isArray(row) && row[0] != null ? String(row[0]) : "";
     }
 
@@ -217,7 +228,8 @@ export default class scrollview2 extends cc.Component {
             const row = this.data[index];
             if (!Array.isArray(row) || String(row[0]) !== roomId)
                 continue;
-            const target = Math.max(0, this.paddingTop + index * stride + this.anchorRemainder);
+            const rowIndex = Math.floor(index / this.getColumns());
+            const target = Math.max(0, this.paddingTop + rowIndex * stride + this.anchorRemainder);
             const max = Math.max(0, this.selfViewNoEnd.getMaxScrollOffset().y);
             const offset = Math.min(target, max);
             const current = Math.max(0, this.selfViewNoEnd.getScrollOffset().y);
@@ -292,6 +304,10 @@ export default class scrollview2 extends cc.Component {
         }
     }
 
+    private getColumns(): number {
+        return Math.max(1, Math.floor(this.columns || 1));
+    }
+
     private getRowStride(): number {
         return this.itemHeight + this.spaceY;
     }
@@ -316,13 +332,16 @@ export default class scrollview2 extends cc.Component {
         if (this.selfViewNoEnd != null)
             offsetY = Math.max(0, this.selfViewNoEnd.getScrollOffset().y);
 
-        const firstVisibleIndex = Math.max(0, Math.floor(Math.max(0, offsetY - this.paddingTop) / rowStride));
+        const columns = this.getColumns();
+        const firstVisibleRow = Math.max(0, Math.floor(Math.max(0, offsetY - this.paddingTop) / rowStride));
         const maxStartIndex = Math.max(0, this.dataCount - this.poolCapacity);
-        const startIndex = Math.min(maxStartIndex, Math.max(0, firstVisibleIndex - this.bufferRows));
+        const startIndex = Math.min(maxStartIndex,
+            Math.max(0, (firstVisibleRow - this.bufferRows) * columns));
 
         if (!force && startIndex === this.renderedStartIndex)
             return;
 
+        const itemWidth = this.itemPrefab.getContentSize().width;
         const usedSlots: { [slot: number]: boolean } = {};
         const endIndex = Math.min(this.dataCount, startIndex + this.poolCapacity);
         for (let dataIndex = startIndex; dataIndex < endIndex; dataIndex++) {
@@ -332,11 +351,14 @@ export default class scrollview2 extends cc.Component {
             if (scrollItem == null)
                 continue;
 
+            const column = dataIndex % columns;
+            const row = Math.floor(dataIndex / columns);
             usedSlots[slot] = true;
             const needsRefresh = force || !item.active || scrollItem.DataIndex !== dataIndex;
             scrollItem.main = this.main;
             scrollItem.DataIndex = dataIndex;
-            item.setPosition(0, -this.paddingTop - this.itemHeight * 0.5 - dataIndex * rowStride);
+            const x = (column - (columns - 1) * 0.5) * (itemWidth + this.spaceX);
+            item.setPosition(x, -this.paddingTop - this.itemHeight * 0.5 - row * rowStride);
             if (needsRefresh)
                 scrollItem.Refresh(this.data[dataIndex]);
             item.active = true;

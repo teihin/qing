@@ -1,14 +1,13 @@
 import panelMain from "../UI/panelMain";
 import UIPanelViewBase from "./UIPanelViewBase";
 import ScrollItemBase from "./ScrollItemBase";
+import Tool from "./Tool";
+import ImageManager from "../logic/ImageManager";
 
 const { ccclass, property } = cc._decorator;
 
 @ccclass
 export default class ScrollItem extends ScrollItemBase {
-    private static statusSpriteCache:{[path:string]:cc.SpriteFrame} = {};
-    private refreshVersion:number = 0;
-
     public Refresh(jRoom:any){
         if(!Array.isArray(jRoom))
         {
@@ -16,16 +15,15 @@ export default class ScrollItem extends ScrollItemBase {
             return;
         }
 
-        const currentRefreshVersion = ++this.refreshVersion;
         this.node.active = true;
-        let room_id = jRoom[0] == null ? "" : jRoom[0].toString();
-        let room_status = jRoom[1];
-        let remark = jRoom[2];
-        let plays = jRoom[3];
-        let max_plays = jRoom[4];
-        let game_pi = jRoom[5];
-        let game_time = jRoom[6];
-        let room_name = jRoom[7];
+        const room_id = jRoom[0] == null ? "" : jRoom[0].toString();
+        const room_status = jRoom[1] == null ? "" : jRoom[1].toString();
+        const remark = jRoom[2] == null ? "" : jRoom[2].toString();
+        const plays = Math.max(0, Number(jRoom[3]) || 0);
+        const max_plays = Math.max(0, Number(jRoom[4]) || 0);
+        const game_pi = jRoom[5] == null ? "" : jRoom[5].toString();
+        const game_time = jRoom[6] == null ? "" : jRoom[6].toString();
+        const room_name = jRoom[7] == null ? "" : jRoom[7].toString();
 
         this.node.name = room_id;
 
@@ -38,62 +36,87 @@ export default class ScrollItem extends ScrollItemBase {
             this.node.opacity = 255
         }
 
-        // 服务端房间名是「<底皮档位>-<房号>」（如 1-448003，旧数据可能是
-        // <俱乐部名>-<档位>-<房号>），卡片必须原样显示，否则和后台/客服对房号时对不上。
-        // 底皮列单独由 game_pi 渲染，不再从房间名里拆。
-        let rawRoomName = room_name == null || room_name === "" ? room_id : String(room_name);
-        let displayRoomID = rawRoomName.replace(/^房间\s*/, "");
+        const rawRoomName = room_name === "" ? room_id : room_name;
+        const isPrivate = rawRoomName.indexOf("私密房") >= 0;
+        const isDiJiuWang = String(jRoom[8] == null ? "" : jRoom[8]).trim() !== "" &&
+            String(jRoom[8]).trim() !== "0" && String(jRoom[8]).trim().toLowerCase() !== "false";
 
-        // 确认稿卡片没有旧版“地九王”角标；玩法信息仍由房间数据和
-        // 进入后的规则面板保留，这里只关闭旧皮肤的叠加美术。
-        this.node.getChildByName("地九王").active = false;
-        // 下排按竞品顺序：筹码图标 + 底皮值 / 时钟 + 时长 / 人数图标 + 人数 / 剩余时间
-        this.node.getChildByName("底皮").getComponent(cc.Label).string = String(game_pi || "").replace("底皮", "").replace("局数", "");
-        this.node.getChildByName("人数").getComponent(cc.Label).string = plays+'/'+max_plays;
-        this.node.getChildByName("时间").getComponent(cc.Label).string = game_time;
-        this.node.getChildByName("倒计时").getComponent(cc.Label).string = "剩余时间 " + (remark == null || remark === "" ? "--" : remark);
-        this.node.getChildByName("name").getComponent(cc.Label).string = "房间 " + displayRoomID;
+        const setText = (name:string,text:string)=>{
+            const n = this.node.getChildByName(name);
+            if(n == null) return;
+            const label = n.getComponent(cc.Label);
+            if(label != null) label.string = text;
+        };
 
-        const statusPath = "other/状态_"+room_status;
-        const cachedStatus = ScrollItem.statusSpriteCache[statusPath];
-        if(cachedStatus != null)
+        // 房间号只显示 room_id；服务端 room_name 的俱乐部/底皮前缀留给后台核对。
+        setText("房间号",room_id);
+        setText("底皮",String(game_pi).replace("底皮","").replace("局数","") || "--");
+        setText("时长人数",(game_time || "--") + " · " + plays + "/" + max_plays + "人");
+        setText("玩法",isDiJiuWang ? "标准局\n可休\n地九王" : "标准局\n可休");
+        setText("剩余","剩余 " + (remark === "" ? "--" : remark));
+
+        const privateNode = this.node.getChildByName("私密");
+        if(privateNode != null) privateNode.active = isPrivate;
+
+        // 状态：旧服务端给“准备/游戏中/参与过”，新稿统一成赌场状态词。
+        let statusText = "进行中";
+        let statusKey = "进行中";
+        if(room_status === "等待中" || room_status === "准备") statusText = "等待中";
+        else if(room_status === "关闭") statusText = "已关闭";
+        else if(max_plays > 0 && plays >= max_plays) statusText = "已满";
+        if(statusText === "等待中") statusKey = "等待中";
+        else if(statusText === "已满" || statusText === "已关闭") statusKey = "已满";
+        for(const key of ["进行中","等待中","已满"])
         {
-            this.node.getChildByName("状态").getComponent(cc.Sprite).spriteFrame = cachedStatus;
+            const bg = this.node.getChildByName("状态_" + key);
+            if(bg != null) bg.active = key === statusKey;
         }
-        else
+        const statusLabelNode = this.node.getChildByName("状态文字");
+        if(statusLabelNode != null)
         {
-            this.node.getChildByName("状态").getComponent(cc.Sprite).spriteFrame = null;
-            cc.loader.loadRes(statusPath,cc.SpriteFrame,(err,obj:cc.SpriteFrame)=>{
-            if(err)
+            const label = statusLabelNode.getComponent(cc.Label);
+            if(label != null) label.string = statusText;
+            statusLabelNode.color = statusKey === "进行中" ? cc.color(255,255,255)
+                : (statusKey === "等待中" ? cc.color(255,228,180) : cc.color(180,186,196));
+        }
+
+        // 接口尚未下发玩家列表，按当前人数生成确定性的本地头像占位；
+        // 后续 player_list 接入后，只需把这个循环替换成真实玩家数据。
+        const visiblePlayers = Math.min(8, plays);
+        for(let slot = 1; slot <= 8; slot++)
+        {
+            const slotNode = this.node.getChildByName("玩家" + slot);
+            if(slotNode == null) continue;
+            slotNode.active = slot <= visiblePlayers;
+            if(slot > visiblePlayers) continue;
+            const imgNode = Tool.GetChild(slotNode,"mask/img");
+            const img = imgNode == null ? null : imgNode.getComponent(cc.Sprite);
+            if(img != null)
             {
-                cc.error(err.message || err);
-                return null;
+                let hash = 0;
+                const seed = room_id + "#" + slot;
+                for(let i = 0; i < seed.length; i++) hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0;
+                ImageManager.getInstance().SetLocalAvatar(img, 1 + (Math.abs(hash) % 100), "");
             }
-            ScrollItem.statusSpriteCache[statusPath] = obj;
-            if(cc.isValid(this.node) && this.refreshVersion === currentRefreshVersion && this.node.name === room_id)
-                this.node.getChildByName("状态").getComponent(cc.Sprite).spriteFrame = obj;
-            });
+            const nameNode = slotNode.getChildByName("名字");
+            if(nameNode != null)
+            {
+                const label = nameNode.getComponent(cc.Label);
+                if(label != null) label.string = "玩家" + slot;
+            }
         }
-        
-        //更新背景
-        // cc.loader.loadRes("other/背景_"+room_status,cc.SpriteFrame,(err,obj)=>{
-        //     if(err)
-        //     {
-        //         cc.error(err.message || err);
-        //         return null;
-        //     }
-        //     if(cc.isValid(this.node))
-        //         this.   node.getComponent(cc.Sprite).spriteFrame = obj;
-        // }); 
 
         let btn = this.node.getComponent(cc.Button);
-        btn.interactable = room_id != '-999';
-        btn.node.targetOff(this);
-        btn.node.on("click",()=>{
-            this.main.onButtonClick(btn);
-        },this);
-
+        if(btn != null)
+        {
+            btn.interactable = room_id != '-999';
+            btn.node.targetOff(this);
+            btn.node.on("click",()=>{
+                this.main.onButtonClick(btn);
+            },this);
+        }
     }
+
     public Refresh2(jRoom: any) {        
 
         //this.node.getChildByName('index').getComponent(cc.Label).string = data;

@@ -1096,6 +1096,9 @@ export default class panelMain extends UIPanelViewBase {
     {
         const text = this.ResolveDisplayGoldText();
         Tool.GetChild(this.node,"Main/我的/信息/gold").getComponent(cc.Label).string = text;
+        const lobbyGold = Tool.GetChild(this.node,"Main/发现/资料卡/gold");
+        if(lobbyGold != null)
+            lobbyGold.getComponent(cc.Label).string = text;
         const summary = Tool.GetChild(this.node,"资金明细/V8资金概况/当前金币");
         if(summary != null)
             summary.getComponent(cc.Label).string = text;
@@ -1133,6 +1136,9 @@ export default class panelMain extends UIPanelViewBase {
         const account = GameDataManager.getAccount();
         const value = account == null || account.stone == null ? 0 : account.stone;
         label.string = String(value);
+        const lobbyStone = Tool.GetChild(this.node,"Main/发现/资料卡/stone");
+        if(lobbyStone != null)
+            lobbyStone.getComponent(cc.Label).string = String(value);
         // 创建俱乐部弹窗开着时，余额一变就把「花费/余额够不够」跟着刷，别让玩家按旧余额判断。
         const createDialog = this.node.getChildByName("创建俱乐部弹窗");
         if(createDialog != null && createDialog.active)
@@ -1140,7 +1146,11 @@ export default class panelMain extends UIPanelViewBase {
     }
     set_name(name:string)
     {
-        Tool.GetChild(this.node,"Main/我的/信息/name").getComponent(cc.Label).string = KBEngine.app.player().name;
+        const playerName = KBEngine.app.player().name;
+        Tool.GetChild(this.node,"Main/我的/信息/name").getComponent(cc.Label).string = playerName;
+        const lobbyName = Tool.GetChild(this.node,"Main/发现/资料卡/name");
+        if(lobbyName != null)
+            lobbyName.getComponent(cc.Label).string = playerName;
         MobileManager.getInstance().SetAccount();
     }
     /**
@@ -1160,7 +1170,11 @@ export default class panelMain extends UIPanelViewBase {
         const account = GameDataManager.getAccount();
         const customId = account == null || account.custom_id == null ? "" : account.custom_id.toString().trim();
         const guuid = account == null || account.guuid == null ? "" : account.guuid.toString().trim();
-        label.string = customId !== "" ? customId : guuid;
+        const displayId = customId !== "" ? customId : guuid;
+        label.string = displayId;
+        const lobbyId = Tool.GetChild(this.node,"Main/发现/资料卡/id");
+        if(lobbyId != null)
+            lobbyId.getComponent(cc.Label).string = "ID: " + (displayId === "" ? "--" : displayId);
     }
     set_guuid(id:string)
     {
@@ -1332,6 +1346,9 @@ export default class panelMain extends UIPanelViewBase {
         let img = Tool.GetChild(this.node,"Main/我的/信息/头像/mask/img").getComponent(cc.Sprite);
         let avatarIndex = this.EnsureAccountAvatar();
         ImageManager.getInstance().SetLocalAvatar(img, avatarIndex, KBEngine.app.player().guuid);
+        const lobbyImg = Tool.GetChild(this.node,"Main/发现/资料卡/头像/mask/img");
+        if(lobbyImg != null)
+            ImageManager.getInstance().SetLocalAvatar(lobbyImg.getComponent(cc.Sprite), avatarIndex, KBEngine.app.player().guuid);
     }
 
     //代金券
@@ -5113,43 +5130,23 @@ export default class panelMain extends UIPanelViewBase {
         UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,"联盟创建成功，联盟号：" + unionId);
     }
 
-    /** 刷新发现页 Title 下当前俱乐部的积分和额度。额度未确认有权限前保持隐藏。 */
+    /** 刷新发现页额度条：俱乐部额度与联盟池。额度未确认有权限前显示占位。 */
     private RefreshDiscoveryClubFunds(requestQuota:boolean = true):void
     {
-        const title = Tool.GetChild(this.node,"Main/发现/Title");
-        if(!title)
+        const quotaBar = Tool.GetChild(this.node,"Main/发现/额度条");
+        if(!quotaBar)
             return;
 
         const clubId = this.ResolveRoomClub();
-        const goldRoot = title.getChildByName("金币框");
-        const goldNode = goldRoot && goldRoot.getChildByName("gold") ?
-            goldRoot.getChildByName("gold") : title.getChildByName("gold");
-        const goldLabel = goldNode ? goldNode.getComponent(cc.Label) : null;
-        if(goldLabel)
-            goldLabel.string = clubId ? this.GetClubGold(clubId) : "0";
-
-        const quotaNode = title.getChildByName("额度");
         const unionQuota = this.UnionQuotaDisplay(clubId);
-        if(quotaNode)
-        {
-            quotaNode.active = unionQuota.visible;
-            const quotaLabel = quotaNode.getComponent(cc.Label);
-            if(quotaLabel)
-                quotaLabel.string = unionQuota.visible ? unionQuota.label + "：" + unionQuota.text : "";
-        }
-        // 联盟池只给总群主；放在俱乐部额度下面一行。
+        const quotaLabelNode = quotaBar.getChildByName("俱乐部额度值");
+        if(quotaLabelNode != null)
+            quotaLabelNode.getComponent(cc.Label).string = unionQuota.visible ? this.FormatThousand(unionQuota.text) : "--";
+        // 联盟池只给总群主；额度条始终保留位置，没有权限时显示占位。
         const poolFen = this.UnionPoolFen(clubId);
-        const poolNode = title.getChildByName("联盟池");
-        if(poolNode)
-        {
-            const showPool = poolFen !== undefined;
-            poolNode.active = showPool;
-            if(showPool)
-            {
-                const poolLabel = poolNode.getComponent(cc.Label);
-                if(poolLabel) poolLabel.string = "联盟池：" + this.FormatFen(poolFen);
-            }
-        }
+        const poolLabelNode = quotaBar.getChildByName("联盟池值");
+        if(poolLabelNode != null)
+            poolLabelNode.getComponent(cc.Label).string = poolFen !== undefined ? this.FormatThousand(this.FormatFen(poolFen)) : "--";
 
         if(clubId && requestQuota)
         {
@@ -5226,6 +5223,15 @@ export default class panelMain extends UIPanelViewBase {
         if(!Number.isFinite(number)) return "";
         const yuan = number / 100;
         return Number.isInteger(yuan) ? String(yuan) : yuan.toFixed(2).replace(/\.?0+$/,"");
+    }
+    /** 大厅额度条按设计稿显示千分位；非数字原样返回。 */
+    private FormatThousand(text:string):string
+    {
+        const raw = String(text == null ? "" : text).trim();
+        if(raw === "") return "--";
+        const n = Number(raw.replace(/,/g,""));
+        if(!Number.isFinite(n)) return raw;
+        return n.toLocaleString("en-US");
     }
     /** 联盟池只对总群主显示（is_owner=1 的 union_quota）。 */
     private UnionPoolFen(clubId:string):number
@@ -6262,10 +6268,18 @@ export default class panelMain extends UIPanelViewBase {
                         }
                     }
                     Tool.GetChild(this.node,"Main/我的/信息/VIP/VIP到期时间").getComponent(cc.Label).string = data["vip_due_datetime"]+"到期"
+                    const lobbyVip = Tool.GetChild(this.node,"Main/发现/资料卡/VIP文字");
+                    if(lobbyVip != null)
+                    {
+                        lobbyVip.active = true;
+                        lobbyVip.getComponent(cc.Label).string = "VIP " + level;
+                    }
                 }
                 else
                 {
                     Tool.GetChild(this.node,"Main/我的/信息/VIP").active = false
+                    const lobbyVip = Tool.GetChild(this.node,"Main/发现/资料卡/VIP文字");
+                    if(lobbyVip != null) lobbyVip.active = false;
                 }
             }
             else
