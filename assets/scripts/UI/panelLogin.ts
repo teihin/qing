@@ -9,6 +9,7 @@ import ConfigManager from "../logic/ConfigManager";
 import ImageManager from "../logic/ImageManager";
 import DeviceIdentityManager from "../logic/DeviceIdentityManager";
 import { SliderCaptcha, CaptchaAnswer } from "../logic/SliderCaptcha";
+import RegSecureClient from "../logic/RegSecure";
 
 var KBEngine = require("kbengine");
 
@@ -61,6 +62,8 @@ export default class panelLogin extends UIPanelViewBase {
     private _registerAvatarBatch:Array<string> = [];
     private _registerAvatarBySlot:{[slotName:string]:string} = {};
     private _registerSubmitting:boolean = false;
+    private _registerAttempt = 0;
+    private _registerTimer:ReturnType<typeof setTimeout> = null;
     private _registerRequest:XMLHttpRequest = null;
     // 重置密码界面布局全部维护在 panelLogin.prefab；本脚本只处理交互、校验和接口请求。
     private _resetPanel:cc.Node = null;
@@ -79,7 +82,6 @@ export default class panelLogin extends UIPanelViewBase {
         if(cc.sys.os === cc.sys.OS_IOS || cc.sys.os === cc.sys.OS_ANDROID)
         {
             this._loginUserName = Tool.GetConfigString("unionid","");
-            Debug.Log("本地缓存账号111122111:"+this._loginUserName);
         }
         else
         {
@@ -489,7 +491,7 @@ export default class panelLogin extends UIPanelViewBase {
 
     private openRegisterPanel()
     {
-        this._registerSubmitting = false;
+        this.resetRegistration();
         this._registerAntiTheftToggle.isChecked = false;
         this._registerAvatarPicker.active = false;
         this.setRegisterAvatar(ImageManager.getInstance().RandomAvatarIndex());
@@ -511,20 +513,46 @@ export default class panelLogin extends UIPanelViewBase {
         cc.tween(this._registerDialog).to(0.18,{opacity:255,scale:1},{easing:"backOut"}).start();
     }
 
+    private registrationActive(attempt:number):boolean
+    {
+        return this._registerSubmitting && this._registerAttempt === attempt &&
+            cc.isValid(this.node) && cc.isValid(this._registerPanel) && this._registerPanel.active;
+    }
+
+    private clearRegisterTimer()
+    {
+        if(this._registerTimer != null)
+            clearTimeout(this._registerTimer);
+        this._registerTimer = null;
+    }
+
+    private resetRegistration()
+    {
+        // abort 可能同步触发回调，先令本次提交失效。
+        ++this._registerAttempt;
+        this._registerSubmitting = false;
+        this.clearRegisterTimer();
+        const request = this._registerRequest;
+        this._registerRequest = null;
+        if(request != null) request.abort();
+    }
+
+    private registrationFailed(attempt:number, message:string)
+    {
+        if(!this.registrationActive(attempt)) return;
+        this.resetRegistration();
+        this.showRegisterStatus(message,true);
+    }
+
     private closeRegisterPanel()
     {
-        if(this._registerRequest != null)
-        {
-            this._registerRequest.abort();
-            this._registerRequest = null;
-        }
+        this.resetRegistration();
         for(let key in this._registerInputs)
         {
             this._registerInputs[key].blur();
             if(key === "password" || key === "confirmPassword")
                 this._registerInputs[key].string = "";
         }
-        this._registerSubmitting = false;
         this._registerAntiTheftToggle.isChecked = false;
         this._registerAvatarPicker.active = false;
         this._registerPanel.active = false;
@@ -532,8 +560,13 @@ export default class panelLogin extends UIPanelViewBase {
 
     private onRegisterSubmit()
     {
+        Debug.Log(`[注册] 点击提交 submitting=${this._registerSubmitting}`);
         if(this._registerSubmitting)
+        {
+            Debug.Log("[注册] 上一次提交未结束，忽略本次点击");
+            this.showRegisterStatus("正在提交中，请稍候…",true);
             return;
+        }
 
         this.blurRegisterInputs();
         let data:RegisterFormData = {
@@ -545,76 +578,87 @@ export default class panelLogin extends UIPanelViewBase {
             antiTheftEnabled:this._registerAntiTheftToggle.isChecked
         };
 
+        if(data.nickname.length === 0)
+        {
+            this.showRegisterError("请输入昵称",this._registerInputs["nickname"]);
+            return;
+        }
         if(data.nickname.length < 1 || data.nickname.length > 32)
         {
-            this.showRegisterError("昵称需为1–32个字符",this._registerInputs["nickname"]);
+            Debug.Log("[注册] 昵称长度不合法"); this.showRegisterError("昵称需为1–32个字符",this._registerInputs["nickname"]);
             return;
         }
         if(!/^[A-Za-z0-9\u3400-\u4DBF\u4E00-\u9FFF]+$/.test(data.nickname))
         {
-            this.showRegisterError("昵称只能使用中文、英文字母或数字",this._registerInputs["nickname"]);
+            Debug.Log("[注册] 昵称字符不合法"); this.showRegisterError("昵称只能使用中文、英文字母或数字",this._registerInputs["nickname"]);
             return;
         }
         if(!/^[A-Za-z0-9]{6,16}$/.test(data.loginName))
         {
-            this.showRegisterError("登录账号必须是6–16位英文字母或数字",this._registerInputs["loginName"]);
+            Debug.Log(data.loginName.length === 0 ? "[注册] 账号为空" : "[注册] 账号格式不合法"); this.showRegisterError(data.loginName.length === 0 ? "请输入账号" : "登录账号必须是6–16位英文字母或数字",this._registerInputs["loginName"]);
             return;
         }
         if(data.password.length < 6 || data.password.length > 32 || data.password.trim() !== data.password)
         {
-            this.showRegisterError("密码需为6–32位，首尾不能有空格",this._registerInputs["password"]);
+            Debug.Log("[注册] 密码格式不合法"); this.showRegisterError("密码需为6–32位，首尾不能有空格",this._registerInputs["password"]);
             return;
         }
         if(data.password !== data.confirmPassword)
         {
-            this.showRegisterError("两次输入的密码不一致",this._registerInputs["confirmPassword"]);
-            return;
-        }
-
-        if(!data.antiTheftEnabled)
-        {
-            this.beginRegister(data);
+            Debug.Log("[注册] 两次密码不一致"); this.showRegisterError("两次输入的密码不一致",this._registerInputs["confirmPassword"]);
             return;
         }
 
         this._registerSubmitting = true;
+        const attempt = ++this._registerAttempt;
+        this._registerTimer = setTimeout(()=>{
+            this.registrationFailed(attempt,"设备检查超时，请重试");
+        },10000);
         this.showRegisterStatus("正在检查当前设备…",true);
-        DeviceIdentityManager.getInstance().prepare().then((identity)=>{
-            if(!this._registerPanel.active)
+        Promise.resolve().then(()=>DeviceIdentityManager.getInstance().prepare()).then((identity)=>{
+            if(!this.registrationActive(attempt))
                 return;
-            if(!identity.available || !identity.persistent)
+            this.clearRegisterTimer();
+            // L1：无论是否开防盗号，都把稳定设备标识带给服务端做重装识别。
+            if(identity.available === true)
             {
-                this._registerSubmitting = false;
+                data.deviceId = identity.deviceId;
+                data.devicePlatform = identity.platform;
+                data.deviceVersion = identity.version;
+            }
+            if(data.antiTheftEnabled && (!identity.available || !identity.persistent))
+            {
+                this.resetRegistration();
                 this._registerAntiTheftToggle.isChecked = false;
                 let message = identity.message || "当前设备无法稳定保存设备标识，不能开启防盗号";
                 this.showRegisterStatus(message,true);
                 UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,message);
                 return;
             }
-            data.deviceId = identity.deviceId;
-            data.devicePlatform = identity.platform;
-            data.deviceVersion = identity.version;
             let submit = ()=>{
-                if(!this._registerPanel.active)
+                if(!this.registrationActive(attempt))
                     return;
-                this.beginRegister(data);
+                this.beginRegister(data,attempt);
             };
-            if(identity.platform === "web")
+            if(data.antiTheftEnabled && identity.platform === "web")
             {
                 let warning = "开启防盗号后，账号将绑定当前浏览器。清除网站数据、更换浏览器或更换访问地址后将无法直接登录，需要联系客服解绑。确认继续注册吗？";
                 UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,warning,[(confirmed:boolean)=>{
+                    if(!this.registrationActive(attempt)) return;
                     if(confirmed)
                     {
                         submit();
                         return;
                     }
-                    this._registerSubmitting = false;
+                    this.resetRegistration();
                     this._registerAntiTheftToggle.isChecked = false;
                     this.showRegisterStatus("已取消开启防盗号",false);
                 }]);
                 return;
             }
             submit();
+        }).catch(()=>{
+            this.registrationFailed(attempt,"注册准备失败，请重试");
         });
     }
 
@@ -623,7 +667,6 @@ export default class panelLogin extends UIPanelViewBase {
         this.showRegisterStatus(message,true);
         if(editBox != null)
             editBox.blur();
-        UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,message);
     }
 
     private blurRegisterInputs()
@@ -647,27 +690,55 @@ export default class panelLogin extends UIPanelViewBase {
      * 注册入口：先问后台要不要滑动验证，避免"先发一个必然 400 的请求"。
      * 需要验证就直接弹码，不需要就原样提交。
      */
-    private beginRegister(data:RegisterFormData):void
+    private showRegisterCaptcha(data:RegisterFormData,attempt:number,message:string):void
     {
-        this.CheckCaptchaRequirement((required:boolean)=>{
-            if(!cc.isValid(this.node) || this._registerPanel == null || !this._registerPanel.active)
-                return;
-            if(!required)
-            {
-                this.requestRegister(data);
-                return;
-            }
-            this.showRegisterStatus("请完成滑动验证",false);
+        if(!this.registrationActive(attempt)) return;
+        this.clearRegisterTimer();
+        this.showRegisterStatus(message,true);
+        // 人工拖动时长不可控：这里不再设超时，避免“拖久了被作废后静默返回”。
+        // 滑块图请求自身有 10 秒超时，超时会回调 null，由下面统一提示。
+        try
+        {
             SliderCaptcha.Show(this.node,(answer:CaptchaAnswer)=>{
-                if(!cc.isValid(this.node) || !this._registerPanel.active)
-                    return;
-                if(answer == null)
+                if(!this.registrationActive(attempt))
                 {
-                    this.showRegisterStatus("已取消验证，注册未完成，可重新点击注册",true);
+                    // 状态已失效（关面板、重复提交等）：仍要提示，不能让玩家觉得没反应。
+                    this.showRegisterStatus("本次提交已结束，请重新点击确认注册",true);
                     return;
                 }
-                this.requestRegister(data,answer);
+                this.clearRegisterTimer();
+                if(answer == null)
+                {
+                    this.resetRegistration();
+                    this.showRegisterStatus("验证码未完成，点击确认注册可重新开始",true);
+                    return;
+                }
+                this.requestRegister(data,answer,attempt);
             });
+        }
+        catch(error)
+        {
+            this.registrationFailed(attempt,"滑块验证加载失败，请重试");
+        }
+    }
+
+    private beginRegister(data:RegisterFormData,attempt:number):void
+    {
+        if(!this.registrationActive(attempt))
+            return;
+        this._registerTimer = setTimeout(()=>{
+            this.registrationFailed(attempt,"注册验证准备超时，请重试");
+        },45000);
+        this.CheckCaptchaRequirement((required:boolean)=>{
+            if(!this.registrationActive(attempt))
+                return;
+            this.clearRegisterTimer();
+            if(!required)
+            {
+                this.requestRegister(data,null,attempt);
+                return;
+            }
+            this.showRegisterCaptcha(data,attempt,"请完成滑动验证");
         });
     }
 
@@ -689,54 +760,66 @@ export default class panelLogin extends UIPanelViewBase {
             try
             {
                 let parsed = JSON.parse(request.responseText);
-                if(parsed != null && parsed.ok && parsed.data != null && parsed.data.captchaRequired === true)
-                    required = true;
+                if(parsed != null && parsed.ok === true && parsed.data != null && typeof parsed.data.captchaRequired === "boolean")
+                    required = parsed.data.captchaRequired;
+                else
+                    return finish(true);
             }
             catch(error)
             {
-                required = false;
+                return finish(true);
             }
             finish(required);
         };
-        request.onerror = ()=>finish(false);
-        request.ontimeout = ()=>finish(false);
-        request.open("GET",ConfigManager.getInstance().registrationConfigUrl,true);
-        request.timeout = 8000;
-        request.send();
+        request.onerror = ()=>finish(true);
+        request.ontimeout = ()=>finish(true);
+        try
+        {
+            request.open("GET",ConfigManager.getInstance().registrationConfigUrl,true);
+            request.timeout = 8000;
+            request.send();
+        }
+        catch(error)
+        {
+            finish(true);
+        }
     }
 
-    private requestRegister(data:RegisterFormData,captcha?:CaptchaAnswer)
+    private requestRegister(data:RegisterFormData,captcha:CaptchaAnswer|null,attempt:number)
     {
-        this._registerSubmitting = true;
-        this.showRegisterStatus("正在提交注册资料…",true);
+        if(!this.registrationActive(attempt))
+        {
+            this.showRegisterStatus("本次提交已结束，请重新点击确认注册",true);
+            return;
+        }
+        this._registerTimer = setTimeout(()=>{
+            this.registrationFailed(attempt,"注册请求超时，请重试");
+        },30000);
+        this.showRegisterStatus("正在建立安全连接…",true);
 
-        let request = new XMLHttpRequest();
-        let completed = false;
-        this._registerRequest = request;
-
-        let finish = (networkError:boolean = false)=>{
-            if(completed)
+        RegSecureClient.register({
+            nickname:data.nickname,
+            loginName:data.loginName,
+            password:data.password,
+            avatarIndex:data.avatarIndex,
+            antiTheftEnabled:data.antiTheftEnabled,
+            deviceId:data.deviceId,
+            devicePlatform:data.devicePlatform,
+            deviceVersion:data.deviceVersion
+        }, captcha == null ? null : {
+            captchaId:captcha.captchaId,
+            captchaOffset:captcha.captchaOffset,
+            captchaElapsed:captcha.captchaElapsed,
+            captchaTrack:captcha.captchaTrack
+        }, (result)=>{
+            if(!this.registrationActive(attempt))
                 return;
-            completed = true;
-            this._registerRequest = null;
+            this.clearRegisterTimer();
             this._registerSubmitting = false;
 
-            let response:RegistrationResponse = null;
-            if(!networkError && request.responseText != null && request.responseText !== "")
+            if(result.ok)
             {
-                try
-                {
-                    response = JSON.parse(request.responseText);
-                }
-                catch(error)
-                {
-                    response = null;
-                }
-            }
-
-            if(!networkError && request.status === 201 && response != null && response.ok)
-            {
-                let message = response.data != null && response.data.message != null ? response.data.message : "注册成功，请使用登录账号和密码进入游戏";
+                let message = result.data != null && result.data.message != null ? result.data.message : "注册成功，请使用登录账号和密码进入游戏";
                 this._loginUserName = data.loginName;
                 cc.sys.localStorage.setItem("registrationAvatar_" + data.loginName,data.avatarIndex);
                 this.node.getChildByName("手机号").getComponent(cc.EditBox).string = data.loginName;
@@ -748,71 +831,30 @@ export default class panelLogin extends UIPanelViewBase {
                 return;
             }
 
-            // 滑动验证相关结果统一处理：给出具体原因，并自动换一张新码。
-            // 玩家不用重新填表，也不用再点一次注册，失败后直接继续拖。
-            let captchaCode = (!networkError && response != null && response.error != null)
-                ? response.error.code : "";
-            if(captchaCode === "CAPTCHA_REQUIRED" || captchaCode === "CAPTCHA_INVALID" ||
-                captchaCode === "CAPTCHA_TOO_FAST")
+            let code = result.error != null ? result.error.code : "";
+            if(code === "CAPTCHA_REQUIRED" || code === "CAPTCHA_INVALID" || code === "CAPTCHA_TOO_FAST")
             {
-                this._registerSubmitting = false;
                 let hint = "请完成滑动验证";
-                if(captchaCode === "CAPTCHA_INVALID")
+                if(code === "CAPTCHA_INVALID")
                     hint = "拼图位置没对准，再试一次";
-                else if(captchaCode === "CAPTCHA_TOO_FAST")
+                else if(code === "CAPTCHA_TOO_FAST")
                     hint = "拖得太快了，慢一点再拖";
-                this.showRegisterStatus(hint,true);
-
-                // 留一点时间让玩家看清提示，再弹新的一张，避免"一闪而过"。
-                setTimeout(()=>{
-                    if(!cc.isValid(this.node) || this._registerPanel == null || !this._registerPanel.active)
-                        return;
-                    SliderCaptcha.Show(this.node,(answer:CaptchaAnswer)=>{
-                        if(!this._registerPanel.active)
-                            return;
-                        if(answer == null)
-                        {
-                            this.showRegisterStatus("已取消验证，注册未完成，可重新点击注册",true);
-                            return;
-                        }
-                        this.requestRegister(data,answer);
-                    });
-                },600);
+                this.clearRegisterTimer();
+                this.resetRegistration();
+                const retryAttempt=++this._registerAttempt;
+                this._registerSubmitting=true;
+                this.showRegisterCaptcha(data,retryAttempt,hint);
                 return;
             }
 
-            let errorMessage = "注册失败，请稍后再试";
-            if(networkError || request.status === 0)
+            let errorMessage = result.error != null && result.error.message != null ? result.error.message : "注册失败，请稍后再试";
+            // 只有真正发不出连接时才提示网络；服务端已回包的错误要保留原因，避免掩盖真实问题。
+            if(result.networkError === true && (code === "NETWORK" || code === "TIMEOUT" || code === "DISCONNECTED"))
                 errorMessage = "无法连接注册服务器，请检查网络后重试";
-            else if(response != null && response.error != null && response.error.message != null)
-                errorMessage = response.error.message;
+            this.resetRegistration();
             this.showRegisterStatus(errorMessage,true);
             UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,errorMessage);
-        };
-
-        request.onreadystatechange = ()=>{
-            if(request.readyState === 4)
-                finish(false);
-        };
-        request.onerror = ()=>finish(true);
-        request.ontimeout = ()=>finish(true);
-        request.open("POST",ConfigManager.getInstance().registrationUrl,true);
-        request.timeout = 12000;
-        request.setRequestHeader("Content-Type","application/json");
-        request.send(JSON.stringify({
-            nickname:data.nickname,
-            loginName:data.loginName,
-            password:data.password,
-            avatarIndex:data.avatarIndex,
-            antiTheftEnabled:data.antiTheftEnabled,
-            deviceId:data.antiTheftEnabled ? data.deviceId : undefined,
-            devicePlatform:data.antiTheftEnabled ? data.devicePlatform : undefined,
-            deviceVersion:data.antiTheftEnabled ? data.deviceVersion : undefined,
-            captchaId:captcha == null ? undefined : captcha.captchaId,
-            captchaOffset:captcha == null ? undefined : captcha.captchaOffset,
-            captchaElapsed:captcha == null ? undefined : captcha.captchaElapsed,
-            captchaTrack:captcha == null ? undefined : captcha.captchaTrack
-        }));
+        });
     }
 
     onToggleClick(toggle:cc.Toggle)
@@ -828,6 +870,7 @@ export default class panelLogin extends UIPanelViewBase {
 
     onDestroy()
     {
+        this.resetRegistration();
         if(this._forcedLogoutListener != null)
         {
             // 用静态 instance 而不是 getInstance()：场景销毁期间可能已被置空，
@@ -860,7 +903,6 @@ export default class panelLogin extends UIPanelViewBase {
                 }
                 else //直接登陆
                 {
-                    Debug.Log("发现缓存账号："+this._loginUserName);
                     this.onLoginSystem();
                 }
                 

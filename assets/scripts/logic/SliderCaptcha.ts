@@ -27,6 +27,9 @@ interface CaptchaPayload {
  * 还原成原图坐标再提交，否则屏幕一大就会被判偏移过大。
  */
 export class SliderCaptcha {
+    /** 当前存在的遮罩；重复弹验证码时先销毁旧的，避免叠层后看着像“没反应”。 */
+    private static activeMask: cc.Node = null;
+
     /** 与服务端 registration_captcha.go 的常量保持一致。 */
     private static readonly SOURCE_WIDTH = 320;
     private static readonly SOURCE_HEIGHT = 160;
@@ -37,6 +40,12 @@ export class SliderCaptcha {
 
     public static Show(parent: cc.Node, onDone: (answer: CaptchaAnswer | null) => void): void
     {
+        if(SliderCaptcha.activeMask != null && cc.isValid(SliderCaptcha.activeMask))
+        {
+            SliderCaptcha.activeMask.destroy();
+        }
+        SliderCaptcha.activeMask = null;
+
         if(parent == null)
         {
             onDone(null);
@@ -80,9 +89,16 @@ export class SliderCaptcha {
         };
         request.onerror = () => finish(null);
         request.ontimeout = () => finish(null);
-        request.open("GET","http://" + REG_HOST + "/xuanmanager/api/game/registration-captcha",true);
-        request.timeout = 10000;
-        request.send();
+        try
+        {
+            request.open("GET","http://" + REG_HOST + "/xuanmanager/api/game/registration-captcha",true);
+            request.timeout = 10000;
+            request.send();
+        }
+        catch(error)
+        {
+            finish(null);
+        }
     }
 
     private static Build(parent: cc.Node, payload: CaptchaPayload, onDone: (answer: CaptchaAnswer | null) => void): void
@@ -103,6 +119,7 @@ export class SliderCaptcha {
 
         let mask = new cc.Node("滑动验证遮罩");
         mask.parent = parent;
+        SliderCaptcha.activeMask = mask;
         mask.setContentSize(winWidth,winHeight);
         mask.setPosition(0,0);
         let block = mask.addComponent(cc.BlockInputEvents);
@@ -172,7 +189,7 @@ export class SliderCaptcha {
         thumbGraphics.fill();
         SliderCaptcha.CreateLabel(thumb,"按住拖动","",0,0,24,"#ffffff");
 
-        SliderCaptcha.CreateLabel(panel,"对准缺口后松手","",0,trackY - trackHeight / 2 - 32,18,"#8a9099");
+        let hintLabel = SliderCaptcha.CreateLabel(panel,"拖动下方滑块，把拼图块对准缺口后松手","",0,trackY - trackHeight / 2 - 32,18,"#8a9099");
 
         // 拖动状态：dragPx 是屏幕位移，提交前除以 scale 还原成原图坐标
         let dragging = false;
@@ -185,6 +202,9 @@ export class SliderCaptcha {
             if(closed)
                 return;
             closed = true;
+            console.log("[滑块] 关闭 " + (answer == null ? "无答案" : "offset=" + answer.captchaOffset));
+            if(SliderCaptcha.activeMask === mask)
+                SliderCaptcha.activeMask = null;
             if(cc.isValid(mask))
                 mask.destroy();
             onDone(answer);
@@ -196,15 +216,24 @@ export class SliderCaptcha {
             close(null);
         });
 
-        thumb.on(cc.Node.EventType.TOUCH_START,(event: cc.Event.EventTouch) => {
-            event.propagationStopped = true;
+        // 监听整条轨道而不是滑块本身：滑块只有 50px 宽，按偏一点就收不到事件，
+        // 松手时会被遮罩的兜底分支当成“点击空白”直接关闭，表现为拖完没反应。
+        track.on(cc.Node.EventType.TOUCH_START,(event: cc.Event.EventTouch) => {
+            event.stopPropagation();
             dragging = true;
             startTime = Date.now();
-            trackPoints = [0];
+            hintLabel.string = "松开手指提交验证";
+            hintLabel.node.color = new cc.Color(138,144,153,255);
+            // 按哪儿滑块就跳到哪儿，避免手指在右侧而滑块还停在最左边。
+            let local = track.convertToNodeSpaceAR(event.getLocation());
+            dragPx = Math.max(0,Math.min(travel,local.x + travel / 2));
+            thumb.setPosition(-travel / 2 + dragPx,0);
+            puzzleNode.setPosition(dragPx,-pieceY);
+            trackPoints = [Math.round(dragPx / scale)];
         });
 
-        thumb.on(cc.Node.EventType.TOUCH_MOVE,(event: cc.Event.EventTouch) => {
-            event.propagationStopped = true;
+        track.on(cc.Node.EventType.TOUCH_MOVE,(event: cc.Event.EventTouch) => {
+            event.stopPropagation();
             if(!dragging)
                 return;
             dragPx = Math.max(0,Math.min(travel,dragPx + event.getDeltaX()));
@@ -217,32 +246,44 @@ export class SliderCaptcha {
                 trackPoints.push(current);
         });
 
-        thumb.on(cc.Node.EventType.TOUCH_END,(event: cc.Event.EventTouch) => {
+        track.on(cc.Node.EventType.TOUCH_END,(event: cc.Event.EventTouch) => {
             // 必须阻止冒泡：否则遮罩的 TOUCH_END 会先关闭面板，导致回调拿不到答案
-            event.propagationStopped = true;
+            event.stopPropagation();
             if(!dragging)
                 return;
             dragging = false;
             let elapsed = Date.now() - startTime;
+            let offset = Math.round(dragPx / scale);
+            console.log("[滑块] 松手 dragPx=" + Math.round(dragPx) + " offset=" + offset + " 耗时=" + elapsed + "ms");
+            // 没拖动就松手：留在面板上给提示，不要静默关掉，否则玩家以为没反应。
             if(dragPx <= 0)
             {
-                close(null);
+                console.log("[滑块] 未产生位移，留在面板提示");
+                hintLabel.string = "请按住滑块向右拖动";
+                hintLabel.node.color = new cc.Color(214,84,74,255);
                 return;
             }
-            let offset = Math.round(dragPx / scale);
-            trackPoints.push(offset);
-            close({
-                captchaId: payload.captchaId,
-                captchaOffset: offset,
-                captchaElapsed: elapsed,
-                captchaTrack: trackPoints
-            });
+            if(trackPoints[trackPoints.length - 1] !== offset)
+                trackPoints.push(offset);
+            // 松手立刻给反馈，再提交；避免“松手后什么都没发生”的感觉。
+            hintLabel.string = "正在验证…";
+            hintLabel.node.color = new cc.Color(64,150,255,255);
+            setTimeout(() => {
+                close({
+                    captchaId: payload.captchaId,
+                    captchaOffset: offset,
+                    captchaElapsed: elapsed,
+                    captchaTrack: trackPoints
+                });
+            }, 280);
         });
 
-        thumb.on(cc.Node.EventType.TOUCH_CANCEL,(event: cc.Event.EventTouch) => {
-            event.propagationStopped = true;
+        track.on(cc.Node.EventType.TOUCH_CANCEL,(event: cc.Event.EventTouch) => {
+            event.stopPropagation();
             dragging = false;
-            close(null);
+            // 手指被系统手势打断：留在面板上提示重试，不直接关。
+            hintLabel.string = "拖动被中断，请重新按住滑块";
+            hintLabel.node.color = new cc.Color(214,84,74,255);
         });
     }
 

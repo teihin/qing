@@ -25,7 +25,6 @@ export default class EditBox2 extends cc.EditBox {
             InputManager.getInstance().ShowInput(strmMsg);
         },this);
         this.node.on("text-changed",(editbox:cc.EditBox)=>{
-            console.log("编辑中"+editbox.string);
             let strmMsg = "";
             if(editbox.inputFlag == cc.EditBox.InputFlag.PASSWORD)
             {

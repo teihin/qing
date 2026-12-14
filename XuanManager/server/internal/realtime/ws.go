@@ -330,6 +330,9 @@ func (c *Conn) writeFrame(opcode byte, payload []byte) error {
 // WriteText 发送一条文本消息。
 func (c *Conn) WriteText(payload []byte) error { return c.writeFrame(opText, payload) }
 
+// WriteBinary 发送一条二进制消息。
+func (c *Conn) WriteBinary(payload []byte) error { return c.writeFrame(opBinary, payload) }
+
 // WriteJSON 以文本帧发送 JSON。
 func (c *Conn) WriteJSON(value any) error {
 	encoded, err := json.Marshal(value)

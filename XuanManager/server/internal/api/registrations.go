@@ -135,6 +135,11 @@ func (s *Server) handleRegistrationOptions(w http.ResponseWriter, _ *http.Reques
 
 func (s *Server) handleCreateGameRegistration(w http.ResponseWriter, r *http.Request) {
 	setRegistrationCORS(w)
+	// 新版本只走 WS 安全通道；HTTP 入口默认关闭，避免绕过通道直接 POST。
+	if s.cfg.RegWSEnabled && !s.cfg.RegHTTPEnabled {
+		writeError(w, http.StatusGone, "CLIENT_UPGRADE_REQUIRED", "请升级到新版本后注册")
+		return
+	}
 	ip := clientIP(r)
 	// 注册链路排查用：客户端「点了没反应」时，先看这条日志是否出现——
 	// 没有就是请求根本没到服务端（网络/混合内容/高防），有就看后面的拒绝原因。
@@ -205,154 +210,13 @@ func (s *Server) handleCreateGameRegistration(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	registration, err := normalizeGameRegistration(input)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_REGISTRATION", err.Error())
+	stableKey := registrationStableKey(input.DevicePlatform, input.DeviceID)
+	outcome := s.createRegistration(r.Context(), input, ip, ipHash, deviceKey, stableKey)
+	if outcome.Code != "" {
+		writeError(w, outcome.Status, outcome.Code, outcome.Message)
 		return
 	}
-
-	if registrationInvitationRequired(s.cfg.GameMode) && registration.InvitationCode == "" {
-		writeError(w, http.StatusBadRequest, "INVALID_REGISTRATION", "邀请码必须是 6 位数字")
-		return
-	}
-	upperChain := registrationUpperChain{}
-	if registration.InvitationCode != "" {
-		var validInvitation bool
-		upperChain, validInvitation, err = s.registrationInvitationUpperChain(r.Context(), registration.InvitationCode)
-		if err != nil {
-			s.logger.Error("validate game registration invitation", "error", err)
-			writeError(w, http.StatusInternalServerError, "REGISTRATION_FAILED", "暂时无法验证邀请码，请稍后再试")
-			return
-		}
-		if !validInvitation {
-			writeError(w, http.StatusBadRequest, "INVALID_INVITATION_CODE", "邀请码无效，请核对后重试")
-			return
-		}
-	}
-
-	registrationConn, err := s.db.Conn(r.Context())
-	if err != nil {
-		s.logger.Error("reserve game registration database connection", "error", err)
-		writeError(w, http.StatusInternalServerError, "REGISTRATION_FAILED", "暂时无法检查注册资料，请稍后再试")
-		return
-	}
-	defer registrationConn.Close()
-
-	nicknameLockName := registrationNicknameLockName(registration.Nickname)
-	locked, err := acquireRegistrationNicknameLock(r.Context(), registrationConn, nicknameLockName)
-	if err != nil {
-		s.logger.Error("acquire game registration nickname lock", "error", err)
-		writeError(w, http.StatusInternalServerError, "REGISTRATION_FAILED", "暂时无法检查昵称，请稍后再试")
-		return
-	}
-	if !locked {
-		w.Header().Set("Retry-After", "1")
-		writeError(w, http.StatusServiceUnavailable, "REGISTRATION_BUSY", "注册请求较多，请稍后再试")
-		return
-	}
-	defer s.releaseRegistrationNicknameLock(registrationConn, nicknameLockName)
-
-	exists, err := gameNicknameExists(r.Context(), registrationConn, registration.Nickname)
-	if err != nil {
-		s.logger.Error("check game registration nickname", "error", err)
-		writeError(w, http.StatusInternalServerError, "REGISTRATION_FAILED", "暂时无法检查昵称，请稍后再试")
-		return
-	}
-	if exists {
-		writeError(w, http.StatusConflict, "ACCOUNT_UNAVAILABLE", "账号或昵称不可用，请更换后重试")
-		return
-	}
-
-	exists, err = gameLoginNameExists(r.Context(), registrationConn, registration.LoginName)
-	if err != nil {
-		s.logger.Error("check game registration login name", "error", err)
-		writeError(w, http.StatusInternalServerError, "REGISTRATION_FAILED", "暂时无法检查登录账号，请稍后再试")
-		return
-	}
-	if exists {
-		writeError(w, http.StatusConflict, "ACCOUNT_UNAVAILABLE", "账号或昵称不可用，请更换后重试")
-		return
-	}
-
-	// 旧游戏登录链路要求 third_marketing_info.player_wxpwd 保存 MySQL MD5。
-	// 明文密码只作为 SQL 参数传入，不记录日志、审计或接口响应。
-	antiTheftValue := 0
-	deviceID := ""
-	var devicePlatform any
-	bindingRevision := int64(0)
-	if registration.AntiTheftEnabled {
-		antiTheftValue = 1
-		deviceID = registration.DeviceID
-		devicePlatform = registration.DevicePlatform
-		bindingRevision = 1
-	}
-	result, err := registrationConn.ExecContext(r.Context(), `INSERT INTO kbedm.third_marketing_info
-(date, time, upper_guuid, upper2_guuid, upper3_guuid, player_wxid, player_wxname, player_wxpwd, status, level,
- anti_theft_on, device_id, device_platform, device_version, device_bound_at, binding_revision)
-VALUES (CURDATE(), CURTIME(), ?, ?, ?, ?, ?, MD5(?), '', 0, ?, ?, ?, ?, IF(? = 1, NOW(), NULL), ?)`,
-		upperChain.Direct, upperChain.Second, upperChain.Third,
-		registration.LoginName, registration.Nickname, registration.Password,
-		antiTheftValue, deviceID, devicePlatform, registration.DeviceVersion, antiTheftValue, bindingRevision)
-	if err != nil {
-		if isDuplicateKey(err) {
-			writeError(w, http.StatusConflict, "ACCOUNT_UNAVAILABLE", "账号或昵称不可用，请更换后重试")
-			return
-		}
-		s.logger.Error("create game registration", "error", err, "loginName", registration.LoginName)
-		writeError(w, http.StatusInternalServerError, "REGISTRATION_FAILED", "注册失败，请稍后再试")
-		return
-	}
-	id, err := result.LastInsertId()
-	if err != nil {
-		s.logger.Error("read game registration id", "error", err, "loginName", registration.LoginName)
-		writeError(w, http.StatusInternalServerError, "REGISTRATION_FAILED", "注册已写入但返回结果异常，请勿重复提交")
-		return
-	}
-	// 注册是少数能拿到明文密码的入口，加密存一份给后台管理员查看；失败只记日志，不影响注册结果。
-	if err := s.savePlayerLoginPassword(r.Context(), registration.LoginName, registration.Password, playerPasswordSourceRegistration); err != nil {
-		s.logger.Error("save registration login password", "error", err, "loginName", registration.LoginName)
-	}
-
-	upperIDs := upperChain.IDs()
-	lowerCountsRefreshed := true
-	if err := refreshRegistrationLowerCounts(r.Context(), registrationConn, upperIDs); err != nil {
-		lowerCountsRefreshed = false
-		s.logger.Error("refresh registration lower counts", "error", err, "registrationId", id, "upperChain", upperIDs)
-		go s.retryRegistrationLowerCounts(upperIDs)
-	}
-
-	s.audit(r.Context(), nil, "game.registration.create", "third_marketing_info", numericID(id),
-		map[string]any{
-			"invitationCode":   registration.InvitationCode,
-			"loginName":        registration.LoginName,
-			"nickname":         registration.Nickname,
-			"avatarIndex":      registration.AvatarIndex,
-			"antiTheftEnabled": registration.AntiTheftEnabled,
-			"devicePlatform":   registration.DevicePlatform,
-			"deviceVersion":    registration.DeviceVersion,
-		}, nil, map[string]any{
-			"registrationId":       id,
-			"upperChain":           upperIDs,
-			"lowerCountsRefreshed": lowerCountsRefreshed,
-		}, 0, "游戏账号注册成功", clientIP(r))
-	go s.applyRegistrationAvatar(id, registration.AvatarIndex)
-	// 只有真正建号成功才计入配额，被拒的请求不会占用正常用户的额度。
-	s.registrationGuard.record(r.Context(), registrationEvent{
-		IPHash:    ipHash,
-		DeviceKey: deviceKey,
-		LoginName: registration.LoginName,
-		Result:    registrationResultOK,
-	})
-	s.logger.Info("registration completed", "loginName", registration.LoginName, "registrationId", id, "remote", ip)
-	writeData(w, http.StatusCreated, map[string]any{
-		"registrationId":   id,
-		"invitationCode":   registration.InvitationCode,
-		"loginName":        registration.LoginName,
-		"nickname":         registration.Nickname,
-		"avatarIndex":      registration.AvatarIndex,
-		"antiTheftEnabled": registration.AntiTheftEnabled,
-		"message":          registrationSuccessMessage(registration.AntiTheftEnabled),
-	})
+	writeData(w, outcome.Status, outcome.Data)
 }
 
 func setRegistrationCORS(w http.ResponseWriter) {

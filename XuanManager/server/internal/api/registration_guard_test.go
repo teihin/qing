@@ -143,7 +143,12 @@ func TestRegistrationGuardBanBlocksEvenBelowQuota(t *testing.T) {
 
 func TestGameRegistrationHoneypotRejectsAndBansIP(t *testing.T) {
 	// 显式开启蜜罐封禁：0 现在表示「关闭」，不再是「回落到 24 小时」。
-	handler := New(nil, config.Config{RegHoneypotBanHours: 24}, slog.Default())
+	handler := NewRegistrationOnly(nil, nil, config.Config{
+		RegHoneypotBanHours: 24,
+		RegAttempts10Min:    0,
+		RegIPHourly:         0,
+		RegIPDaily:          0,
+	}, slog.Default())
 
 	post := func(body string) *httptest.ResponseRecorder {
 		request := httptest.NewRequest(http.MethodPost, "/api/game/registrations", strings.NewReader(body))
@@ -196,5 +201,100 @@ func TestRegistrationGuardPrefersInjectedGlobalCounter(t *testing.T) {
 	}
 	if reason, _, _ := guard.blocked(ctx, registrationIPHash("203.0.113.43"), "", 99); reason != registrationBlockGlobalDaily {
 		t.Fatalf("reason = %q, want %q when injected count reaches limit", reason, registrationBlockGlobalDaily)
+	}
+}
+
+func TestRegistrationDeviceLimitSettings(t *testing.T) {
+	server := &Server{
+		cfg:    config.Config{RegDevicePubLimit: 2, RegDevicePubWindowHours: 1},
+		logger: slog.Default(),
+	}
+	limit, window := server.registrationDeviceLimit(context.Background())
+	if limit != 2 || window != time.Hour {
+		t.Fatalf("default = %d/%s, want 2/1h", limit, window)
+	}
+
+	server.settingValues = map[string]string{
+		settingRegistrationDeviceLimit:       "5",
+		settingRegistrationDeviceWindowHours: "3",
+	}
+	server.settingLoadedAt = time.Now()
+	limit, window = server.registrationDeviceLimit(context.Background())
+	if limit != 5 || window != 3*time.Hour {
+		t.Fatalf("database = %d/%s, want 5/3h", limit, window)
+	}
+
+	server.settingValues = map[string]string{
+		settingRegistrationDeviceLimit:       "0",
+		settingRegistrationDeviceWindowHours: "999",
+	}
+	server.settingLoadedAt = time.Now()
+	limit, window = server.registrationDeviceLimit(context.Background())
+	if limit != 2 || window != time.Hour {
+		t.Fatalf("invalid = %d/%s, want fallback 2/1h", limit, window)
+	}
+}
+
+func TestRegistrationStableDeviceLimitSettings(t *testing.T) {
+	server := &Server{cfg: config.Config{}, logger: slog.Default()}
+	limit, window := server.registrationStableDeviceLimit(context.Background())
+	if limit != 2 || window != time.Hour {
+		t.Fatalf("default = %d/%s, want 2/1h", limit, window)
+	}
+	server.settingValues = map[string]string{
+		settingRegistrationStableLimit:       "4",
+		settingRegistrationStableWindowHours: "6",
+	}
+	server.settingLoadedAt = time.Now()
+	limit, window = server.registrationStableDeviceLimit(context.Background())
+	if limit != 4 || window != 6*time.Hour {
+		t.Fatalf("database = %d/%s, want 4/6h", limit, window)
+	}
+}
+
+func TestRegistrationAttestConfigDefaultsAndOverride(t *testing.T) {
+	server := &Server{cfg: config.Config{RegAttestMode: "optional"}, logger: slog.Default()}
+	cfg := server.registrationAttestConfig(context.Background())
+	if cfg.Mode != "observe" || !cfg.Platforms["android"] || cfg.Platforms["ios"] {
+		t.Fatalf("default = %+v", cfg)
+	}
+	if cfg.VerifierReady {
+		t.Fatal("verifier must be not ready")
+	}
+	if cfg.Fallback != "restricted" || cfg.Rollout != 100 {
+		t.Fatalf("fallback/rollout = %s/%d", cfg.Fallback, cfg.Rollout)
+	}
+
+	server.settingValues = map[string]string{
+		settingRegistrationAttestMode:      "observe",
+		settingRegistrationAttestPlatforms: "android,web",
+		settingRegistrationAttestFallback:  "reject",
+		settingRegistrationAttestRollout:   "30",
+	}
+	server.settingLoadedAt = time.Now()
+	cfg = server.registrationAttestConfig(context.Background())
+	if cfg.Mode != "observe" || !cfg.Platforms["android"] || cfg.Platforms["ios"] || !cfg.Platforms["web"] {
+		t.Fatalf("override = %+v", cfg)
+	}
+	if cfg.Fallback != "reject" || cfg.Rollout != 30 {
+		t.Fatalf("fallback/rollout = %s/%d", cfg.Fallback, cfg.Rollout)
+	}
+}
+
+func TestStableDeviceWindowQuota(t *testing.T) {
+	guard := newRegistrationGuard(nil, config.Config{}, slog.Default())
+	server := &Server{registrationGuard: guard, logger: slog.Default()}
+	key := registrationStableKey("ios", "device-1")
+	ctx := context.Background()
+	for i := 0; i < 2; i++ {
+		guard.record(ctx, registrationEvent{IPHash: "ip", StableKey: key, Result: registrationResultOK})
+	}
+	allowed, code := server.registrationStableDeviceAllowed(ctx, key, 2, time.Hour)
+	if allowed || code != "STABLE_DEVICE_RATE_LIMIT" {
+		t.Fatalf("want blocked, got allowed=%v code=%s", allowed, code)
+	}
+	other := registrationStableKey("ios", "device-2")
+	if allowed, code := server.registrationStableDeviceAllowed(ctx, other, 2, time.Hour); !allowed {
+		t.Fatalf("other device blocked: %s", code)
 	}
 }

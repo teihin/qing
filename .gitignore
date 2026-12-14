@@ -52,3 +52,6 @@ hot-update-output/
 
 # Local Codex repair backups (conversation logs and private databases)
 /.codex-repair-backup*/
+
+# 注册客户端构建密钥：由 tools/generate_reg_secret.py --write 生成，不入库
+qing_reg_secret.h

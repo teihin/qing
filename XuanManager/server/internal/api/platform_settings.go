@@ -2,9 +2,11 @@ package api
 
 import (
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -16,13 +18,66 @@ import (
 // 注册是低频操作，10 秒延迟对后台改完立即生效的体感没影响，
 // 但能把每条注册请求一次查库降成基本不查。
 const (
-	settingRegistrationCaptcha    = "registration.captcha.enabled"
-	settingRegistrationDailyLimit = "registration.global_daily_limit"
-	platformSettingCacheTTL       = 10 * time.Second
+	settingRegistrationCaptcha           = "registration.captcha.enabled"
+	settingRegistrationDailyLimit        = "registration.global_daily_limit"
+	settingRegistrationDeviceLimit       = "registration.device_limit"
+	settingRegistrationDeviceWindowHours = "registration.device_window_hours"
+	settingRegistrationStableLimit       = "registration.stable_device_limit"
+	settingRegistrationStableWindowHours = "registration.stable_device_window_hours"
+	settingRegistrationFingerprintLimit  = "registration.fingerprint_limit"
+	settingRegistrationFingerprintHours  = "registration.fingerprint_window_hours"
+	settingRegistrationAttestMode        = "registration.attest_mode"
+	settingRegistrationAttestPlatforms   = "registration.attest_platforms"
+	settingRegistrationAttestFallback    = "registration.attest_fallback"
+	settingRegistrationAttestRollout     = "registration.attest_rollout"
+	settingAndroidPackageNames           = "registration.android_package_names"
+	settingAndroidSignatureSHA256        = "registration.android_signature_sha256"
+	settingRegistrationClientSecrets     = "registration.client_secrets"
+	platformSettingCacheTTL              = 10 * time.Second
 	// 全服日注册上限的默认值与取值范围：后台没配置或配置非法时按默认 300 生效。
 	defaultRegistrationDailyLimit = 300
 	maxRegistrationDailyLimit     = 100000
+	// 单设备滑动窗口默认 2 个 / 1 小时；窗口最大 168 小时（与注册事件保留 7 天对齐）。
+	defaultRegistrationDeviceLimit       = 2
+	defaultRegistrationDeviceWindowHours = 1
+	maxRegistrationDeviceLimit           = 1000
+	maxRegistrationDeviceWindowHours     = 168
+	defaultRegistrationStableLimit       = 2
+	defaultRegistrationStableWindowHours = 1
 )
+
+var androidPackagePattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$`)
+
+func androidCredentialsLookValid(packages, signatures string) bool {
+	packageOK := false
+	for _, item := range strings.Split(packages, ",") {
+		item = strings.TrimSpace(item)
+		if item == "" {
+			continue
+		}
+		if !androidPackagePattern.MatchString(item) {
+			return false
+		}
+		packageOK = true
+	}
+	signatureOK := false
+	for _, item := range strings.Split(signatures, ",") {
+		item = strings.TrimSpace(item)
+		if item == "" {
+			continue
+		}
+		if len(item) != 64 {
+			return false
+		}
+		for _, char := range item {
+			if !((char >= '0' && char <= '9') || (char >= 'a' && char <= 'f') || (char >= 'A' && char <= 'F')) {
+				return false
+			}
+		}
+		signatureOK = true
+	}
+	return packageOK && signatureOK
+}
 
 type platformSecuritySettings struct {
 	CaptchaEnabled bool `json:"captchaEnabled"`
@@ -30,10 +85,35 @@ type platformSecuritySettings struct {
 	// 后台用两者画进度条，运营能直观看到配额消耗情况。
 	DailyLimit int `json:"registrationDailyLimit"`
 	TodayCount int `json:"registrationTodayCount"`
+	// 单设备滑动窗口：window 小时内最多成功注册 limit 个账号。
+	DeviceLimit       int `json:"registrationDeviceLimit"`
+	DeviceWindowHours int `json:"registrationDeviceWindowHours"`
+	// L1 稳定设备（iOS Keychain / Android SSAID）。
+	StableDeviceLimit       int `json:"registrationStableDeviceLimit"`
+	StableDeviceWindowHours int `json:"registrationStableDeviceWindowHours"`
+	// 多因子指纹聚合：同一台机器在窗口内最多注册几个号；0 表示不限制。
+	FingerprintLimit       int `json:"registrationFingerprintLimit"`
+	FingerprintWindowHours int `json:"registrationFingerprintWindowHours"`
+	// L2 设备证明。
+	AttestMode          string   `json:"attestMode"`
+	AttestPlatforms     []string `json:"attestPlatforms"`
+	AttestFallback      string   `json:"attestFallback"`
+	AttestRollout       int      `json:"attestRollout"`
+	AttestVerifierReady bool     `json:"attestVerifierReady"`
+	// 安卓 Key Attestation 允许的包名/签名摘要，逗号分隔。
+	AndroidPackageNames    string `json:"androidPackageNames"`
+	AndroidSignatureSHA256 string `json:"androidSignatureSha256"`
+	// 原生构建密钥是否已配置（不在页面展示明文）。
+	ClientSecretsConfigured bool `json:"clientSecretsConfigured"`
+	// 已配置的构建密钥数量，便于运营核对是否轮换过多把。
+	ClientSecretCount int `json:"clientSecretCount"`
 }
 
 func (s *Server) loadPlatformSettings(ctx context.Context) map[string]string {
 	values := make(map[string]string)
+	if s.db == nil {
+		return values
+	}
 	rows, err := s.db.QueryContext(ctx, `SELECT setting_key, setting_value FROM mgr_platform_setting`)
 	if err != nil {
 		s.logger.Warn("read platform settings failed", "error", err)
@@ -89,6 +169,140 @@ func (s *Server) registrationGlobalDailyLimit(ctx context.Context) int {
 	return value
 }
 
+// registrationDeviceLimit 返回单设备滑动窗口配置（后台优先，env 兜底）。
+func (s *Server) registrationDeviceLimit(ctx context.Context) (int, time.Duration) {
+	limit := s.cfg.RegDevicePubLimit
+	if limit <= 0 {
+		limit = defaultRegistrationDeviceLimit
+	}
+	if raw := strings.TrimSpace(s.platformSetting(ctx, settingRegistrationDeviceLimit)); raw != "" {
+		if value, err := strconv.Atoi(raw); err == nil && value > 0 && value <= maxRegistrationDeviceLimit {
+			limit = value
+		}
+	}
+	hours := s.cfg.RegDevicePubWindowHours
+	if hours <= 0 {
+		hours = defaultRegistrationDeviceWindowHours
+	}
+	if raw := strings.TrimSpace(s.platformSetting(ctx, settingRegistrationDeviceWindowHours)); raw != "" {
+		if value, err := strconv.Atoi(raw); err == nil && value > 0 && value <= maxRegistrationDeviceWindowHours {
+			hours = value
+		}
+	}
+	return limit, time.Duration(hours) * time.Hour
+}
+
+// registrationStableDeviceLimit 返回稳定设备（重装不变）的滑动窗口配置。
+func (s *Server) registrationStableDeviceLimit(ctx context.Context) (int, time.Duration) {
+	limit := defaultRegistrationStableLimit
+	if raw := strings.TrimSpace(s.platformSetting(ctx, settingRegistrationStableLimit)); raw != "" {
+		if value, err := strconv.Atoi(raw); err == nil && value > 0 && value <= maxRegistrationDeviceLimit {
+			limit = value
+		}
+	}
+	hours := defaultRegistrationStableWindowHours
+	if raw := strings.TrimSpace(s.platformSetting(ctx, settingRegistrationStableWindowHours)); raw != "" {
+		if value, err := strconv.Atoi(raw); err == nil && value > 0 && value <= maxRegistrationDeviceWindowHours {
+			hours = value
+		}
+	}
+	return limit, time.Duration(hours) * time.Hour
+}
+
+// registrationFingerprintLimit 返回多因子指纹的聚合上限：同一指纹窗口内可注册的设备数。
+// 默认 0 表示不限制，避免一上线就把老客户端挡住。
+func (s *Server) registrationFingerprintLimit(ctx context.Context) (int, time.Duration) {
+	// 后台配置优先，env（XUAN_REG_FINGERPRINT_LIMIT）作为缺省兜底。
+	limit := s.cfg.RegFingerprintLimit
+	if limit < 0 || limit > maxRegistrationDeviceLimit {
+		limit = 0
+	}
+	if raw := strings.TrimSpace(s.platformSetting(ctx, settingRegistrationFingerprintLimit)); raw != "" {
+		if value, err := strconv.Atoi(raw); err == nil && value >= 0 && value <= maxRegistrationDeviceLimit {
+			limit = value
+		}
+	}
+	hours := s.cfg.RegFingerprintWindowHours
+	if hours <= 0 || hours > maxRegistrationDeviceWindowHours {
+		hours = 24
+	}
+	if raw := strings.TrimSpace(s.platformSetting(ctx, settingRegistrationFingerprintHours)); raw != "" {
+		if value, err := strconv.Atoi(raw); err == nil && value > 0 && value <= maxRegistrationDeviceWindowHours {
+			hours = value
+		}
+	}
+	return limit, time.Duration(hours) * time.Hour
+}
+
+type attestationConfig struct {
+	Mode          string
+	Platforms     map[string]bool
+	Fallback      string
+	Rollout       int
+	VerifierReady bool
+}
+
+func (c attestationConfig) applies(platform string) bool {
+	return c.Platforms[strings.ToLower(strings.TrimSpace(platform))]
+}
+
+// attestationVerifierReady 在校验器接入后改为 true；当前只有占位实现，
+// 所以后台只能开「关闭 / 观察」，不能开「强制」。
+func (s *Server) attestationVerifierReady(ctx context.Context) bool {
+	packages, signatures := s.androidStoredCredentials(ctx)
+	return androidCredentialsLookValid(packages, signatures)
+}
+
+func (s *Server) registrationAttestConfig(ctx context.Context) attestationConfig {
+	mode := strings.ToLower(strings.TrimSpace(s.platformSetting(ctx, settingRegistrationAttestMode)))
+	switch mode {
+	case "off", "observe", "enforce", "high_risk":
+	default:
+		switch strings.ToLower(strings.TrimSpace(s.cfg.RegAttestMode)) {
+		case "optional":
+			mode = "observe"
+		case "required":
+			mode = "enforce"
+		default:
+			mode = "off"
+		}
+	}
+
+	platforms := map[string]bool{"android": true}
+	if raw := strings.TrimSpace(s.platformSetting(ctx, settingRegistrationAttestPlatforms)); raw != "" {
+		parsed := map[string]bool{}
+		for _, part := range strings.Split(raw, ",") {
+			part = strings.ToLower(strings.TrimSpace(part))
+			if part == "android" || part == "ios" || part == "web" {
+				parsed[part] = true
+			}
+		}
+		if len(parsed) > 0 {
+			platforms = parsed
+		}
+	}
+
+	fallback := strings.ToLower(strings.TrimSpace(s.platformSetting(ctx, settingRegistrationAttestFallback)))
+	if fallback != "reject" && fallback != "restricted" {
+		fallback = "restricted"
+	}
+
+	rollout := 100
+	if raw := strings.TrimSpace(s.platformSetting(ctx, settingRegistrationAttestRollout)); raw != "" {
+		if value, err := strconv.Atoi(raw); err == nil && value >= 0 && value <= 100 {
+			rollout = value
+		}
+	}
+
+	return attestationConfig{
+		Mode:          mode,
+		Platforms:     platforms,
+		Fallback:      fallback,
+		Rollout:       rollout,
+		VerifierReady: s.attestationVerifierReady(ctx),
+	}
+}
+
 // registrationTodayCount 统计今天已成功注册的数量，用于后台进度条。
 // 口径与全服日上限一致：数游戏库里的真实账号，而不是注册事件流水，
 // 这样运营清理垃圾账号后计数会同步回落。
@@ -133,17 +347,72 @@ func (s *Server) invalidatePlatformSettings() {
 
 func (s *Server) handleGetPlatformSecurity(w http.ResponseWriter, r *http.Request, p principal) {
 	settings := s.loadPlatformSettings(r.Context())
+	deviceLimit, deviceWindow := s.registrationDeviceLimit(r.Context())
+	stableLimit, stableWindow := s.registrationStableDeviceLimit(r.Context())
+	fpLimit, fpWindow := s.registrationFingerprintLimit(r.Context())
+	attest := s.registrationAttestConfig(r.Context())
+	androidPackages, androidSignatures := s.androidAttestCredentials(r.Context())
+	platforms := make([]string, 0, len(attest.Platforms))
+	for _, name := range []string{"android", "ios", "web"} {
+		if attest.Platforms[name] {
+			platforms = append(platforms, name)
+		}
+	}
 	writeData(w, http.StatusOK, platformSecuritySettings{
-		CaptchaEnabled: strings.EqualFold(settings[settingRegistrationCaptcha], "true"),
-		DailyLimit:     s.registrationGlobalDailyLimit(r.Context()),
-		TodayCount:     s.registrationTodayCount(r.Context()),
+		CaptchaEnabled:          strings.EqualFold(settings[settingRegistrationCaptcha], "true"),
+		DailyLimit:              s.registrationGlobalDailyLimit(r.Context()),
+		TodayCount:              s.registrationTodayCount(r.Context()),
+		DeviceLimit:             deviceLimit,
+		DeviceWindowHours:       int(deviceWindow / time.Hour),
+		StableDeviceLimit:       stableLimit,
+		StableDeviceWindowHours: int(stableWindow / time.Hour),
+		FingerprintLimit:        fpLimit,
+		FingerprintWindowHours:  int(fpWindow / time.Hour),
+		AttestMode:              attest.Mode,
+		AttestPlatforms:         platforms,
+		AttestFallback:          attest.Fallback,
+		AttestRollout:           attest.Rollout,
+		AttestVerifierReady:     attest.VerifierReady,
+		AndroidPackageNames:     androidPackages,
+		AndroidSignatureSHA256:  androidSignatures,
+		ClientSecretsConfigured: s.clientSecretsConfigured(r.Context()),
+		ClientSecretCount:       len(s.clientSecretsList(r.Context())),
 	})
+}
+
+func (s *Server) clientSecretsConfigured(ctx context.Context) bool {
+	secrets, _ := s.registrationClientSecrets(ctx)
+	return len(secrets) > 0
+}
+
+func (s *Server) savePlatformSetting(ctx context.Context, key, value, operator string) error {
+	_, err := s.db.ExecContext(ctx, `INSERT INTO mgr_platform_setting (setting_key, setting_value, updated_by)
+VALUES (?, ?, ?)
+ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_by = VALUES(updated_by)`,
+		key, value, operator)
+	return err
 }
 
 type updatePlatformSecurityRequest struct {
 	CaptchaEnabled *bool `json:"captchaEnabled"`
-	// RegistrationDailyLimit 是全服日注册上限，不传表示只改验证码开关。
+	// RegistrationDailyLimit 是全服日注册上限，不传表示只改其它项。
 	RegistrationDailyLimit *int `json:"registrationDailyLimit"`
+	// 单设备滑动窗口：window 小时内最多成功注册 limit 个。
+	RegistrationDeviceLimit             *int `json:"registrationDeviceLimit"`
+	RegistrationDeviceWindowHours       *int `json:"registrationDeviceWindowHours"`
+	RegistrationStableDeviceLimit       *int `json:"registrationStableDeviceLimit"`
+	RegistrationStableDeviceWindowHours *int `json:"registrationStableDeviceWindowHours"`
+	// 指纹聚合：limit 传 0 表示关闭；窗口小时数与 stable 一样限制在 1..168。
+	RegistrationFingerprintLimit       *int     `json:"registrationFingerprintLimit"`
+	RegistrationFingerprintWindowHours *int     `json:"registrationFingerprintWindowHours"`
+	AttestMode                         *string  `json:"attestMode"`
+	AttestPlatforms                    []string `json:"attestPlatforms"`
+	AttestFallback                     *string  `json:"attestFallback"`
+	AttestRollout                      *int     `json:"attestRollout"`
+	AndroidPackageNames                *string  `json:"androidPackageNames"`
+	AndroidSignatureSHA256             *string  `json:"androidSignatureSha256"`
+	// ClientSecrets 传空表示不改；传值表示整体覆盖（64 位十六进制，逗号分隔）。
+	ClientSecrets *string `json:"clientSecrets"`
 }
 
 func (s *Server) handleUpdatePlatformSecurity(w http.ResponseWriter, r *http.Request, p principal) {
@@ -152,7 +421,26 @@ func (s *Server) handleUpdatePlatformSecurity(w http.ResponseWriter, r *http.Req
 		writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "请求格式错误")
 		return
 	}
-	if req.CaptchaEnabled == nil && req.RegistrationDailyLimit == nil {
+	currentAndroidPackages, currentAndroidSignatures := s.androidStoredCredentials(r.Context())
+	nextAndroidPackages, nextAndroidSignatures := currentAndroidPackages, currentAndroidSignatures
+	if req.AndroidPackageNames != nil {
+		nextAndroidPackages = strings.TrimSpace(*req.AndroidPackageNames)
+	}
+	if req.AndroidSignatureSHA256 != nil {
+		nextAndroidSignatures = strings.TrimSpace(*req.AndroidSignatureSHA256)
+	}
+	if (req.AndroidPackageNames != nil || req.AndroidSignatureSHA256 != nil) &&
+		(strings.TrimSpace(nextAndroidPackages) != "" || strings.TrimSpace(nextAndroidSignatures) != "") &&
+		!androidCredentialsLookValid(nextAndroidPackages, nextAndroidSignatures) {
+		writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "安卓包名或签名证书格式不正确")
+		return
+	}
+	androidReady := androidCredentialsLookValid(nextAndroidPackages, nextAndroidSignatures)
+	if req.CaptchaEnabled == nil && req.RegistrationDailyLimit == nil &&
+		req.RegistrationDeviceLimit == nil && req.RegistrationDeviceWindowHours == nil &&
+		req.RegistrationStableDeviceLimit == nil && req.RegistrationStableDeviceWindowHours == nil &&
+		req.AttestMode == nil && req.AttestPlatforms == nil && req.AttestFallback == nil && req.AttestRollout == nil &&
+		req.AndroidPackageNames == nil && req.AndroidSignatureSHA256 == nil {
 		writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "缺少需要修改的配置项")
 		return
 	}
@@ -162,9 +450,85 @@ func (s *Server) handleUpdatePlatformSecurity(w http.ResponseWriter, r *http.Req
 			return
 		}
 	}
+	if req.RegistrationDeviceLimit != nil {
+		if *req.RegistrationDeviceLimit <= 0 || *req.RegistrationDeviceLimit > maxRegistrationDeviceLimit {
+			writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "单设备注册数必须是 1 到 1000 之间的整数")
+			return
+		}
+	}
+	if req.RegistrationDeviceWindowHours != nil {
+		if *req.RegistrationDeviceWindowHours <= 0 || *req.RegistrationDeviceWindowHours > maxRegistrationDeviceWindowHours {
+			writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "统计窗口必须是 1 到 168 小时之间的整数")
+			return
+		}
+	}
+	if req.RegistrationStableDeviceLimit != nil {
+		if *req.RegistrationStableDeviceLimit <= 0 || *req.RegistrationStableDeviceLimit > maxRegistrationDeviceLimit {
+			writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "稳定设备注册数必须是 1 到 1000 之间的整数")
+			return
+		}
+	}
+	if req.RegistrationStableDeviceWindowHours != nil {
+		if *req.RegistrationStableDeviceWindowHours <= 0 || *req.RegistrationStableDeviceWindowHours > maxRegistrationDeviceWindowHours {
+			writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "稳定设备统计窗口必须是 1 到 168 小时之间的整数")
+			return
+		}
+	}
+	if req.AttestMode != nil {
+		switch strings.ToLower(strings.TrimSpace(*req.AttestMode)) {
+		case "off", "observe", "enforce", "high_risk":
+		default:
+			writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "设备证明模式不正确")
+			return
+		}
+		mode := strings.ToLower(strings.TrimSpace(*req.AttestMode))
+		if (mode == "enforce" || mode == "high_risk") && !androidReady {
+			writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "请先填写有效的安卓包名和签名证书，再选择强制")
+			return
+		}
+	}
+	if req.AttestPlatforms != nil {
+		if len(req.AttestPlatforms) == 0 {
+			writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "至少选择一个生效端")
+			return
+		}
+		for _, platform := range req.AttestPlatforms {
+			switch strings.ToLower(strings.TrimSpace(platform)) {
+			case "android", "ios", "web":
+			default:
+				writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "生效端只能是安卓、苹果或网页")
+				return
+			}
+		}
+	}
+	if req.AttestFallback != nil {
+		switch strings.ToLower(strings.TrimSpace(*req.AttestFallback)) {
+		case "reject", "restricted":
+		default:
+			writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "失败处理方式不正确")
+			return
+		}
+	}
+	if req.AttestRollout != nil {
+		if *req.AttestRollout < 0 || *req.AttestRollout > 100 {
+			writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "灰度比例必须是 0 到 100 之间的整数")
+			return
+		}
+	}
+
+	previousLimit, previousWindow := s.registrationDeviceLimit(r.Context())
+	previousStableLimit, previousStableWindow := s.registrationStableDeviceLimit(r.Context())
+	previousAttest := s.registrationAttestConfig(r.Context())
 	previous := platformSecuritySettings{
-		CaptchaEnabled: s.registrationCaptchaEnabled(r.Context()),
-		DailyLimit:     s.registrationGlobalDailyLimit(r.Context()),
+		CaptchaEnabled:          s.registrationCaptchaEnabled(r.Context()),
+		DailyLimit:              s.registrationGlobalDailyLimit(r.Context()),
+		DeviceLimit:             previousLimit,
+		DeviceWindowHours:       int(previousWindow / time.Hour),
+		StableDeviceLimit:       previousStableLimit,
+		StableDeviceWindowHours: int(previousStableWindow / time.Hour),
+		AttestMode:              previousAttest.Mode,
+		AttestFallback:          previousAttest.Fallback,
+		AttestRollout:           previousAttest.Rollout,
 	}
 	changes := map[string]any{}
 	if req.CaptchaEnabled != nil {
@@ -172,29 +536,144 @@ func (s *Server) handleUpdatePlatformSecurity(w http.ResponseWriter, r *http.Req
 		if *req.CaptchaEnabled {
 			value = "true"
 		}
-		if _, err := s.db.ExecContext(r.Context(), `INSERT INTO mgr_platform_setting (setting_key, setting_value, updated_by)
-VALUES (?, ?, ?)
-ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_by = VALUES(updated_by)`,
-			settingRegistrationCaptcha, value, p.Username); err != nil {
+		if err := s.savePlatformSetting(r.Context(), settingRegistrationCaptcha, value, p.Username); err != nil {
 			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
 			return
 		}
 		changes["captchaEnabled"] = *req.CaptchaEnabled
 	}
 	if req.RegistrationDailyLimit != nil {
-		if _, err := s.db.ExecContext(r.Context(), `INSERT INTO mgr_platform_setting (setting_key, setting_value, updated_by)
-VALUES (?, ?, ?)
-ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_by = VALUES(updated_by)`,
-			settingRegistrationDailyLimit, strconv.Itoa(*req.RegistrationDailyLimit), p.Username); err != nil {
+		if err := s.savePlatformSetting(r.Context(), settingRegistrationDailyLimit, strconv.Itoa(*req.RegistrationDailyLimit), p.Username); err != nil {
 			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
 			return
 		}
 		changes["registrationDailyLimit"] = *req.RegistrationDailyLimit
 	}
+	if req.RegistrationDeviceLimit != nil {
+		if err := s.savePlatformSetting(r.Context(), settingRegistrationDeviceLimit, strconv.Itoa(*req.RegistrationDeviceLimit), p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes["registrationDeviceLimit"] = *req.RegistrationDeviceLimit
+	}
+	if req.RegistrationDeviceWindowHours != nil {
+		if err := s.savePlatformSetting(r.Context(), settingRegistrationDeviceWindowHours, strconv.Itoa(*req.RegistrationDeviceWindowHours), p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes["registrationDeviceWindowHours"] = *req.RegistrationDeviceWindowHours
+	}
+	if req.RegistrationStableDeviceLimit != nil {
+		if err := s.savePlatformSetting(r.Context(), settingRegistrationStableLimit, strconv.Itoa(*req.RegistrationStableDeviceLimit), p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes["registrationStableDeviceLimit"] = *req.RegistrationStableDeviceLimit
+	}
+	if req.RegistrationStableDeviceWindowHours != nil {
+		if err := s.savePlatformSetting(r.Context(), settingRegistrationStableWindowHours, strconv.Itoa(*req.RegistrationStableDeviceWindowHours), p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes["registrationStableDeviceWindowHours"] = *req.RegistrationStableDeviceWindowHours
+	}
+	if req.RegistrationFingerprintLimit != nil {
+		if err := s.savePlatformSetting(r.Context(), settingRegistrationFingerprintLimit, strconv.Itoa(*req.RegistrationFingerprintLimit), p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes["registrationFingerprintLimit"] = *req.RegistrationFingerprintLimit
+	}
+	if req.RegistrationFingerprintWindowHours != nil {
+		if err := s.savePlatformSetting(r.Context(), settingRegistrationFingerprintHours, strconv.Itoa(*req.RegistrationFingerprintWindowHours), p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes["registrationFingerprintWindowHours"] = *req.RegistrationFingerprintWindowHours
+	}
+	if req.ClientSecrets != nil {
+		normalized, err := normalizeClientSecrets(*req.ClientSecrets)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+			return
+		}
+		if err := s.savePlatformSetting(r.Context(), settingRegistrationClientSecrets, normalized, p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		// 只记录把数，不记录内容。
+		changes["clientSecretCount"] = len(s.clientSecretsList(r.Context()))
+	}
+	if req.AttestMode != nil {
+		mode := strings.ToLower(strings.TrimSpace(*req.AttestMode))
+		if err := s.savePlatformSetting(r.Context(), settingRegistrationAttestMode, mode, p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes["attestMode"] = mode
+	}
+	if req.AttestPlatforms != nil {
+		platforms := make([]string, 0, len(req.AttestPlatforms))
+		for _, platform := range req.AttestPlatforms {
+			platforms = append(platforms, strings.ToLower(strings.TrimSpace(platform)))
+		}
+		if err := s.savePlatformSetting(r.Context(), settingRegistrationAttestPlatforms, strings.Join(platforms, ","), p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes["attestPlatforms"] = platforms
+	}
+	if req.AttestFallback != nil {
+		fallback := strings.ToLower(strings.TrimSpace(*req.AttestFallback))
+		if err := s.savePlatformSetting(r.Context(), settingRegistrationAttestFallback, fallback, p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes["attestFallback"] = fallback
+	}
+	if req.AttestRollout != nil {
+		if err := s.savePlatformSetting(r.Context(), settingRegistrationAttestRollout, strconv.Itoa(*req.AttestRollout), p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes["attestRollout"] = *req.AttestRollout
+	}
+	if req.AndroidPackageNames != nil {
+		value := strings.TrimSpace(*req.AndroidPackageNames)
+		if err := s.savePlatformSetting(r.Context(), settingAndroidPackageNames, value, p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes["androidPackageNames"] = value
+	}
+	if req.AndroidSignatureSHA256 != nil {
+		value := strings.ToLower(strings.TrimSpace(*req.AndroidSignatureSHA256))
+		if err := s.savePlatformSetting(r.Context(), settingAndroidSignatureSHA256, value, p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes["androidSignatureSha256"] = value
+	}
 	s.invalidatePlatformSettings()
+
+	currentLimit, currentWindow := s.registrationDeviceLimit(r.Context())
+	currentStableLimit, currentStableWindow := s.registrationStableDeviceLimit(r.Context())
+	currentFpLimit, currentFpWindow := s.registrationFingerprintLimit(r.Context())
+	currentAttest := s.registrationAttestConfig(r.Context())
 	current := platformSecuritySettings{
-		CaptchaEnabled: s.registrationCaptchaEnabled(r.Context()),
-		DailyLimit:     s.registrationGlobalDailyLimit(r.Context()),
+		CaptchaEnabled:          s.registrationCaptchaEnabled(r.Context()),
+		DailyLimit:              s.registrationGlobalDailyLimit(r.Context()),
+		DeviceLimit:             currentLimit,
+		DeviceWindowHours:       int(currentWindow / time.Hour),
+		StableDeviceLimit:       currentStableLimit,
+		StableDeviceWindowHours: int(currentStableWindow / time.Hour),
+		FingerprintLimit:        currentFpLimit,
+		FingerprintWindowHours:  int(currentFpWindow / time.Hour),
+		AttestMode:              currentAttest.Mode,
+		AttestFallback:          currentAttest.Fallback,
+		AttestRollout:           currentAttest.Rollout,
+		ClientSecretsConfigured: s.clientSecretsConfigured(r.Context()),
+		ClientSecretCount:       len(s.clientSecretsList(r.Context())),
 	}
 	if req.CaptchaEnabled != nil {
 		current.CaptchaEnabled = *req.CaptchaEnabled
@@ -202,9 +681,93 @@ ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_by = VALU
 	if req.RegistrationDailyLimit != nil {
 		current.DailyLimit = *req.RegistrationDailyLimit
 	}
+	if req.RegistrationDeviceLimit != nil {
+		current.DeviceLimit = *req.RegistrationDeviceLimit
+	}
+	if req.RegistrationDeviceWindowHours != nil {
+		current.DeviceWindowHours = *req.RegistrationDeviceWindowHours
+	}
+	if req.RegistrationStableDeviceLimit != nil {
+		current.StableDeviceLimit = *req.RegistrationStableDeviceLimit
+	}
+	if req.RegistrationStableDeviceWindowHours != nil {
+		current.StableDeviceWindowHours = *req.RegistrationStableDeviceWindowHours
+	}
+	if req.RegistrationFingerprintLimit != nil {
+		current.FingerprintLimit = *req.RegistrationFingerprintLimit
+	}
+	if req.RegistrationFingerprintWindowHours != nil {
+		current.FingerprintWindowHours = *req.RegistrationFingerprintWindowHours
+	}
+	if req.AttestMode != nil {
+		current.AttestMode = strings.ToLower(strings.TrimSpace(*req.AttestMode))
+	}
+	if req.AttestPlatforms != nil {
+		current.AttestPlatforms = req.AttestPlatforms
+	}
+	if req.AttestFallback != nil {
+		current.AttestFallback = strings.ToLower(strings.TrimSpace(*req.AttestFallback))
+	}
+	if req.AttestRollout != nil {
+		current.AttestRollout = *req.AttestRollout
+	}
+	if req.AndroidPackageNames != nil {
+		current.AndroidPackageNames = strings.TrimSpace(*req.AndroidPackageNames)
+	}
+	if req.AndroidSignatureSHA256 != nil {
+		current.AndroidSignatureSHA256 = strings.ToLower(strings.TrimSpace(*req.AndroidSignatureSHA256))
+	}
 	current.TodayCount = s.registrationTodayCount(r.Context())
-	s.audit(r.Context(), &p, "configuration.security.update", "platform_setting", settingRegistrationCaptcha,
-		nil, map[string]any{"captchaEnabled": previous.CaptchaEnabled, "registrationDailyLimit": previous.DailyLimit},
-		changes, 0, "", clientIP(r))
+	current.AttestVerifierReady = androidReady
+	if current.AndroidPackageNames == "" || current.AndroidSignatureSHA256 == "" {
+		current.AndroidPackageNames, current.AndroidSignatureSHA256 = s.androidAttestCredentials(r.Context())
+	}
+	s.audit(r.Context(), &p, "configuration.security.update", "platform_setting", "registration",
+		nil, map[string]any{
+			"captchaEnabled":                      previous.CaptchaEnabled,
+			"registrationDailyLimit":              previous.DailyLimit,
+			"registrationDeviceLimit":             previous.DeviceLimit,
+			"registrationDeviceWindowHours":       previous.DeviceWindowHours,
+			"registrationStableDeviceLimit":       previous.StableDeviceLimit,
+			"registrationStableDeviceWindowHours": previous.StableDeviceWindowHours,
+			"attestMode":                          previous.AttestMode,
+			"attestFallback":                      previous.AttestFallback,
+			"attestRollout":                       previous.AttestRollout,
+		}, changes, 0, "", clientIP(r))
 	writeData(w, http.StatusOK, current)
+}
+
+// clientSecretsList 返回当前生效的构建密钥（仅供后台显示数量/校验新值，不回显内容）。
+func (s *Server) clientSecretsList(ctx context.Context) [][]byte {
+	secrets, _ := s.registrationClientSecrets(ctx)
+	return secrets
+}
+
+// normalizeClientSecrets 校验后台输入的构建密钥：64 位十六进制，逗号分隔，去重保序。
+// 返回空串表示清空（等于不再强制 proof，由 attest_mode 决定是否拦）。
+func normalizeClientSecrets(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", nil
+	}
+	seen := map[string]bool{}
+	values := make([]string, 0, 4)
+	for _, item := range strings.Split(raw, ",") {
+		item = strings.ToLower(strings.TrimSpace(item))
+		if item == "" {
+			continue
+		}
+		if len(item) != 64 {
+			return "", errors.New("构建密钥必须是 64 位十六进制")
+		}
+		if _, err := hex.DecodeString(item); err != nil {
+			return "", errors.New("构建密钥必须是 64 位十六进制")
+		}
+		if seen[item] {
+			continue
+		}
+		seen[item] = true
+		values = append(values, item)
+	}
+	return strings.Join(values, ","), nil
 }

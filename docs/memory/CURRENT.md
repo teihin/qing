@@ -1,14 +1,21 @@
 # qing 当前状态
 
-更新时间：2026-12-08
+更新时间：2026-12-13
 
 规则见 `AGENTS.md`；版本与 UI 见 [决策](DECISIONS.md)、[专题](topics/v7-ui.md)。未发布与待验证汇总见[剩余问题清单](handoffs/2026-10-28-open-issues-backlog.md)。
 
+## 2026-12-13 V10 启动/热更页换皮
+
+- `panelUpdate` 已完成，切图在 `assets/V10/00-启动更新/`；待验收。见[交接](handoffs/2026-12-13-v10-login-design.md)。
+
+## 2026-12-13 注册安全通道（正式服已部署）
+
+- 注册改 WS 安全通道，正式服 HTTP 已 410；邀请码可选、设备 2/小时；安卓 L2 已落；原生注册核心与服务端 v2 证明已起步，待桥接/真机。
+- 见[交接](handoffs/2026-12-13-registration-secure-channel.md)。
+
 ## 12-08 节点撞号 / 改承载无效
 
-- 启动节点不新增、srv-01 承载 20/10 跳；改承载回弹、重启后回到启动参数。
-- 三因：编号只看内存 map 不查库 → 与手工 srv-01 撞号；agent 收到 WS 命令只入队不消费 → 命令过期；注册/心跳用上报值覆盖 `max_robots`。
-- 已修上正式服：启动前恢复 /proc + 保留在线 `srv-*`；补 `<-a.commands`；承载改后台为准。srv-01/02 各 10 台、容量 20。见[交接](handoffs/2026-12-08-worker-code-duplicate.md)。
+- 三因：编号只看内存 map 不查库、agent 不消费 WS 命令、注册/心跳覆盖 max_robots；已修上正式服（srv-01/02 各 10 台，容量 20）。见[交接](handoffs/2026-12-08-worker-code-duplicate.md)。
 
 ## 12-07 机器人 v6
 
@@ -16,8 +23,7 @@
 
 ## 2026-12-05 机器人拟人决策器 v1
 
-- 正式库 393,680 条动作训练 LightGBM；冷启动 Top-1 87.51%，强牌前两圈弃牌率 实际 26.15% / 模型 23.03%；模型 2.56 MB。
-- 已上正式服：srv-01/02 已重启，9 台加载模型（neutral 0.7+规则0.3；win/lose 0.3+意图；人设1）；强牌误弃已修。见[交接](handoffs/2026-12-05-robot-human-policy-training.md)。`policy.env` 改 `off` 即回退。
+- 393,680 条动作训练 LightGBM，冷启动 Top-1 87.51%；已上正式服 9 台，policy.env=off 回退。见[交接](handoffs/2026-12-05-robot-human-policy-training.md)。
 
 ## 2026-12-05 机器人详情日志
 

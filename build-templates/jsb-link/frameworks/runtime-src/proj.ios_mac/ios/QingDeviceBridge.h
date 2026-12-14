@@ -5,6 +5,7 @@ NS_ASSUME_NONNULL_BEGIN
 @interface QingDeviceBridge : NSObject
 
 + (NSString *)GetDeviceId;
++ (NSString *)RandomHex:(int)byteCount;
 
 @end
 

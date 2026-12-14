@@ -170,6 +170,7 @@ type registrationDimension string
 const (
 	registrationDimensionIP     registrationDimension = "ip"
 	registrationDimensionDevice registrationDimension = "device"
+	registrationDimensionStable registrationDimension = "stable"
 	registrationDimensionGlobal registrationDimension = "global"
 )
 
@@ -188,6 +189,9 @@ func (g *registrationGuard) countOK(ctx context.Context, dimension registrationD
 		args = []any{value, since}
 	case registrationDimensionDevice:
 		query = `SELECT COUNT(*), MIN(created_at) FROM mgr_registration_event WHERE result = 'ok' AND device_key = ? AND created_at >= ?`
+		args = []any{value, since}
+	case registrationDimensionStable:
+		query = `SELECT COUNT(*), MIN(created_at) FROM mgr_registration_event WHERE result = 'ok' AND stable_key = ? AND created_at >= ?`
 		args = []any{value, since}
 	}
 
@@ -209,6 +213,8 @@ func (g *registrationGuard) memoryCount(dimension registrationDimension, value s
 		key = "ip:" + value
 	case registrationDimensionDevice:
 		key = "dev:" + value
+	case registrationDimensionStable:
+		key = "stable:" + value
 	}
 	count := 0
 	var oldest time.Time
@@ -227,6 +233,7 @@ func (g *registrationGuard) memoryCount(dimension registrationDimension, value s
 type registrationEvent struct {
 	IPHash    string
 	DeviceKey string
+	StableKey string
 	LoginName string
 	Result    string
 	RiskScore int
@@ -243,6 +250,9 @@ func (g *registrationGuard) record(ctx context.Context, event registrationEvent)
 			if event.DeviceKey != "" {
 				g.memory["dev:"+event.DeviceKey] = append(g.memory["dev:"+event.DeviceKey], time.Now())
 			}
+			if event.StableKey != "" {
+				g.memory["stable:"+event.StableKey] = append(g.memory["stable:"+event.StableKey], time.Now())
+			}
 			g.memory[key] = append(g.memory[key], time.Now())
 		}
 		g.mu.Unlock()
@@ -257,8 +267,8 @@ func (g *registrationGuard) record(ctx context.Context, event registrationEvent)
 	writeCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	if _, err := g.db.ExecContext(writeCtx, `INSERT INTO mgr_registration_event
-(ip_hash, device_key, login_name, result, risk_score) VALUES (?, ?, ?, ?, ?)`,
-		event.IPHash, event.DeviceKey, event.LoginName, event.Result, event.RiskScore); err != nil {
+(ip_hash, device_key, stable_key, login_name, result, risk_score) VALUES (?, ?, ?, ?, ?, ?)`,
+		event.IPHash, event.DeviceKey, event.StableKey, event.LoginName, event.Result, event.RiskScore); err != nil {
 		g.logger.Warn("record registration event failed", "error", err, "result", event.Result)
 	}
 }
@@ -364,4 +374,44 @@ func startOfToday(now time.Time) time.Time {
 
 func startOfTomorrow(now time.Time) time.Time {
 	return startOfToday(now).Add(24 * time.Hour)
+}
+
+// saltGate 按设备号限制「领取一次性证明盐」的频率。
+// 目的是防止只建立连接刷盐：真正的注册还要过配额，但刷盐会白耗服务端资源。
+type saltGate struct {
+	mu     sync.Mutex
+	seen   map[string][]time.Time
+	limit  int
+	window time.Duration
+}
+
+func newSaltGate(limit int, window time.Duration) *saltGate {
+	return &saltGate{seen: map[string][]time.Time{}, limit: limit, window: window}
+}
+
+// allow 返回该设备是否还能领取盐；limit<=0 表示不限制。
+func (g *saltGate) allow(key string, now time.Time) bool {
+	if g == nil || g.limit <= 0 {
+		return true
+	}
+	key = strings.TrimSpace(key)
+	if key == "" {
+		// 没有设备号的请求不发放盐，交给后续校验拒绝。
+		return false
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	cutoff := now.Add(-g.window)
+	kept := make([]time.Time, 0, len(g.seen[key]))
+	for _, at := range g.seen[key] {
+		if at.After(cutoff) {
+			kept = append(kept, at)
+		}
+	}
+	if len(kept) >= g.limit {
+		g.seen[key] = kept
+		return false
+	}
+	g.seen[key] = append(kept, now)
+	return true
 }

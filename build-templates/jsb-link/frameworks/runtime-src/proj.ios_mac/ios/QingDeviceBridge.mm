@@ -58,4 +58,20 @@ static NSString *const QingDeviceIdentityAccount = @"primary";
     return @"";
 }
 
++ (NSString *)RandomHex:(int)byteCount
+{
+    if (byteCount <= 0 || byteCount > 256) {
+        return @"";
+    }
+    uint8_t buffer[256];
+    if (SecRandomCopyBytes(kSecRandomDefault, (size_t)byteCount, buffer) != errSecSuccess) {
+        return @"";
+    }
+    NSMutableString *hex = [NSMutableString stringWithCapacity:(NSUInteger)byteCount * 2];
+    for (int index = 0; index < byteCount; index++) {
+        [hex appendFormat:@"%02x", buffer[index]];
+    }
+    return hex;
+}
+
 @end

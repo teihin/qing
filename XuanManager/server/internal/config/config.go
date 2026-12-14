@@ -52,6 +52,34 @@ type Config struct {
 	// 配了就在这个端口上只开放注册接口并关闭 keep-alive，便于四层代理按连接数限速；
 	// 留空表示不单独开端口，注册仍走主服务。
 	RegistrationAddr string
+	// 注册安全通道（WS）与旧 HTTP 接口开关。新版本只走 WS；HTTP 默认关闭，
+	// 避免攻击者绕过通道直接 POST。
+	RegWSEnabled   bool
+	RegHTTPEnabled bool
+	// 邀请码是否必填。默认 false：任意注册；填了仍然校验并归属上级。
+	RegInvitationRequired bool
+	// 服务端长期签名密钥：优先用 XUAN_REG_SERVER_KEY（base64 PKCS8），
+	// 否则从 XUAN_REG_SERVER_KEY_FILE 读取；都没有时启动生成临时密钥（仅开发）。
+	RegServerKey     string
+	RegServerKeyFile string
+	// attestation 模式：off / optional / required。
+	RegAttestMode string
+	// Android Key Attestation 校验所需的包名与签名证书 SHA-256（逗号分隔多证书）。
+	RegAndroidPackage         string
+	RegClientSecrets          string
+	RegAndroidSignatureSHA256 string
+	// 人工确认校验器已在真机验证通过后才置 true；避免配置了包名/证书就自动解锁“强制”。
+	RegAttestVerifierReady bool
+	// 设备公钥配额：window 小时内最多 limit 个成功注册。
+	// 后台 mgr_platform_setting 优先，env 只作为缺省兜底。
+	RegDevicePubLimit       int
+	RegDevicePubWindowHours int
+	// 多因子指纹聚合：同一指纹窗口内可注册的设备数上限；0 表示不限制。
+	RegFingerprintLimit int
+	// RegFingerprintWindowHours 是上面窗口的小时数，默认 24。
+	RegFingerprintWindowHours int
+	// PoW 难度（前导 0 位数），默认 16。
+	RegPowDifficulty int
 
 	// PayBaseURL 是玩家付款链接的对外域名（只到域名/端口，不含路径），
 	// 留空则用后台自己所在的域名；后台在「网页支付 → 付款链接域名」里改的值优先。
@@ -113,13 +141,55 @@ func Load() (Config, error) {
 		// 默认只开 IP 两档：一个 IP 一小时注册 20 个号已经明显不正常，而网吧/同一 WiFi
 		// 短时间多人注册也很少到 20。设备维度和全局兜底默认关闭，等真被打时
 		// 再用环境变量打开，避免误伤正常玩家。
-		RegAttempts10Min:    envInt("XUAN_REG_ATTEMPTS_10MIN", 20),
-		RegIPHourly:         envInt("XUAN_REG_IP_HOURLY", 20),
-		RegIPDaily:          envInt("XUAN_REG_IP_DAILY", 20),
-		RegDeviceDaily:      envInt("XUAN_REG_DEVICE_DAILY", 0),
-		RegGlobalDaily:      envInt("XUAN_REG_GLOBAL_DAILY", 0),
-		RegHoneypotBanHours: envInt("XUAN_REG_HONEYPOT_BAN_HOURS", 24),
-		RegistrationAddr:    strings.TrimSpace(env("XUAN_REGISTRATION_ADDR", "")),
+		RegAttempts10Min:          envInt("XUAN_REG_ATTEMPTS_10MIN", 20),
+		RegIPHourly:               envInt("XUAN_REG_IP_HOURLY", 20),
+		RegIPDaily:                envInt("XUAN_REG_IP_DAILY", 20),
+		RegDeviceDaily:            envInt("XUAN_REG_DEVICE_DAILY", 0),
+		RegGlobalDaily:            envInt("XUAN_REG_GLOBAL_DAILY", 0),
+		RegFingerprintLimit:       envInt("XUAN_REG_FINGERPRINT_LIMIT", 0),
+		RegFingerprintWindowHours: envInt("XUAN_REG_FINGERPRINT_HOURS", 24),
+		RegHoneypotBanHours:       envInt("XUAN_REG_HONEYPOT_BAN_HOURS", 24),
+		RegistrationAddr:          strings.TrimSpace(env("XUAN_REGISTRATION_ADDR", "")),
+	}
+	regWS, err := envBool("XUAN_REG_WS_ENABLED", true)
+	if err != nil {
+		return Config{}, err
+	}
+	regHTTP, err := envBool("XUAN_REG_HTTP_ENABLED", false)
+	if err != nil {
+		return Config{}, err
+	}
+	regInvitation, err := envBool("XUAN_REG_INVITATION_REQUIRED", false)
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.RegWSEnabled = regWS
+	cfg.RegHTTPEnabled = regHTTP
+	cfg.RegInvitationRequired = regInvitation
+	cfg.RegServerKey = strings.TrimSpace(os.Getenv("XUAN_REG_SERVER_KEY"))
+	cfg.RegServerKeyFile = env("XUAN_REG_SERVER_KEY_FILE", "/www/.xuanmanager/reg_server_key")
+	cfg.RegAttestMode = strings.ToLower(strings.TrimSpace(env("XUAN_REG_ATTEST_MODE", "optional")))
+	cfg.RegAndroidPackage = strings.TrimSpace(os.Getenv("XUAN_REG_ANDROID_PACKAGE"))
+	cfg.RegClientSecrets = strings.TrimSpace(os.Getenv("XUAN_REG_CLIENT_SECRETS"))
+	cfg.RegAndroidSignatureSHA256 = strings.TrimSpace(os.Getenv("XUAN_REG_ANDROID_SIGNATURE_SHA256"))
+	verifierReady, err := envBool("XUAN_REG_ATTEST_VERIFIER_READY", false)
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.RegAttestVerifierReady = verifierReady
+	cfg.RegDevicePubLimit = envInt("XUAN_REG_DEVICE_PUB_LIMIT", 2)
+	cfg.RegDevicePubWindowHours = envInt("XUAN_REG_DEVICE_PUB_WINDOW_HOURS", 1)
+	cfg.RegPowDifficulty = envInt("XUAN_REG_POW_DIFFICULTY", 16)
+	switch cfg.RegAttestMode {
+	case "off", "optional", "required":
+	default:
+		return Config{}, fmt.Errorf("XUAN_REG_ATTEST_MODE 必须是 off、optional 或 required")
+	}
+	if cfg.RegPowDifficulty < 0 || cfg.RegPowDifficulty > 28 {
+		return Config{}, fmt.Errorf("XUAN_REG_POW_DIFFICULTY 必须在 0 到 28 之间")
+	}
+	if cfg.RegDevicePubLimit < 0 || cfg.RegDevicePubWindowHours < 0 {
+		return Config{}, fmt.Errorf("XUAN_REG_DEVICE_PUB_LIMIT / XUAN_REG_DEVICE_PUB_WINDOW_HOURS 不能为负数")
 	}
 
 	if cfg.DBUser == "" || cfg.DBPassword == "" {
@@ -267,4 +337,16 @@ func envInt(name string, fallback int) int {
 		return fallback
 	}
 	return value
+}
+
+func envBool(name string, fallback bool) (bool, error) {
+	raw := strings.TrimSpace(os.Getenv(name))
+	if raw == "" {
+		return fallback, nil
+	}
+	value, err := strconv.ParseBool(raw)
+	if err != nil {
+		return false, fmt.Errorf("%s 必须是 true 或 false", name)
+	}
+	return value, nil
 }

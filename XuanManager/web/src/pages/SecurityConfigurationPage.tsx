@@ -6,6 +6,21 @@ type SecuritySettings = {
   captchaEnabled: boolean;
   registrationDailyLimit: number;
   registrationTodayCount: number;
+  registrationDeviceLimit: number;
+  registrationDeviceWindowHours: number;
+  registrationStableDeviceLimit: number;
+  registrationStableDeviceWindowHours: number;
+  registrationFingerprintLimit: number;
+  registrationFingerprintWindowHours: number;
+  attestMode: string;
+  attestPlatforms: string[];
+  attestFallback: string;
+  attestRollout: number;
+  attestVerifierReady: boolean;
+  androidPackageNames: string;
+  androidSignatureSha256: string;
+  clientSecretsConfigured: boolean;
+  clientSecretCount: number;
 };
 
 const minDailyLimit = 1;
@@ -26,14 +41,56 @@ export default function SecurityConfigurationPage({ can, notify }: {
   notify: (message: string, kind?: "success" | "error") => void;
 }) {
   const [original, setOriginal] = useState<SecuritySettings | null>(null);
-  const [draft, setDraft] = useState<SecuritySettings>({ captchaEnabled: false, registrationDailyLimit: 300, registrationTodayCount: 0 });
+  const [draft, setDraft] = useState<SecuritySettings>({
+    captchaEnabled: false,
+    registrationDailyLimit: 300,
+    registrationTodayCount: 0,
+    registrationDeviceLimit: 2,
+    registrationDeviceWindowHours: 1,
+    registrationStableDeviceLimit: 2,
+    registrationStableDeviceWindowHours: 1,
+    registrationFingerprintLimit: 0,
+    registrationFingerprintWindowHours: 24,
+    attestMode: "off",
+    attestPlatforms: ["android"],
+    attestFallback: "restricted",
+    attestRollout: 100,
+    attestVerifierReady: false,
+    androidPackageNames: "",
+    androidSignatureSha256: "",
+    clientSecretsConfigured: false,
+    clientSecretCount: 0,
+  });
   const [limitInput, setLimitInput] = useState("300");
+  const [stableLimitInput, setStableLimitInput] = useState("2");
+  const [stableWindowInput, setStableWindowInput] = useState("1");
+  const [fpLimitInput, setFpLimitInput] = useState("0");
+  const [fpWindowInput, setFpWindowInput] = useState("24");
+  const [clientSecretsInput, setClientSecretsInput] = useState("");
+  const [attestMode, setAttestMode] = useState("off");
+  const [attestPlatforms, setAttestPlatforms] = useState<string[]>(["android"]);
+  const [attestFallback, setAttestFallback] = useState("restricted");
+  const [attestRolloutInput, setAttestRolloutInput] = useState("100");
+  const [androidPackageInput, setAndroidPackageInput] = useState("");
+  const [androidSignatureInput, setAndroidSignatureInput] = useState("");
   const [busy, setBusy] = useState(false);
 
   const applyResult = useCallback((result: SecuritySettings) => {
     setOriginal(result);
     setDraft(result);
     setLimitInput(String(result.registrationDailyLimit));
+    setStableLimitInput(String(result.registrationStableDeviceLimit));
+    setStableWindowInput(String(result.registrationStableDeviceWindowHours));
+    setFpLimitInput(String(result.registrationFingerprintLimit));
+    setFpWindowInput(String(result.registrationFingerprintWindowHours));
+    // 密钥不回显：留空表示不修改。
+    setClientSecretsInput("");
+    setAttestMode(result.attestMode);
+    setAttestPlatforms(result.attestPlatforms);
+    setAttestFallback(result.attestFallback);
+    setAttestRolloutInput(String(result.attestRollout));
+    setAndroidPackageInput(result.androidPackageNames || "");
+    setAndroidSignatureInput(result.androidSignatureSha256 || "");
   }, []);
 
   const load = useCallback(async () => {
@@ -49,9 +106,40 @@ export default function SecurityConfigurationPage({ can, notify }: {
 
   const parsedLimit = Number(limitInput);
   const limitValid = Number.isInteger(parsedLimit) && parsedLimit >= minDailyLimit && parsedLimit <= maxDailyLimit;
+  const parsedStableLimit = Number(stableLimitInput);
+  const stableLimitValid = Number.isInteger(parsedStableLimit) && parsedStableLimit >= 1 && parsedStableLimit <= 1000;
+  const parsedStableWindow = Number(stableWindowInput);
+  const stableWindowValid = Number.isInteger(parsedStableWindow) && parsedStableWindow >= 1 && parsedStableWindow <= 168;
+  const parsedFpLimit = Number(fpLimitInput);
+  const fpLimitValid = Number.isInteger(parsedFpLimit) && parsedFpLimit >= 0 && parsedFpLimit <= 1000;
+  const parsedFpWindow = Number(fpWindowInput);
+  const fpWindowValid = Number.isInteger(parsedFpWindow) && parsedFpWindow >= 1 && parsedFpWindow <= 168;
+  const clientSecretList = clientSecretsInput.split(",").map((value) => value.trim()).filter((value) => value !== "");
+  const clientSecretsValid = clientSecretList.every((value) => /^[0-9a-fA-F]{64}$/.test(value));
+  const parsedAttestRollout = Number(attestRolloutInput);
+  const attestRolloutValid = Number.isInteger(parsedAttestRollout) && parsedAttestRollout >= 0 && parsedAttestRollout <= 100;
+  const androidPackageList = androidPackageInput.split(",").map((value) => value.trim()).filter((value) => value !== "");
+  const androidPackagesValid = androidPackageList.length > 0 &&
+    androidPackageList.every((value) => /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(value));
+  const androidSignatureList = androidSignatureInput.split(",").map((value) => value.trim()).filter((value) => value !== "");
+  const androidSignaturesValid = androidSignatureList.length > 0 &&
+    androidSignatureList.every((value) => /^[0-9a-fA-F]{64}$/.test(value));
+  const androidCredentialsValid = androidPackagesValid && androidSignaturesValid;
+  const verifierReady = draft.attestVerifierReady || androidCredentialsValid;
   const dirty = original !== null && (
     original.captchaEnabled !== draft.captchaEnabled ||
-    String(original.registrationDailyLimit) !== limitInput.trim()
+    String(original.registrationDailyLimit) !== limitInput.trim() ||
+    String(original.registrationStableDeviceLimit) !== stableLimitInput.trim() ||
+    String(original.registrationStableDeviceWindowHours) !== stableWindowInput.trim() ||
+    String(original.registrationFingerprintLimit) !== fpLimitInput.trim() ||
+    String(original.registrationFingerprintWindowHours) !== fpWindowInput.trim() ||
+    clientSecretsInput.trim() !== "" ||
+    original.attestMode !== attestMode ||
+    original.attestPlatforms.join(",") !== attestPlatforms.join(",") ||
+    original.attestFallback !== attestFallback ||
+    String(original.attestRollout) !== attestRolloutInput.trim() ||
+    original.androidPackageNames !== androidPackageInput.trim() ||
+    original.androidSignatureSha256 !== androidSignatureInput.trim()
   );
 
   const save = async () => {
@@ -60,11 +148,61 @@ export default function SecurityConfigurationPage({ can, notify }: {
       notify(`日注册上限必须是 ${minDailyLimit} 到 ${maxDailyLimit} 之间的整数`, "error");
       return;
     }
+    if (!stableLimitValid) {
+      notify("单设备注册数必须是 1 到 1000 之间的整数", "error");
+      return;
+    }
+    if (!stableWindowValid) {
+      notify("单设备统计窗口必须是 1 到 168 小时之间的整数", "error");
+      return;
+    }
+    if (!fpLimitValid) {
+      notify("指纹聚合上限必须是 0 到 1000 之间的整数（0 表示关闭）", "error");
+      return;
+    }
+    if (!fpWindowValid) {
+      notify("指纹统计窗口必须是 1 到 168 小时之间的整数", "error");
+      return;
+    }
+    if (!clientSecretsValid) {
+      notify("构建密钥必须是 64 位十六进制，多个用英文逗号分隔", "error");
+      return;
+    }
+    if (attestPlatforms.length === 0) {
+      notify("设备证明至少选择一个生效端", "error");
+      return;
+    }
+    if (!attestRolloutValid) {
+      notify("灰度比例必须是 0 到 100 之间的整数", "error");
+      return;
+    }
+    if ((attestMode === "enforce" || attestMode === "high_risk") && !verifierReady) {
+      notify("请先填写有效的安卓包名和签名证书，再选择强制", "error");
+      return;
+    }
+    if ((androidPackageInput.trim() !== "" || androidSignatureInput.trim() !== "") && !androidCredentialsValid) {
+      notify("安卓包名或签名证书格式不正确", "error");
+      return;
+    }
     setBusy(true);
     try {
       const result = await api<SecuritySettings>("/api/configuration/security", {
         method: "PUT",
-        body: JSON.stringify({ captchaEnabled: draft.captchaEnabled, registrationDailyLimit: parsedLimit }),
+        body: JSON.stringify({
+          captchaEnabled: draft.captchaEnabled,
+          registrationDailyLimit: parsedLimit,
+          registrationStableDeviceLimit: parsedStableLimit,
+          registrationStableDeviceWindowHours: parsedStableWindow,
+          registrationFingerprintLimit: parsedFpLimit,
+          registrationFingerprintWindowHours: parsedFpWindow,
+          ...(clientSecretsInput.trim() !== "" ? { clientSecrets: clientSecretsInput.trim() } : {}),
+          attestMode,
+          attestPlatforms,
+          attestFallback,
+          attestRollout: parsedAttestRollout,
+          androidPackageNames: androidPackageInput.trim(),
+          androidSignatureSha256: androidSignatureInput.trim(),
+        }),
       });
       applyResult(result);
       notify("注册防护设置已保存，立即生效", "success");
@@ -88,15 +226,15 @@ export default function SecurityConfigurationPage({ can, notify }: {
   return (
     <div className="page-stack">
       <PageHeader
-        eyebrow="SECURITY"
+        eyebrow="安全"
         title="注册防护"
-        description="控制客户端注册时是否需要完成滑动验证，以及全服每天最多允许成功注册多少个账号。两项都改完立即生效。"
+        description="控制滑动验证、全服每日上限、单设备频率，以及设备证明（硬件级）。保存后立即生效。"
       />
 
       <section className="panel">
         <header className="configuration-card-heading">
           <div>
-            <span className="eyebrow">REGISTRATION GUARD</span>
+            <span className="eyebrow">注册防护</span>
             <h2>注册滑动验证</h2>
             <p>
               开启后，注册接口会要求客户端先领取一次性验证码并完成拖动校验；
@@ -133,11 +271,11 @@ export default function SecurityConfigurationPage({ can, notify }: {
       <section className="panel">
         <header className="configuration-card-heading">
           <div>
-            <span className="eyebrow">DAILY REGISTRATION CAP</span>
+            <span className="eyebrow">全服每日上限</span>
             <h2>全服日注册上限</h2>
             <p>
               当天成功注册的账号数达到上限后，注册接口一律返回「注册异常，请联系管理员」。
-              上限按自然日统计（北京时间 0 点清零），不依赖 IP 或设备号，脚本也绕不过。
+              上限按自然日统计（北京时间 0 点清零），不依赖网络地址或设备号，脚本也绕不过。
             </p>
           </div>
           <div className="registration-quota__input">
@@ -183,6 +321,261 @@ export default function SecurityConfigurationPage({ can, notify }: {
         </div>
       </section>
 
+      <section className="panel">
+        <header className="configuration-card-heading">
+          <div>
+            <span className="eyebrow">设备频率</span>
+            <h2>单设备注册频率</h2>
+            <p>
+              同一台手机在统计窗口内最多成功注册多少个账号。这个维度用系统级设备标识：
+              苹果是钥匙串里的设备编号，安卓是系统设备编号，卸载重装通常不会变。
+            </p>
+          </div>
+          <div className="registration-quota__input">
+            <input
+              type="number"
+              min={1}
+              max={1000}
+              step={1}
+              value={stableLimitInput}
+              disabled={!can("configuration.security.update") || busy}
+              onChange={(event) => setStableLimitInput(event.target.value)}
+            />
+            <span>个 /</span>
+            <input
+              type="number"
+              min={1}
+              max={168}
+              step={1}
+              value={stableWindowInput}
+              disabled={!can("configuration.security.update") || busy}
+              onChange={(event) => setStableWindowInput(event.target.value)}
+            />
+            <span>小时</span>
+          </div>
+        </header>
+
+        <div className="activity-step">
+          <header>
+            <span>i</span>
+            <div>
+              <h3>统计口径</h3>
+              <p>
+                按系统级设备编号统计最近 X 小时内成功注册的数量，卸载重装通常不会重置。
+                极少数拿不到设备编号的客户端，会退回按设备密钥统计，仍然使用这里的窗口和上限。
+                网页端清站点数据会变，属于已知弱项。
+              </p>
+            </div>
+          </header>
+        </div>
+      </section>
+
+      <section className="panel">
+        <header className="configuration-card-heading">
+          <div>
+            <span className="eyebrow">指纹聚合</span>
+            <h2>多因子设备指纹</h2>
+            <p>
+              按手机硬件特征（机型、屏幕、传感器等）识别「同一台机器换密钥反复注册」。
+              设备密钥每次注册都会变，稳定设备号可能被改机工具伪造，这一层是独立补充。
+            </p>
+          </div>
+          <div className="registration-quota__input">
+            <input type="number" min={0} max={1000} step={1} value={fpLimitInput}
+              disabled={!can("configuration.security.update") || busy}
+              onChange={(event) => setFpLimitInput(event.target.value)} />
+            <span>个 /</span>
+            <input type="number" min={1} max={168} step={1} value={fpWindowInput}
+              disabled={!can("configuration.security.update") || busy}
+              onChange={(event) => setFpWindowInput(event.target.value)} />
+            <span>小时</span>
+          </div>
+        </header>
+        <div className="activity-step">
+          <header>
+            <span>i</span>
+            <div>
+              <h3>怎么填</h3>
+              <p>
+                {parsedFpLimit === 0
+                  ? "当前为 0：不限制。建议先填 5 个 / 24 小时观察一段时间，再按实际注册量收紧。"
+                  : `当前为 ${parsedFpLimit} 个 / ${parsedFpWindow} 小时：同一指纹超过这个数量会被拒绝，提示「当前设备注册过于频繁」。`}
+              </p>
+            </div>
+          </header>
+        </div>
+      </section>
+      <section className="panel">
+        <header className="configuration-card-heading">
+          <div>
+            <span className="eyebrow">设备证明</span>
+            <h2>设备证明（硬件级）</h2>
+            <p>
+              要求注册请求来自“官方客户端 + 真机硬件”。校验器尚未接入时只能选择关闭或观察，
+              选择强制会被拒绝，避免把全服注册关掉。
+            </p>
+          </div>
+          <select
+            value={attestMode}
+            disabled={!can("configuration.security.update") || busy}
+            onChange={(event) => setAttestMode(event.target.value)}
+            style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #cfe0e2", fontSize: 15 }}
+          >
+            <option value="off">关闭</option>
+            <option value="observe">观察（只记录，不拦截）</option>
+            <option value="enforce" disabled={!verifierReady}>强制（需校验器就绪）</option>
+            <option value="high_risk" disabled={!verifierReady}>只拦高风险</option>
+          </select>
+        </header>
+
+        <div className="activity-step">
+          <header>
+            <span>i</span>
+            <div>
+              <h3>生效端</h3>
+              <p>网页端没有硬件证明，默认不勾选；苹果和安卓默认勾选。</p>
+            </div>
+          </header>
+        </div>
+        <div style={{ display: "flex", gap: 18, flexWrap: "wrap", marginBottom: 12 }}>
+          {[
+            { key: "android", label: "安卓" },
+            { key: "ios", label: "苹果" },
+            { key: "web", label: "网页" },
+          ].map((item) => (
+            <label key={item.key} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <input
+                type="checkbox"
+                checked={attestPlatforms.indexOf(item.key) >= 0}
+                disabled={!can("configuration.security.update") || busy}
+                onChange={(event) => {
+                  const next = event.target.checked
+                    ? Array.from(new Set([...attestPlatforms, item.key]))
+                    : attestPlatforms.filter((value) => value !== item.key);
+                  setAttestPlatforms(next);
+                }}
+              />
+              <span>{item.label}</span>
+            </label>
+          ))}
+        </div>
+
+        <div style={{ display: "grid", gap: 10, marginBottom: 14 }}>
+          <label style={{ display: "grid", gap: 6 }}>
+            <span>安卓包名（逗号分隔）</span>
+            <input
+              type="text"
+              value={androidPackageInput}
+              disabled={!can("configuration.security.update") || busy}
+              placeholder="com.fireball.qing,com.fireball.qing2"
+              onChange={(event) => setAndroidPackageInput(event.target.value)}
+              style={{ padding: "8px 10px", borderRadius: 10, border: "1px solid #cfe0e2" }}
+            />
+          </label>
+          <label style={{ display: "grid", gap: 6 }}>
+            <span>安卓签名证书 SHA-256（逗号分隔）</span>
+            <textarea
+              rows={2}
+              value={androidSignatureInput}
+              disabled={!can("configuration.security.update") || busy}
+              placeholder="3362fb…（64 位十六进制，多个用逗号分隔）"
+              onChange={(event) => setAndroidSignatureInput(event.target.value)}
+              style={{ padding: "8px 10px", borderRadius: 10, border: "1px solid #cfe0e2", resize: "vertical" }}
+            />
+          </label>
+          <small style={{ color: "#70868c" }}>
+            换包名或换签名证书时在这里追加；保存后立即生效。旧值可以保留一个版本周期，确认新包稳定后再删。
+          </small>
+        </div>
+
+        <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "center" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span>证明失败时：</span>
+            <select
+              value={attestFallback}
+              disabled={!can("configuration.security.update") || busy}
+              onChange={(event) => setAttestFallback(event.target.value)}
+              style={{ padding: "8px 10px", borderRadius: 10, border: "1px solid #cfe0e2" }}
+            >
+              <option value="reject">拒绝注册</option>
+              <option value="restricted">允许注册但受限（不能提现/大额赠送）</option>
+            </select>
+          </label>
+          <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span>灰度比例：</span>
+            <input
+              type="number"
+              min={0}
+              max={100}
+              step={1}
+              value={attestRolloutInput}
+              disabled={!can("configuration.security.update") || busy}
+              onChange={(event) => setAttestRolloutInput(event.target.value)}
+              style={{ width: 90, padding: "8px 10px", borderRadius: 10, border: "1px solid #cfe0e2", textAlign: "right" }}
+            />
+            <span>%</span>
+          </label>
+        </div>
+
+        <div className="activity-step" style={{ marginTop: 12 }}>
+          <header>
+            <span>i</span>
+            <div>
+              <h3>当前状态</h3>
+              <p>
+                {verifierReady
+                  ? "校验器已就绪，可以切到强制或只拦高风险。"
+                  : "校验器尚未接入：只能关闭或观察。强制/只拦高风险已禁用，后端也会拒绝保存。"}
+              </p>
+            </div>
+          </header>
+        </div>
+      </section>
+
+      <section className="panel">
+        <header className="configuration-card-heading">
+          <div>
+            <span className="eyebrow">构建密钥</span>
+            <h2>客户端构建密钥</h2>
+            <p>
+              打客户端时嵌进安装包的密钥，用来证明「这是官方打包的版本」，普通脚本复刻不出来。
+              每次发版应当轮换：客户端写入新密钥的同时在这里追加一把，旧值保留一个版本周期再删。
+            </p>
+          </div>
+          <strong style={{ color: draft.clientSecretsConfigured ? "#1a7f5a" : "#a33" }}>
+            {draft.clientSecretsConfigured ? `已配置 ${draft.clientSecretCount} 把` : "尚未配置"}
+          </strong>
+        </header>
+
+        <label style={{ display: "grid", gap: 6, marginBottom: 12 }}>
+          <span>新增 / 覆盖密钥（64 位十六进制，多个用英文逗号分隔）</span>
+          <textarea
+            rows={2}
+            value={clientSecretsInput}
+            disabled={!can("configuration.security.update") || busy}
+            placeholder="留空表示不修改；已配置的密钥不会回显"
+            onChange={(event) => setClientSecretsInput(event.target.value)}
+            style={{ padding: "8px 10px", borderRadius: 10, border: "1px solid #cfe0e2", resize: "vertical" }}
+          />
+          <small style={{ color: "#70868c" }}>
+            保存后立即生效，不需要重启服务。输入框留空再保存不会删除已有密钥。
+          </small>
+        </label>
+
+        <div className="activity-step">
+          <header>
+            <span>i</span>
+            <div>
+              <h3>什么时候会用到它</h3>
+              <p>
+                只有「设备证明」选到「强制」或「只拦高风险」时，服务端才强制要求这把密钥的证明；
+                选「观察」时只记录不拦。切换强制之前，请先确认线上包已经带上了这里配置的密钥。
+              </p>
+            </div>
+          </header>
+        </div>
+      </section>
+
       <section className="configuration-savebar">
         <div>
           <strong>{dirty ? "注册防护设置有未保存的改动" : "当前设置已生效"}</strong>
@@ -194,7 +587,18 @@ export default function SecurityConfigurationPage({ can, notify }: {
         <Button
           variant="secondary"
           disabled={!dirty || busy}
-          onClick={() => { setDraft(original); setLimitInput(String(original.registrationDailyLimit)); }}
+          onClick={() => {
+            setDraft(original);
+            setLimitInput(String(original.registrationDailyLimit));
+            setStableLimitInput(String(original.registrationStableDeviceLimit));
+            setStableWindowInput(String(original.registrationStableDeviceWindowHours));
+            setAttestMode(original.attestMode);
+            setAttestPlatforms(original.attestPlatforms);
+            setAttestFallback(original.attestFallback);
+            setAttestRolloutInput(String(original.attestRollout));
+            setAndroidPackageInput(original.androidPackageNames || "");
+            setAndroidSignatureInput(original.androidSignatureSha256 || "");
+          }}
         >
           放弃修改
         </Button>

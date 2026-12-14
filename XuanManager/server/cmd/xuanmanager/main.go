@@ -88,8 +88,10 @@ func main() {
 			Addr:              cfg.RegistrationAddr,
 			Handler:           api.NewRegistrationOnly(db, gameDB, cfg, logger),
 			ReadHeaderTimeout: 5 * time.Second,
-			ReadTimeout:       15 * time.Second,
-			WriteTimeout:      30 * time.Second,
+			// 注册安全通道是 WebSocket：握手后由 handler 自己设置读写 deadline，
+			// 这里放宽到能覆盖一次 PoW + 落库，避免低端机被服务端超时误杀。
+			ReadTimeout:  30 * time.Second,
+			WriteTimeout: 60 * time.Second,
 		}
 		regServer.SetKeepAlivesEnabled(false)
 		go func() {

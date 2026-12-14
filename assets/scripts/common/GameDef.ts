@@ -56,6 +56,11 @@ export const WEB_KB_WSS_ALLOWED_PORTS:number[] = [20013, 20015, 20016, 20017, 20
 export const HHHH:string = "72679781.tjkdplus.com.cname.hcnamedns.com.:28800"
 /** 注册独立端口：后端只挂注册接口并关闭 keep-alive，便于四层高防按连接数限速。 */
 export const REG_HOST:string = "72679781.tjkdplus.com.cname.hcnamedns.com.:28802"
+// 注册安全通道：与注册 HTTP 同端口；新客户端只走 WS，不再提交 JSON。
+export const REG_WS_URL:string = "ws://"+REG_HOST+"/api/game/reg-ws";
+// 服务端注册通道长期公钥（base64，未压缩点）。生产构建必须填入；
+// 为空时开发期会从 /api/game/reg-server-key 拉取并缓存（TOFU，不可用于正式包）。
+export const REG_SERVER_PUBKEY:string = "BN4P2jKiX5sbwh4eUMUI4wbxqVoc+NxzBlBsy22C3VKuCJNTvwnif0X8JQm41uqBfJTETZ/hNMfiH0FUq2Wy36w=";
 // 自研语音和客服：浏览器统一使用已确认的 nip.io HTTPS/WSS 域名。
 export const AUDIO_SERVER_HTTP_BASE:string = "http://"+HHHH+"/audio";
 export const AUDIO_SERVER_WS_URL:string = "ws://"+HHHH+"/audio/v1/stream";

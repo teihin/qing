@@ -93,6 +93,8 @@ public class AppActivity extends Cocos2dxActivity {
         QingChatWebViewBridge.initialize(this);
         DirectChatImageBridge.initialize(this);
         QingDeviceBridge.initialize(this);
+        QingGuard.initialize(this);
+        QingRegBridge.initialize(this);
         QingVoiceBridge.initialize(this);
         SDKWrapper.getInstance().init(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

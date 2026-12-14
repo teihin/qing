@@ -7,6 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E54D2FD89F7DFFCB98EEA93A /* QingRegBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = FAFE110371A7BD27A9F1CD1A /* QingRegBridge.mm */; };
+		B9744C3D7C21C3AAF25B7EDD /* qing_reg_core.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 473257D67C6173FE9A81C6B8 /* qing_reg_core.cpp */; };
+		CBB8A181C9E9828666A58772 /* qing_reg_portable.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FD4755C93D9E92617743C82F /* qing_reg_portable.cpp */; };
+		46F1E453C268CD8DBB01D35E /* qing_reg_aesgcm.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5CBFD3AA6A4DCBCF8A0B1CE7 /* qing_reg_aesgcm.cpp */; };
+		DD59AD459D9F7A02D7B0C8EF /* qing_reg_bridge.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 82ACA5ADE5E5A28705DC5061 /* qing_reg_bridge.cpp */; };
+		95AA9686A8B490CB72DD44FF /* qing_reg_platform_apple.mm in Sources */ = {isa = PBXBuildFile; fileRef = F1D9F4A0C830EF487296925A /* qing_reg_platform_apple.mm */; };
 		1A37E9DA200DEF120078AF72 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A37E9D9200DEF110078AF72 /* SystemConfiguration.framework */; };
 		1A37E9DC200DEF190078AF72 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A37E9DB200DEF190078AF72 /* SystemConfiguration.framework */; };
 		1A499EBB1F0CDDC3004E6AEC /* CFNetwork.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A499EBA1F0CDDC3004E6AEC /* CFNetwork.framework */; };
@@ -115,6 +121,16 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		401D60876E19312AD4041C5D /* QingRegBridge.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = QingRegBridge.h; path = ios/QingRegBridge.h; sourceTree = "<group>"; };
+		FAFE110371A7BD27A9F1CD1A /* QingRegBridge.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; name = QingRegBridge.mm; path = ios/QingRegBridge.mm; sourceTree = "<group>"; };
+		473257D67C6173FE9A81C6B8 /* qing_reg_core.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = qing_reg_core.cpp; path = regcore/qing_reg_core.cpp; sourceTree = "<group>"; };
+		FD4755C93D9E92617743C82F /* qing_reg_portable.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = qing_reg_portable.cpp; path = regcore/qing_reg_portable.cpp; sourceTree = "<group>"; };
+		5CBFD3AA6A4DCBCF8A0B1CE7 /* qing_reg_aesgcm.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = qing_reg_aesgcm.cpp; path = regcore/qing_reg_aesgcm.cpp; sourceTree = "<group>"; };
+		82ACA5ADE5E5A28705DC5061 /* qing_reg_bridge.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = qing_reg_bridge.cpp; path = regcore/qing_reg_bridge.cpp; sourceTree = "<group>"; };
+		F1D9F4A0C830EF487296925A /* qing_reg_platform_apple.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; name = qing_reg_platform_apple.mm; path = regcore/qing_reg_platform_apple.mm; sourceTree = "<group>"; };
+		F4414E3BC814D98358C2B48A /* qing_reg_core.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = qing_reg_core.h; path = regcore/qing_reg_core.h; sourceTree = "<group>"; };
+		D23075D6D2978F983F2965DC /* qing_reg_crypto.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = qing_reg_crypto.h; path = regcore/qing_reg_crypto.h; sourceTree = "<group>"; };
+		10F18AD133F3174C35F3D2D5 /* qing_reg_bridge.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = qing_reg_bridge.h; path = regcore/qing_reg_bridge.h; sourceTree = "<group>"; };
 		051C018121E32AE400D4A347 /* UserConfigIOS.release.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = UserConfigIOS.release.xcconfig; path = ios/UserConfigIOS.release.xcconfig; sourceTree = "<group>"; };
 		051C018221E32AE400D4A347 /* UserConfigIOS.debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = UserConfigIOS.debug.xcconfig; path = ios/UserConfigIOS.debug.xcconfig; sourceTree = "<group>"; };
 		051C018521E32AF000D4A347 /* UserConfigMac.release.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = UserConfigMac.release.xcconfig; sourceTree = "<group>"; };
@@ -414,6 +430,16 @@
 				71C0A00371C0A00371C0A003 /* QingVoiceBridge.mm */,
 				72D0A00272D0A00272D0A002 /* QingDeviceBridge.h */,
 				72D0A00372D0A00372D0A003 /* QingDeviceBridge.mm */,
+				401D60876E19312AD4041C5D /* QingRegBridge.h */,
+				FAFE110371A7BD27A9F1CD1A /* QingRegBridge.mm */,
+				473257D67C6173FE9A81C6B8 /* qing_reg_core.cpp */,
+				FD4755C93D9E92617743C82F /* qing_reg_portable.cpp */,
+				5CBFD3AA6A4DCBCF8A0B1CE7 /* qing_reg_aesgcm.cpp */,
+				82ACA5ADE5E5A28705DC5061 /* qing_reg_bridge.cpp */,
+				F1D9F4A0C830EF487296925A /* qing_reg_platform_apple.mm */,
+				F4414E3BC814D98358C2B48A /* qing_reg_core.h */,
+				D23075D6D2978F983F2965DC /* qing_reg_crypto.h */,
+				10F18AD133F3174C35F3D2D5 /* qing_reg_bridge.h */,
 				509D4AB717EBB2AB00697056 /* Info.plist */,
 				509D4AB817EBB2AB00697056 /* main.m */,
 				509D4AB917EBB2AB00697056 /* Prefix.pch */,
@@ -588,6 +614,12 @@
 				73D0A00173D0A00173D0A001 /* DirectChatImageBridge.mm in Sources */,
 				71C0A00171C0A00171C0A001 /* QingVoiceBridge.mm in Sources */,
 				72D0A00172D0A00172D0A001 /* QingDeviceBridge.mm in Sources */,
+				E54D2FD89F7DFFCB98EEA93A /* QingRegBridge.mm in Sources */,
+				B9744C3D7C21C3AAF25B7EDD /* qing_reg_core.cpp in Sources */,
+				CBB8A181C9E9828666A58772 /* qing_reg_portable.cpp in Sources */,
+				46F1E453C268CD8DBB01D35E /* qing_reg_aesgcm.cpp in Sources */,
+				DD59AD459D9F7A02D7B0C8EF /* qing_reg_bridge.cpp in Sources */,
+				95AA9686A8B490CB72DD44FF /* qing_reg_platform_apple.mm in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

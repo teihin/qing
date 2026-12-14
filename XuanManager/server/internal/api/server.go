@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"crypto/ecdsa"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -19,6 +20,7 @@ import (
 	"time"
 
 	"xuanmanager/internal/config"
+	"xuanmanager/internal/regattest"
 	"xuanmanager/internal/security"
 )
 
@@ -39,11 +41,22 @@ type Server struct {
 	logger                 *slog.Logger
 	registrationLimiter    *registrationRateLimiter
 	registrationGuard      *registrationGuard
+	registrationSaltGate   *saltGate
 	passwordAccountLimiter *passwordAttemptLimiter
 	passwordIPLimiter      *passwordAttemptLimiter
 	gameHTTPClient         httpDoer
 	platformRevenueSem     chan struct{}
 	totpKey                []byte
+
+	// 注册安全通道：长期签名密钥、公钥（客户端 pin）、并发闸门。
+	regSigner        *ecdsa.PrivateKey
+	regServerPub     string
+	regConnSem       chan struct{}
+	androidAttest    *regattest.AndroidVerifier
+	androidAttestMu  sync.Mutex
+	androidAttestKey string
+	// 仅测试用：替换注册落库，验证 WS 全链路。
+	regCreateOverride func(context.Context, gameRegistrationRequest, string, string, string) registrationOutcome
 
 	// 注册滑动验证码：一次一码，内存存储，定期清理。
 	captcha *captchaStore
@@ -97,9 +110,15 @@ func NewRegistrationOnly(db, gameDB *sql.DB, cfg config.Config, logger *slog.Log
 		mux.HandleFunc("GET "+prefix+"/api/game/registration-captcha", s.handleRegistrationCaptcha)
 		mux.HandleFunc("OPTIONS "+prefix+"/api/game/registrations", s.handleRegistrationOptions)
 		mux.HandleFunc("POST "+prefix+"/api/game/registrations", s.handleCreateGameRegistration)
+		mux.HandleFunc("GET "+prefix+"/api/game/reg-server-key", s.handleRegistrationServerKey)
+		if cfg.RegWSEnabled {
+			mux.HandleFunc("GET "+prefix+"/api/game/reg-ws", s.handleRegistrationWS)
+		}
 	}
 	// 验证码清理：进程退出即结束，无需外部生命周期管理。
 	go s.captchaJanitor()
+	// 启动时输出一次注册策略，便于运维核对后台配置是否与预期一致。
+	s.registrationPolicySnapshot()
 	return s.securityHeaders(mux)
 }
 
@@ -118,6 +137,8 @@ func newServer(db, gameDB *sql.DB, cfg config.Config, logger *slog.Logger) *Serv
 		logger:              logger,
 		registrationLimiter: newRegistrationRateLimiter(attemptsPer10Min, 10*time.Minute),
 		registrationGuard:   newRegistrationGuard(db, cfg, logger),
+		// 单设备每小时最多领 30 次证明盐：够正常重试，不够批量刷。
+		registrationSaltGate: newSaltGate(30, time.Hour),
 		// 玩家自助改密（改登录密码 / 改交易密码共用）：1 小时窗口内失败 5 次（IP 20 次）锁 10 分钟。
 		// 锁时长从 30 分钟收到 10 分钟：玩家输错几次就被锁半小时，实际比密码错本身更劝退。
 		passwordAccountLimiter: newPasswordAttemptLimiter(5, time.Hour, 10*time.Minute),
@@ -130,6 +151,18 @@ func newServer(db, gameDB *sql.DB, cfg config.Config, logger *slog.Logger) *Serv
 	// 全服日上限按「今日真实账号数」算：运营清理垃圾号后配额要能回落，
 	// 不能用只增不减的注册事件流水。
 	s.registrationGuard.globalCount = s.countTodayRegisteredAccounts
+	s.regSigner, s.regServerPub = loadRegistrationSigner(cfg, logger)
+	s.regConnSem = make(chan struct{}, 128)
+	if cfg.RegAndroidPackage != "" && cfg.RegAndroidSignatureSHA256 != "" {
+		verifier, err := regattest.NewAndroidVerifier(cfg.RegAndroidPackage, cfg.RegAndroidSignatureSHA256)
+		if err != nil {
+			if logger != nil {
+				logger.Error("load Android attestation verifier failed", "error", err)
+			}
+		} else {
+			s.androidAttest = verifier
+		}
+	}
 	return s
 }
 
@@ -641,4 +674,32 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, operatorID, operatorName, action, tar
 	if err != nil {
 		s.logger.Error("write audit log", "error", err, "action", action)
 	}
+}
+
+// registrationPolicySnapshot 输出一次当前生效的注册安全策略，便于运维核对。
+// 不含任何密钥内容，只报告「是否配置」和数量。
+func (s *Server) registrationPolicySnapshot() {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	attest := s.registrationAttestConfig(ctx)
+	deviceLimit, deviceWindow := s.registrationDeviceLimit(ctx)
+	stableLimit, stableWindow := s.registrationStableDeviceLimit(ctx)
+	fpLimit, fpWindow := s.registrationFingerprintLimit(ctx)
+	secrets, requireProof := s.registrationClientSecrets(ctx)
+	packages, signatures := s.androidAttestCredentials(ctx)
+	s.logger.Info("registration policy",
+		"attest_mode", attest.Mode,
+		"attest_android", attest.applies("android"),
+		"attest_ios", attest.applies("ios"),
+		"attest_fallback", attest.Fallback,
+		"attest_rollout", attest.Rollout,
+		"verifier_ready", attest.VerifierReady,
+		"device_limit", deviceLimit, "device_window", deviceWindow.String(),
+		"stable_limit", stableLimit, "stable_window", stableWindow.String(),
+		"fingerprint_limit", fpLimit, "fingerprint_window", fpWindow.String(),
+		"global_daily", s.registrationGlobalDailyLimit(ctx),
+		"captcha", s.registrationCaptchaEnabled(ctx),
+		"client_secrets", len(secrets), "require_proof", requireProof,
+		"android_packages", packages,
+		"android_signature_configured", strings.TrimSpace(signatures) != "")
 }
