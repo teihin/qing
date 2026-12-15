@@ -263,7 +263,7 @@ export default class panelQuotaGrantRecord extends UIPanelViewBase
             countNode.getComponent(cc.Label).string = text;
             // 客户口径：红色 = 加分，绿色 = 减分。
             countNode.color = valid && yuan > 0 ?
-                new cc.Color(255,65,52,255) : new cc.Color(167,231,29,255);
+                new cc.Color(255,90,72,255) : new cc.Color(167,231,29,255);
         }
 
         const nowNode = node.getChildByName("now");
@@ -272,7 +272,7 @@ export default class panelQuotaGrantRecord extends UIPanelViewBase
             const afterFen = panelQuotaGrantRecord.AfterFen(jItem);
             nowNode.getComponent(cc.Label).string = isFinite(afterFen) ?
                 panelQuotaGrantRecord.Money(afterFen / 100) : "--";
-            nowNode.color = new cc.Color(239,225,194,255);
+            nowNode.color = new cc.Color(238,226,204,255);
         }
 
         const timeNode = node.getChildByName("time");
