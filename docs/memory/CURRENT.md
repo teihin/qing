@@ -1,16 +1,24 @@
 # qing 当前状态
 
-更新时间：2026-12-13
+更新时间：2026-12-15
 
 规则见 `AGENTS.md`；版本与 UI 见 [决策](DECISIONS.md)、[专题](topics/v7-ui.md)。未发布与待验证汇总见[剩余问题清单](handoffs/2026-10-28-open-issues-backlog.md)。
 
+## 2026-12-15 俱乐部「我的」V10 换皮（赠送记录页）
+
+- 俱乐部弹窗、我的红利、上下分记录、钻石池消耗、赠送记录已按 V10 落地，见[交接](handoffs/2026-12-15-club-myhongli-v10.md)第十五批。仅静态渲染+uuid 校验，未导入编辑器/构建/真机。
+
+## 2026-12-15 安装图标换 NGPoker 品牌图标
+
+- 新图标（黑底 + 红 NG 字标 + 白 POKER）按用户参考图 PIL 复刻，已铺进 `build-templates` 与 `build/jsb-link` 两棵树的 iOS `AppIcon.appiconset`（25 条含 1024）和安卓 5 档 `ic_launcher.png`，共 52 个文件、全 RGB 无 alpha。见[交接](handoffs/2026-12-15-club-myhongli-v10.md)第十六批。未重新构建/真机。
+
+## 2026-12-15 大厅房间列表人员显示
+
+- 服务端 13 位数组 `[12]` 占座玩家落入卡片 8 槽（0 号位右下、逆时针），显示真实头像+昵称，删除假头像；仅脚本改动，未联调。见[交接](handoffs/2026-12-15-hall-room-players.md)。
+
 ## 2026-12-14 V10 换皮：弹窗 / 推广 / 消息
 
-- 弹窗（注册/重置/公告/提示），切图 `07-弹窗/`、`01-登录界面/`。见[弹窗](handoffs/2026-12-14-popup-v10.md)、[V13](handoffs/2026-12-14-register-popup-v13.md)、[V14](handoffs/2026-12-14-reset-popup-v14.md)。
-- 推广/消息：`#1880` 按 1624 顶部锚定重排；`panelMessage` 换 19 处切图。见[交接](handoffs/2026-12-14-promo-msg-v10.md)。
-- 俱乐部「我的成员」：#3896 按 `02-我的成员.png` 重排，切图 `member/`。见[交接](handoffs/2026-12-14-club-member-v10.md)。
-- 玩家信息弹窗：#4289，见[交接](handoffs/2026-12-15-club-player-info-v10.md)。
-- 以上只做静态渲染与导入核对，运行态未验证。
+- 弹窗、推广/消息、我的成员、玩家信息弹窗按 V10 稿换切图，只做静态渲染与导入核对。见[弹窗](handoffs/2026-12-14-popup-v10.md)、[推广](handoffs/2026-12-14-promo-msg-v10.md)、[成员](handoffs/2026-12-14-club-member-v10.md)、[玩家信息](handoffs/2026-12-15-club-player-info-v10.md)。
 
 ## 2026-12-13 V10 启动页
 
@@ -23,7 +31,7 @@
 
 ## 12-08 节点撞号 / 改承载无效
 
-- 三因：编号只看内存 map 不查库、agent 不消费 WS 命令、注册/心跳覆盖 max_robots；已修上正式服（srv-01/02 各 10 台，容量 20）。见[交接](handoffs/2026-12-08-worker-code-duplicate.md)。
+- 三因：编号只看内存 map 不查库、agent 不消费 WS 命令、注册/心跳覆盖 max_robots；已修上正式服。见[交接](handoffs/2026-12-08-worker-code-duplicate.md)。
 
 ## 12-07 机器人 v6
 
@@ -45,12 +53,12 @@
 
 ## 2026-12-05 投放管理批量测回
 
-- 投放详情支持多台「批量测回」：打完当前局退出、撤回、释放 Worker；后端 `release_pending`（078），前后端已上正式服。见[交接](handoffs/2026-12-05-deploy-batch-drain.md)。
+- 投放详情支持多台批量测回：打完退局、撤回、释放 Worker；后端 `release_pending`(078) 已上正式服。见[交接](handoffs/2026-12-05-deploy-batch-drain.md)。
 
 ## 2026-12-05 同桌机器人每局只允许一个人争赢
 
-- 争赢 `click=1` 需抢名额，`runtime/pair` 锁每局结算后删；争赢申请第 1，争输 `click=8` 申请最差。已上正式服（12-05 01:11）。见[交接](handoffs/2026-12-05-pair-win-slot.md)。
-- 「全桌牌」新增最近 10 局输赢 + 意图（table 接口加 `rounds`）；12-05 01:16 修后台净分翻倍并回填 4 台。见[交接](handoffs/2026-12-05-account-cards-panel.md)、[交接](handoffs/2026-12-05-net-doubling-fix.md)。
+- 争赢 `click=1` 抢名额，`runtime/pair` 锁结算后删；争输 `click=8` 申请最差。已上正式服。见[交接](handoffs/2026-12-05-pair-win-slot.md)。
+- 「全桌牌」加最近 10 局输赢 + 意图（`rounds`）；修后台净分翻倍并回填 4 台。见[交接](handoffs/2026-12-05-account-cards-panel.md)、[交接](handoffs/2026-12-05-net-doubling-fix.md)。
 
 ## 2026-11-27 投放树（懒加载 + 按成员取码）
 
@@ -62,14 +70,14 @@
   接口 `workers/{id}/log-accounts|account-log`，只读本机文件。见[`交接`](handoffs/2026-12-04-worker-account-logs.md)。
 - 投放树：搜邀请码/编号/名称平铺命中俱乐部；`__indep__` 改列无联盟俱乐部，不再查线上恒空的盟主表。
   已上正式服（23:28/23:46），需强刷。见[`交接`](handoffs/2026-12-04-deploy-club-tree-indep.md)。
-- 搜索：搜索中冻结 3 秒轮询，刷新按命中原文锚回；`↑/↓` 切换。
-- 日志右侧新增「全桌牌」：当局全桌手牌 + 下一局预测（`next_order` 按庄家起每人 4 张），牌面走 `/assets` 用 `pk2` 美术图，并标本局意图与名次；
+- 搜索：搜索中冻结 3 秒轮询，刷新锚回命中原文，`↑/↓` 切换。
+- 日志右侧「全桌牌」：当局手牌 + 下一局预测（`next_order` 按庄家起每人 4 张），牌面走 `/assets` 的 `pk2`，并标意图与名次；
   `client.js` 的 TableState 增报 `nextOrder`/`banker`，12-05 00:17 重启节点生效。见[`交接`](handoffs/2026-12-05-account-cards-panel.md)。
-- 12-05 01:00 修「全桌牌」自己只显示 2 张：按真牌张数取本地/`take_pai` 更全的一份，已上正式服。
+- 修「全桌牌」自己只显示 2 张：按真牌张数取更全的一份，已上正式服。
 
 ## 2026-12-04 节点承载数可设可改
 
-- 启动弹窗「每节点承载」（默认 20）；列表「改承载」→ 更新 `max_robots` + 下发 `SET_CAPACITY`（agent 改内存并写回配置）。
+- 启动弹窗「每节点承载」（默认 20）；「改承载」更新 `max_robots` 并下发 `SET_CAPACITY`。
 
 ## 2026-12-04 配牌：改为主动申请（click 语义修正）
 
@@ -256,11 +264,9 @@ agent `gameHost` 空 → 连了测试服（已改 127.0.0.1:20013）；正式服
 
 原文见 [`archive/2026-11-25/current-ingame-optimize.md`](archive/2026-11-25/current-ingame-optimize.md)。
 
-## 2026-11-25 客户端「额度授权记录」按身份区分 club_id（未构建热更、未真机，详见[交接](handoffs/2026-11-25-quota-grant-record-union-owner.md)）
+## 2026-11-25 客户端「额度授权记录」按身份区分 club_id（未构建热更、未真机）
 
-- 口径：`查询_联盟_授信_记录` 大盟主（当前俱乐部所在联盟的总群主）看全联盟 → **只带 `union_id`、不传 `club_id`**；盟主只看自己名下俱乐部 → `club_id` + `union_id` 都带。
-- 实现：`panelMain` 打开面板时透传 `is_union_owner = IsUnionOwnerOfClub(clubId)`（只认服务端结论、不落盘）；`panelQuotaGrantRecord.ReadEntry/GetRecords` 按该标记决定发不发 `club_id`，**大盟主但 `union_id` 为空时仍退回带 `club_id`** 兜底。
-- 仅语法自检 0 诊断；待 Creator 编译后实机抓报文确认。
+- 大盟主只看全联盟 → 只带 `union_id`；盟主两个都带；`panelQuotaGrantRecord` 按 `is_union_owner` 决定，仅语法自检 0 诊断。详见[交接](handoffs/2026-11-25-quota-grant-record-union-owner.md)。
 
 ## 2026-11-26 客服站 admin999「服务端调用日志」
 
