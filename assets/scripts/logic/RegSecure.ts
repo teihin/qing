@@ -683,7 +683,23 @@ function clientHardwareFingerprint(): string {
 }
 
 // 临时开关：原生通道修复期间回退 JS 路径，保证注册可用。
-const NATIVE_REG_DISABLED = true;
+const NATIVE_REG_DISABLED = false;
+// 原生 Hello 返回内容先做 JSON 校验与清理，防止 JNI 返回尾部 NUL/空串等异常直接发给服务器。
+export function normalizeNativeHello(raw: string): string {
+    if (raw == null) return "";
+    let text = String(raw).replace(/^\uFEFF/, "").replace(/\u0000+$/g, "").trim();
+    try {
+        const parsed = JSON.parse(text);
+        if (parsed != null && parsed.kind === "hello" && typeof parsed.cpub === "string" && parsed.cpub.length > 0) {
+            return text;
+        }
+    } catch (error) { /* fall through */ }
+    console.log("[安全通道] 原生 Hello 非合法 JSON: len=" + String(raw).length +
+        " head=" + text.substring(0, 24).replace(/[^ -~]/g, "?"));
+    return "";
+}
+
+
 
 function normalizeTrack(value: any): number[] {
     if (!value || typeof value.length !== "number") {
@@ -782,10 +798,11 @@ export default class RegSecureClient {
             finish({ ok: false, error: { code: code, message: message } });
         };
 
-        const hello = call("Hello", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+        const rawHello = call("Hello", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
             serverPub, form.deviceId == null ? "" : form.deviceId, platform, "8.0.0");
+        const hello = normalizeNativeHello(rawHello);
         if (hello === "") {
-            // 原生未注入 client_secret 或设备密钥不可用：退回 JS 路径，保证玩家能注册。
+            // 原生未注入 client_secret、设备密钥不可用或返回值非法：退回 JS 路径，保证玩家能注册。
             this.run(form, captcha, serverPub, finish);
             return;
         }

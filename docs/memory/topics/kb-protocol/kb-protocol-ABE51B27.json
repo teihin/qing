@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-14T13:13:51.753Z",
+  "generatedAt": "2026-12-15T18:01:57Z",
   "clientVersion": "1.3.12",
   "clientScriptVersion": "0.1.0",
   "serverVersion": "1.3.12",
   "serverScriptVersion": "0.1.0",
   "serverProtocolMD5": "ABE51B27BDD8C0EE47267D5910FD3AA5",
-  "serverEntityDefMD5": "B7F51D3A90BEBDF0EF751744438823CD",
+  "serverEntityDefMD5": "6FC6E81EF10DA45E0FF4254209D90A5E",
   "loginappProtocolMD5": "ECE2B843140F9B0F9783576F8198A772",
   "baseappProtocolMD5": "ABE51B27BDD8C0EE47267D5910FD3AA5",
   "aliasCount": 25,
@@ -3091,23 +3091,6 @@
           ]
         },
         {
-          "utype": 78,
-          "aliasID": -1,
-          "name": "reqSetLeveAndAgent",
-          "argTypeIds": [
-            10,
-            7,
-            10,
-            10
-          ],
-          "argTypes": [
-            "UNICODE",
-            "INT32",
-            "UNICODE",
-            "UNICODE"
-          ]
-        },
-        {
           "utype": 79,
           "aliasID": -1,
           "name": "reqGetLevelAccount",
@@ -3122,23 +3105,6 @@
             "INT32",
             "INT32",
             "INT32"
-          ]
-        },
-        {
-          "utype": 80,
-          "aliasID": -1,
-          "name": "reqSetSystemOptimize",
-          "argTypeIds": [
-            10,
-            10,
-            10,
-            10
-          ],
-          "argTypes": [
-            "UNICODE",
-            "UNICODE",
-            "UNICODE",
-            "UNICODE"
           ]
         },
         {
@@ -3316,6 +3282,7 @@
     "clientMessages": 87,
     "entities": 1,
     "totalPropertys": 70,
-    "totalMethods": 109
+    "totalMethods": 107,
+    "baseMethods": 55
   }
 }

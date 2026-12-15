@@ -1,6 +1,6 @@
 # KBEngine 协议表导出说明（交付服务端比对）
 
-更新：2026-12-14。配套文件 `kb-protocol-ABE51B27.json`（47 KB）。
+更新：2026-12-16。配套文件 `kb-protocol-ABE51B27.json`（47 KB）。
 
 ## 一、数据来源
 
@@ -14,7 +14,7 @@
 ```
 serverProtocolMD5   (baseapp)  = ABE51B27BDD8C0EE47267D5910FD3AA5
 serverProtocolMD5   (loginapp) = ECE2B843140F9B0F9783576F8198A772
-serverEntityDefMD5             = B7F51D3A90BEBDF0EF751744438823CD
+serverEntityDefMD5             = 6FC6E81EF10DA45E0FF4254209D90A5E
 serverVersion                  = 1.3.12
 serverScriptVersion            = 0.1.0
 clientVersion                  = 1.3.12
@@ -31,9 +31,9 @@ clientScriptVersion            = 0.1.0
 | 实体 | 1（Account） | `import(Account)` |
 | 属性 | **70** | `propertys(70)` ✅ |
 | 客户端方法 | **52** | `clientMethods(52)` ✅ |
-| 服务端方法 | **57** | `baseMethods(57)` ✅ |
+| 服务端方法 | **55** | 2026-12-16 服务端移除两个 Exposed 方法后的值 |
 | cell 方法 | 0 | `cellMethods(0)` ✅ |
-| 方法合计 | 109 | 52+57+0 ✅ |
+| 方法合计 | 107 | 52+55+0 ✅ |
 | 类型别名 | 59（含别名） | `importAlias(size=25)` 为新增别名数 |
 
 ## 四、JSON 结构说明
@@ -41,7 +41,7 @@ clientScriptVersion            = 0.1.0
 ```
 {
   "serverProtocolMD5": "ABE51B27...",
-  "serverEntityDefMD5": "B7F51D3A...",
+  "serverEntityDefMD5": "6FC6E81E...",
   "datatypes": [ { "name": "UINT8", "id": 2 }, ... ],
   "messages": {
     "loginapp": [ { id, name, length, argTypeIds[], argsType[] } ],

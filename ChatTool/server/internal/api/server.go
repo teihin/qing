@@ -76,7 +76,6 @@ type Server struct {
 	logger         *slog.Logger
 	hub            *eventHub
 	loginLimiter   *rateLimiter
-	totpLimiter    *rateLimiter
 	messageLimiter *rateLimiter
 	totpKey        []byte
 	assignmentMu   sync.Mutex
@@ -106,7 +105,6 @@ func NewWithGameDB(db, gameDB *sql.DB, cfg config.Config, logger *slog.Logger) *
 		logger:         logger,
 		hub:            newEventHub(),
 		loginLimiter:   newRateLimiter(8, 10*time.Minute),
-		totpLimiter:    newRateLimiter(20, 10*time.Minute),
 		messageLimiter: newRateLimiter(30, time.Minute),
 		mediaTickets:   make(map[string]mediaAccessTicket),
 		totpKey:        security.DeriveTOTPKey(cfg.TOTPKey),

@@ -167,6 +167,8 @@ def build_default_unzip_command(remote_dir: str, version: str) -> str:
     """脚本自带的解压命令：解压到临时目录后原子替换 /up，并把 ZIP 归档到 _processed。
 
     不依赖服务器上是否存在解压脚本（该机器上的 /www 根目录会被外部清理）。
+    上传成功后 _processed 只保留最新两份 ZIP（当前版 + 上一版），
+    留一份可回退快照，避免历史包长期堆积占用磁盘。
     """
     zip_path = f"{remote_dir.rstrip('/')}/ver_{version.replace('.', '_')}.zip"
     return (
@@ -177,7 +179,10 @@ def build_default_unzip_command(remote_dir: str, version: str) -> str:
         "if [ -d up ]; then mv up .extracting/up.old; fi; "
         "mv .extracting/up.new up; "
         "rm -rf .extracting/up.old; "
-        f"mv {zip_path} _processed/"
+        f"mv {zip_path} _processed/; "
+        "cd _processed; "
+        "ls -1t ver_*.zip 2>/dev/null | sed '1,2d' | xargs -r rm -f; "
+        "cd .."
     )
 
 

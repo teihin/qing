@@ -82,10 +82,10 @@ func (s *Server) handleAgentTOTPVerify(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "MISSING_TOTP", "请输入动态码或恢复码")
 		return
 	}
-	if !s.totpLimiter.Allow(clientIP(r)) {
-		writeError(w, http.StatusTooManyRequests, "LOGIN_RATE_LIMITED", "验证尝试过于频繁，请稍后再试")
-		return
-	}
+	// 高防四层转发后源站只能看到高防出口 IP，按 IP 计数会变成全服客服共享的限流，
+	// 攻击者刷满额度即可让所有客服无法完成 TOTP 登录。这里不再使用 IP 限流；
+	// 防爆破由单账号单 challenge 的失败次数上限（agentTOTPChallengeMaxAttempts，
+	// 超限立即删除 challenge）+ 短 TTL 保证。
 	tokenHash := security.HashToken(req.ChallengeToken)
 	ctx := r.Context()
 	tx, err := s.db.BeginTx(ctx, nil)

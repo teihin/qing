@@ -72,7 +72,7 @@ def main() -> int:
     chk("实体utype", e["u"], 1)
     chk("属性数", len(e["p"]), 70)
     chk("客户端方法数", len(e["cm"]), 52)
-    chk("服务端方法数", len(e["bm"]), 57)
+    chk("服务端方法数", len(e["bm"]), 55)
     chk("cell方法数", len(e["clm"]), 0)
     gold = [p for p in e["p"] if p[2] == "gold"][0]
     chk("gold typeUid", gold[4], 7)

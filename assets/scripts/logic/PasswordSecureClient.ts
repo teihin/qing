@@ -9,7 +9,7 @@
  */
 
 import { REG_WS_URL, REG_SERVER_PUBKEY } from "../common/GameDef";
-import { openSecureChannel } from "./RegSecure";
+import { normalizeNativeHello, openSecureChannel } from "./RegSecure";
 
 declare const jsb: any;
 declare const cc: any;
@@ -130,36 +130,27 @@ export default class PasswordSecureClient {
 
     private static submit(request: SecureSubmit, callback: (result: ChangePasswordResult) => void): void {
         let finished = false;
+        let socket: WebSocket = null;
+        let closed = false;
         const finish = (result: ChangePasswordResult) => {
             if (finished) return;
             finished = true;
             callback(result);
         };
-
-        let socket: WebSocket = null;
-        let closed = false;
-
         const fail = (code: string, message: string) => {
             if (closed) return;
             closed = true;
-            if (socket != null) {
-                try { socket.close(); } catch (error) { /* ignore */ }
-            }
+            if (socket != null) { try { socket.close(); } catch (error) { /* ignore */ } }
             finish({ ok: false, error: { code: code, message: message } });
         };
-
-        // 原生桥调用封装（与 RegSecure 完全一致）
-        const iosSelectors: any = {
-            Hello: "hello:deviceId:platform:build:",
-            Ack: "ack:account:",
-            Seal: "seal:",
-            Open: "open:",
-            Reset: "resetSession",
+        const fallbackToJs = () => {
+            if (closed) return;
+            closed = true;
+            void PasswordSecureClient.submitViaWebCrypto(request, finish);
         };
+        const iosSelectors: any = { Hello: "hello:deviceId:platform:build:", Ack: "ack:account:", Seal: "seal:", Open: "open:", Reset: "resetSession" };
         const call = (method: string, signature: string, ...args: any[]): string => {
-            if (!isNative() || typeof jsb === "undefined" || jsb.reflection == null) {
-                return "";
-            }
+            if (!isNative() || typeof jsb === "undefined" || jsb.reflection == null) return "";
             try {
                 if (isAndroid()) {
                     const value = (jsb.reflection.callStaticMethod as any)(
@@ -169,88 +160,52 @@ export default class PasswordSecureClient {
                 const selector = iosSelectors[method] || method;
                 const value = (jsb.reflection.callStaticMethod as any)("QingRegBridge", selector, ...args);
                 return value == null ? "" : String(value);
-            } catch (error) {
-                return "";
-            }
+            } catch (error) { return ""; }
         };
-
+        // 网页版没有原生桥：直接走 JS 安全通道。
+        if (!isNative()) { fallbackToJs(); return; }
         const platform = isAndroid() ? "android" : "ios";
-
-        // hello 需要 deviceId：改密不强制设备绑定，传空串由原生侧兜住。
-        const hello = call("Hello", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+        const rawHello = call("Hello", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
             REG_SERVER_PUBKEY, "", platform, "8.0.0");
-        if (hello === "") {
-            // 原生桥不可用（网页版）：走 JS 实现的同一套通道。
-            void PasswordSecureClient.submitViaWebCrypto(request, finish);
-            return;
-        }
+        const hello = normalizeNativeHello(rawHello);
+        if (hello === "") { fallbackToJs(); return; }
 
-        socket = new WebSocket(PWD_WS_URL);
+        try { socket = new WebSocket(PWD_WS_URL); } catch (error) { fail("NETWORK", "连接失败，请重试"); return; }
         socket.binaryType = "arraybuffer";
-        socket.onopen = () => {
-            try { socket.send(hello); } catch (error) { fail("NETWORK", "连接失败，请重试"); }
-        };
+        socket.onopen = () => { try { socket.send(hello); } catch (error) { fail("NETWORK", "连接失败，请重试"); } };
         socket.onerror = () => fail("NETWORK", "无法连接服务器，请检查网络后重试");
-        socket.onclose = () => {
-            if (!closed) fail("DISCONNECTED", "连接已断开，请重试");
-        };
+        socket.onclose = () => { if (!closed) fail("DISCONNECTED", "连接已断开，请重试"); };
         socket.onmessage = (event: MessageEvent) => {
             if (typeof event.data === "string") {
                 let message: any = null;
                 try { message = JSON.parse(event.data); } catch (error) { message = null; }
-                if (message == null) {
-                    fail("BAD_RESPONSE", "服务器响应异常");
-                    return;
-                }
+                if (message == null) { fail("BAD_RESPONSE", "服务器响应异常"); return; }
                 if (message.kind === "hello_ack") {
-                    // Hello 时传的是空 deviceId，Ack 的 account 参数传真实账号，
-                    // 服务端用它绑定会话与业务账号，避免拿 A 的会话改 B 的密码。
-                    const auth = call("Ack", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
-                        event.data, request.account);
-                    if (auth === "") {
-                        fail("native_ack_failed", "身份校验失败，请重试");
-                        return;
-                    }
+                    const auth = call("Ack", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", event.data, request.account);
+                    if (auth === "") { fail("native_ack_failed", "身份校验失败，请重试"); return; }
                     try { socket.send(auth); } catch (error) { fail("NETWORK", "连接失败，请重试"); }
                     return;
                 }
                 if (message.kind === "ready") {
                     const frame = call("Seal", "(Ljava/lang/String;)Ljava/lang/String;", JSON.stringify(buildPayload(request)));
-                    if (frame === "") {
-                        fail("native_seal_failed", "加密失败，请重试");
-                        return;
-                    }
+                    if (frame === "") { fail("native_seal_failed", "加密失败，请重试"); return; }
                     try { socket.send(hexToBytes(frame)); } catch (error) { fail("NETWORK", "发送失败，请重试"); }
                 }
                 return;
             }
-
-            // 二进制帧：加密的改密结果
-            const bytes = new Uint8Array(event.data as ArrayBuffer);
-            const result = call("Open", "(Ljava/lang/String;)Ljava/lang/String;", bytesToHex(bytes));
+            const result = call("Open", "(Ljava/lang/String;)Ljava/lang/String;", bytesToHex(new Uint8Array(event.data as ArrayBuffer)));
             call("Reset", "()V");
-            if (result === "") {
-                fail("native_open_failed", "结果解析失败，请重试");
-                return;
-            }
+            if (closed) return;
             let parsed: any = null;
             try { parsed = JSON.parse(result); } catch (error) { parsed = null; }
-            if (closed) return;
             closed = true;
             try { socket.close(); } catch (error) { /* ignore */ }
-
-            if (parsed != null && parsed.ok === true) {
-                finish({ ok: true, data: parsed.data });
-                return;
-            }
+            if (parsed != null && parsed.ok === true) { finish({ ok: true, data: parsed.data }); return; }
             const error = parsed != null ? parsed.error : null;
-            finish({
-                ok: false,
-                error: {
-                    code: error != null && error.code != null ? String(error.code) : "CHANGE_FAILED",
-                    message: error != null && error.message != null ? String(error.message) : "修改失败，请稍后再试",
-                },
-            });
+            finish({ ok: false, error: {
+                code: error != null && error.code != null ? String(error.code) : "CHANGE_FAILED",
+                message: error != null && error.message != null ? String(error.message) : "修改失败，请稍后再试",
+            } });
         };
     }
 
@@ -267,6 +222,7 @@ export default class PasswordSecureClient {
             const result = await openSecureChannel({
                 url: PWD_WS_URL,
                 account: request.account,
+                serverPub: REG_SERVER_PUBKEY,
                 buildPayload: () => buildPayload(request),
                 // 服务端改密端点不校验 powNonce，跳过以免白算 1-3 秒。
                 skipPow: true,

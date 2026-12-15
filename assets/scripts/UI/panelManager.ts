@@ -343,22 +343,14 @@ export default class panelManager extends UIPanelViewBase {
         }
         else if(button.node.name === "提交YH")
         {
-            let strID = button.node.parent.getChildByName("ID").getComponent(cc.EditBox).string;
-            let strGL = button.node.parent.getChildByName("GL").getComponent(cc.EditBox).string;
-            let strCS = button.node.parent.getChildByName("CS").getComponent(cc.EditBox).string;
-            if(strID == "" || strGL == "" || strCS == "")
-            {
-                UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,"请输入完整");
-                return;
-            }
-            let strParam = "{\"count\":"+strCS+",\"chance\":"+strGL+"}";
-            GameDataManager.getAccount().reqSetSystemOptimize(strID, "发牌优化", strParam, "ZB1");
+            // 服务端 2026-12-16 已移除 reqSetSystemOptimize 的 Exposed 标记：仅允许服务端代理设置，客户端不再直调。
+            UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,"该功能已关闭客户端直接调用，请通过服务端设置");
+            return;
         }
         else if(button.node.name == "删除YH")
         {
-            let strID = button.node.parent.getChildByName("ID").getComponent(cc.Label).string;
-            let strParam = "{\"count\":0,\"chance\":0}";
-            GameDataManager.getAccount().reqSetSystemOptimize(strID, "发牌优化", strParam, "ZB1");
+            UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,"该功能已关闭客户端直接调用，请通过服务端设置");
+            return;
         }
         else if(button.node.name === "查询名字")
         {
