@@ -1,0 +1,293 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:750px;height:1624px;overflow:hidden;background:#050305;
+  font-family:"PingFang SC","Helvetica Neue",Arial,sans-serif;color:#EDE6DC;}
+.stage{position:relative;width:750px;height:1624px;overflow:hidden;}
+.bg{position:absolute;inset:0;background:url("art/bg_club.png") center/cover no-repeat;filter:brightness(1.04) saturate(1.12);}
+.shade{position:absolute;inset:0;background:
+  linear-gradient(180deg,rgba(4,2,4,.66) 0%,rgba(5,2,5,.38) 16%,rgba(4,2,4,.56) 58%,rgba(3,2,4,.86) 100%);}
+.vig{position:absolute;inset:0;background:radial-gradient(114% 72% at 50% 38%,rgba(0,0,0,0) 32%,rgba(0,0,0,.6) 100%);}
+
+/* 顶栏 */
+.topbar{position:absolute;left:0;top:0;width:750px;height:108px;}
+.topbar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
+  background:linear-gradient(90deg,rgba(223,31,41,0),rgba(223,31,41,.5) 28%,rgba(240,204,154,.32) 50%,rgba(223,31,41,.5) 72%,rgba(223,31,41,0));}
+.back{position:absolute;left:20px;top:24px;width:58px;height:58px;border-radius:50%;
+  border:1px solid rgba(240,204,154,.32);
+  background:radial-gradient(120% 120% at 50% 0%,rgba(64,20,24,.82),rgba(16,5,8,.9));
+  box-shadow:0 4px 14px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,232,200,.14);
+  display:flex;align-items:center;justify-content:center;}
+.back svg{width:25px;height:25px;fill:none;stroke:#F0CC9A;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+.title{position:absolute;left:94px;top:26px;height:54px;padding:0 26px 0 18px;
+  display:flex;align-items:center;
+  font-size:33px;font-weight:600;letter-spacing:3px;color:#FBF5EC;
+  background:linear-gradient(90deg,rgba(112,9,16,.95),rgba(84,8,13,.5) 66%,rgba(60,6,10,0));
+  clip-path:polygon(0 0,100% 0,calc(100% - 18px) 100%,0 100%);
+  text-shadow:0 2px 10px rgba(0,0,0,.85);}
+.title::after{content:"";position:absolute;left:0;right:18px;bottom:0;height:1px;background:linear-gradient(90deg,rgba(240,204,154,.5),rgba(240,204,154,0));}
+.title::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:#DF1F29;
+  box-shadow:0 0 10px rgba(223,31,41,.9);}
+
+/* 俱乐部行 */
+.clubbar{position:absolute;left:32px;top:124px;width:686px;height:66px;display:flex;align-items:center;}
+.clubname{font-size:29px;font-weight:600;color:#F6EDE0;letter-spacing:1px;text-shadow:0 2px 10px rgba(0,0,0,.8);}
+.clubcode{font-size:20px;color:#A29586;margin-left:12px;}
+.clubcode b{color:#F0CC9A;font-weight:500;}
+.apply{position:absolute;right:0;top:2px;width:164px;height:60px;display:flex;align-items:center;justify-content:center;
+  font-size:25px;letter-spacing:2px;color:#F6E7CE;border-radius:7px;
+  background:linear-gradient(180deg,rgba(56,17,21,.9),rgba(22,7,11,.94));
+  border:1px solid rgba(240,204,154,.4);
+  box-shadow:0 4px 12px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,236,206,.18),0 0 16px rgba(223,31,41,.16);}
+
+/* 搜索 */
+.search{position:absolute;left:32px;top:200px;width:686px;height:62px;}
+.input{position:absolute;left:0;top:0;width:398px;height:62px;border-radius:7px;
+  display:flex;align-items:center;padding:0 18px;font-size:22px;color:#8D8175;
+  background:linear-gradient(180deg,rgba(12,6,9,.84),rgba(20,8,11,.88));
+  border:1px solid rgba(240,204,154,.18);
+  box-shadow:inset 0 1px 0 rgba(255,236,206,.07),inset 0 -1px 6px rgba(0,0,0,.5);}
+.btn-s{position:absolute;top:0;width:124px;height:62px;display:flex;align-items:center;justify-content:center;
+  font-size:24px;letter-spacing:3px;border-radius:7px;color:#F2E4D0;
+  background:linear-gradient(180deg,rgba(44,13,17,.88),rgba(19,7,10,.9));
+  border:1px solid rgba(240,204,154,.3);
+  box-shadow:inset 0 1px 0 rgba(255,236,206,.12),0 3px 10px rgba(0,0,0,.42);}
+.b1{left:416px;}.b2{left:558px;color:#D6C3A9;}
+
+/* 汇总条 */
+.sum{position:absolute;left:32px;top:278px;width:686px;height:94px;border-radius:10px;
+  display:flex;align-items:center;
+  background:linear-gradient(180deg,rgba(50,15,19,.88),rgba(21,7,10,.93) 55%,rgba(13,5,8,.95));
+  border:1px solid rgba(223,31,41,.4);
+  box-shadow:0 8px 22px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,232,200,.13),0 0 24px rgba(223,31,41,.14);}
+.sum::before{content:"";position:absolute;left:14px;right:14px;top:1px;height:1px;
+  background:linear-gradient(90deg,rgba(255,236,206,0),rgba(255,236,206,.46),rgba(255,236,206,0));}
+.sum-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;}
+.sum-lab{font-size:20px;color:#B5A794;letter-spacing:2px;}
+.sum-val{font-size:36px;font-weight:600;letter-spacing:.5px;
+  background:linear-gradient(180deg,#FFF7E4,#F3CE96 56%,#D8A353);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,.62));}
+.sum-div{width:1px;height:52px;background:linear-gradient(180deg,rgba(240,204,154,0),rgba(240,204,154,.46),rgba(240,204,154,0));}
+
+/* 成员卡 */
+.list{position:absolute;left:32px;top:392px;width:686px;}
+.card{position:relative;width:686px;height:166px;margin-bottom:12px;border-radius:9px;
+  background:linear-gradient(180deg,rgba(44,14,18,.9),rgba(22,8,12,.92) 56%,rgba(13,5,8,.94));
+  border:1px solid rgba(196,30,42,.3);
+  box-shadow:0 6px 16px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,232,200,.11),inset 0 0 26px rgba(223,31,41,.06);}
+.card.boss{border-color:rgba(240,204,154,.46);
+  box-shadow:0 6px 18px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,236,206,.14),0 0 20px rgba(223,31,41,.16);}
+.card::after{content:"";position:absolute;left:9px;right:9px;top:1px;height:1px;
+  background:linear-gradient(90deg,rgba(255,236,206,0),rgba(255,236,206,.24),rgba(255,236,206,0));}
+.card .corner{position:absolute;width:12px;height:12px;border:1px solid rgba(240,204,154,.4);}
+.c-tl{left:5px;top:5px;border-right:none;border-bottom:none;}
+.c-br{right:5px;bottom:5px;border-left:none;border-top:none;}
+
+.ava{position:absolute;left:18px;top:16px;width:74px;height:74px;border-radius:50%;
+  background:linear-gradient(160deg,#4a2a1c,#1a0d09);
+  border:1.5px solid rgba(240,204,154,.58);
+  box-shadow:0 0 12px rgba(240,204,154,.2),inset 0 0 9px rgba(0,0,0,.6);}
+.ava .ring{position:absolute;inset:-5px;border-radius:50%;border:1px solid rgba(223,31,41,.3);}
+.ava .txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:27px;color:#EBD3AE;font-weight:600;}
+.role{position:absolute;left:18px;top:96px;width:74px;text-align:center;font-size:18px;color:#C5B29A;}
+.state{position:absolute;left:18px;top:118px;width:74px;height:22px;border-radius:11px;
+  display:flex;align-items:center;justify-content:center;gap:4px;
+  font-size:16px;color:#8FD8A8;
+  background:rgba(18,36,26,.5);border:1px solid rgba(118,196,148,.3);}
+.state.off{color:#E4AE9F;background:rgba(46,18,16,.5);border-color:rgba(216,116,106,.28);}
+.dot{width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 5px currentColor;}
+
+.grid{position:absolute;left:112px;top:14px;width:558px;
+  display:grid;grid-template-columns:174px 198px 186px;grid-auto-rows:32px;row-gap:6px;align-items:center;}
+.nick{font-size:25px;font-weight:600;color:#F7EFE3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.nick.xl{font-size:20px;letter-spacing:-.4px;}
+.id{font-size:20px;color:#9A8E80;}
+.id b{color:#C6B49A;font-weight:500;}
+.mix{font-size:20px;color:#B0A392;white-space:nowrap;}
+.mix b{color:#E7DAC7;font-weight:500;}
+.mix b.g{color:#F0CC9A;}
+.pair{display:flex;align-items:center;gap:8px;font-size:20px;color:#B0A392;white-space:nowrap;}
+.pair .v{font-size:23px;}
+.neg{color:#FF525A;text-shadow:0 0 11px rgba(223,31,41,.3);}
+.pos{color:#55D798;text-shadow:0 0 11px rgba(80,210,150,.24);}
+.zero{color:#867C71;}
+
+.talk{position:absolute;right:14px;bottom:11px;width:104px;height:36px;border-radius:5px;
+  display:flex;align-items:center;justify-content:center;font-size:19px;letter-spacing:3px;color:#F2E4D1;
+  background:linear-gradient(180deg,rgba(58,17,21,.92),rgba(24,8,11,.95));
+  border:1px solid rgba(240,204,154,.42);
+  box-shadow:0 3px 9px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,236,206,.18);}
+
+/* 分页 */
+.pager{position:absolute;left:0;bottom:6px;width:750px;height:112px;display:flex;align-items:center;justify-content:center;gap:16px;}
+.pbtn{width:68px;height:68px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  color:#E5D3B8;font-size:24px;border:1px solid rgba(240,204,154,.3);
+  background:radial-gradient(120% 120% at 50% 0%,rgba(56,17,21,.88),rgba(15,5,8,.9));
+  box-shadow:0 4px 11px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,236,206,.12);}
+.pnum{font-size:25px;color:#E9DCC9;letter-spacing:2px;margin:0 8px;}
+.pnum b{color:#F0CC9A;}
+</style></head>
+<body>
+<div class="stage">
+  <div class="bg"></div><div class="shade"></div><div class="vig"></div>
+
+  <div class="topbar">
+    <div class="back"><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></div>
+    <div class="title">我的成员</div>
+  </div>
+
+  <div class="clubbar">
+    <span class="clubname">星海俱乐部</span>
+    <span class="clubcode">邀请码 <b>115967</b></span>
+    <div class="apply">入会申请</div>
+  </div>
+
+  <div class="search">
+    <div class="input">请输入玩家ID或昵称</div>
+    <div class="btn-s b1">查询</div>
+    <div class="btn-s b2">重置</div>
+  </div>
+
+  <div class="sum">
+    <div class="sum-item"><div class="sum-lab">整线积分</div><div class="sum-val">12,409,558</div></div>
+    <div class="sum-div"></div>
+    <div class="sum-item"><div class="sum-lab">未提红利</div><div class="sum-val">30,548.46</div></div>
+  </div>
+
+  <div class="list">
+    <!-- 大盟主 -->
+    <div class="card boss">
+      <div class="corner c-tl"></div><div class="corner c-br"></div>
+      <div class="ava"><div class="ring"></div><div class="txt">a1</div></div>
+      <div class="role">大盟主</div><div class="state"><span class="dot"></span>在线</div>
+      <div class="grid">
+        <div class="nick">a1</div>
+        <div class="pair">今日输赢<span class="v neg">-5073</span></div>
+        <div class="pair">今日贡献<span class="v" style="color:#F0CC9A">3842.5</span></div>
+        <div class="id">ID: <b>856233</b></div>
+        <div class="pair">昨日输赢<span class="v neg">-7175</span></div>
+        <div class="pair">昨日贡献<span class="v" style="color:#F0CC9A">4275.16</span></div>
+        <div class="mix">团队人数 <b>18</b></div>
+        <div class="pair">总输赢<span class="v neg">-120619</span></div>
+        <div class="pair">总贡献<span class="v" style="color:#F0CC9A">30548.46</span></div>
+        <div class="mix">积分 <b class="g">49335</b></div>
+        <div class="mix">比例 <b>100%</b></div>
+        <div class="mix">额度 <b>0</b></div>
+      </div>
+    </div>
+
+    <!-- 玩家 1 -->
+    <div class="card">
+      <div class="corner c-tl"></div><div class="corner c-br"></div>
+      <div class="ava"><div class="ring"></div><div class="txt">森</div></div>
+      <div class="role">玩家</div><div class="state off"><span class="dot"></span>游戏中</div>
+      <div class="grid">
+        <div class="nick">森浓有荒</div>
+        <div class="pair">今日输赢<span class="v neg">-50</span></div>
+        <div class="pair">今日贡献<span class="v zero">0</span></div>
+        <div class="id">ID: <b>628902</b></div>
+        <div class="pair">昨日输赢<span class="v pos">367</span></div>
+        <div class="pair">昨日贡献<span class="v zero">0</span></div>
+        <div class="mix">团队人数 <b>0</b></div>
+        <div class="pair">总输赢<span class="v neg">-2424</span></div>
+        <div class="pair">总贡献<span class="v zero">0</span></div>
+        <div class="mix">积分 <b class="g">997375</b></div>
+        <div></div><div></div>
+      </div>
+      <div class="talk">对话</div>
+    </div>
+
+    <!-- 玩家 2 -->
+    <div class="card">
+      <div class="corner c-tl"></div><div class="corner c-br"></div>
+      <div class="ava"><div class="ring"></div><div class="txt">逗</div></div>
+      <div class="role">玩家</div><div class="state off"><span class="dot"></span>游戏中</div>
+      <div class="grid">
+        <div class="nick">逗比小伙</div>
+        <div class="pair">今日输赢<span class="v neg">-2154</span></div>
+        <div class="pair">今日贡献<span class="v zero">0</span></div>
+        <div class="id">ID: <b>684828</b></div>
+        <div class="pair">昨日输赢<span class="v neg">-1133</span></div>
+        <div class="pair">昨日贡献<span class="v zero">0</span></div>
+        <div class="mix">团队人数 <b>0</b></div>
+        <div class="pair">总输赢<span class="v neg">-3206</span></div>
+        <div class="pair">总贡献<span class="v zero">0</span></div>
+        <div class="mix">积分 <b class="g">996543</b></div>
+        <div></div><div></div>
+      </div>
+      <div class="talk">对话</div>
+    </div>
+
+    <!-- 玩家 3 -->
+    <div class="card">
+      <div class="corner c-tl"></div><div class="corner c-br"></div>
+      <div class="ava"><div class="ring"></div><div class="txt">鸡</div></div>
+      <div class="role">玩家</div><div class="state off"><span class="dot"></span>游戏中</div>
+      <div class="grid">
+        <div class="nick">大鸡伯</div>
+        <div class="pair">今日输赢<span class="v pos">593</span></div>
+        <div class="pair">今日贡献<span class="v zero">0</span></div>
+        <div class="id">ID: <b>781786</b></div>
+        <div class="pair">昨日输赢<span class="v neg">-4748</span></div>
+        <div class="pair">昨日贡献<span class="v zero">0</span></div>
+        <div class="mix">团队人数 <b>0</b></div>
+        <div class="pair">总输赢<span class="v neg">-3384</span></div>
+        <div class="pair">总贡献<span class="v zero">0</span></div>
+        <div class="mix">积分 <b class="g">996415</b></div>
+        <div></div><div></div>
+      </div>
+      <div class="talk">对话</div>
+    </div>
+
+    <!-- 玩家 4 -->
+    <div class="card">
+      <div class="corner c-tl"></div><div class="corner c-br"></div>
+      <div class="ava"><div class="ring"></div><div class="txt">雾</div></div>
+      <div class="role">玩家</div><div class="state off"><span class="dot"></span>游戏中</div>
+      <div class="grid">
+        <div class="nick">雾漫版</div>
+        <div class="pair">今日输赢<span class="v neg">-1321</span></div>
+        <div class="pair">今日贡献<span class="v zero">0</span></div>
+        <div class="id">ID: <b>961949</b></div>
+        <div class="pair">昨日输赢<span class="v neg">-1726</span></div>
+        <div class="pair">昨日贡献<span class="v zero">0</span></div>
+        <div class="mix">团队人数 <b>0</b></div>
+        <div class="pair">总输赢<span class="v neg">-3303</span></div>
+        <div class="pair">总贡献<span class="v zero">0</span></div>
+        <div class="mix">积分 <b class="g">996446</b></div>
+        <div></div><div></div>
+      </div>
+      <div class="talk">对话</div>
+    </div>
+
+    <!-- 玩家 5 -->
+    <div class="card">
+      <div class="corner c-tl"></div><div class="corner c-br"></div>
+      <div class="ava"><div class="ring"></div><div class="txt">青</div></div>
+      <div class="role">玩家</div><div class="state off"><span class="dot"></span>游戏中</div>
+      <div class="grid">
+        <div class="nick xl">一个人的青春战役</div>
+        <div class="pair">今日输赢<span class="v pos">1377</span></div>
+        <div class="pair">今日贡献<span class="v zero">0</span></div>
+        <div class="id">ID: <b>569656</b></div>
+        <div class="pair">昨日输赢<span class="v neg">-1240</span></div>
+        <div class="pair">昨日贡献<span class="v zero">0</span></div>
+        <div class="mix">团队人数 <b>0</b></div>
+        <div class="pair">总输赢<span class="v neg">-100095</span></div>
+        <div class="pair">总贡献<span class="v zero">0</span></div>
+        <div class="mix">积分 <b class="g">996001</b></div>
+        <div></div><div></div>
+      </div>
+      <div class="talk">对话</div>
+    </div>
+  </div>
+
+  <div class="pager">
+    <div class="pbtn">«</div><div class="pbtn">‹</div>
+    <div class="pnum"><b>1</b> / 1</div>
+    <div class="pbtn">›</div><div class="pbtn">»</div>
+  </div>
+</div>
+</body></html>

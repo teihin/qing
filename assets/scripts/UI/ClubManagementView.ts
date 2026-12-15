@@ -1228,7 +1228,7 @@ export default class ClubManagementView {
         if(bar) bar.active = show;
         // 汇总条高 100；列表与底板让位 104（条高 + 与搜索行/列表之间的间距差）。
         const extra = show ? 104 : 0;
-        for(const item of [["成员列表底板",260],["列表",260.5]] as [string,number][]) {
+        for(const item of [["成员列表底板",288],["列表",288]] as [string,number][]) {
             const listNode = this.at(item[0],panel);
             const widget = listNode && listNode.getComponent(cc.Widget);
             if(widget && widget.top !== item[1] + extra) {
@@ -1237,7 +1237,7 @@ export default class ClubManagementView {
             }
         }
         const empty = this.at("空状态",panel);
-        if(empty && Math.abs(empty.y - (show ? -64 : -12)) > 0.5) empty.y = show ? -64 : -12;
+        if(empty && Math.abs(empty.y - (show ? -110 : -58)) > 0.5) empty.y = show ? -110 : -58;
     }
     private writeSummary(goldText:string,bonusText:string):void {
         const bar = this.at("俱乐部成员弹窗/面板/成员概况底板");
@@ -1443,7 +1443,8 @@ export default class ClubManagementView {
             ["玩家IP底","玩家IP","玩家IP值","玩家IP复制"],
             ["最后登录底","最后登录","最后登录值"],
         ];
-        let y = 120;
+        let y = 132;
+        let shown = 0;
         for(const row of rows) {
             const anchor = this.at(row[0],panel);
             if(!anchor || !anchor.active) continue;
@@ -1451,7 +1452,15 @@ export default class ClubManagementView {
                 const node = this.at(name,panel);
                 if(node) node.y = y;
             }
-            y -= 120;
+            y -= 74;
+            ++shown;
+        }
+        // 内容卡高度跟着实际行数走，避免固定 700 高时下方留一大片空板。
+        const body = this.at("成员设置底",panel);
+        if(body) {
+            const h = Math.max(268,32 + shown * 60 + Math.max(0,shown - 1) * 14);
+            body.setContentSize(634,h);
+            body.setPosition(0,178 - h / 2);
         }
     }
     /**
@@ -1662,7 +1671,7 @@ export default class ClubManagementView {
         const identity = this.memberIdentity(item,context);
         const isAgent = this.isAgentPlayer(item);
         this.rowText(row,["身份"],identity);
-        this.active("盟主底色",identity === "盟主",row);
+        this.active("盟主底色",identity === "盟主" || identity === "大盟主",row);
         this.metricText(row,"团队人数",item.teamCount);
         this.metricText(row,"积分",item.clubGold !== undefined ? item.clubGold : item.points);
         // 代理有代理比例；盟主/大盟主默认有联盟比例（盟主虚拟行 is_agent=0，也必须显示）。
@@ -1681,6 +1690,10 @@ export default class ClubManagementView {
         this.metricText(row,"昨日贡献",item.yesterdayContribution);
         this.metricText(row,"总贡献",item.totalContribution,item.contribSim);
         this.rowText(row,["状态"],this.status(item));
+        // V10：在线绿、离线/游戏中暖橙，与状态徽章底色区分。
+        const statusNode = this.at("状态",row);
+        if(statusNode) statusNode.color = this.status(item) === "在线" ?
+            new cc.Color(143,216,168) : new cc.Color(228,174,159);
         // Member cards are intentionally read-only. Keep old serialized
         // nodes hidden for prefab compatibility; avatar is the only entry
         // point for player settings.
@@ -1835,7 +1848,7 @@ export default class ClubManagementView {
         const template = content.getChildByName("行模板");
         if(!template) return;
         const rowHeight = template.height;
-        const pitch = this.kind === "members" ? rowHeight + 16 : 200;
+        const pitch = this.kind === "members" ? rowHeight + 12 : 200;
         const firstY = this.kind === "members" ? -rowHeight / 2 : -100;
         const view = this.at("列表/view",this.panel());
         content.height = Math.max(view ? view.height : 0,items.length*pitch);
@@ -1972,11 +1985,14 @@ export default class ClubManagementView {
             const node = this.at(name,panel);
             if(!node) continue;
             node.active = true;
-            node.setContentSize(width,28);
-            node.setPosition(-150 + width / 2,419);
+            node.setContentSize(width,27);
+            node.setPosition(-193 + width / 2,402.5);
         }
+        const statusX = -69 + Math.max(0,width - 60) / 2;
         const status = this.at("玩家状态",panel);
-        if(status) status.setPosition(-9 + Math.max(0,width - 60),419);
+        if(status) status.setPosition(statusX,402.5);
+        const statusBg = this.at("状态底",panel);
+        if(statusBg) { statusBg.active = true; statusBg.setContentSize(110,27); statusBg.setPosition(statusX,402.5); }
     }
     private showPlayerSettingsTab(tab:"member"|"downline"|"records"):void {
         const panel = this.at("面板",this.at("俱乐部玩家设置弹窗"));
