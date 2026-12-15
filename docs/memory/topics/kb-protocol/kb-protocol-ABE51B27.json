@@ -1,0 +1,3321 @@
+{
+  "generatedAt": "2026-12-14T13:13:51.753Z",
+  "clientVersion": "1.3.12",
+  "clientScriptVersion": "0.1.0",
+  "serverVersion": "1.3.12",
+  "serverScriptVersion": "0.1.0",
+  "serverProtocolMD5": "ABE51B27BDD8C0EE47267D5910FD3AA5",
+  "serverEntityDefMD5": "B7F51D3A90BEBDF0EF751744438823CD",
+  "loginappProtocolMD5": "ECE2B843140F9B0F9783576F8198A772",
+  "baseappProtocolMD5": "ABE51B27BDD8C0EE47267D5910FD3AA5",
+  "aliasCount": 25,
+  "rawAliases": [
+    {
+      "utype": 1,
+      "name": "UINT8",
+      "valname": "BOOL"
+    },
+    {
+      "utype": 2,
+      "name": "UINT16",
+      "valname": "UINT16"
+    },
+    {
+      "utype": 3,
+      "name": "UINT64",
+      "valname": "UID"
+    },
+    {
+      "utype": 4,
+      "name": "UINT32",
+      "valname": "ENTITY_UTYPE"
+    },
+    {
+      "utype": 5,
+      "name": "INT8",
+      "valname": "INT8"
+    },
+    {
+      "utype": 6,
+      "name": "INT16",
+      "valname": "INT16"
+    },
+    {
+      "utype": 7,
+      "name": "INT32",
+      "valname": "ENTITY_ID"
+    },
+    {
+      "utype": 8,
+      "name": "INT64",
+      "valname": "INT64"
+    },
+    {
+      "utype": 9,
+      "name": "STRING",
+      "valname": "STRING"
+    },
+    {
+      "utype": 10,
+      "name": "UNICODE",
+      "valname": "UNICODE"
+    },
+    {
+      "utype": 11,
+      "name": "FLOAT",
+      "valname": "FLOAT"
+    },
+    {
+      "utype": 12,
+      "name": "DOUBLE",
+      "valname": "DOUBLE"
+    },
+    {
+      "utype": 13,
+      "name": "PYTHON",
+      "valname": "UID1"
+    },
+    {
+      "utype": 14,
+      "name": "PY_DICT",
+      "valname": "PY_DICT"
+    },
+    {
+      "utype": 15,
+      "name": "PY_TUPLE",
+      "valname": "PY_TUPLE"
+    },
+    {
+      "utype": 16,
+      "name": "PY_LIST",
+      "valname": "PY_LIST"
+    },
+    {
+      "utype": 17,
+      "name": "ENTITYCALL",
+      "valname": "MAILBOX"
+    },
+    {
+      "utype": 18,
+      "name": "BLOB",
+      "valname": "BLOB"
+    },
+    {
+      "utype": 19,
+      "name": "VECTOR2",
+      "valname": "VECTOR2"
+    },
+    {
+      "utype": 20,
+      "name": "VECTOR3",
+      "valname": "DIRECTION3D"
+    },
+    {
+      "utype": 21,
+      "name": "VECTOR4",
+      "valname": "VECTOR4"
+    },
+    {
+      "utype": 22,
+      "name": "FIXED_DICT",
+      "valname": "HALL_INFOS"
+    },
+    {
+      "utype": 23,
+      "name": "ARRAY",
+      "valname": "HALL_INFOS_LIST"
+    },
+    {
+      "utype": 24,
+      "name": "FIXED_DICT",
+      "valname": "ROOM_INFOS"
+    },
+    {
+      "utype": 25,
+      "name": "ARRAY",
+      "valname": "ROOM_INFOS_LIST"
+    }
+  ],
+  "datatypes": [
+    {
+      "utype": 1,
+      "kind": "base",
+      "names": [
+        "UINT8",
+        "BOOL"
+      ]
+    },
+    {
+      "utype": 2,
+      "kind": "base",
+      "names": [
+        "UINT16"
+      ]
+    },
+    {
+      "utype": 3,
+      "kind": "base",
+      "names": [
+        "UINT64",
+        "UID"
+      ]
+    },
+    {
+      "utype": 4,
+      "kind": "base",
+      "names": [
+        "UINT32",
+        "ENTITY_UTYPE"
+      ]
+    },
+    {
+      "utype": 5,
+      "kind": "base",
+      "names": [
+        "INT8"
+      ]
+    },
+    {
+      "utype": 6,
+      "kind": "base",
+      "names": [
+        "INT16"
+      ]
+    },
+    {
+      "utype": 7,
+      "kind": "base",
+      "names": [
+        "INT32",
+        "ENTITY_ID"
+      ]
+    },
+    {
+      "utype": 8,
+      "kind": "base",
+      "names": [
+        "INT64"
+      ]
+    },
+    {
+      "utype": 9,
+      "kind": "base",
+      "names": [
+        "STRING"
+      ]
+    },
+    {
+      "utype": 10,
+      "kind": "base",
+      "names": [
+        "UNICODE"
+      ]
+    },
+    {
+      "utype": 11,
+      "kind": "base",
+      "names": [
+        "FLOAT"
+      ]
+    },
+    {
+      "utype": 12,
+      "kind": "base",
+      "names": [
+        "DOUBLE"
+      ]
+    },
+    {
+      "utype": 13,
+      "kind": "base",
+      "names": [
+        "PYTHON",
+        "UID1"
+      ]
+    },
+    {
+      "utype": 14,
+      "kind": "unsupported",
+      "names": [
+        "PY_DICT"
+      ]
+    },
+    {
+      "utype": 15,
+      "kind": "unsupported",
+      "names": [
+        "PY_TUPLE"
+      ]
+    },
+    {
+      "utype": 16,
+      "kind": "unsupported",
+      "names": [
+        "PY_LIST"
+      ]
+    },
+    {
+      "utype": 17,
+      "kind": "base",
+      "names": [
+        "ENTITYCALL",
+        "MAILBOX"
+      ]
+    },
+    {
+      "utype": 18,
+      "kind": "base",
+      "names": [
+        "BLOB"
+      ]
+    },
+    {
+      "utype": 19,
+      "kind": "base",
+      "names": [
+        "VECTOR2"
+      ]
+    },
+    {
+      "utype": 20,
+      "kind": "base",
+      "names": [
+        "VECTOR3",
+        "DIRECTION3D"
+      ]
+    },
+    {
+      "utype": 21,
+      "kind": "base",
+      "names": [
+        "VECTOR4"
+      ]
+    },
+    {
+      "utype": 22,
+      "kind": "FIXED_DICT",
+      "names": [
+        "HALL_INFOS"
+      ],
+      "implementedBy": "",
+      "fields": [
+        {
+          "name": "id",
+          "typeUid": 7
+        },
+        {
+          "name": "name",
+          "typeUid": 10
+        },
+        {
+          "name": "rooms_count",
+          "typeUid": 7
+        },
+        {
+          "name": "players_count",
+          "typeUid": 7
+        }
+      ]
+    },
+    {
+      "utype": 23,
+      "kind": "ARRAY",
+      "names": [
+        "HALL_INFOS_LIST"
+      ],
+      "elementTypeUid": 22
+    },
+    {
+      "utype": 24,
+      "kind": "FIXED_DICT",
+      "names": [
+        "ROOM_INFOS"
+      ],
+      "implementedBy": "",
+      "fields": [
+        {
+          "name": "id",
+          "typeUid": 7
+        },
+        {
+          "name": "name",
+          "typeUid": 10
+        },
+        {
+          "name": "players_count",
+          "typeUid": 7
+        },
+        {
+          "name": "state",
+          "typeUid": 7
+        }
+      ]
+    },
+    {
+      "utype": 25,
+      "kind": "ARRAY",
+      "names": [
+        "ROOM_INFOS_LIST"
+      ],
+      "elementTypeUid": 24
+    }
+  ],
+  "messages": {
+    "loginapp": [
+      {
+        "id": 2,
+        "name": "Loginapp_reqCreateAccount",
+        "length": -1,
+        "argtype": 0,
+        "argTypeIds": [],
+        "argsType": []
+      },
+      {
+        "id": 3,
+        "name": "Loginapp_login",
+        "length": -1,
+        "argtype": 0,
+        "argTypeIds": [],
+        "argsType": []
+      },
+      {
+        "id": 4,
+        "name": "Loginapp_hello",
+        "length": -1,
+        "argtype": 0,
+        "argTypeIds": [],
+        "argsType": []
+      },
+      {
+        "id": 5,
+        "name": "Loginapp_importClientMessages",
+        "length": 0,
+        "argtype": 0,
+        "argTypeIds": [],
+        "argsType": []
+      },
+      {
+        "id": 6,
+        "name": "Loginapp_reqCreateMailAccount",
+        "length": -1,
+        "argtype": 0,
+        "argTypeIds": [],
+        "argsType": []
+      },
+      {
+        "id": 7,
+        "name": "Loginapp_importClientSDK",
+        "length": -1,
+        "argtype": 0,
+        "argTypeIds": [],
+        "argsType": []
+      },
+      {
+        "id": 8,
+        "name": "Loginapp_importServerErrorsDescr",
+        "length": 0,
+        "argtype": 0,
+        "argTypeIds": [],
+        "argsType": []
+      },
+      {
+        "id": 11,
+        "name": "Loginapp_onClientActiveTick",
+        "length": 0,
+        "argtype": 0,
+        "argTypeIds": [],
+        "argsType": []
+      },
+      {
+        "id": 12,
+        "name": "Loginapp_reqAccountResetPassword",
+        "length": -1,
+        "argtype": 0,
+        "argTypeIds": [
+          1
+        ],
+        "argsType": [
+          "STRING"
+        ]
+      }
+    ],
+    "baseapp": [
+      {
+        "id": 24,
+        "name": "Baseapp_logoutBaseapp",
+        "length": 12,
+        "argtype": 0,
+        "argTypeIds": [
+          5,
+          8
+        ],
+        "argsType": [
+          "UINT64",
+          "INT32"
+        ]
+      },
+      {
+        "id": 27,
+        "name": "Baseapp_onUpdateDataFromClient",
+        "length": -1,
+        "argtype": -1,
+        "argTypeIds": [],
+        "argsType": []
+      },
+      {
+        "id": 28,
+        "name": "Baseapp_onUpdateDataFromClientForControlledEntity",
+        "length": -1,
+        "argtype": -1,
+        "argTypeIds": [],
+        "argsType": []
+      },
+      {
+        "id": 50,
+        "name": "Baseapp_reqAccountBindEmail",
+        "length": -1,
+        "argtype": 0,
+        "argTypeIds": [
+          8,
+          1,
+          1
+        ],
+        "argsType": [
+          "INT32",
+          "STRING",
+          "STRING"
+        ]
+      },
+      {
+        "id": 53,
+        "name": "Baseapp_reqAccountNewPassword",
+        "length": -1,
+        "argtype": 0,
+        "argTypeIds": [
+          8,
+          1,
+          1
+        ],
+        "argsType": [
+          "INT32",
+          "STRING",
+          "STRING"
+        ]
+      },
+      {
+        "id": 57,
+        "name": "Entity_forwardEntityMessageToCellappFromClient",
+        "length": -1,
+        "argtype": -1,
+        "argTypeIds": [],
+        "argsType": []
+      },
+      {
+        "id": 200,
+        "name": "Baseapp_hello",
+        "length": -1,
+        "argtype": -1,
+        "argTypeIds": [],
+        "argsType": []
+      },
+      {
+        "id": 202,
+        "name": "Baseapp_loginBaseapp",
+        "length": -1,
+        "argtype": 0,
+        "argTypeIds": [
+          1,
+          1
+        ],
+        "argsType": [
+          "STRING",
+          "STRING"
+        ]
+      },
+      {
+        "id": 204,
+        "name": "Baseapp_reloginBaseapp",
+        "length": -1,
+        "argtype": 0,
+        "argTypeIds": [
+          1,
+          1,
+          5,
+          8
+        ],
+        "argsType": [
+          "STRING",
+          "STRING",
+          "UINT64",
+          "INT32"
+        ]
+      },
+      {
+        "id": 205,
+        "name": "Baseapp_onRemoteCallCellMethodFromClient",
+        "length": -1,
+        "argtype": -1,
+        "argTypeIds": [],
+        "argsType": []
+      },
+      {
+        "id": 206,
+        "name": "Baseapp_onClientActiveTick",
+        "length": 0,
+        "argtype": 0,
+        "argTypeIds": [],
+        "argsType": []
+      },
+      {
+        "id": 207,
+        "name": "Baseapp_importClientMessages",
+        "length": 0,
+        "argtype": 0,
+        "argTypeIds": [],
+        "argsType": []
+      },
+      {
+        "id": 208,
+        "name": "Baseapp_importClientEntityDef",
+        "length": 0,
+        "argtype": 0,
+        "argTypeIds": [],
+        "argsType": []
+      },
+      {
+        "id": 302,
+        "name": "Entity_onRemoteMethodCall",
+        "length": -1,
+        "argtype": -1,
+        "argTypeIds": [],
+        "argsType": []
+      }
+    ]
+  },
+  "clientMessages": [
+    {
+      "id": 8,
+      "name": "Client_onReloginBaseappFailed",
+      "length": 2,
+      "argtype": 0,
+      "argTypeIds": [
+        3
+      ],
+      "argsType": [
+        "COMPLEX"
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Client_onEntityLeaveWorldOptimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 10,
+      "name": "Client_onRemoteMethodCallOptimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 11,
+      "name": "Client_onUpdatePropertysOptimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 12,
+      "name": "Client_onSetEntityPosAndDir",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 13,
+      "name": "Client_onUpdateBasePos",
+      "length": 12,
+      "argtype": 0,
+      "argTypeIds": [
+        13,
+        13,
+        13
+      ],
+      "argsType": [
+        "FLOAT",
+        "FLOAT",
+        "FLOAT"
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Client_onUpdateBaseDir",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 15,
+      "name": "Client_onUpdateBasePosXZ",
+      "length": 8,
+      "argtype": 0,
+      "argTypeIds": [
+        13,
+        13
+      ],
+      "argsType": [
+        "FLOAT",
+        "FLOAT"
+      ]
+    },
+    {
+      "id": 16,
+      "name": "Client_onUpdateData",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 17,
+      "name": "Client_onUpdateData_ypr",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 18,
+      "name": "Client_onUpdateData_yp",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 19,
+      "name": "Client_onUpdateData_yr",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 20,
+      "name": "Client_onUpdateData_pr",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 21,
+      "name": "Client_onUpdateData_y",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 22,
+      "name": "Client_onUpdateData_p",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 23,
+      "name": "Client_onUpdateData_r",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 24,
+      "name": "Client_onUpdateData_xz",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 25,
+      "name": "Client_onUpdateData_xz_ypr",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 26,
+      "name": "Client_onUpdateData_xz_yp",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 27,
+      "name": "Client_onUpdateData_xz_yr",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 28,
+      "name": "Client_onUpdateData_xz_pr",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 29,
+      "name": "Client_onUpdateData_xz_y",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 30,
+      "name": "Client_onUpdateData_xz_p",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 31,
+      "name": "Client_onUpdateData_xz_r",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 32,
+      "name": "Client_onUpdateData_xyz",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 33,
+      "name": "Client_onUpdateData_xyz_ypr",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 34,
+      "name": "Client_onUpdateData_xyz_yp",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 35,
+      "name": "Client_onUpdateData_xyz_yr",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 36,
+      "name": "Client_onUpdateData_xyz_pr",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 37,
+      "name": "Client_onUpdateData_xyz_y",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 38,
+      "name": "Client_onUpdateData_xyz_p",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 39,
+      "name": "Client_onUpdateData_xyz_r",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 40,
+      "name": "Client_onUpdateData_ypr_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 41,
+      "name": "Client_onUpdateData_yp_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 42,
+      "name": "Client_onUpdateData_yr_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 43,
+      "name": "Client_onUpdateData_pr_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 44,
+      "name": "Client_onUpdateData_y_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 45,
+      "name": "Client_onUpdateData_p_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 46,
+      "name": "Client_onUpdateData_r_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 47,
+      "name": "Client_onUpdateData_xz_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 48,
+      "name": "Client_onUpdateData_xz_ypr_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 49,
+      "name": "Client_onUpdateData_xz_yp_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 50,
+      "name": "Client_onUpdateData_xz_yr_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 51,
+      "name": "Client_onUpdateData_xz_pr_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 52,
+      "name": "Client_onUpdateData_xz_y_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 53,
+      "name": "Client_onUpdateData_xz_p_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 54,
+      "name": "Client_onUpdateData_xz_r_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 55,
+      "name": "Client_onUpdateData_xyz_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 56,
+      "name": "Client_onUpdateData_xyz_ypr_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 57,
+      "name": "Client_onUpdateData_xyz_yp_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 58,
+      "name": "Client_onUpdateData_xyz_yr_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 59,
+      "name": "Client_onUpdateData_xyz_pr_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 60,
+      "name": "Client_onUpdateData_xyz_y_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 61,
+      "name": "Client_onUpdateData_xyz_p_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 62,
+      "name": "Client_onUpdateData_xyz_r_optimized",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 63,
+      "name": "Client_onImportServerErrorsDescr",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 64,
+      "name": "Client_onImportClientSDK",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 65,
+      "name": "Client_initSpaceData",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 66,
+      "name": "Client_setSpaceData",
+      "length": -1,
+      "argtype": 0,
+      "argTypeIds": [
+        4,
+        1,
+        1
+      ],
+      "argsType": [
+        "UINT32",
+        "STRING",
+        "STRING"
+      ]
+    },
+    {
+      "id": 67,
+      "name": "Client_delSpaceData",
+      "length": -1,
+      "argtype": 0,
+      "argTypeIds": [
+        4,
+        1
+      ],
+      "argsType": [
+        "UINT32",
+        "STRING"
+      ]
+    },
+    {
+      "id": 68,
+      "name": "Client_onReqAccountResetPasswordCB",
+      "length": 2,
+      "argtype": 0,
+      "argTypeIds": [
+        3
+      ],
+      "argsType": [
+        "COMPLEX"
+      ]
+    },
+    {
+      "id": 69,
+      "name": "Client_onReqAccountBindEmailCB",
+      "length": 2,
+      "argtype": 0,
+      "argTypeIds": [
+        3
+      ],
+      "argsType": [
+        "COMPLEX"
+      ]
+    },
+    {
+      "id": 70,
+      "name": "Client_onReqAccountNewPasswordCB",
+      "length": 2,
+      "argtype": 0,
+      "argTypeIds": [
+        3
+      ],
+      "argsType": [
+        "COMPLEX"
+      ]
+    },
+    {
+      "id": 71,
+      "name": "Client_onReloginBaseappSuccessfully",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 72,
+      "name": "Client_onAppActiveTickCB",
+      "length": 0,
+      "argtype": 0,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 501,
+      "name": "Client_onCreateAccountResult",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 502,
+      "name": "Client_onLoginSuccessfully",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 503,
+      "name": "Client_onLoginFailed",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 504,
+      "name": "Client_onCreatedProxies",
+      "length": -1,
+      "argtype": 0,
+      "argTypeIds": [
+        5,
+        8,
+        1
+      ],
+      "argsType": [
+        "UINT64",
+        "INT32",
+        "STRING"
+      ]
+    },
+    {
+      "id": 505,
+      "name": "Client_onLoginBaseappFailed",
+      "length": 2,
+      "argtype": 0,
+      "argTypeIds": [
+        3
+      ],
+      "argsType": [
+        "COMPLEX"
+      ]
+    },
+    {
+      "id": 506,
+      "name": "Client_onRemoteMethodCall",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 507,
+      "name": "Client_onEntityEnterWorld",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 508,
+      "name": "Client_onEntityLeaveWorld",
+      "length": 4,
+      "argtype": 0,
+      "argTypeIds": [
+        8
+      ],
+      "argsType": [
+        "INT32"
+      ]
+    },
+    {
+      "id": 509,
+      "name": "Client_onEntityEnterSpace",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 510,
+      "name": "Client_onEntityLeaveSpace",
+      "length": 4,
+      "argtype": 0,
+      "argTypeIds": [
+        8
+      ],
+      "argsType": [
+        "INT32"
+      ]
+    },
+    {
+      "id": 511,
+      "name": "Client_onUpdatePropertys",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 512,
+      "name": "Client_onEntityDestroyed",
+      "length": 4,
+      "argtype": 0,
+      "argTypeIds": [
+        8
+      ],
+      "argsType": [
+        "INT32"
+      ]
+    },
+    {
+      "id": 514,
+      "name": "Client_onStreamDataStarted",
+      "length": -1,
+      "argtype": 0,
+      "argTypeIds": [
+        7,
+        4,
+        1
+      ],
+      "argsType": [
+        "INT16",
+        "UINT32",
+        "STRING"
+      ]
+    },
+    {
+      "id": 515,
+      "name": "Client_onStreamDataRecv",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 516,
+      "name": "Client_onStreamDataCompleted",
+      "length": 2,
+      "argtype": 0,
+      "argTypeIds": [
+        7
+      ],
+      "argsType": [
+        "INT16"
+      ]
+    },
+    {
+      "id": 517,
+      "name": "Client_onKicked",
+      "length": 2,
+      "argtype": 0,
+      "argTypeIds": [
+        3
+      ],
+      "argsType": [
+        "COMPLEX"
+      ]
+    },
+    {
+      "id": 518,
+      "name": "Client_onImportClientMessages",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 519,
+      "name": "Client_onImportClientEntityDef",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 521,
+      "name": "Client_onHelloCB",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 522,
+      "name": "Client_onScriptVersionNotMatch",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 523,
+      "name": "Client_onVersionNotMatch",
+      "length": -1,
+      "argtype": -1,
+      "argTypeIds": [],
+      "argsType": []
+    },
+    {
+      "id": 524,
+      "name": "Client_onControlEntity",
+      "length": 5,
+      "argtype": 0,
+      "argTypeIds": [
+        8,
+        6
+      ],
+      "argsType": [
+        "INT32",
+        "COMPLEX"
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "name": "Account",
+      "utype": 1,
+      "usePropertyDescrAlias": true,
+      "propertys": [
+        {
+          "utype": 1,
+          "aliasID": 31,
+          "name": "guuid",
+          "defaultVal": "init",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 2,
+          "aliasID": 40,
+          "name": "name",
+          "defaultVal": "匿名",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 3,
+          "aliasID": 68,
+          "name": "vip",
+          "defaultVal": "1",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 4,
+          "aliasID": 28,
+          "name": "gold",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 5,
+          "aliasID": 59,
+          "name": "stone",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 6,
+          "aliasID": 42,
+          "name": "photo",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 7,
+          "aliasID": 54,
+          "name": "sex",
+          "defaultVal": "male",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 8,
+          "aliasID": 52,
+          "name": "roomType",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 9,
+          "aliasID": 50,
+          "name": "roomID",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 10,
+          "aliasID": 49,
+          "name": "roomCreater",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 11,
+          "aliasID": 51,
+          "name": "roomSetting",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 12,
+          "aliasID": 32,
+          "name": "hallID",
+          "defaultVal": "",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 13,
+          "aliasID": 37,
+          "name": "ip",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 15,
+          "aliasID": 62,
+          "name": "totoal_round_count",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 16,
+          "aliasID": 39,
+          "name": "level",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 19,
+          "aliasID": 3,
+          "name": "agentID",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 26,
+          "aliasID": 55,
+          "name": "share_count",
+          "defaultVal": "0",
+          "type": "INT8",
+          "typeUid": 5,
+          "flags": 32
+        },
+        {
+          "utype": 27,
+          "aliasID": 11,
+          "name": "anti_theft_on",
+          "defaultVal": "0",
+          "type": "INT8",
+          "typeUid": 5,
+          "flags": 32
+        },
+        {
+          "utype": 29,
+          "aliasID": 56,
+          "name": "share_info",
+          "defaultVal": "disable",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 30,
+          "aliasID": 26,
+          "name": "custom_id",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 31,
+          "aliasID": 23,
+          "name": "club_make",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 32,
+          "aliasID": 21,
+          "name": "club_join",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 33,
+          "aliasID": 19,
+          "name": "club_gold",
+          "defaultVal": "{}",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 34,
+          "aliasID": 24,
+          "name": "club_make2",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 35,
+          "aliasID": 22,
+          "name": "club_join2",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 36,
+          "aliasID": 20,
+          "name": "club_gold2",
+          "defaultVal": "{}",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 37,
+          "aliasID": 46,
+          "name": "reg_time",
+          "defaultVal": "1977-01-01",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 38,
+          "aliasID": 58,
+          "name": "shell",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 42,
+          "aliasID": 30,
+          "name": "gps",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 43,
+          "aliasID": 18,
+          "name": "client_version",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 44,
+          "aliasID": 35,
+          "name": "invitation_code",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 45,
+          "aliasID": 36,
+          "name": "invitation_date",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 46,
+          "aliasID": 57,
+          "name": "share_stone",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 47,
+          "aliasID": 47,
+          "name": "remark",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 48,
+          "aliasID": 25,
+          "name": "club_manage",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 49,
+          "aliasID": 63,
+          "name": "union_manage",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 50,
+          "aliasID": 53,
+          "name": "score_type",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 51,
+          "aliasID": 33,
+          "name": "hongli",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 52,
+          "aliasID": 9,
+          "name": "all_hongli",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 53,
+          "aliasID": 66,
+          "name": "use_hongli",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 54,
+          "aliasID": 34,
+          "name": "hongli2",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 55,
+          "aliasID": 10,
+          "name": "all_hongli2",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 56,
+          "aliasID": 67,
+          "name": "use_hongli2",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 58,
+          "aliasID": 60,
+          "name": "super_percent",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 59,
+          "aliasID": 14,
+          "name": "big_percent",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 60,
+          "aliasID": 29,
+          "name": "gold2",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 61,
+          "aliasID": 4,
+          "name": "agentID2",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 62,
+          "aliasID": 5,
+          "name": "agentID3",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 63,
+          "aliasID": 6,
+          "name": "agentIDX",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 64,
+          "aliasID": 12,
+          "name": "bigAgentID",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 65,
+          "aliasID": 13,
+          "name": "bigAgentID2",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 66,
+          "aliasID": 61,
+          "name": "supperAgentID",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 67,
+          "aliasID": 15,
+          "name": "chiefAgentID",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 68,
+          "aliasID": 69,
+          "name": "wxID",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 71,
+          "aliasID": 17,
+          "name": "client_status",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 72,
+          "aliasID": 44,
+          "name": "playcount_status",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 73,
+          "aliasID": 43,
+          "name": "playcount_count",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 74,
+          "aliasID": 48,
+          "name": "role",
+          "defaultVal": "新玩家",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 75,
+          "aliasID": 38,
+          "name": "jiangli",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 76,
+          "aliasID": 45,
+          "name": "player_setting",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 77,
+          "aliasID": 27,
+          "name": "fenhong",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 78,
+          "aliasID": 8,
+          "name": "all_fenhong",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 79,
+          "aliasID": 65,
+          "name": "use_fenhong",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 80,
+          "aliasID": 16,
+          "name": "client_prop",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 81,
+          "aliasID": 41,
+          "name": "paper",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 82,
+          "aliasID": 7,
+          "name": "all_choujiang",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 83,
+          "aliasID": 64,
+          "name": "use_choujiang",
+          "defaultVal": "0",
+          "type": "INT32",
+          "typeUid": 7,
+          "flags": 32
+        },
+        {
+          "utype": 40000,
+          "aliasID": 0,
+          "name": "position",
+          "defaultVal": "",
+          "type": "VECTOR3",
+          "typeUid": 20,
+          "flags": 4
+        },
+        {
+          "utype": 40001,
+          "aliasID": 1,
+          "name": "direction",
+          "defaultVal": "",
+          "type": "VECTOR3",
+          "typeUid": 20,
+          "flags": 4
+        },
+        {
+          "utype": 40002,
+          "aliasID": 2,
+          "name": "spaceID",
+          "defaultVal": "",
+          "type": "UINT32",
+          "typeUid": 4,
+          "flags": 2
+        }
+      ],
+      "clientMethods": [
+        {
+          "utype": 107,
+          "aliasID": 17,
+          "name": "onGetHallsCount",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 108,
+          "aliasID": 7,
+          "name": "onEnumHalls",
+          "argTypeIds": [
+            23
+          ],
+          "argTypes": [
+            "HALL_INFOS_LIST"
+          ]
+        },
+        {
+          "utype": 109,
+          "aliasID": 8,
+          "name": "onEnumRooms",
+          "argTypeIds": [
+            25
+          ],
+          "argTypes": [
+            "ROOM_INFOS_LIST"
+          ]
+        },
+        {
+          "utype": 110,
+          "aliasID": 39,
+          "name": "onSay",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 111,
+          "aliasID": 25,
+          "name": "onHeart",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 112,
+          "aliasID": 47,
+          "name": "onTalk",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 113,
+          "aliasID": 11,
+          "name": "onExec",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 114,
+          "aliasID": 41,
+          "name": "onSetProperty",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 115,
+          "aliasID": 6,
+          "name": "onEnterRoom",
+          "argTypeIds": [
+            7,
+            7
+          ],
+          "argTypes": [
+            "INT32",
+            "INT32"
+          ]
+        },
+        {
+          "utype": 116,
+          "aliasID": 30,
+          "name": "onMessage",
+          "argTypeIds": [
+            10,
+            10
+          ],
+          "argTypes": [
+            "UNICODE",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 117,
+          "aliasID": 33,
+          "name": "onPlayerList",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 118,
+          "aliasID": 1,
+          "name": "onAccountList",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 119,
+          "aliasID": 28,
+          "name": "onJoin",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 120,
+          "aliasID": 37,
+          "name": "onReady",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 121,
+          "aliasID": 44,
+          "name": "onStart",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 122,
+          "aliasID": 45,
+          "name": "onStop",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 123,
+          "aliasID": 46,
+          "name": "onTake",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 124,
+          "aliasID": 49,
+          "name": "onThrow",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 125,
+          "aliasID": 31,
+          "name": "onPass",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 126,
+          "aliasID": 3,
+          "name": "onChi",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 127,
+          "aliasID": 32,
+          "name": "onPeng",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 128,
+          "aliasID": 2,
+          "name": "onCheck",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 129,
+          "aliasID": 26,
+          "name": "onHu",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 130,
+          "aliasID": 13,
+          "name": "onGang",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 131,
+          "aliasID": 16,
+          "name": "onGetFullMessage",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 132,
+          "aliasID": 51,
+          "name": "onTing",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 133,
+          "aliasID": 35,
+          "name": "onQue",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 134,
+          "aliasID": 48,
+          "name": "onTao",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 135,
+          "aliasID": 21,
+          "name": "onGetRoundScore",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 136,
+          "aliasID": 23,
+          "name": "onGetTotalScore",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 137,
+          "aliasID": 14,
+          "name": "onGetCreatedRoom",
+          "argTypeIds": [
+            7,
+            7
+          ],
+          "argTypes": [
+            "INT32",
+            "INT32"
+          ]
+        },
+        {
+          "utype": 138,
+          "aliasID": 9,
+          "name": "onExChange",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 139,
+          "aliasID": 15,
+          "name": "onGetExchangeInfo",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 140,
+          "aliasID": 34,
+          "name": "onQiang",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 141,
+          "aliasID": 36,
+          "name": "onRaise",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 142,
+          "aliasID": 50,
+          "name": "onThrow2",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 143,
+          "aliasID": 20,
+          "name": "onGetReturnedRoom",
+          "argTypeIds": [
+            7,
+            7
+          ],
+          "argTypes": [
+            "INT32",
+            "INT32"
+          ]
+        },
+        {
+          "utype": 144,
+          "aliasID": 18,
+          "name": "onGetIncomeInfo",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 145,
+          "aliasID": 40,
+          "name": "onSetLeveAndAgent",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 146,
+          "aliasID": 19,
+          "name": "onGetLevelAccount",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 147,
+          "aliasID": 42,
+          "name": "onSetSystemOptimize",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 148,
+          "aliasID": 22,
+          "name": "onGetSystemOptimize",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 149,
+          "aliasID": 29,
+          "name": "onLeaveRoom",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 150,
+          "aliasID": 4,
+          "name": "onCompare",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 151,
+          "aliasID": 43,
+          "name": "onShow",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 152,
+          "aliasID": 5,
+          "name": "onDeal",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 153,
+          "aliasID": 24,
+          "name": "onHallCommand",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 154,
+          "aliasID": 38,
+          "name": "onRoomCommand",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 155,
+          "aliasID": 12,
+          "name": "onGameCommand",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 156,
+          "aliasID": 0,
+          "name": "onAccountCommand",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 157,
+          "aliasID": 27,
+          "name": "onHuan",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 158,
+          "aliasID": 10,
+          "name": "onExChange3",
+          "argTypeIds": [
+            7,
+            10,
+            10,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE",
+            "UNICODE",
+            "UNICODE"
+          ]
+        }
+      ],
+      "baseMethods": [
+        {
+          "utype": 1,
+          "aliasID": -1,
+          "name": "reqGetHallsCount",
+          "argTypeIds": [],
+          "argTypes": []
+        },
+        {
+          "utype": 2,
+          "aliasID": -1,
+          "name": "reqEnumHalls",
+          "argTypeIds": [],
+          "argTypes": []
+        },
+        {
+          "utype": 3,
+          "aliasID": -1,
+          "name": "reqEnumRooms",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 4,
+          "aliasID": -1,
+          "name": "reqEnterHall",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 5,
+          "aliasID": -1,
+          "name": "reqLeaveHall",
+          "argTypeIds": [],
+          "argTypes": []
+        },
+        {
+          "utype": 6,
+          "aliasID": -1,
+          "name": "reqEnterRoom",
+          "argTypeIds": [
+            10,
+            7,
+            10
+          ],
+          "argTypes": [
+            "UNICODE",
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 8,
+          "aliasID": -1,
+          "name": "reqLeaveRoom",
+          "argTypeIds": [],
+          "argTypes": []
+        },
+        {
+          "utype": 10,
+          "aliasID": -1,
+          "name": "reqStartGame",
+          "argTypeIds": [],
+          "argTypes": []
+        },
+        {
+          "utype": 11,
+          "aliasID": -1,
+          "name": "reqStopGame",
+          "argTypeIds": [],
+          "argTypes": []
+        },
+        {
+          "utype": 12,
+          "aliasID": -1,
+          "name": "reqExec",
+          "argTypeIds": [
+            10
+          ],
+          "argTypes": [
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 14,
+          "aliasID": -1,
+          "name": "reqGetFullMessage",
+          "argTypeIds": [],
+          "argTypes": []
+        },
+        {
+          "utype": 16,
+          "aliasID": -1,
+          "name": "reqJoin",
+          "argTypeIds": [],
+          "argTypes": []
+        },
+        {
+          "utype": 17,
+          "aliasID": -1,
+          "name": "reqStart",
+          "argTypeIds": [],
+          "argTypes": []
+        },
+        {
+          "utype": 19,
+          "aliasID": -1,
+          "name": "reqStop",
+          "argTypeIds": [],
+          "argTypes": []
+        },
+        {
+          "utype": 21,
+          "aliasID": -1,
+          "name": "reqThrow",
+          "argTypeIds": [
+            7,
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 23,
+          "aliasID": -1,
+          "name": "reqTake",
+          "argTypeIds": [
+            10
+          ],
+          "argTypes": [
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 25,
+          "aliasID": -1,
+          "name": "reqPass",
+          "argTypeIds": [
+            10
+          ],
+          "argTypes": [
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 27,
+          "aliasID": -1,
+          "name": "reqChi",
+          "argTypeIds": [
+            7,
+            7,
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "INT32",
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 29,
+          "aliasID": -1,
+          "name": "reqPeng",
+          "argTypeIds": [
+            10
+          ],
+          "argTypes": [
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 31,
+          "aliasID": -1,
+          "name": "reqGang",
+          "argTypeIds": [
+            7,
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 33,
+          "aliasID": -1,
+          "name": "reqCheck",
+          "argTypeIds": [
+            10
+          ],
+          "argTypes": [
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 35,
+          "aliasID": -1,
+          "name": "reqHu",
+          "argTypeIds": [
+            10
+          ],
+          "argTypes": [
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 37,
+          "aliasID": -1,
+          "name": "reqTing",
+          "argTypeIds": [
+            10
+          ],
+          "argTypes": [
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 39,
+          "aliasID": -1,
+          "name": "reqQue",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 41,
+          "aliasID": -1,
+          "name": "reqSetProperty",
+          "argTypeIds": [
+            10,
+            10
+          ],
+          "argTypes": [
+            "UNICODE",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 42,
+          "aliasID": -1,
+          "name": "reqReady",
+          "argTypeIds": [],
+          "argTypes": []
+        },
+        {
+          "utype": 43,
+          "aliasID": -1,
+          "name": "reqSay",
+          "argTypeIds": [
+            10
+          ],
+          "argTypes": [
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 44,
+          "aliasID": -1,
+          "name": "reqHeart",
+          "argTypeIds": [
+            10
+          ],
+          "argTypes": [
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 45,
+          "aliasID": -1,
+          "name": "reqPlayerList",
+          "argTypeIds": [],
+          "argTypes": []
+        },
+        {
+          "utype": 46,
+          "aliasID": -1,
+          "name": "reqAccountList",
+          "argTypeIds": [],
+          "argTypes": []
+        },
+        {
+          "utype": 47,
+          "aliasID": -1,
+          "name": "reqCharge",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 56,
+          "aliasID": -1,
+          "name": "reqGetRoundScore",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 57,
+          "aliasID": -1,
+          "name": "reqGetTotalScore",
+          "argTypeIds": [
+            10
+          ],
+          "argTypes": [
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 58,
+          "aliasID": -1,
+          "name": "reqTao",
+          "argTypeIds": [
+            7,
+            10
+          ],
+          "argTypes": [
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 60,
+          "aliasID": -1,
+          "name": "reqGetCreatedRoom",
+          "argTypeIds": [],
+          "argTypes": []
+        },
+        {
+          "utype": 62,
+          "aliasID": -1,
+          "name": "reqExChange",
+          "argTypeIds": [
+            10,
+            7
+          ],
+          "argTypes": [
+            "UNICODE",
+            "INT32"
+          ]
+        },
+        {
+          "utype": 63,
+          "aliasID": -1,
+          "name": "reqGetExchangeInfo",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 65,
+          "aliasID": -1,
+          "name": "reqQiang",
+          "argTypeIds": [
+            10,
+            10
+          ],
+          "argTypes": [
+            "UNICODE",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 67,
+          "aliasID": -1,
+          "name": "reqRaise",
+          "argTypeIds": [
+            10,
+            10
+          ],
+          "argTypes": [
+            "UNICODE",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 69,
+          "aliasID": -1,
+          "name": "reqThrow2",
+          "argTypeIds": [
+            10,
+            10
+          ],
+          "argTypes": [
+            "UNICODE",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 74,
+          "aliasID": -1,
+          "name": "reqGetReturnedRoom",
+          "argTypeIds": [],
+          "argTypes": []
+        },
+        {
+          "utype": 76,
+          "aliasID": -1,
+          "name": "reqGetIncomeInfo",
+          "argTypeIds": [
+            7
+          ],
+          "argTypes": [
+            "INT32"
+          ]
+        },
+        {
+          "utype": 78,
+          "aliasID": -1,
+          "name": "reqSetLeveAndAgent",
+          "argTypeIds": [
+            10,
+            7,
+            10,
+            10
+          ],
+          "argTypes": [
+            "UNICODE",
+            "INT32",
+            "UNICODE",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 79,
+          "aliasID": -1,
+          "name": "reqGetLevelAccount",
+          "argTypeIds": [
+            10,
+            7,
+            7,
+            7
+          ],
+          "argTypes": [
+            "UNICODE",
+            "INT32",
+            "INT32",
+            "INT32"
+          ]
+        },
+        {
+          "utype": 80,
+          "aliasID": -1,
+          "name": "reqSetSystemOptimize",
+          "argTypeIds": [
+            10,
+            10,
+            10,
+            10
+          ],
+          "argTypes": [
+            "UNICODE",
+            "UNICODE",
+            "UNICODE",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 81,
+          "aliasID": -1,
+          "name": "reqGetSystemOptimize",
+          "argTypeIds": [
+            10,
+            10,
+            7,
+            7
+          ],
+          "argTypes": [
+            "UNICODE",
+            "UNICODE",
+            "INT32",
+            "INT32"
+          ]
+        },
+        {
+          "utype": 84,
+          "aliasID": -1,
+          "name": "reqShare",
+          "argTypeIds": [
+            10
+          ],
+          "argTypes": [
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 85,
+          "aliasID": -1,
+          "name": "reqCompare",
+          "argTypeIds": [
+            10,
+            10
+          ],
+          "argTypes": [
+            "UNICODE",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 87,
+          "aliasID": -1,
+          "name": "reqShow",
+          "argTypeIds": [
+            10,
+            10
+          ],
+          "argTypes": [
+            "UNICODE",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 90,
+          "aliasID": -1,
+          "name": "reqExChange2",
+          "argTypeIds": [
+            10,
+            7,
+            10
+          ],
+          "argTypes": [
+            "UNICODE",
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 91,
+          "aliasID": -1,
+          "name": "reqDeal",
+          "argTypeIds": [
+            10,
+            10
+          ],
+          "argTypes": [
+            "UNICODE",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 94,
+          "aliasID": -1,
+          "name": "reqHallCommand",
+          "argTypeIds": [
+            10,
+            10
+          ],
+          "argTypes": [
+            "UNICODE",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 96,
+          "aliasID": -1,
+          "name": "reqRoomCommand",
+          "argTypeIds": [
+            10,
+            10
+          ],
+          "argTypes": [
+            "UNICODE",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 98,
+          "aliasID": -1,
+          "name": "reqGameCommand",
+          "argTypeIds": [
+            10,
+            10
+          ],
+          "argTypes": [
+            "UNICODE",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 101,
+          "aliasID": -1,
+          "name": "reqAccountCommand",
+          "argTypeIds": [
+            10,
+            10
+          ],
+          "argTypes": [
+            "UNICODE",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 104,
+          "aliasID": -1,
+          "name": "reqExChange3",
+          "argTypeIds": [
+            10,
+            7,
+            10
+          ],
+          "argTypes": [
+            "UNICODE",
+            "INT32",
+            "UNICODE"
+          ]
+        },
+        {
+          "utype": 105,
+          "aliasID": -1,
+          "name": "reqHuan",
+          "argTypeIds": [
+            10,
+            10
+          ],
+          "argTypes": [
+            "UNICODE",
+            "UNICODE"
+          ]
+        }
+      ],
+      "cellMethods": []
+    }
+  ],
+  "summary": {
+    "datatypes": 25,
+    "fixedDicts": 2,
+    "arrays": 2,
+    "loginappMessages": 9,
+    "baseappMessages": 14,
+    "clientMessages": 87,
+    "entities": 1,
+    "totalPropertys": 70,
+    "totalMethods": 109
+  }
+}

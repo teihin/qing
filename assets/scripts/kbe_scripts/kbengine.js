@@ -1273,6 +1273,10 @@ KBEngine.Message = function(id, name, length, argstype, args, handler)
 	this.length = length;
 	this.argsType = argstype;
 	
+	// 绑定前先把原始 utype 存一份：bindReader 会把它们换成读取函数，
+	// 类型信息就丢了。协议表导出需要原始值。
+	this.rawArgs = args.slice();
+
 	// 绑定执行
 	for(var i=0; i<args.length; i++)
 	{
@@ -3242,7 +3246,7 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		
 		try
 		{  
-			KBEngine.app.socket = new WebSocket(addr);  
+			KBEngine.app.socket = KBEngine.__createSocket(addr);  
 		}
 		catch(e)
 		{  
@@ -3307,6 +3311,14 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 					app.currMsgID = stream.readUint16();
 				}
 					
+				if (KBEngine.__DIAG_NET)
+				{
+					var _cm = KBEngine.clientmessages[app.currMsgID];
+					console.log("[接收] server=" + app.currserver +
+								" msgId=" + app.currMsgID +
+								" name=" + (_cm ? _cm.name : "?"));
+				}
+				
 				var msgHandler = KBEngine.clientmessages[app.currMsgID];
 				
 				if(!msgHandler)
@@ -3456,9 +3468,19 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		}
 	}
 
-	this.onclose = function()
+	this.onclose = function(evt)
 	{  
-		KBEngine.INFO_MSG('connect close:' + KBEngine.app.currserver);
+		// 打印 close code / reason：1000=正常关闭，1006=异常断开（服务端崩溃或网络中断），
+		// 其它值通常代表服务端主动关闭。排查握手失败时这是关键信息。
+		if (evt != null && evt != undefined)
+		{
+			KBEngine.INFO_MSG('connect close:' + KBEngine.app.currserver +
+				' code=' + evt.code + ' reason=' + (evt.reason || '') + ' wasClean=' + evt.wasClean);
+		}
+		else
+		{
+			KBEngine.INFO_MSG('connect close:' + KBEngine.app.currserver);
+		}
 
 		if(KBEngine.app.currconnect != KBEngine.app.currserver)
 			return;
@@ -3473,6 +3495,24 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 	{
 		try
 		{
+			if (KBEngine.__DIAG_NET)
+			{
+				try
+				{
+					var _b = new Uint8Array(msg);
+					var _mid = (_b[1] << 8) | _b[0];
+					// 发送方向优先按当前 server 分表查（请求消息），
+					// 否则 msgId 8 会命中文档里的 Client_onReloginBaseappFailed，显示错名。
+					var _srv = KBEngine.app.currserver;
+					var _m = (KBEngine.messages[_srv] && KBEngine.messages[_srv][_mid]) ||
+							 (KBEngine.clientmessages && KBEngine.clientmessages[_mid]);
+					console.log("[发送] server=" + KBEngine.app.currserver +
+								" msgId=" + _mid +
+								" name=" + (_m ? _m.name : "?") +
+								" bytes=" + _b.length);
+				}
+				catch (e) {}
+			}
 			KBEngine.app.socket.send(msg);
 		}
 		catch(e)
@@ -3593,7 +3633,10 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		KBEngine.app.currserver = "loginapp";
 		KBEngine.app.currstate = "login";
 		
-		if(!KBEngine.app.loginappMessageImported)
+		// 静态协议表：连接建立时装载（幂等），装载成功后跳过 importClientMessages
+		KBEngine.__initStaticProtocol();
+		
+		if(!KBEngine.app.loginappMessageImported && !KBEngine.__staticReady)
 		{
 			var bundle = new KBEngine.Bundle();
 			bundle.newMessage(KBEngine.messages.Loginapp_importClientMessages);
@@ -3604,6 +3647,10 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		}
 		else
 		{
+			// 静态模式：消息定义已在本地装载，直接进入后续流程
+			KBEngine.app.loginappMessageImported = true;
+			KBEngine.app.socket.onmessage = KBEngine.app.onmessage;
+			KBEngine.INFO_MSG("KBEngineApp::onOpenLoginapp_login: 使用静态协议表，跳过 importClientMessages");
 			KBEngine.app.onImportClientMessagesCompleted();
 		}
 	}
@@ -3615,7 +3662,9 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		KBEngine.app.currserver = "loginapp";
 		KBEngine.app.currstate = "createAccount";
 		
-		if(!KBEngine.app.loginappMessageImported)
+		KBEngine.__initStaticProtocol();
+		
+		if(!KBEngine.app.loginappMessageImported && !KBEngine.__staticReady)
 		{
 			var bundle = new KBEngine.Bundle();
 			bundle.newMessage(KBEngine.messages.Loginapp_importClientMessages);
@@ -3626,6 +3675,9 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		}
 		else
 		{
+			KBEngine.app.loginappMessageImported = true;
+			KBEngine.app.socket.onmessage = KBEngine.app.onmessage;
+			KBEngine.INFO_MSG("KBEngineApp::onOpenLoginapp_createAccount: 使用静态协议表，跳过 importClientMessages");
 			KBEngine.app.onImportClientMessagesCompleted();
 		}
 	}
@@ -3660,7 +3712,7 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		{
 			KBEngine.app.baseappMessageImported = true;
 			
-			if(!KBEngine.app.entitydefImported)
+			if(!KBEngine.app.entitydefImported && !KBEngine.__staticReady)
 			{
 				KBEngine.INFO_MSG("KBEngineApp::onImportClientMessagesCompleted: start importEntityDef ...");
 				var bundle = new KBEngine.Bundle();
@@ -3670,6 +3722,8 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 			}
 			else
 			{
+				KBEngine.app.entitydefImported = true;
+				KBEngine.INFO_MSG("KBEngineApp::onImportClientMessagesCompleted: 使用静态协议表，跳过 importClientEntityDef");
 				KBEngine.app.onImportEntityDefCompleted();
 			}
 		}
@@ -3678,6 +3732,10 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 	this.createDataTypeFromStreams = function(stream, canprint)
 	{
 		var aliassize = stream.readUint16();
+		// 记录服务端实际下发的别名数量，供协议表导出核对
+		// （运行时 datatypes 里可能有 SDK 未实现的类型，两者数量会不一致）
+		KBEngine.app.rawAliasCount = aliassize;
+		KBEngine.app.rawAliases = [];
 		KBEngine.INFO_MSG("KBEngineApp::createDataTypeFromStreams: importAlias(size=" + aliassize + ")!");
 		
 		while(aliassize > 0)
@@ -3710,6 +3768,10 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		if(valname.length == 0)
 			valname = "Null_" + utype;
 			
+		// 原始别名记录：utype / name / valname，解析阶段直读
+		if (!KBEngine.app.rawAliases) KBEngine.app.rawAliases = [];
+		KBEngine.app.rawAliases.push({ utype: utype, name: name, valname: valname });
+
 		if(canprint)
 			KBEngine.INFO_MSG("KBEngineApp::Client_onImportClientEntityDef: importAlias(" + name + ":" + valname + ")!");
 		
@@ -3718,6 +3780,10 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 			var datatype = new KBEngine.DATATYPE_FIXED_DICT();
 			var keysize = stream.readUint8();
 			datatype.implementedBy = stream.readString();
+			// 原始字段顺序与类型 UID：bind() 会把 dicttype 的值换成对象，
+			// 这里先抄一份原始 UID，供协议表导出使用。
+			datatype.rawFieldNames = [];
+			datatype.rawFieldUids = [];
 				
 			while(keysize > 0)
 			{
@@ -3726,6 +3792,8 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 				var keyname = stream.readString();
 				var keyutype = stream.readUint16();
 				datatype.dicttype[keyname] = keyutype;
+				datatype.rawFieldNames.push(keyname);
+				datatype.rawFieldUids.push(keyutype);
 			};
 			
 			KBEngine.datatypes[valname] = datatype;
@@ -3735,6 +3803,8 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 			var uitemtype = stream.readUint16();
 			var datatype = new KBEngine.DATATYPE_ARRAY();
 			datatype.type = uitemtype;
+			// 同理，bind() 会把 type 换成对象
+			datatype.rawElementUid = uitemtype;
 			KBEngine.datatypes[valname] = datatype;
 		}
 		else
@@ -3789,7 +3859,8 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 				var aliasID = stream.readInt16();
 				var name = stream.readString();
 				var defaultValStr = stream.readString();
-				var utype = KBEngine.datatypes[stream.readUint16()];
+				var propertyTypeUid = stream.readUint16();
+				var utype = KBEngine.datatypes[propertyTypeUid];
 				var setmethod = null;
 				
 				if(Class != undefined)
@@ -3799,7 +3870,7 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 						setmethod = null;
 				}
 				
-				var savedata = [properUtype, aliasID, name, defaultValStr, utype, setmethod, properFlags];
+				var savedata = [properUtype, aliasID, name, defaultValStr, utype, setmethod, properFlags, propertyTypeUid];
 				self_propertys[name] = savedata;
 				
 				if(aliasID != -1)
@@ -3825,14 +3896,18 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 				var name = stream.readString();
 				var argssize = stream.readUint8();
 				var args = [];
+				var argTypeUids = [];
 				
 				while(argssize > 0)
 				{
 					argssize--;
-					args.push(KBEngine.datatypes[stream.readUint16()]);
+					// 原始参数类型 UID，解析阶段直读，原样保留
+					var argUid = stream.readUint16();
+					argTypeUids.push(argUid);
+					args.push(KBEngine.datatypes[argUid]);
 				};
 				
-				var savedata = [methodUtype, aliasID, name, args];
+				var savedata = [methodUtype, aliasID, name, args, argTypeUids];
 				self_methods[name] = savedata;
 				
 				if(aliasID != -1)
@@ -3858,14 +3933,17 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 				var name = stream.readString();
 				var argssize = stream.readUint8();
 				var args = [];
+				var argTypeUids = [];
 				
 				while(argssize > 0)
 				{
 					argssize--;
-					args.push(KBEngine.datatypes[stream.readUint16()]);
+					var argUid = stream.readUint16();
+					argTypeUids.push(argUid);
+					args.push(KBEngine.datatypes[argUid]);
 				};
 				
-				self_base_methods[name] = [methodUtype, aliasID, name, args];
+				self_base_methods[name] = [methodUtype, aliasID, name, args, argTypeUids];
 				KBEngine.INFO_MSG("KBEngineApp::Client_onImportClientEntityDef: add(" + scriptmodule_name + "), base_method(" + name + ").");
 			};
 			
@@ -3878,14 +3956,17 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 				var name = stream.readString();
 				var argssize = stream.readUint8();
 				var args = [];
+				var argTypeUids = [];
 				
 				while(argssize > 0)
 				{
 					argssize--;
-					args.push(KBEngine.datatypes[stream.readUint16()]);
+					var argUid = stream.readUint16();
+					argTypeUids.push(argUid);
+					args.push(KBEngine.datatypes[argUid]);
 				};
 				
-				self_cell_methods[name] = [methodUtype, aliasID, name, args];
+				self_cell_methods[name] = [methodUtype, aliasID, name, args, argTypeUids];
 				KBEngine.INFO_MSG("KBEngineApp::Client_onImportClientEntityDef: add(" + scriptmodule_name + "), cell_method(" + name + ").");
 			};
 			
@@ -3946,6 +4027,23 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		KBEngine.INFO_MSG("KBEngineApp::onImportEntityDefCompleted: successfully!");
 		KBEngine.app.entitydefImported = true;
 		KBEngine.app.login_baseapp(false);
+
+		// 协议表此刻才完整（loginapp + baseapp 消息 + 实体定义都已解析完）。
+		// 仅在调试开关打开时自动打印，正常游戏不会输出，避免刷控制台。
+		if (KBEngine.__AUTO_DUMP_PROTOCOL)
+		{
+			setTimeout(function () {
+				try
+				{
+					console.log("[协议表] 实体定义已加载，开始自动导出…");
+					KBEngine.__printProtocol(KBEngine.__AUTO_DUMP_CHUNK || 1500);
+				}
+				catch (error)
+				{
+					console.error("[协议表] 自动导出失败: " + error);
+				}
+			}, 800);
+		}
 	}
 
 	this.importClientMessages = function(stream)
@@ -4191,7 +4289,9 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		KBEngine.app.currserver = "loginapp";
 		KBEngine.app.currstate = "resetpassword";
 		
-		if(!KBEngine.app.loginappMessageImported)
+		KBEngine.__initStaticProtocol();
+		
+		if(!KBEngine.app.loginappMessageImported && !KBEngine.__staticReady)
 		{
 			var bundle = new KBEngine.Bundle();
 			bundle.newMessage(KBEngine.messages.Loginapp_importClientMessages);
@@ -4201,6 +4301,9 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		}
 		else
 		{
+			KBEngine.app.loginappMessageImported = true;
+			KBEngine.app.socket.onmessage = KBEngine.app.onmessage;
+			KBEngine.INFO_MSG("KBEngineApp::onOpenLoginapp_resetpassword: 使用静态协议表，跳过 importClientMessages");
 			KBEngine.app.onImportClientMessagesCompleted();
 		}
 	}
@@ -4236,7 +4339,9 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		KBEngine.INFO_MSG("KBEngineApp::onOpenBaseapp: successfully!");
 		KBEngine.app.currserver = "baseapp";
 		
-		if(!KBEngine.app.baseappMessageImported)
+		KBEngine.__initStaticProtocol();
+		
+		if(!KBEngine.app.baseappMessageImported && !KBEngine.__staticReady)
 		{
 			var bundle = new KBEngine.Bundle();
 			bundle.newMessage(KBEngine.messages.Baseapp_importClientMessages);
@@ -4246,6 +4351,9 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		}
 		else
 		{
+			KBEngine.app.baseappMessageImported = true;
+			KBEngine.app.socket.onmessage = KBEngine.app.onmessage;
+			KBEngine.INFO_MSG("KBEngineApp::onOpenBaseapp: 使用静态协议表，跳过 importClientMessages");
 			KBEngine.app.onImportClientMessagesCompleted();
 		}
 	}
@@ -4317,6 +4425,23 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		KBEngine.app.serverScriptVersion = args.readString();
 		KBEngine.app.serverProtocolMD5 = args.readString();
 		KBEngine.app.serverEntityDefMD5 = args.readString();
+		// 按 server 分别留存：loginapp 与 baseapp 的协议 MD5 不同，
+		// 而 app.serverProtocolMD5 会被后连接的那一端覆盖，导出时需要两份。
+		if (!KBEngine.app.protocolMD5ByServer) KBEngine.app.protocolMD5ByServer = {};
+		KBEngine.app.protocolMD5ByServer[KBEngine.app.currserver] = KBEngine.app.serverProtocolMD5;
+		KBEngine.app.entityDefMD5ByServer = KBEngine.app.entityDefMD5ByServer || {};
+		KBEngine.app.entityDefMD5ByServer[KBEngine.app.currserver] = KBEngine.app.serverEntityDefMD5;
+		
+		// 静态协议表模式：摘要必须与服务端一致，否则提示升级并断开，
+		// 避免带着错误协议进入游戏后反复重连。
+		if(!KBEngine.__verifyStaticMD5(KBEngine.app.currserver))
+		{
+			KBEngine.app.disconnect();
+			// 这里刻意不 fire onConnectionState(false)：
+			// 该事件会触发 GameDataManager 的自动重连，导致协议不匹配时无限重试。
+			// 改由 onProtocolMismatch 让 UI 提示升级，并要求玩家主动更新客户端。
+			return;
+		}
 		
 		var ctype = args.readInt32();
 		
@@ -4345,7 +4470,8 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		var accountName = args.readString();
 		KBEngine.app.username = accountName;
 		KBEngine.app.baseappIp = args.readString();
-		KBEngine.app.baseappPort = args.readUint16();
+		// 网关模式下把服务端返回的 KBE 原始端口映射到网关入口（如 20016 -> 30016）
+		KBEngine.app.baseappPort = KBEngine.__mapGatewayPort(args.readUint16());
 		KBEngine.app.serverdatas = args.readBlob();
 		
 		KBEngine.INFO_MSG("KBEngineApp::Client_onLoginSuccessfully: accountName(" + accountName + "), addr(" + 
@@ -5497,3 +5623,876 @@ catch(e)
 {
 	
 }
+
+// 调试用：Cocos 会把本文件当作模块加载，顶层 var 不会进全局作用域。
+// 挂一份到 window，方便在浏览器控制台直接调协议表导出函数。
+// 仅影响调试便利性，不参与任何业务逻辑。
+try
+{
+	if (typeof window !== "undefined" && window != null)
+	{
+		window.KBEngine = KBEngine;
+	}
+}
+catch(e)
+{
+	
+}
+
+// ============================================================================
+// 协议表导出（仅用于与服务端核对，不参与业务逻辑）
+//
+// 背景：KBEngine 连接时把完整协议定义下发到内存，抓包即可获得。
+// 本导出生成一份与线上完全一致的协议表，交给服务端核对，
+// 用于把「服务端下发协议定义」改为「客户端内置」。
+//
+// 用法（Web / 原生通用）：
+//   KBEngine.__downloadProtocol()   Web 版触发文件下载
+//   KBEngine.__dumpProtocol()       返回 JSON 字符串（手动复制用）
+//
+// 校验：输出含 serverProtocolMD5 / serverEntityDefMD5，
+// 与服务端日志 Client_onHelloCB 里的值比对即可确认完整性。
+// ============================================================================
+KBEngine.__dumpProtocol = function ()
+{
+    // 类型的真实名称藏在 KBEngine.datatypes 的键里：
+    // 同一个读取器对象会同时以 aliasID（数字）和类型名（如 STRING）为键注册两次，
+    // 所以做一次反向映射，优先取非数字键，才能还原 "STRING"/"FIXED_DICT" 这些名字。
+    var typeMap = (function () {
+        var map = new Map();
+        for (var tk in KBEngine.datatypes)
+        {
+            var tv = KBEngine.datatypes[tk];
+            if (tv == null) continue;
+            var prev = map.get(tv);
+            // 已有数字键时用名字替换，已有的名字保持不动
+            if (prev === undefined || /^\d+$/.test(prev)) map.set(tv, tk);
+        }
+        return map;
+    })();
+
+    // 基础类型白名单：这些名字与 utype 一一对应，不受别名污染。
+    // KBEngine 把 BOOL 注册成 UINT8 的别名、UID 注册成 UINT16 的别名，
+    // 二者共享同一对象，所以反查时优先用对象表(typeMap)，数字 utype 只做兜底。
+    var BASE_TYPES = ["UINT8","UINT16","UINT32","UINT64","INT8","INT16","INT32","INT64",
+                      "FLOAT","DOUBLE","STRING","VECTOR2","VECTOR3","VECTOR4",
+                      "BLOB","UNICODE","PYTHON","ENTITYCALL","MAILBOX","DIRECTION3D"];
+
+    // idMap 只收录基础白名单 + 自定义类型(FIXED_DICT / ARRAY)，避免别名覆盖。
+    var idMap = (function () {
+        var map = new Map();
+        var src = KBEngine.datatype2id || {};
+        for (var n in src) {
+            if (BASE_TYPES.indexOf(n) >= 0) { map.set(src[n], n); }
+        }
+        // 自定义类型（HALL_INFOS / ROOM_INFOS 等）单独补进来，只取非基础名
+        for (var n2 in src) {
+            if (BASE_TYPES.indexOf(n2) >= 0) continue;
+            var u = src[n2];
+            if (!map.has(u)) { map.set(u, n2); }
+        }
+        return map;
+    })();
+
+
+    // KBEngine 的 readString 是逐字节 String.fromCharCode，非 ASCII 会变成 latin1 乱码。
+    // 这里按 UTF-8 重新解码：先取每字符低 8 位还原字节，再用 TextDecoder 解码。
+    function fixEncoding(text)
+    {
+        if (text == null || text === "") return text;
+        var needs = false;
+        for (var ci = 0; ci < text.length; ci++)
+        {
+            if (text.charCodeAt(ci) > 127) { needs = true; break; }
+        }
+        if (!needs) return text;
+        try
+        {
+            var bytes = new Uint8Array(text.length);
+            for (var bi = 0; bi < text.length; bi++)
+            {
+                bytes[bi] = text.charCodeAt(bi) & 0xFF;
+            }
+            if (typeof TextDecoder !== "undefined")
+            {
+                return new TextDecoder("utf-8").decode(bytes);
+            }
+        }
+        catch (e)
+        {
+        }
+        return text;
+    }
+
+    function typeName(t)
+    {
+        if (t == null) return "UNKNOWN";
+        if (typeof t === "string") return t;
+        // 对象反查优先：属性与实体方法的类型都是对象，这条例径最可靠，
+        // 且 typeMap 建表时优先保留名字键，不会被 BOOL/UID 这类别名顶掉。
+        if (typeMap.has(t)) return String(typeMap.get(t));
+        // 数字 utype 兜底：只对基础白名单与自定义类型有效
+        if (typeof t === "number")
+        {
+            var byId = idMap.get(t);
+            if (byId !== undefined) return String(byId);
+        }
+        if (t.name && t.name !== "") return String(t.name);
+        return "UNKNOWN";
+    }
+
+    // Message 构造时把 utype 换成了读取函数（bindReader），原始类型信息丢失。
+    // 这里反查 bindReader 用了哪个 reader 方法，再用 idMap 还原类型名。
+    var readerName = (function () {
+        var map = new Map();
+        var candidates = ["UINT8","UINT16","UINT32","UINT64","INT8","INT16","INT32","INT64",
+                          "FLOAT","DOUBLE","STRING","VECTOR2","VECTOR3","VECTOR4","BLOB","UNICODE","PYTHON"];
+        for (var ci = 0; ci < candidates.length; ci++)
+        {
+            var nm = candidates[ci];
+            var id = KBEngine.datatype2id ? KBEngine.datatype2id[nm] : undefined;
+            if (id === undefined) continue;
+            var fn = null;
+            try { fn = KBEngine.bindReader(id); } catch (e) { continue; }
+            if (typeof fn === "function" && !map.has(fn)) map.set(fn, nm);
+        }
+        return map;
+    })();
+
+    function argTypeName(fn)
+    {
+        if (fn == null) return "UNKNOWN";
+        if (typeof fn === "string") return fn;
+        // 先按对象身份查 typeMap：基础类型对象在 datatypes 里以名字键注册，
+        // 这里能拿到 UINT8 / FLOAT / STRING 这些基础名，不受别名污染。
+        if (typeMap.has(fn)) return String(typeMap.get(fn));
+        // 再查 bindReader 生成的基础 reader 单例
+        if (readerName.has(fn)) return readerName.get(fn);
+        if (typeof fn === "function")
+        {
+            // FIXED_DICT / ARRAY 绑定出的是闭包，名字无法还原，
+            // 统一标记为 COMPLEX；这些消息都是 length: 2 的错误码，
+            // 实际类型为 UINT16，交付文档里会单独标注。
+            return "COMPLEX";
+        }
+        return "UNKNOWN";
+    }
+
+
+    var out = {
+        generatedAt: new Date().toISOString(),
+        clientVersion: KBEngine.app ? KBEngine.app.clientVersion : "",
+        clientScriptVersion: KBEngine.app ? KBEngine.app.clientScriptVersion : "",
+        serverVersion: KBEngine.app ? KBEngine.app.serverVersion : "",
+        serverScriptVersion: KBEngine.app ? KBEngine.app.serverScriptVersion : "",
+        serverProtocolMD5: KBEngine.app ? KBEngine.app.serverProtocolMD5 : "",
+        serverEntityDefMD5: KBEngine.app ? KBEngine.app.serverEntityDefMD5 : "",
+        // 两个组件各自的协议摘要（loginapp 与 baseapp 不同）
+        loginappProtocolMD5: (KBEngine.app && KBEngine.app.protocolMD5ByServer) ? (KBEngine.app.protocolMD5ByServer["loginapp"] || "") : "",
+        baseappProtocolMD5: (KBEngine.app && KBEngine.app.protocolMD5ByServer) ? (KBEngine.app.protocolMD5ByServer["baseapp"] || "") : "",
+        // 服务端实际下发的别名数量与原始记录（含 SDK 未实现的类型）
+        aliasCount: (KBEngine.app && KBEngine.app.rawAliasCount) ? KBEngine.app.rawAliasCount : 0,
+        rawAliases: (KBEngine.app && KBEngine.app.rawAliases) ? KBEngine.app.rawAliases.slice() : [],
+        datatypes: [],
+        messages: { loginapp: [], baseapp: [] },
+        clientMessages: [],
+        entities: []
+    };
+
+    // 类型别名表：服务端要按 name -> id 逐项比对，只输出数字键没有意义。
+    // KBEngine.datatype2id 就是权威的「名字 -> utype」正向表。
+    // 服务端要求：原始 25 条实体类型记录，含 FIXED_DICT 字段顺序与 ARRAY 元素类型 UID。
+    // KBEngine.datatypes 里同时存了数字键（utype）和名字键，这里只遍历数字键，
+    // 拿到解析阶段直接读到的原始 utype 与结构。
+    var dtObj = KBEngine.datatypes || {};
+    for (var dtKey in dtObj)
+    {
+        if (!/^\d+$/.test(dtKey)) continue;
+        var dtRaw = dtObj[dtKey];
+        var rec = { utype: parseInt(dtKey, 10), kind: "base" };
+        // SDK 未实现的类型（值为 undefined）也要导出，标记为 unsupported，
+        // 否则服务端会以为是漏导，无法区分「下发数量」与「运行时数量」。
+        if (dtRaw === undefined)
+        {
+            rec.kind = "unsupported";
+            rec.names = [];
+            var aliasRec = null;
+            var rawList = (KBEngine.app && KBEngine.app.rawAliases) ? KBEngine.app.rawAliases : [];
+            for (var ra = 0; ra < rawList.length; ra++)
+            {
+                if (rawList[ra].utype === rec.utype) { aliasRec = rawList[ra]; break; }
+            }
+            if (aliasRec) rec.names = [aliasRec.valname];
+            out.datatypes.push(rec);
+            continue;
+        }
+        if (dtRaw == null) continue;
+        // 反查这个 utype 对应的所有名字（可能多个别名）
+        var names = [];
+        for (var nm in dtObj)
+        {
+            if (/^\d+$/.test(nm)) continue;
+            if (dtObj[nm] === dtRaw) names.push(nm);
+        }
+        rec.names = names;
+        // FIXED_DICT：字段定义与顺序
+        if (dtRaw.dicttype)
+        {
+            rec.kind = "FIXED_DICT";
+            rec.implementedBy = dtRaw.implementedBy || "";
+            rec.fields = [];
+            // 用解析时抄下的原始数组：bind() 已把 dicttype 的值换成对象
+            if (dtRaw.rawFieldNames)
+            {
+                for (var fi = 0; fi < dtRaw.rawFieldNames.length; fi++)
+                {
+                    rec.fields.push({
+                        name: dtRaw.rawFieldNames[fi],
+                        typeUid: dtRaw.rawFieldUids[fi]
+                    });
+                }
+            }
+        }
+        // ARRAY：元素类型 UID
+        else if (dtRaw.rawElementUid !== undefined)
+        {
+            rec.kind = "ARRAY";
+            rec.elementTypeUid = dtRaw.rawElementUid;
+        }
+        out.datatypes.push(rec);
+    }
+    out.datatypes.sort(function (a, b) { return a.utype - b.utype; });
+
+    // 服务端要求：保留原始 argstypes 数字数组（权威），名称仅作参考。
+    function rawArgsOf(m)
+    {
+        var src = (m.rawArgs && m.rawArgs.length) ? m.rawArgs : m.args;
+        var out = [];
+        if (src && src.length)
+        {
+            for (var i = 0; i < src.length; i++)
+            {
+                out.push(typeof src[i] === "number" ? src[i] : -1);
+            }
+        }
+        return out;
+    }
+
+    function argsOf(m)
+    {
+        var args = [];
+        var src = m.args || [];
+        for (var i = 0; i < src.length; i++)
+        {
+            args.push(argTypeName(src[i]));
+        }
+        return args;
+    }
+
+    function collectServerMessages(serverName)
+    {
+        var bucket = KBEngine.messages[serverName];
+        var list = [];
+        if (bucket == null) return list;
+        for (var mid in bucket)
+        {
+            var m = bucket[mid];
+            if (m == null || typeof m !== "object" || m.id === undefined) continue;
+            list.push({ id: m.id, name: m.name, length: m.length, argtype: m.argsType, argTypeIds: rawArgsOf(m), argsType: argsOf(m) });
+        }
+        list.sort(function (a, b) { return a.id - b.id; });
+        return list;
+    }
+    out.messages.loginapp = collectServerMessages("loginapp");
+    out.messages.baseapp = collectServerMessages("baseapp");
+
+    for (var cid in KBEngine.clientmessages)
+    {
+        var cm = KBEngine.clientmessages[cid];
+        if (cm == null || typeof cm !== "object" || cm.id === undefined) continue;
+        out.clientMessages.push({ id: cm.id, name: cm.name, length: cm.length, argtype: cm.argsType, argTypeIds: rawArgsOf(cm), argsType: argsOf(cm) });
+    }
+    out.clientMessages.sort(function (a, b) { return a.id - b.id; });
+
+    // moduledefs 同时以 name 和 utype 为键注册，先建 name -> utype 反查表
+    var entityUtypes = {};
+    for (var mk0 in KBEngine.moduledefs)
+    {
+        if (!/^\d+$/.test(mk0)) continue;
+        var mod0 = KBEngine.moduledefs[mk0];
+        if (mod0 && mod0.name) entityUtypes[mod0.name] = parseInt(mk0, 10);
+    }
+
+    var modSeen = {};
+    for (var mkey in KBEngine.moduledefs)
+    {
+        var mod = KBEngine.moduledefs[mkey];
+        if (mod == null || typeof mod !== "object" || !mod.name) continue;
+        if (modSeen[mod.name]) continue;
+        modSeen[mod.name] = true;
+
+        var entity = {
+            name: mod.name,
+            // 实体自身的 utype（客户端不直接存，从 moduledefs 的映射里反查）
+            utype: entityUtypes[mod.name] !== undefined ? entityUtypes[mod.name] : -1,
+            usePropertyDescrAlias: !!mod.usePropertyDescrAlias,
+            propertys: [], clientMethods: [], baseMethods: [], cellMethods: []
+        };
+
+        for (var pkey in mod.propertys)
+        {
+            var p = mod.propertys[pkey];
+            if (!p || p.length < 7) continue;
+            if (String(p[2]) !== String(pkey)) continue;
+            // typeUid 取解析阶段直接读到的原始 UINT16（savedata 第 8 位），
+            // 不做 datatype2id 反查——实体类型 UID 与消息参数类型是两套编号。
+            var pTypeUid = (p.length >= 8) ? p[7] : -1;
+            entity.propertys.push({
+                utype: p[0], aliasID: p[1], name: p[2],
+                defaultVal: fixEncoding(p[3]), type: typeName(p[4]),
+                typeUid: pTypeUid,
+                flags: p[6]
+            });
+        }
+        entity.propertys.sort(function (a, b) { return a.utype - b.utype; });
+
+        function collectMethods(map)
+        {
+            var list = [];
+            for (var mk in map)
+            {
+                var mv = map[mk];
+                if (!mv || mv.length < 4) continue;
+                if (String(mv[2]) !== String(mk)) continue;
+                var margs = [];
+                if (mv[3] && mv[3].length)
+                {
+                    for (var mi = 0; mi < mv[3].length; mi++) margs.push(typeName(mv[3][mi]));
+                }
+                // 服务端要求保留参数类型 ID；rawArgs 在部分路径不可用，
+                // 这里从已绑定函数反查不到 id，就用 datatype2id 回查名称再取 id。
+                // 参数 UID 取解析阶段保存的原始数组（savedata 第 5 位），不做名称反查。
+                var margIds = (mv.length >= 5 && mv[4]) ? mv[4].slice() : [];
+                list.push({ utype: mv[0], aliasID: mv[1], name: mv[2], argTypeIds: margIds, argTypes: margs });
+            }
+            list.sort(function (a, b) { return a.utype - b.utype; });
+            return list;
+        }
+        entity.clientMethods = collectMethods(mod.methods);
+        entity.baseMethods = collectMethods(mod.base_methods);
+        entity.cellMethods = collectMethods(mod.cell_methods);
+        out.entities.push(entity);
+    }
+
+    var fixedDictCount = 0, arrayCount = 0;
+    for (var di = 0; di < out.datatypes.length; di++)
+    {
+        if (out.datatypes[di].kind === "FIXED_DICT") fixedDictCount++;
+        else if (out.datatypes[di].kind === "ARRAY") arrayCount++;
+    }
+    out.summary = {
+        datatypes: out.datatypes.length,
+        fixedDicts: fixedDictCount,
+        arrays: arrayCount,
+        loginappMessages: out.messages.loginapp.length,
+        baseappMessages: out.messages.baseapp.length,
+        clientMessages: out.clientMessages.length,
+        entities: out.entities.length,
+        totalPropertys: out.entities.reduce(function (n, e) { return n + e.propertys.length; }, 0),
+        totalMethods: out.entities.reduce(function (n, e) {
+            return n + e.clientMethods.length + e.baseMethods.length + e.cellMethods.length;
+        }, 0)
+    };
+
+    return JSON.stringify(out, null, 2);
+};
+
+KBEngine.__downloadProtocol = function ()
+{
+    var text = KBEngine.__dumpProtocol();
+    var md5Part = "unknown";
+    try { md5Part = (JSON.parse(text).serverProtocolMD5 || "unknown").slice(0, 8); } catch (e) {}
+    var filename = "kb-protocol-" + md5Part + ".json";
+
+    if (typeof document !== "undefined" && document.createElement)
+    {
+        var blob = new Blob([text], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        console.log("[协议表] 已触发下载: " + filename);
+        return filename;
+    }
+
+    console.log("[协议表] 当前环境不支持下载，请用 KBEngine.__dumpProtocol() 手动复制");
+    return null;
+};
+
+console.log("[协议表] 导出已就绪：KBEngine.__downloadProtocol()");
+
+// 自动导出开关：设为 true 后，实体定义加载完成（即协议表完整）时自动打印。
+// 仅在需要导出协议表时临时打开，正常游戏保持 false，避免刷屏。
+KBEngine.__AUTO_DUMP_PROTOCOL = false;
+KBEngine.__AUTO_DUMP_CHUNK = 1500;
+
+
+// ---------------------------------------------------------------------------
+// 协议表分块打印（给调试版用：F12 控制台直接复制）
+//
+// 一次性 console.log 大 JSON 会被浏览器折叠/截断，
+// 这里按固定长度分块，每块带序号，方便整段复制后拼接。
+//
+// 用法：KBEngine.__printProtocol()
+// 提示：打印前先在控制台执行一次，确保已登录进大厅（baseapp 协议才完整）。
+// ---------------------------------------------------------------------------
+KBEngine.__printProtocol = function (chunkSize)
+{
+    var size = chunkSize || 2000;
+    var text;
+    try
+    {
+        text = KBEngine.__dumpProtocol();
+    }
+    catch (error)
+    {
+        console.error("[协议表] 生成失败: " + error);
+        return null;
+    }
+
+    var total = Math.ceil(text.length / size);
+    console.log("========== 协议表开始 ==========");
+    console.log("[协议表] 总长度=" + text.length + " 分块数=" + total + " 每块=" + size);
+    console.log("[协议表] 协议MD5=" + (KBEngine.app ? KBEngine.app.serverProtocolMD5 : "") +
+                " 实体MD5=" + (KBEngine.app ? KBEngine.app.serverEntityDefMD5 : ""));
+    for (var i = 0; i < total; i++)
+    {
+        var part = text.substr(i * size, size);
+        var idx = String(i).padStart(4, "0");
+        console.log("[协议表" + idx + "]" + part);
+    }
+    console.log("[协议表] 结束，共 " + total + " 块");
+    console.log("========== 协议表结束 ==========");
+    return { length: text.length, chunks: total };
+};
+
+// ============================================================================
+// 静态协议表（L1）
+//
+// 目的：替代 KBEngine 连接时下发的三个动态协议导入
+//   Loginapp::importClientMessages
+//   Baseapp::importClientMessages
+//   Baseapp::importClientEntityDef
+//
+// 约束（服务端 2026-12-14 复验结论）：
+//   1. 保留 25 条原始记录，只注册 22 个可用类型；UID 14/15/16 为 unsupported，
+//      保留原编号，不将 17-25 前移，也不替换为消息参数 ID 10；
+//   2. 消息按导出时的 argtype 原值分派，按 length 判断变长，不据此修改发送逻辑；
+//   3. 初始化顺序：基础类型 → 别名 → 字典/数组 → 实体引用。
+//
+// 关闭方式：把 KBEngine.__USE_STATIC_PROTOCOL 置 false，即回落到动态下发。
+// ============================================================================
+KBEngine.__USE_STATIC_PROTOCOL = true;
+
+// 网络诊断开关：打印每条收发的 msgId 与字节数。
+// 排查握手/分片问题时置 true；正常游戏保持 false，否则每帧都会刷屏。
+// 连接关闭原因（含 close code）始终打印，不受此开关影响。
+KBEngine.__DIAG_NET = false;
+
+
+KBEngine.__STATIC_PROTOCOL_RAW = null;
+// ==== STATIC_PROTOCOL_BEGIN (自动生成，勿手改) ====
+// 来源：docs/memory/topics/kb-protocol/kb-protocol-ABE51B27.json
+// types  {u:utype, k:kind, f:[字段名,类型UID], e:元素UID, i:implementedBy}
+// aliases[utype, name, valname]  —— name 是原始类型名，valname 是别名
+// msgs   [id, name, length, argtype, argTypeIds]
+// props  [utype, aliasID, name, defaultVal, typeUid, flags]
+// meths  [utype, aliasID, name, argTypeIds]
+KBEngine.__STATIC_PROTOCOL_RAW = "{\"protocolMD5\":\"ABE51B27BDD8C0EE47267D5910FD3AA5\",\"loginappMD5\":\"ECE2B843140F9B0F9783576F8198A772\",\"baseappMD5\":\"ABE51B27BDD8C0EE47267D5910FD3AA5\",\"entityDefMD5\":\"B7F51D3A90BEBDF0EF751744438823CD\",\"types\":[{\"u\":1,\"k\":\"base\"},{\"u\":2,\"k\":\"base\"},{\"u\":3,\"k\":\"base\"},{\"u\":4,\"k\":\"base\"},{\"u\":5,\"k\":\"base\"},{\"u\":6,\"k\":\"base\"},{\"u\":7,\"k\":\"base\"},{\"u\":8,\"k\":\"base\"},{\"u\":9,\"k\":\"base\"},{\"u\":10,\"k\":\"base\"},{\"u\":11,\"k\":\"base\"},{\"u\":12,\"k\":\"base\"},{\"u\":13,\"k\":\"base\"},{\"u\":14,\"k\":\"unsupported\"},{\"u\":15,\"k\":\"unsupported\"},{\"u\":16,\"k\":\"unsupported\"},{\"u\":17,\"k\":\"base\"},{\"u\":18,\"k\":\"base\"},{\"u\":19,\"k\":\"base\"},{\"u\":20,\"k\":\"base\"},{\"u\":21,\"k\":\"base\"},{\"u\":22,\"k\":\"FIXED_DICT\",\"f\":[[\"id\",7],[\"name\",10],[\"rooms_count\",7],[\"players_count\",7]],\"i\":\"\"},{\"u\":23,\"k\":\"ARRAY\",\"e\":22},{\"u\":24,\"k\":\"FIXED_DICT\",\"f\":[[\"id\",7],[\"name\",10],[\"players_count\",7],[\"state\",7]],\"i\":\"\"},{\"u\":25,\"k\":\"ARRAY\",\"e\":24}],\"aliases\":[[1,\"UINT8\",\"BOOL\"],[2,\"UINT16\",\"UINT16\"],[3,\"UINT64\",\"UID\"],[4,\"UINT32\",\"ENTITY_UTYPE\"],[5,\"INT8\",\"INT8\"],[6,\"INT16\",\"INT16\"],[7,\"INT32\",\"ENTITY_ID\"],[8,\"INT64\",\"INT64\"],[9,\"STRING\",\"STRING\"],[10,\"UNICODE\",\"UNICODE\"],[11,\"FLOAT\",\"FLOAT\"],[12,\"DOUBLE\",\"DOUBLE\"],[13,\"PYTHON\",\"UID1\"],[14,\"PY_DICT\",\"PY_DICT\"],[15,\"PY_TUPLE\",\"PY_TUPLE\"],[16,\"PY_LIST\",\"PY_LIST\"],[17,\"ENTITYCALL\",\"MAILBOX\"],[18,\"BLOB\",\"BLOB\"],[19,\"VECTOR2\",\"VECTOR2\"],[20,\"VECTOR3\",\"DIRECTION3D\"],[21,\"VECTOR4\",\"VECTOR4\"],[22,\"FIXED_DICT\",\"HALL_INFOS\"],[23,\"ARRAY\",\"HALL_INFOS_LIST\"],[24,\"FIXED_DICT\",\"ROOM_INFOS\"],[25,\"ARRAY\",\"ROOM_INFOS_LIST\"]],\"loginapp\":[[2,\"Loginapp_reqCreateAccount\",-1,0,[]],[3,\"Loginapp_login\",-1,0,[]],[4,\"Loginapp_hello\",-1,0,[]],[5,\"Loginapp_importClientMessages\",0,0,[]],[6,\"Loginapp_reqCreateMailAccount\",-1,0,[]],[7,\"Loginapp_importClientSDK\",-1,0,[]],[8,\"Loginapp_importServerErrorsDescr\",0,0,[]],[11,\"Loginapp_onClientActiveTick\",0,0,[]],[12,\"Loginapp_reqAccountResetPassword\",-1,0,[1]]],\"baseapp\":[[24,\"Baseapp_logoutBaseapp\",12,0,[5,8]],[27,\"Baseapp_onUpdateDataFromClient\",-1,-1,[]],[28,\"Baseapp_onUpdateDataFromClientForControlledEntity\",-1,-1,[]],[50,\"Baseapp_reqAccountBindEmail\",-1,0,[8,1,1]],[53,\"Baseapp_reqAccountNewPassword\",-1,0,[8,1,1]],[57,\"Entity_forwardEntityMessageToCellappFromClient\",-1,-1,[]],[200,\"Baseapp_hello\",-1,-1,[]],[202,\"Baseapp_loginBaseapp\",-1,0,[1,1]],[204,\"Baseapp_reloginBaseapp\",-1,0,[1,1,5,8]],[205,\"Baseapp_onRemoteCallCellMethodFromClient\",-1,-1,[]],[206,\"Baseapp_onClientActiveTick\",0,0,[]],[207,\"Baseapp_importClientMessages\",0,0,[]],[208,\"Baseapp_importClientEntityDef\",0,0,[]],[302,\"Entity_onRemoteMethodCall\",-1,-1,[]]],\"client\":[[8,\"Client_onReloginBaseappFailed\",2,0,[3]],[9,\"Client_onEntityLeaveWorldOptimized\",-1,-1,[]],[10,\"Client_onRemoteMethodCallOptimized\",-1,-1,[]],[11,\"Client_onUpdatePropertysOptimized\",-1,-1,[]],[12,\"Client_onSetEntityPosAndDir\",-1,-1,[]],[13,\"Client_onUpdateBasePos\",12,0,[13,13,13]],[14,\"Client_onUpdateBaseDir\",-1,-1,[]],[15,\"Client_onUpdateBasePosXZ\",8,0,[13,13]],[16,\"Client_onUpdateData\",-1,-1,[]],[17,\"Client_onUpdateData_ypr\",-1,-1,[]],[18,\"Client_onUpdateData_yp\",-1,-1,[]],[19,\"Client_onUpdateData_yr\",-1,-1,[]],[20,\"Client_onUpdateData_pr\",-1,-1,[]],[21,\"Client_onUpdateData_y\",-1,-1,[]],[22,\"Client_onUpdateData_p\",-1,-1,[]],[23,\"Client_onUpdateData_r\",-1,-1,[]],[24,\"Client_onUpdateData_xz\",-1,-1,[]],[25,\"Client_onUpdateData_xz_ypr\",-1,-1,[]],[26,\"Client_onUpdateData_xz_yp\",-1,-1,[]],[27,\"Client_onUpdateData_xz_yr\",-1,-1,[]],[28,\"Client_onUpdateData_xz_pr\",-1,-1,[]],[29,\"Client_onUpdateData_xz_y\",-1,-1,[]],[30,\"Client_onUpdateData_xz_p\",-1,-1,[]],[31,\"Client_onUpdateData_xz_r\",-1,-1,[]],[32,\"Client_onUpdateData_xyz\",-1,-1,[]],[33,\"Client_onUpdateData_xyz_ypr\",-1,-1,[]],[34,\"Client_onUpdateData_xyz_yp\",-1,-1,[]],[35,\"Client_onUpdateData_xyz_yr\",-1,-1,[]],[36,\"Client_onUpdateData_xyz_pr\",-1,-1,[]],[37,\"Client_onUpdateData_xyz_y\",-1,-1,[]],[38,\"Client_onUpdateData_xyz_p\",-1,-1,[]],[39,\"Client_onUpdateData_xyz_r\",-1,-1,[]],[40,\"Client_onUpdateData_ypr_optimized\",-1,-1,[]],[41,\"Client_onUpdateData_yp_optimized\",-1,-1,[]],[42,\"Client_onUpdateData_yr_optimized\",-1,-1,[]],[43,\"Client_onUpdateData_pr_optimized\",-1,-1,[]],[44,\"Client_onUpdateData_y_optimized\",-1,-1,[]],[45,\"Client_onUpdateData_p_optimized\",-1,-1,[]],[46,\"Client_onUpdateData_r_optimized\",-1,-1,[]],[47,\"Client_onUpdateData_xz_optimized\",-1,-1,[]],[48,\"Client_onUpdateData_xz_ypr_optimized\",-1,-1,[]],[49,\"Client_onUpdateData_xz_yp_optimized\",-1,-1,[]],[50,\"Client_onUpdateData_xz_yr_optimized\",-1,-1,[]],[51,\"Client_onUpdateData_xz_pr_optimized\",-1,-1,[]],[52,\"Client_onUpdateData_xz_y_optimized\",-1,-1,[]],[53,\"Client_onUpdateData_xz_p_optimized\",-1,-1,[]],[54,\"Client_onUpdateData_xz_r_optimized\",-1,-1,[]],[55,\"Client_onUpdateData_xyz_optimized\",-1,-1,[]],[56,\"Client_onUpdateData_xyz_ypr_optimized\",-1,-1,[]],[57,\"Client_onUpdateData_xyz_yp_optimized\",-1,-1,[]],[58,\"Client_onUpdateData_xyz_yr_optimized\",-1,-1,[]],[59,\"Client_onUpdateData_xyz_pr_optimized\",-1,-1,[]],[60,\"Client_onUpdateData_xyz_y_optimized\",-1,-1,[]],[61,\"Client_onUpdateData_xyz_p_optimized\",-1,-1,[]],[62,\"Client_onUpdateData_xyz_r_optimized\",-1,-1,[]],[63,\"Client_onImportServerErrorsDescr\",-1,-1,[]],[64,\"Client_onImportClientSDK\",-1,-1,[]],[65,\"Client_initSpaceData\",-1,-1,[]],[66,\"Client_setSpaceData\",-1,0,[4,1,1]],[67,\"Client_delSpaceData\",-1,0,[4,1]],[68,\"Client_onReqAccountResetPasswordCB\",2,0,[3]],[69,\"Client_onReqAccountBindEmailCB\",2,0,[3]],[70,\"Client_onReqAccountNewPasswordCB\",2,0,[3]],[71,\"Client_onReloginBaseappSuccessfully\",-1,-1,[]],[72,\"Client_onAppActiveTickCB\",0,0,[]],[501,\"Client_onCreateAccountResult\",-1,-1,[]],[502,\"Client_onLoginSuccessfully\",-1,-1,[]],[503,\"Client_onLoginFailed\",-1,-1,[]],[504,\"Client_onCreatedProxies\",-1,0,[5,8,1]],[505,\"Client_onLoginBaseappFailed\",2,0,[3]],[506,\"Client_onRemoteMethodCall\",-1,-1,[]],[507,\"Client_onEntityEnterWorld\",-1,-1,[]],[508,\"Client_onEntityLeaveWorld\",4,0,[8]],[509,\"Client_onEntityEnterSpace\",-1,-1,[]],[510,\"Client_onEntityLeaveSpace\",4,0,[8]],[511,\"Client_onUpdatePropertys\",-1,-1,[]],[512,\"Client_onEntityDestroyed\",4,0,[8]],[514,\"Client_onStreamDataStarted\",-1,0,[7,4,1]],[515,\"Client_onStreamDataRecv\",-1,-1,[]],[516,\"Client_onStreamDataCompleted\",2,0,[7]],[517,\"Client_onKicked\",2,0,[3]],[518,\"Client_onImportClientMessages\",-1,-1,[]],[519,\"Client_onImportClientEntityDef\",-1,-1,[]],[521,\"Client_onHelloCB\",-1,-1,[]],[522,\"Client_onScriptVersionNotMatch\",-1,-1,[]],[523,\"Client_onVersionNotMatch\",-1,-1,[]],[524,\"Client_onControlEntity\",5,0,[8,6]]],\"entities\":[{\"n\":\"Account\",\"u\":1,\"ua\":true,\"p\":[[1,31,\"guuid\",\"init\",10,32],[2,40,\"name\",\"匿名\",10,32],[3,68,\"vip\",\"1\",7,32],[4,28,\"gold\",\"0\",7,32],[5,59,\"stone\",\"0\",7,32],[6,42,\"photo\",\"\",10,32],[7,54,\"sex\",\"male\",10,32],[8,52,\"roomType\",\"\",10,32],[9,50,\"roomID\",\"0\",7,32],[10,49,\"roomCreater\",\"\",10,32],[11,51,\"roomSetting\",\"\",10,32],[12,32,\"hallID\",\"\",7,32],[13,37,\"ip\",\"\",10,32],[15,62,\"totoal_round_count\",\"0\",7,32],[16,39,\"level\",\"0\",7,32],[19,3,\"agentID\",\"\",10,32],[26,55,\"share_count\",\"0\",5,32],[27,11,\"anti_theft_on\",\"0\",5,32],[29,56,\"share_info\",\"disable\",10,32],[30,26,\"custom_id\",\"\",10,32],[31,23,\"club_make\",\"\",10,32],[32,21,\"club_join\",\"\",10,32],[33,19,\"club_gold\",\"{}\",10,32],[34,24,\"club_make2\",\"\",10,32],[35,22,\"club_join2\",\"\",10,32],[36,20,\"club_gold2\",\"{}\",10,32],[37,46,\"reg_time\",\"1977-01-01\",10,32],[38,58,\"shell\",\"0\",7,32],[42,30,\"gps\",\"\",10,32],[43,18,\"client_version\",\"\",10,32],[44,35,\"invitation_code\",\"\",10,32],[45,36,\"invitation_date\",\"\",10,32],[46,57,\"share_stone\",\"0\",7,32],[47,47,\"remark\",\"\",10,32],[48,25,\"club_manage\",\"\",10,32],[49,63,\"union_manage\",\"\",10,32],[50,53,\"score_type\",\"\",10,32],[51,33,\"hongli\",\"0\",7,32],[52,9,\"all_hongli\",\"0\",7,32],[53,66,\"use_hongli\",\"0\",7,32],[54,34,\"hongli2\",\"0\",7,32],[55,10,\"all_hongli2\",\"0\",7,32],[56,67,\"use_hongli2\",\"0\",7,32],[58,60,\"super_percent\",\"0\",7,32],[59,14,\"big_percent\",\"0\",7,32],[60,29,\"gold2\",\"0\",7,32],[61,4,\"agentID2\",\"\",10,32],[62,5,\"agentID3\",\"\",10,32],[63,6,\"agentIDX\",\"\",10,32],[64,12,\"bigAgentID\",\"\",10,32],[65,13,\"bigAgentID2\",\"\",10,32],[66,61,\"supperAgentID\",\"\",10,32],[67,15,\"chiefAgentID\",\"\",10,32],[68,69,\"wxID\",\"\",10,32],[71,17,\"client_status\",\"\",10,32],[72,44,\"playcount_status\",\"\",10,32],[73,43,\"playcount_count\",\"\",10,32],[74,48,\"role\",\"新玩家\",10,32],[75,38,\"jiangli\",\"0\",7,32],[76,45,\"player_setting\",\"\",10,32],[77,27,\"fenhong\",\"0\",7,32],[78,8,\"all_fenhong\",\"0\",7,32],[79,65,\"use_fenhong\",\"0\",7,32],[80,16,\"client_prop\",\"\",10,32],[81,41,\"paper\",\"0\",7,32],[82,7,\"all_choujiang\",\"0\",7,32],[83,64,\"use_choujiang\",\"0\",7,32],[40000,0,\"position\",\"\",20,4],[40001,1,\"direction\",\"\",20,4],[40002,2,\"spaceID\",\"\",4,2]],\"cm\":[[107,17,\"onGetHallsCount\",[7]],[108,7,\"onEnumHalls\",[23]],[109,8,\"onEnumRooms\",[25]],[110,39,\"onSay\",[7]],[111,25,\"onHeart\",[7]],[112,47,\"onTalk\",[7]],[113,11,\"onExec\",[7]],[114,41,\"onSetProperty\",[7]],[115,6,\"onEnterRoom\",[7,7]],[116,30,\"onMessage\",[10,10]],[117,33,\"onPlayerList\",[7]],[118,1,\"onAccountList\",[7]],[119,28,\"onJoin\",[7]],[120,37,\"onReady\",[7]],[121,44,\"onStart\",[7]],[122,45,\"onStop\",[7]],[123,46,\"onTake\",[7,10]],[124,49,\"onThrow\",[7,10]],[125,31,\"onPass\",[7,10]],[126,3,\"onChi\",[7,10]],[127,32,\"onPeng\",[7,10]],[128,2,\"onCheck\",[7,10]],[129,26,\"onHu\",[7,10]],[130,13,\"onGang\",[7,10]],[131,16,\"onGetFullMessage\",[7]],[132,51,\"onTing\",[7,10]],[133,35,\"onQue\",[7,10]],[134,48,\"onTao\",[7,10]],[135,21,\"onGetRoundScore\",[7]],[136,23,\"onGetTotalScore\",[7]],[137,14,\"onGetCreatedRoom\",[7,7]],[138,9,\"onExChange\",[7]],[139,15,\"onGetExchangeInfo\",[7]],[140,34,\"onQiang\",[7,10]],[141,36,\"onRaise\",[7,10]],[142,50,\"onThrow2\",[7,10]],[143,20,\"onGetReturnedRoom\",[7,7]],[144,18,\"onGetIncomeInfo\",[7]],[145,40,\"onSetLeveAndAgent\",[7,10]],[146,19,\"onGetLevelAccount\",[7]],[147,42,\"onSetSystemOptimize\",[7,10]],[148,22,\"onGetSystemOptimize\",[7]],[149,29,\"onLeaveRoom\",[7]],[150,4,\"onCompare\",[7,10]],[151,43,\"onShow\",[7,10]],[152,5,\"onDeal\",[7,10]],[153,24,\"onHallCommand\",[7,10]],[154,38,\"onRoomCommand\",[7,10]],[155,12,\"onGameCommand\",[7,10]],[156,0,\"onAccountCommand\",[7,10]],[157,27,\"onHuan\",[7,10]],[158,10,\"onExChange3\",[7,10,10,10]]],\"bm\":[[1,-1,\"reqGetHallsCount\",[]],[2,-1,\"reqEnumHalls\",[]],[3,-1,\"reqEnumRooms\",[7,10]],[4,-1,\"reqEnterHall\",[7]],[5,-1,\"reqLeaveHall\",[]],[6,-1,\"reqEnterRoom\",[10,7,10]],[8,-1,\"reqLeaveRoom\",[]],[10,-1,\"reqStartGame\",[]],[11,-1,\"reqStopGame\",[]],[12,-1,\"reqExec\",[10]],[14,-1,\"reqGetFullMessage\",[]],[16,-1,\"reqJoin\",[]],[17,-1,\"reqStart\",[]],[19,-1,\"reqStop\",[]],[21,-1,\"reqThrow\",[7,7,10]],[23,-1,\"reqTake\",[10]],[25,-1,\"reqPass\",[10]],[27,-1,\"reqChi\",[7,7,7,10]],[29,-1,\"reqPeng\",[10]],[31,-1,\"reqGang\",[7,7,10]],[33,-1,\"reqCheck\",[10]],[35,-1,\"reqHu\",[10]],[37,-1,\"reqTing\",[10]],[39,-1,\"reqQue\",[7,10]],[41,-1,\"reqSetProperty\",[10,10]],[42,-1,\"reqReady\",[]],[43,-1,\"reqSay\",[10]],[44,-1,\"reqHeart\",[10]],[45,-1,\"reqPlayerList\",[]],[46,-1,\"reqAccountList\",[]],[47,-1,\"reqCharge\",[7]],[56,-1,\"reqGetRoundScore\",[7]],[57,-1,\"reqGetTotalScore\",[10]],[58,-1,\"reqTao\",[7,10]],[60,-1,\"reqGetCreatedRoom\",[]],[62,-1,\"reqExChange\",[10,7]],[63,-1,\"reqGetExchangeInfo\",[7]],[65,-1,\"reqQiang\",[10,10]],[67,-1,\"reqRaise\",[10,10]],[69,-1,\"reqThrow2\",[10,10]],[74,-1,\"reqGetReturnedRoom\",[]],[76,-1,\"reqGetIncomeInfo\",[7]],[78,-1,\"reqSetLeveAndAgent\",[10,7,10,10]],[79,-1,\"reqGetLevelAccount\",[10,7,7,7]],[80,-1,\"reqSetSystemOptimize\",[10,10,10,10]],[81,-1,\"reqGetSystemOptimize\",[10,10,7,7]],[84,-1,\"reqShare\",[10]],[85,-1,\"reqCompare\",[10,10]],[87,-1,\"reqShow\",[10,10]],[90,-1,\"reqExChange2\",[10,7,10]],[91,-1,\"reqDeal\",[10,10]],[94,-1,\"reqHallCommand\",[10,10]],[96,-1,\"reqRoomCommand\",[10,10]],[98,-1,\"reqGameCommand\",[10,10]],[101,-1,\"reqAccountCommand\",[10,10]],[104,-1,\"reqExChange3\",[10,7,10]],[105,-1,\"reqHuan\",[10,10]]],\"clm\":[]}]}";
+// ==== STATIC_PROTOCOL_END ====
+
+// 静态表解析缓存
+KBEngine.__staticTable = null;
+
+// 静态表是否已装载完成
+KBEngine.__staticReady = false;
+
+// 摘要校验失败时的标记（供 UI 提示升级）
+KBEngine.__staticMD5Mismatch = false;
+
+/**
+ * 取静态表数据（惰性解析一次）。
+ * @returns {object|null} 解析失败或未启用时返回 null。
+ */
+KBEngine.__getStaticTable = function ()
+{
+    if (KBEngine.__staticTable != null)
+        return KBEngine.__staticTable;
+
+    if (!KBEngine.__USE_STATIC_PROTOCOL)
+        return null;
+
+    // 原生构建：协议表由原生层提供（native/gateway 编译进 so），
+    // JS 内不再保存明文。网页调试走下面的 __STATIC_PROTOCOL_RAW。
+    var raw = KBEngine.__STATIC_PROTOCOL_RAW;
+    if ((raw == null || raw === "") && typeof KBEngine.__nativeTableProvider === "function")
+    {
+        try
+        {
+            raw = KBEngine.__nativeTableProvider();
+        }
+        catch (error)
+        {
+            console.error("[静态协议表] 原生提供者失败: " + error);
+            raw = null;
+        }
+    }
+    if (raw == null || raw === "")
+        return null;
+
+    try
+    {
+        KBEngine.__staticTable = JSON.parse(raw);
+    }
+    catch (error)
+    {
+        console.error("[静态协议表] 解析失败: " + error);
+        KBEngine.__staticTable = null;
+        return null;
+    }
+    return KBEngine.__staticTable;
+};
+
+/**
+ * 装载静态协议表。
+ *
+ * 幂等：重复调用直接返回。必须在连接建立前调用一次，
+ * 装载成功后三处动态导入会被跳过。
+ *
+ * @returns {boolean} 是否处于静态模式。
+ */
+KBEngine.__initStaticProtocol = function ()
+{
+    if (KBEngine.__staticReady)
+        return true;
+
+    var table = KBEngine.__getStaticTable();
+    if (table == null)
+        return false;
+
+    var app = KBEngine.app;
+    if (app == null)
+    {
+        console.error("[静态协议表] app 未初始化，无法装载");
+        return false;
+    }
+
+    // ---- 步骤 1：消息表（必须先于别名处理，保证 bindReader 用 SDK 原始 datatype2id） ----
+    function registerMessages(list, serverName)
+    {
+        for (var mi = 0; mi < list.length; mi++)
+        {
+            var m = list[mi];
+            var msgId = m[0], msgName = m[1], msgLen = m[2], argtype = m[3], argIds = m[4];
+            var handler = null;
+            var isClientMethod = msgName.indexOf("Client_") >= 0;
+            if (isClientMethod)
+            {
+                handler = app[msgName];
+                if (handler == null || handler == undefined)
+                {
+                    // 逐条告警会刷屏（本项目有 20+ 条未实现的 Client_ 方法），
+                    // 改为只累计数量，装载结束时汇总一条。
+                    if (KBEngine.__staticMissingHandlers == null)
+                        KBEngine.__staticMissingHandlers = [];
+                    KBEngine.__staticMissingHandlers.push(msgName + "/" + msgId);
+                    handler = null;
+                }
+            }
+            var msg = new KBEngine.Message(msgId, msgName, msgLen, argtype, argIds.slice(), handler);
+            KBEngine.messages[msgName] = msg;
+            // 与动态解析保持一致：Client_ 前缀一律进 clientmessages（与 handler 是否存在无关），
+            // 其余进按 server 划分的 id 分表。
+            if (isClientMethod)
+            {
+                KBEngine.clientmessages[msgId] = msg;
+            }
+            else if (serverName != null)
+            {
+                if (KBEngine.messages[serverName] == null)
+                    KBEngine.messages[serverName] = {};
+                KBEngine.messages[serverName][msgId] = msg;
+            }
+        }
+    }
+    registerMessages(table.loginapp, "loginapp");
+    registerMessages(table.baseapp, "baseapp");
+    registerMessages(table.client, null);
+
+    // ---- 步骤 2：基础类型与别名（复现动态 importAlias，会覆盖 datatype2id） ----
+    // 严格复现 KBEngine 动态 importAlias 的行为：
+    //   datatypes[valname] = datatypes[name];
+    //   datatypes[utype]   = datatypes[valname];
+    //   datatype2id[valname] = utype;
+    // 注意：name 是原始类型名（UINT8/INT32...），valname 是服务端注册的别名（BOOL/ENTITY_ID...），
+    // 两者不能混用，否则会覆盖 datatype2id 里 SDK 硬编码的消息参数类型映射。
+    var dtObj = KBEngine.datatypes;
+    var d2id = KBEngine.datatype2id;
+
+    // utype -> kind 查表
+    var kindOf = {};
+    for (var ki = 0; ki < table.types.length; ki++)
+        kindOf[table.types[ki].u] = table.types[ki].k;
+
+    var unsupported = [];
+    for (var ai = 0; ai < table.aliases.length; ai++)
+    {
+        var uT = table.aliases[ai][0];
+        var aName = table.aliases[ai][1];
+        var aVal = table.aliases[ai][2];
+        var kind = kindOf[uT];
+
+        if (kind === "FIXED_DICT" || kind === "ARRAY")
+            continue;   // 由步骤 2 构造
+
+        if (kind === "unsupported")
+        {
+            // SDK 无实现：保留 utype 与名字记录，不注册类型对象
+            unsupported.push({ utype: uT, name: aVal });
+            d2id[aVal] = uT;
+            continue;
+        }
+
+        // 基础类型：从 SDK 自带对象取
+        var baseObj = dtObj[aName];
+        if (baseObj == null)
+        {
+            KBEngine.WARNING_MSG("[静态协议表] 基础类型缺失: " + aName + " (utype " + uT + ")");
+            continue;
+        }
+        dtObj[aVal] = baseObj;
+        dtObj[uT] = baseObj;
+        // 只写 valname，不写 name —— 与动态行为一致，避免覆盖消息参数映射
+        d2id[aVal] = uT;
+    }
+
+    // ---- 步骤 3：字典与数组（依赖步骤 2 的类型对象）----
+    var pendingBind = [];
+    for (var k = 0; k < table.types.length; k++)
+    {
+        var td = table.types[k];
+        if (td.k === "FIXED_DICT")
+        {
+            var dict = new KBEngine.DATATYPE_FIXED_DICT();
+            dict.implementedBy = td.i || "";
+            for (var fi = 0; fi < (td.f || []).length; fi++)
+            {
+                dict.dicttype[td.f[fi][0]] = td.f[fi][1];
+            }
+            dtObj[td.u] = dict;
+            d2id[td.n] = td.u;
+            pendingBind.push(dict);
+        }
+        else if (td.k === "ARRAY")
+        {
+            var arr = new KBEngine.DATATYPE_ARRAY();
+            arr.type = td.e;
+            dtObj[td.u] = arr;
+            d2id[td.n] = td.u;
+            pendingBind.push(arr);
+        }
+    }
+    // 字典/数组的字段类型此时才齐全，统一 bind
+    for (var b = 0; b < pendingBind.length; b++)
+    {
+        if (typeof pendingBind[b].bind === "function")
+            pendingBind[b].bind();
+    }
+
+    // ---- 步骤 4：实体定义 ----
+    for (var ei = 0; ei < table.entities.length; ei++)
+    {
+        var ent = table.entities[ei];
+        var modName = ent.n;
+        var modUtype = ent.u;
+
+        var modDefs = {};
+        modDefs["name"] = modName;
+        modDefs["propertys"] = {};
+        modDefs["methods"] = {};
+        modDefs["base_methods"] = {};
+        modDefs["cell_methods"] = {};
+        modDefs["usePropertyDescrAlias"] = !!ent.ua;
+        modDefs["useMethodDescrAlias"] = true;
+
+        var Class = KBEngine[modName];
+
+        // 属性：[utype, aliasID, name, defaultVal, typeUid, flags]
+        for (var pi = 0; pi < ent.p.length; pi++)
+        {
+            var p = ent.p[pi];
+            var pName = p[2];
+            var setmethod = null;
+            if (Class != undefined && Class.prototype != null)
+            {
+                setmethod = Class.prototype["set_" + pName];
+                if (setmethod == undefined)
+                    setmethod = null;
+            }
+            var saved = [p[0], p[1], pName, p[3], dtObj[p[4]], setmethod, p[5], p[4]];
+            modDefs.propertys[pName] = saved;
+            if (p[1] != -1)
+                modDefs.propertys[p[1]] = saved;
+            else
+                modDefs.propertys[p[0]] = saved;
+        }
+
+        // 方法：client / base / cell
+        function regMethods(list, target)
+        {
+            for (var xi = 0; xi < list.length; xi++)
+            {
+                var mm = list[xi];
+                var mName = mm[2];
+                var argObjs = [];
+                for (var ai = 0; ai < mm[3].length; ai++)
+                    argObjs.push(dtObj[mm[3][ai]]);
+                var s = [mm[0], mm[1], mName, argObjs, mm[3].slice()];
+                target[mName] = s;
+                if (mm[1] != -1)
+                    target[mm[1]] = s;
+                else
+                    target[mm[0]] = s;
+            }
+        }
+        regMethods(ent.cm, modDefs.methods);
+        regMethods(ent.bm, modDefs.base_methods);
+        regMethods(ent.clm, modDefs.cell_methods);
+
+        KBEngine.moduledefs[modName] = modDefs;
+        if (modUtype > 0)
+            KBEngine.moduledefs[modUtype] = modDefs;
+    }
+
+    KBEngine.__staticReady = true;
+    KBEngine.__staticUnsupported = unsupported;
+
+    console.log("[静态协议表] 装载完成 消息=" +
+        (table.loginapp.length + table.baseapp.length + table.client.length) +
+        " 类型=" + table.types.length +
+        " 未实现=" + unsupported.length +
+        " 实体=" + table.entities.length);
+    if (KBEngine.__staticMissingHandlers && KBEngine.__staticMissingHandlers.length > 0)
+    {
+        console.log("[静态协议表] 未注册处理函数的 Client_ 消息 " +
+            KBEngine.__staticMissingHandlers.length + " 条：" +
+            KBEngine.__staticMissingHandlers.join(", "));
+    }
+    return true;
+};
+
+/**
+ * 摘要校验：把本地静态表摘要与服务端 helloCB 下发的摘要比对。
+ * 不匹配时置位 __staticMD5Mismatch 并断开，避免带着错误协议进入游戏。
+ *
+ * @param {string} serverName "loginapp" | "baseapp"
+ * @returns {boolean} 是否通过（未启用静态表时恒 true）
+ */
+KBEngine.__verifyStaticMD5 = function (serverName)
+{
+    if (!KBEngine.__staticReady)
+        return true;
+
+    var table = KBEngine.__getStaticTable();
+    if (table == null)
+        return true;
+
+    var app = KBEngine.app;
+    var expect = (serverName === "loginapp") ? table.loginappMD5 : table.baseappMD5;
+    var actual = (app.protocolMD5ByServer && app.protocolMD5ByServer[serverName]) || "";
+
+    if (expect && actual && expect !== actual)
+    {
+        KBEngine.__staticMD5Mismatch = true;
+        KBEngine.ERROR_MSG("[静态协议表] " + serverName + " 协议摘要不匹配");
+        KBEngine.ERROR_MSG("  本地=" + expect);
+        KBEngine.ERROR_MSG("  服务端=" + actual);
+        KBEngine.Event.fire(KBEngine.EventTypes.onProtocolMismatch, serverName);
+        return false;
+    }
+
+    var eExpect = table.entityDefMD5;
+    var eActual = (app.entityDefMD5ByServer && app.entityDefMD5ByServer[serverName]) || "";
+    if (serverName === "baseapp" && eExpect && eActual && eExpect !== eActual)
+    {
+        KBEngine.__staticMD5Mismatch = true;
+        KBEngine.ERROR_MSG("[静态协议表] 实体定义摘要不匹配");
+        KBEngine.ERROR_MSG("  本地=" + eExpect);
+        KBEngine.ERROR_MSG("  服务端=" + eActual);
+        KBEngine.Event.fire(KBEngine.EventTypes.onProtocolMismatch, serverName);
+        return false;
+    }
+    return true;
+};
+
+// ============================================================================
+// 安全网关接入（网页版）
+//
+// 开关：KBEngine.__USE_GATEWAY
+//   false（默认）：直连 KBE，走明文 WS
+//   true         ：连安全网关，走 Noise NK + 记录头 + 分片
+//
+// 说明：网页版没有原生 so，Noise 实现由 assets/scripts/logic/GatewaySocket.ts 提供，
+// 原生构建时由 tools/strip_web_gateway.py 删除，改为调用 native/regcore 的 so 实现。
+// ============================================================================
+KBEngine.__USE_GATEWAY = false;
+
+KBEngine.__gatewayConfig = null;
+
+/** 由业务层注入的网关配置 */
+KBEngine.__setGatewayConfig = function (cfg)
+{
+    KBEngine.__gatewayConfig = cfg;
+    KBEngine.__USE_GATEWAY = !!(cfg && cfg.enabled);
+    KBEngine.INFO_MSG("[网关] " + (KBEngine.__USE_GATEWAY ? "已启用" : "已关闭") +
+        (KBEngine.__USE_GATEWAY ? (" env=" + cfg.environment) : ""));
+};
+
+/** 由业务层注入的 Socket 工厂：function(addr, component) -> WebSocket 兼容对象 */
+KBEngine.__gatewaySocketFactory = null;
+
+/**
+ * 创建底层连接。网关模式下交给工厂，否则走原生 WebSocket。
+ * @param {string} addr 形如 ws://host:port
+ */
+KBEngine.__createSocket = function (addr)
+{
+    if (!KBEngine.__USE_GATEWAY || KBEngine.__gatewaySocketFactory == null)
+    {
+        return new WebSocket(addr);
+    }
+
+    // 组件编号：Loginapp = 1，Baseapp = 2
+    var component = (KBEngine.app.currconnect === "baseapp") ? 2 : 1;
+    KBEngine.INFO_MSG("[网关] 建立安全连接 addr=" + addr + " component=" + component);
+    return KBEngine.__gatewaySocketFactory(addr, component);
+};
+
+/**
+ * Baseapp 端口映射：服务端返回 KBE 原始端口（如 20016），
+ * 网关模式下需 +10000 得到网关入口（30016）。
+ * 已在 30000 段的值不再叠加，避免重复映射。
+ */
+KBEngine.__mapGatewayPort = function (port)
+{
+    if (!KBEngine.__USE_GATEWAY) return port;
+    if (!port) return port;
+    if (port < 20000 || port >= 30000) return port;
+    var mapped = port + 10000;
+    KBEngine.INFO_MSG("[网关] Baseapp 端口映射 " + port + " -> " + mapped);
+    return mapped;
+};

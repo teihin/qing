@@ -270,6 +270,11 @@ func normalizeGameRegistration(input gameRegistrationRequest) (normalizedGameReg
 	if !isChineseEnglishOrDigitNickname(registration.Nickname) {
 		return normalizedGameRegistration{}, errors.New("昵称只能使用中文、英文字母或数字")
 	}
+	// 昵称不能与登录账号一致：两者都在登录页可见，一致时容易被用来猜账号，
+	// 也会让后台按昵称检索时与账号混淆。忽略大小写比较。
+	if strings.EqualFold(strings.TrimSpace(registration.Nickname), strings.TrimSpace(registration.LoginName)) {
+		return normalizedGameRegistration{}, errors.New("昵称不能与登录账号相同")
+	}
 	if !isRegistrationAvatarIndex(registration.AvatarIndex) {
 		return normalizedGameRegistration{}, errors.New("头像编号必须为 1 到 100")
 	}
@@ -277,6 +282,12 @@ func normalizeGameRegistration(input gameRegistrationRequest) (normalizedGameReg
 		return normalizedGameRegistration{}, errors.New("登录密码首尾不能包含空格")
 	}
 	if err := validateRegistrationText(registration.Password, 6, 32, "登录密码"); err != nil {
+		return normalizedGameRegistration{}, err
+	}
+	// 强度规则：必须英文数字组合、不能是重复/连续序列、不能命中弱口令、
+	// 不能与账号或昵称相同。细节见 registration_password_rules.go。
+	if err := validateRegistrationPassword(
+		registration.LoginName, registration.Nickname, registration.Password); err != nil {
 		return normalizedGameRegistration{}, err
 	}
 	deviceFieldsProvided := input.DeviceID != "" || input.DevicePlatform != "" || input.DeviceVersion != 0

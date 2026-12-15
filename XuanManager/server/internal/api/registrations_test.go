@@ -19,7 +19,7 @@ func TestNormalizeGameRegistration(t *testing.T) {
 		InvitationCode:   " 648425 ",
 		Nickname:         " 测试Player7 ",
 		LoginName:        "User001",
-		Password:         "abc123!",
+		Password:         "abc12345",
 		AvatarIndex:      "100",
 		AntiTheftEnabled: true,
 		DeviceID:         "550e8400-e29b-41d4-a716-446655440000",
@@ -30,7 +30,7 @@ func TestNormalizeGameRegistration(t *testing.T) {
 	if err != nil {
 		t.Fatalf("normalize registration: %v", err)
 	}
-	if got.InvitationCode != "648425" || got.Nickname != "测试Player7" || got.LoginName != "User001" || got.Password != "abc123!" || got.AvatarIndex != "100" || !got.AntiTheftEnabled || got.DevicePlatform != "web" {
+	if got.InvitationCode != "648425" || got.Nickname != "测试Player7" || got.LoginName != "User001" || got.Password != "abc12345" || got.AvatarIndex != "100" || !got.AntiTheftEnabled || got.DevicePlatform != "web" {
 		t.Fatalf("unexpected registration: %#v", got)
 	}
 }
@@ -40,7 +40,7 @@ func TestNormalizeGameRegistrationSupportsDocumentAliases(t *testing.T) {
 		UpperGUID:    "648425",
 		PlayerWXName: "临时玩家",
 		PlayerWXID:   "Player1",
-		Password:     "111111",
+		Password:     "abc12345",
 		Photo:        "20",
 	}
 	got, err := normalizeGameRegistration(input)
@@ -56,7 +56,7 @@ func TestNormalizeGameRegistrationAllowsMissingInvitationForClubMode(t *testing.
 	got, err := normalizeGameRegistration(gameRegistrationRequest{
 		Nickname:    "玩家",
 		LoginName:   "9001011",
-		Password:    "111111",
+		Password:    "abc12345",
 		AvatarIndex: "1",
 	})
 	if err != nil {
@@ -78,26 +78,26 @@ func TestRegistrationInvitationRequired(t *testing.T) {
 
 func TestNormalizeGameRegistrationRejectsInvalidInput(t *testing.T) {
 	tests := []gameRegistrationRequest{
-		{InvitationCode: "12345", Nickname: "玩家", LoginName: "9001011", Password: "111111"},
-		{InvitationCode: "abc123", Nickname: "玩家", LoginName: "User001", Password: "111111"},
-		{InvitationCode: "648425", Nickname: "玩家", LoginName: "user_01", Password: "111111"},
-		{InvitationCode: "648425", Nickname: "玩家", LoginName: "usr01", Password: "111111"},
-		{InvitationCode: "648425", Nickname: "玩家", LoginName: "abcdefghijklmnopq", Password: "111111"},
-		{InvitationCode: "648425", Nickname: "", LoginName: "9001011", Password: "111111"},
-		{InvitationCode: "648425", Nickname: "玩家_1", LoginName: "9001011", Password: "111111"},
-		{InvitationCode: "648425", Nickname: "玩家!", LoginName: "9001011", Password: "111111"},
-		{InvitationCode: "648425", Nickname: "玩\n家", LoginName: "9001011", Password: "111111"},
+		{InvitationCode: "12345", Nickname: "玩家", LoginName: "9001011", Password: "abc12345"},
+		{InvitationCode: "abc123", Nickname: "玩家", LoginName: "User001", Password: "abc12345"},
+		{InvitationCode: "648425", Nickname: "玩家", LoginName: "user_01", Password: "abc12345"},
+		{InvitationCode: "648425", Nickname: "玩家", LoginName: "usr01", Password: "abc12345"},
+		{InvitationCode: "648425", Nickname: "玩家", LoginName: "abcdefghijklmnopq", Password: "abc12345"},
+		{InvitationCode: "648425", Nickname: "", LoginName: "9001011", Password: "abc12345"},
+		{InvitationCode: "648425", Nickname: "玩家_1", LoginName: "9001011", Password: "abc12345"},
+		{InvitationCode: "648425", Nickname: "玩家!", LoginName: "9001011", Password: "abc12345"},
+		{InvitationCode: "648425", Nickname: "玩\n家", LoginName: "9001011", Password: "abc12345"},
 		{InvitationCode: "648425", Nickname: "玩家", LoginName: "9001011", Password: "12345"},
 		{InvitationCode: "648425", Nickname: "玩家", LoginName: "9001011", Password: " 111111"},
-		{InvitationCode: "648425", UpperGUID: "648426", Nickname: "玩家", LoginName: "9001011", Password: "111111"},
-		{InvitationCode: "648425", Nickname: "玩家", LoginName: "9001011", Password: "111111", AvatarIndex: "0"},
-		{InvitationCode: "648425", Nickname: "玩家", LoginName: "9001011", Password: "111111", AvatarIndex: "101"},
-		{InvitationCode: "648425", Nickname: "玩家", LoginName: "9001011", Password: "111111", AvatarIndex: "01"},
-		{InvitationCode: "648425", Nickname: "玩家", LoginName: "9001011", Password: "111111", AvatarIndex: "2", Photo: "3"},
-		{InvitationCode: "648425", Nickname: "玩家", LoginName: "9001011", Password: "111111", AntiTheftEnabled: true},
-		{InvitationCode: "648425", Nickname: "玩家", LoginName: "9001011", Password: "111111", AntiTheftEnabled: true, DeviceID: "bad id", DevicePlatform: "web", DeviceVersion: 1},
-		{InvitationCode: "648425", Nickname: "玩家", LoginName: "9001011", Password: "111111", AntiTheftEnabled: true, DeviceID: "550e8400-e29b-41d4-a716-446655440000", DevicePlatform: "WEB", DeviceVersion: 1},
-		{InvitationCode: "648425", Nickname: "玩家", LoginName: "9001011", Password: "111111", AntiTheftEnabled: true, DeviceID: "550e8400-e29b-41d4-a716-446655440000", DevicePlatform: "web", DeviceVersion: 2},
+		{InvitationCode: "648425", UpperGUID: "648426", Nickname: "玩家", LoginName: "9001011", Password: "abc12345"},
+		{InvitationCode: "648425", Nickname: "玩家", LoginName: "9001011", Password: "abc12345", AvatarIndex: "0"},
+		{InvitationCode: "648425", Nickname: "玩家", LoginName: "9001011", Password: "abc12345", AvatarIndex: "101"},
+		{InvitationCode: "648425", Nickname: "玩家", LoginName: "9001011", Password: "abc12345", AvatarIndex: "01"},
+		{InvitationCode: "648425", Nickname: "玩家", LoginName: "9001011", Password: "abc12345", AvatarIndex: "2", Photo: "3"},
+		{InvitationCode: "648425", Nickname: "玩家", LoginName: "9001011", Password: "abc12345", AntiTheftEnabled: true},
+		{InvitationCode: "648425", Nickname: "玩家", LoginName: "9001011", Password: "abc12345", AntiTheftEnabled: true, DeviceID: "bad id", DevicePlatform: "web", DeviceVersion: 1},
+		{InvitationCode: "648425", Nickname: "玩家", LoginName: "9001011", Password: "abc12345", AntiTheftEnabled: true, DeviceID: "550e8400-e29b-41d4-a716-446655440000", DevicePlatform: "WEB", DeviceVersion: 1},
+		{InvitationCode: "648425", Nickname: "玩家", LoginName: "9001011", Password: "abc12345", AntiTheftEnabled: true, DeviceID: "550e8400-e29b-41d4-a716-446655440000", DevicePlatform: "web", DeviceVersion: 2},
 	}
 	for index, input := range tests {
 		if _, err := normalizeGameRegistration(input); err == nil {

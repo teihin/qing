@@ -59,3 +59,6 @@ qing_reg_secret.h
 # 热更限速网关的本地编译产物（由 tools/build_hotupd.sh 生成）
 XuanManager/server/hotupd
 dist/
+
+# strip_web_gateway.py 的临时备份
+.web-gateway-backup/

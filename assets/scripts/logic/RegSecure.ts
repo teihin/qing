@@ -10,6 +10,7 @@
  * - 服务端公钥必须内置（GameDef.REG_SERVER_PUBKEY）；为空时开发期 TOFU 拉取并缓存。
  */
 import { REG_WS_URL, REG_SERVER_PUBKEY } from "../common/GameDef";
+import { getDebugBuildSecret } from "./RegDebugSecret";
 
 export interface RegSecureForm {
     nickname: string;
@@ -46,6 +47,8 @@ const PROTOCOL_VERSION = 3;
 const FRAME_MAGIC = 0x51;
 const FRAME_HEADER_LEN = 22;
 const SESSION_TIMEOUT_MS = 25000;
+// 客户端构建号：握手 hello.build 与 proof 原文都用它，必须与注册保持一致。
+const BUILD_VERSION = "8.0.0";
 const DEVICE_JWK_KEY = "qing_reg_device_jwk_v1";
 const DEVICE_HEX_KEY = "qing_reg_device_hex_v1";
 const TOFU_KEY = "qing_reg_server_pub_v1";
@@ -243,7 +246,6 @@ function solvePow(seed: string, difficulty: number): string {
 // ---------------------------------------------------------------- 密码学后端
 // 浏览器/Node 用 WebCrypto；Cocos 原生没有 WebCrypto，用打包进 assets 的 noble 纯 JS 实现。
 declare const QingRegCryptoLib: any;
-
 function noble(): any {
     if (typeof QingRegCryptoLib !== "undefined" && QingRegCryptoLib != null) return QingRegCryptoLib;
     if (typeof window !== "undefined" && (window as any).QingRegCryptoLib != null) return (window as any).QingRegCryptoLib;
@@ -517,6 +519,82 @@ function nativeBridge(): any {
  * JS 只传参与收结果，脚本里不出现 secret，复刻客户端无法凭空算出证明。
  * 原文与服务端 CanonicalClientProof 一致：build|platform|deviceId|devicePub|cnonce|cpub。
  */
+
+// ---------------------------------------------------------------- 本地调试证明
+//
+// 网页版（localhost）拿不到原生构建密钥，服务端 v3 会拒绝 hello.proof。
+// 为了让本地能跑完整注册/改密，这里允许通过两种途径注入调试密钥：
+//   1. window.__REG_DEBUG_SECRET__（运行时手动注入，最轻）；
+//   2. RegDebugSecret.ts（tools/extract_reg_secret.py 生成，构建时会被删除）。
+//
+// 三重保护：
+//   - 仅 localhost / 127.0.0.1 / file: 生效，任何线上域名一律失效；
+//   - tools/strip_web_gateway.py 在发布构建时删除 RegDebugSecret.ts 并清空本段；
+//   - .gitignore 忽略该文件，密钥不进仓库。
+//
+// 这样即使代码被误打进发布包，线上域名下这条路径也不会启用。
+
+/** 当前是否本地调试环境（只认本机地址）。 */
+function isLocalDebugHost(): boolean {
+    try {
+        if (typeof window === "undefined" || window.location == null) {
+            // Cocos 预览器跑在 localhost 的 iframe 里，location 一定存在；
+            // 原生环境没有 window.location，不进入调试分支。
+            return false;
+        }
+        const host = String(window.location.hostname || "").toLowerCase();
+        const proto = String(window.location.protocol || "").toLowerCase();
+        if (proto === "file:") return true;
+        return host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host === "";
+    } catch (error) {
+        return false;
+    }
+}
+
+/** 取本地调试用的构建密钥（hex）；不可用时返回空串。 */
+function debugBuildSecretHex(): string {
+    if (!isLocalDebugHost()) {
+        return "";
+    }
+    try {
+        const injected = typeof window !== "undefined" ? (window as any).__REG_DEBUG_SECRET__ : null;
+        if (injected != null && String(injected).length === 64) {
+            return String(injected).toLowerCase();
+        }
+    } catch (error) {
+        return "";
+    }
+    // 本地生成的文件：strip 之后函数仍存在，只是返回空串，
+    // 因此静态 import 在发布包里也是安全的。
+    try {
+        const value = String(getDebugBuildSecret() || "");
+        if (value.length === 64) return value.toLowerCase();
+    } catch (error) {
+        return "";
+    }
+    return "";
+}
+
+/**
+ * 用调试密钥算 v3 客户端证明（HMAC-SHA256）。
+ * 原文必须与服务端 CanonicalClientProofV3 逐字节一致：
+ *   qing-reg-proof-v3|salt|build|platform|deviceId|devicePub|cnonce|cpub
+ */
+async function computeClientProofDebug(salt: string, build: string, platform: string,
+                                       deviceId: string, devicePub: string,
+                                       cnonce: string, cpub: string): Promise<string> {
+    const secretHex = debugBuildSecretHex();
+    if (secretHex === "") return "";
+    const canonical = "qing-reg-proof-v3|" + salt + "|" + build + "|" + platform + "|" +
+        deviceId + "|" + devicePub + "|" + cnonce + "|" + cpub;
+    try {
+        const mac = await hmacWithKey(hexToBytes(secretHex), utf8(canonical));
+        return b64encode(new Uint8Array(mac));
+    } catch (error) {
+        return "";
+    }
+}
+
 function computeClientProof(salt: string, build: string, platform: string, deviceId: string,
                             devicePub: string, cnonce: string, cpub: string): string {
     if (typeof jsb === "undefined" || jsb.reflection == null || typeof cc === "undefined") {
@@ -901,8 +979,13 @@ export default class RegSecureClient {
                     const deviceSig = await device.sign("qing-reg-dev|" + PROTOCOL_VERSION + "|" + sid + "|" + challenge + "|" + account + "|" + t);
                     // v3 客户端证明：必须用本次握手下发的盐，过后即失效。
                     const saltValue = message.salt == null ? "" : String(message.salt);
-                    const proof = computeClientProof(saltValue, "8.0.0", platform,
+                    let proof = computeClientProof(saltValue, "8.0.0", platform,
                         form.deviceId == null ? "" : form.deviceId, device.publicKeyB64, cnonce, cpubB64);
+                    if (proof === "") {
+                        // 网页版没有原生桥：本地调试时用调试密钥算证明（仅 localhost 生效）。
+                        proof = await computeClientProofDebug(saltValue, "8.0.0", platform,
+                            form.deviceId == null ? "" : form.deviceId, device.publicKeyB64, cnonce, cpubB64);
+                    }
                     if (proof === "") {
                         fail("CLIENT_UNSUPPORTED", "当前客户端无法生成注册证明，请升级版本");
                         return;
@@ -1037,4 +1120,277 @@ export default class RegSecureClient {
 
         start();
     }
+}
+
+
+// ============================================================================
+// 通用安全通道（JS 路径）
+//
+// 与 RegSecureClient.run 共用同一套原语与握手协议，但把「业务载荷」解耦出来。
+// 用途：改密（/pwd-ws）等不含注册字段的业务，避免各自实现握手导致协议漂移。
+//
+// 只在原生桥不可用时使用（网页版）；原生永远走 QingRegBridge。
+// ============================================================================
+
+export interface SecureChannelOptions {
+    /** WebSocket 地址 */
+    url: string;
+    /** 业务账号：参与 auth 签名，服务端据此把会话与账号绑定 */
+    account: string;
+    /** 业务载荷工厂：ready 之后加密发送，powNonce 由通道填充 */
+    buildPayload: () => any;
+    /** 设备号，可空 */
+    deviceId?: string;
+    /** 服务端长期公钥（base64）；不传则按 RegSecure 的解析逻辑获取 */
+    serverPub?: string;
+    /**
+     * 跳过 PoW。仅当服务端端点不校验 powNonce 时使用（如改密通道），
+     * 否则白算 1-3 秒。注册通道必须保留 PoW。
+     */
+    skipPow?: boolean;
+}
+
+export interface SecureChannelResult {
+    ok: boolean;
+    data?: any;
+    error?: { code: string; message: string };
+}
+
+/**
+ * 打开一次安全通道、发送一帧、等一帧加密回包。
+ * 失败一律返回 {ok:false}，不抛异常。
+ */
+export async function openSecureChannel(options: SecureChannelOptions): Promise<SecureChannelResult> {
+    const fail = (code: string, message: string): SecureChannelResult => ({
+        ok: false, error: { code: code, message: message },
+    });
+
+    const serverPub = options.serverPub || await new Promise<string>((resolve) => {
+        resolveServerPublicKey((value) => resolve(value), () => resolve(""));
+    });
+    if (serverPub === "") {
+        return fail("SERVER_KEY_UNAVAILABLE", "无法连接服务器，请检查网络后重试");
+    }
+
+    const risk = clientRuntimeRisk();
+    if (risk !== "") {
+        console.error("[安全通道] 运行环境异常: " + risk);
+        return fail("ENV_RISK", "当前运行环境存在风险，操作已中止");
+    }
+
+    let device: DeviceSigner;
+    let ecdh: { privateKey: any; publicB64: string };
+    try {
+        device = await loadDeviceSigner();
+        ecdh = await generateEcdh();
+    } catch (error) {
+        return fail("CLIENT_ERROR", "客户端初始化失败，请重试");
+    }
+
+    const cnonce = randomHex(16);
+    const cpubB64 = ecdh.publicB64;
+    const platform = (typeof cc !== "undefined" && cc.sys != null && cc.sys.isNative)
+        ? (cc.sys.os === cc.sys.OS_IOS ? "ios" : "android") : "web";
+
+    return await new Promise<SecureChannelResult>((resolve) => {
+        let socket: WebSocket = null;
+        let settled = false;
+        let keyBytes: Uint8Array = null;
+        let clockOffset = 0;
+        let sendSeq = 0;
+        let recvSeq = 0;
+        // PoW 参数由 hello_ack 下发，ready 阶段才需要用到。
+        let powSeed = "";
+        let powDiff = 0;
+        const epoch = 1;
+
+        const closeSocket = () => {
+            if (socket != null) {
+                try { socket.close(); } catch (error) { /* ignore */ }
+                socket = null;
+            }
+        };
+        const finish = (result: SecureChannelResult) => {
+            if (settled) return;
+            settled = true;
+            closeSocket();
+            if (timer != null) clearTimeout(timer);
+            resolve(result);
+        };
+        const timer = setTimeout(() => finish(fail("TIMEOUT", "请求超时，请检查网络后重试")),
+            SESSION_TIMEOUT_MS);
+
+        const sendSealed = async (payload: any) => {
+            sendSeq++;
+            const ts = Math.floor(Date.now() / 1000) + clockOffset;
+            const header = new Uint8Array(FRAME_HEADER_LEN);
+            const view = new DataView(header.buffer);
+            header[0] = FRAME_MAGIC;
+            header[1] = PROTOCOL_VERSION;
+            view.setUint32(2, epoch);
+            writeU64(view, 6, sendSeq);
+            writeU64(view, 14, ts);
+            const iv = header.subarray(2, 14);
+            const sealed = await sealWithKey(keyBytes, iv, header, utf8(JSON.stringify(payload)));
+            socket.send(buildFrame(epoch, sendSeq, ts, sealed));
+        };
+
+        const toArrayBuffer = (data: any): ArrayBuffer => {
+            if (data instanceof ArrayBuffer) return data;
+            if (data != null && data.buffer instanceof ArrayBuffer) {
+                return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+            }
+            if (data != null && typeof data.length === "number") {
+                return new Uint8Array(data).buffer;
+            }
+            return null;
+        };
+
+        const onText = async (text: string) => {
+            try {
+                const message = JSON.parse(text);
+                if (message.kind === "hello_ack") {
+                    let signed = "qing-reg-srv|" + message.v + "|" + message.sid + "|" + message.snonce +
+                        "|" + message.spub + "|" + message.time + "|" + message.challenge + "|" +
+                        message.pow_seed + "|" + message.pow_diff;
+                    if (Number(message.v) >= 3) {
+                        signed += "|" + String(message.salt == null ? "" : message.salt) + "|" +
+                            String(message.salt_expire == null ? 0 : message.salt_expire);
+                    }
+                    if (!await verifyServerSignature(serverPub, signed, message.sig)) {
+                        finish(fail("SERVER_AUTH_FAILED", "服务器身份校验失败，请检查网络"));
+                        return;
+                    }
+                    keyBytes = await deriveKeyBytes(ecdh.privateKey, message.spub,
+                        cnonce + message.snonce);
+                    clockOffset = Number(message.time) - Math.floor(Date.now() / 1000);
+                    powSeed = String(message.pow_seed == null ? "" : message.pow_seed);
+                    powDiff = Number(message.pow_diff == null ? 0 : message.pow_diff);
+
+                    const sidValue = String(message.sid || "");
+                    const snonceValue = String(message.snonce || "");
+                    const challenge = String(message.challenge || "");
+                    const t = Math.floor(Date.now() / 1000) + clockOffset;
+                    const attest = await loadAndroidAttestation(challenge);
+                    const mac = await hmacWithKey(keyBytes,
+                        utf8("qing-reg-auth|" + PROTOCOL_VERSION + "|" + sidValue + "|" + cnonce + "|" +
+                            snonceValue + "|" + options.account + "|" + t));
+                    const deviceSig = await device.sign("qing-reg-dev|" + PROTOCOL_VERSION + "|" +
+                        sidValue + "|" + challenge + "|" + options.account + "|" + t);
+                    const saltValue = message.salt == null ? "" : String(message.salt);
+                    let proof = computeClientProof(saltValue, BUILD_VERSION, platform,
+                        options.deviceId == null ? "" : options.deviceId,
+                        device.publicKeyB64, cnonce, cpubB64);
+                    if (proof === "") {
+                        // 本地调试兜底：只有 localhost 才可能拿到调试密钥。
+                        proof = await computeClientProofDebug(saltValue, BUILD_VERSION, platform,
+                            options.deviceId == null ? "" : options.deviceId,
+                            device.publicKeyB64, cnonce, cpubB64);
+                    }
+                    if (proof === "") {
+                        finish(fail("CLIENT_UNSUPPORTED", "当前客户端无法生成请求证明，请升级版本"));
+                        return;
+                    }
+                    socket.send(JSON.stringify({
+                        kind: "auth",
+                        v: PROTOCOL_VERSION,
+                        account: options.account,
+                        t: t,
+                        hmac: b64encode(new Uint8Array(mac)),
+                        device_sig: deviceSig,
+                        proof: proof,
+                        attest: attest,
+                    }));
+                    return;
+                }
+                if (message.kind === "ready") {
+                    const payload = options.buildPayload() || {};
+                    if (powDiff > 0 && options.skipPow !== true) {
+                        // 让出一帧再算：PoW 是同步循环，直接算会卡住界面，
+                        // 而服务端给这一步 30 秒，低端机也不会被握手超时误杀。
+                        await new Promise((resolve) => setTimeout(resolve, 30));
+                        payload.powNonce = solvePow(powSeed, powDiff);
+                    } else {
+                        payload.powNonce = "";
+                    }
+                    await sendSealed(payload);
+                }
+            } catch (error) {
+                finish(fail("PROTOCOL_ERROR", "请求失败，请稍后再试"));
+            }
+        };
+
+        const onBinary = async (buffer: ArrayBuffer) => {
+            try {
+                const parsed = parseFrame(new Uint8Array(buffer));
+                if (parsed.seq <= recvSeq) {
+                    finish(fail("REPLAY", "网络异常，请重试"));
+                    return;
+                }
+                recvSeq = parsed.seq;
+                const iv = parsed.header.subarray(2, 14);
+                const plain = await openWithKey(keyBytes, iv, parsed.header, parsed.body);
+                const result = JSON.parse(utf8Decode(plain));
+                if (result != null && result.ok === true) {
+                    finish({ ok: true, data: result });
+                } else {
+                    const error = result != null && result.error != null ? result.error : null;
+                    finish({
+                        ok: false,
+                        error: {
+                            code: error != null && error.code != null ? String(error.code) : "FAILED",
+                            message: error != null && error.message != null
+                                ? String(error.message) : "请求失败，请稍后再试",
+                        },
+                    });
+                }
+            } catch (error) {
+                const reason = error != null && (error as any).message != null
+                    ? String((error as any).message) : "unknown";
+                console.error("[安全通道] 回帧解析失败: " + reason);
+                finish(fail("BAD_FRAME", "响应解析失败，请重试"));
+            }
+        };
+
+        try {
+            socket = new WebSocket(options.url);
+        } catch (error) {
+            finish(fail("CLIENT_ERROR", "无法建立连接，请重试"));
+            return;
+        }
+        socket.binaryType = "arraybuffer";
+        socket.onopen = () => {
+            const hello: any = {
+                kind: "hello",
+                v: PROTOCOL_VERSION,
+                cpub: cpubB64,
+                cnonce: cnonce,
+                platform: platform,
+                build: BUILD_VERSION,
+                device_pub: device.publicKeyB64,
+                device_id: options.deviceId == null ? "" : options.deviceId,
+            };
+            const signature = clientSignature();
+            if (signature !== "") hello.sig = signature;
+            const fingerprint = clientHardwareFingerprint();
+            if (fingerprint !== "") hello.fp = fingerprint;
+            socket.send(JSON.stringify(hello));
+        };
+        socket.onmessage = (event: MessageEvent) => {
+            if (typeof event.data === "string") {
+                void onText(event.data);
+                return;
+            }
+            const buffer = toArrayBuffer(event.data);
+            if (buffer == null) {
+                finish(fail("PROTOCOL_ERROR", "响应格式不支持，请重试"));
+                return;
+            }
+            void onBinary(buffer);
+        };
+        socket.onerror = () => finish(fail("NETWORK", "无法连接服务器，请检查网络后重试"));
+        socket.onclose = () => {
+            if (!settled) finish(fail("DISCONNECTED", "连接已断开，请重试"));
+        };
+    });
 }

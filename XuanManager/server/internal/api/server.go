@@ -113,6 +113,8 @@ func NewRegistrationOnly(db, gameDB *sql.DB, cfg config.Config, logger *slog.Log
 		mux.HandleFunc("GET "+prefix+"/api/game/reg-server-key", s.handleRegistrationServerKey)
 		if cfg.RegWSEnabled {
 			mux.HandleFunc("GET "+prefix+"/api/game/reg-ws", s.handleRegistrationWS)
+			// 改密安全通道：与注册共用握手与加密，避免交易密码走明文 HTTP。
+			mux.HandleFunc("GET "+prefix+"/api/game/pwd-ws", s.handlePasswordWS)
 		}
 	}
 	// 验证码清理：进程退出即结束，无需外部生命周期管理。

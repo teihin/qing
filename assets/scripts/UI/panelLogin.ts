@@ -10,6 +10,7 @@ import ImageManager from "../logic/ImageManager";
 import DeviceIdentityManager from "../logic/DeviceIdentityManager";
 import { SliderCaptcha, CaptchaAnswer } from "../logic/SliderCaptcha";
 import RegSecureClient from "../logic/RegSecure";
+import PasswordSecureClient from "../logic/PasswordSecureClient";
 
 var KBEngine = require("kbengine");
 
@@ -440,6 +441,37 @@ export default class panelLogin extends UIPanelViewBase {
     // 登录前自助改密：POST /api/game/change-login-password，身份核验只依赖交易密码。
     private requestResetPassword(params:{[key:string]:string})
     {
+        // 走 WS 安全通道：与注册同一套握手 + AES-GCM 加密帧。
+        // 原来的明文 HTTP 会把交易密码暴露在公共 WiFi 上。
+        this.requestResetPasswordSecure(params);
+    }
+
+    private requestResetPasswordSecure(params:{[key:string]:string})
+    {
+        this._resetSubmitting = true;
+        PasswordSecureClient.change(
+            {
+                account: params["loginName"],
+                payPassword: params["tradePassword"],
+                newPassword: params["password"],
+            },
+            (result) => {
+                this._resetSubmitting = false;
+                if (result.ok) {
+                    this.closeResetPanel();
+                    UIManager.getInstance().showPanel(
+                        "panelMsgView", ShowPanelMode.Cover, "登录密码修改成功，请使用新密码登录");
+                    return;
+                }
+                const error = result.error;
+                let message = error != null && error.message ? error.message : "修改失败，请稍后再试";
+                UIManager.getInstance().showPanel("panelMsgView", ShowPanelMode.Cover, message);
+            });
+    }
+
+    // 保留旧实现作为对照，不再被调用（接入安全通道后 HTTP 版本已下线）。
+    private requestResetPasswordHttpLegacy(params:{[key:string]:string})
+    {
         let request = new XMLHttpRequest();
         let completed = false;
         this._resetRequest = request;
@@ -593,6 +625,13 @@ export default class panelLogin extends UIPanelViewBase {
             Debug.Log("[注册] 昵称字符不合法"); this.showRegisterError("昵称只能使用中文、英文字母或数字",this._registerInputs["nickname"]);
             return;
         }
+        // 昵称不能与账号相同（忽略大小写）：服务端同名校验，这里先给出即时反馈。
+        if(data.nickname.toLowerCase() === data.loginName.toLowerCase())
+        {
+            Debug.Log("[注册] 昵称与账号相同");
+            this.showRegisterError("昵称不能与登录账号相同",this._registerInputs["nickname"]);
+            return;
+        }
         if(!/^[A-Za-z0-9]{6,16}$/.test(data.loginName))
         {
             Debug.Log(data.loginName.length === 0 ? "[注册] 账号为空" : "[注册] 账号格式不合法"); this.showRegisterError(data.loginName.length === 0 ? "请输入账号" : "登录账号必须是6–16位英文字母或数字",this._registerInputs["loginName"]);
@@ -601,6 +640,15 @@ export default class panelLogin extends UIPanelViewBase {
         if(data.password.length < 6 || data.password.length > 32 || data.password.trim() !== data.password)
         {
             Debug.Log("[注册] 密码格式不合法"); this.showRegisterError("密码需为6–32位，首尾不能有空格",this._registerInputs["password"]);
+            return;
+        }
+        // 强度规则与服务端 validateRegistrationPassword 一一对应：
+        // 这里是体验层，真正拦截在服务端（改包绕不过）。
+        const passwordIssue = this.checkRegisterPassword(data.loginName, data.nickname, data.password);
+        if(passwordIssue !== "")
+        {
+            Debug.Log("[注册] 密码强度不足：" + passwordIssue);
+            this.showRegisterError(passwordIssue, this._registerInputs["password"]);
             return;
         }
         if(data.password !== data.confirmPassword)
@@ -795,6 +843,65 @@ export default class panelLogin extends UIPanelViewBase {
             finish(true);
         }
     }
+
+    /**
+     * 注册密码强度检查（与服务端 validateRegistrationPassword 对齐）。
+     *
+     * 只做即时提示；改包可以绕过，真正的约束在服务端落库前执行。
+     * 返回空串表示通过，否则返回展示给玩家的原因。
+     */
+    private checkRegisterPassword(loginName:string, nickname:string, password:string):string
+    {
+        if(!/^[A-Za-z0-9]+$/.test(password))
+            return "密码只能包含英文字母和数字";
+        if(!/[A-Za-z]/.test(password) || !/[0-9]/.test(password))
+            return "密码必须同时包含英文字母和数字";
+
+        // 全同字符：111111 / aaaaaa
+        let allSame = true;
+        for(let i = 1; i < password.length; i++)
+        {
+            if(password.charAt(i) !== password.charAt(0))
+            {
+                allSame = false;
+                break;
+            }
+        }
+        if(allSame)
+            return "密码不能是重复字符";
+
+        // 连续递增/递减：123456 / 654321 / abcdef
+        let up = true;
+        let down = true;
+        for(let i = 1; i < password.length; i++)
+        {
+            const delta = password.charCodeAt(i) - password.charCodeAt(i - 1);
+            if(delta !== 1) up = false;
+            if(delta !== -1) down = false;
+            if(!up && !down) break;
+        }
+        if(up || down)
+            return "密码不能是连续序列";
+
+        // 常见弱口令（与服务端表保持一致的精简版）
+        const weak = ["123456","1234567","12345678","123456789","abcdef","abc123",
+                      "a123456","111111","000000","666666","888888","qwerty",
+                      "qwe123","asd123","zxc123","admin123","password","pass123",
+                      "test123","aa123456"];
+        const lower = password.toLowerCase();
+        for(let i = 0; i < weak.length; i++)
+        {
+            if(lower === weak[i])
+                return "密码过于简单，请更换";
+        }
+
+        if(lower === loginName.toLowerCase())
+            return "密码不能与账号相同";
+        if(nickname !== "" && lower === nickname.toLowerCase())
+            return "密码不能与昵称相同";
+        return "";
+    }
+
 
     private requestRegister(data:RegisterFormData,captcha:CaptchaAnswer|null,attempt:number)
     {

@@ -38,7 +38,7 @@ export const WEB_PORT:number = 9000; //WEB端口
 export const SERVER_IP:string = "72679781.tjkdplus.com.cname.hcnamedns.com."
 // export const SERVER_IP      = "220.185.184.144";
 // export const BASE_SERVER_IP = "220.185.184.144";
-export const SERVER_PORT:string = "20013";
+export const SERVER_PORT:string = "30013";
 export const BASE_SERVER_IP:string = "72679781.tjkdplus.com.cname.hcnamedns.com."
 export const LOGIN_BY_IP:boolean = true;
 export const IS_USE_WSS:boolean = false;
@@ -50,7 +50,7 @@ export const WEB_PUBLIC_HOST:string = "154-37-155-17.nip.io";
 export const WEB_PUBLIC_HTTPS_ORIGIN:string = "https://" + WEB_PUBLIC_HOST;
 export const WEB_PUBLIC_WSS_ORIGIN:string = "wss://" + WEB_PUBLIC_HOST;
 export const WEB_KB_WSS_PROXY_BASE_URL:string = WEB_PUBLIC_WSS_ORIGIN + "/ws/";
-export const WEB_KB_WSS_ALLOWED_PORTS:number[] = [20013, 20015, 20016, 20017, 20018, 20019];
+export const WEB_KB_WSS_ALLOWED_PORTS:number[] = [30013, 30015, 30016, 30017, 30018, 30019];
 
 
 export const HHHH:string = "72679781.tjkdplus.com.cname.hcnamedns.com.:28800"
@@ -327,3 +327,15 @@ export class DrhPlayerInfo extends PlayerInfoBase
         super.ResetGameInfo();    
     }
 }
+
+// ---------------------------------------------------------------------------
+// 安全网关（网页版调试用；原生构建由 tools/strip_web_gateway.py 处理）
+// ---------------------------------------------------------------------------
+//<WEB_ONLY_BEGIN>
+/** 是否启用安全网关（Noise NK + 记录头 + 分片） */
+export const GATEWAY_ENABLED: boolean = true;
+/** 服务端网关静态公钥（X25519，32 字节 hex）。测试服与正式服不同。 */
+export const GATEWAY_SERVER_PUBKEY: string = "1e3d01387613e41e8a990d3e946c817617e8fe1a1116ac7ac29528fdb18bb73f";
+/** 环境标识，必须与服务端一致 */
+export const GATEWAY_ENVIRONMENT: "prod" | "test" = "prod";
+//<WEB_ONLY_END>

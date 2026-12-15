@@ -170,30 +170,35 @@ func (s *Server) handleChangePlayerLoginPassword(w http.ResponseWriter, r *http.
 		writePlayerCode(w, http.StatusOK, codeBadParameters, "参数格式错误")
 		return
 	}
-	account := strings.TrimSpace(body.Account)
-	newPwd := body.NewPwd
-	payPwd := body.PayPwd
+	ctx, cancel := context.WithTimeout(r.Context(), 6*time.Second)
+	defer cancel()
+	code, message := s.changeLoginPasswordCore(ctx, body.Account, body.PayPwd, body.NewPwd, clientIP(r))
+	writePlayerCode(w, http.StatusOK, code, message)
+}
+
+// changeLoginPasswordCore 是改密的核心逻辑，HTTP 与 WS 安全通道共用。
+//
+// 身份核验只依赖交易密码（payPwd）：登录密码可能已经忘了，用它做凭据没有意义。
+// 返回 (业务码, 提示文案)，由调用方决定怎么回给客户端。
+func (s *Server) changeLoginPasswordCore(ctx context.Context, rawAccount, payPwd, newPwd, ip string) (int, string) {
+	account := strings.TrimSpace(rawAccount)
 	if !playerAccountPattern.MatchString(account) || strings.TrimSpace(payPwd) == "" {
-		writePlayerCode(w, http.StatusOK, codeBadParameters, "参数格式错误")
-		return
+		return codeBadParameters, "参数格式错误"
 	}
 	if strings.TrimSpace(newPwd) == "" {
-		writePlayerCode(w, http.StatusOK, codeNewPwdEmpty, "新密码不能为空")
-		return
+		return codeNewPwdEmpty, "新密码不能为空"
 	}
 
 	now := time.Now()
-	ip := clientIP(r)
 	accountKey := "account:" + account
 	ipKey := "ip:" + ip
 	if s.passwordAccountLimiter.blocked(accountKey, now) || s.passwordIPLimiter.blocked(ipKey, now) {
 		s.logger.Warn("change-login-password rate limited", "account", account, "ip", ip)
-		s.auditPlayerPasswordChange(r.Context(), account, "", codeRateLimited, "请求过于频繁", ip)
-		writePlayerCode(w, http.StatusOK, codeRateLimited, "请求过于频繁，请稍后再试")
-		return
+		s.auditPlayerPasswordChange(ctx, account, "", codeRateLimited, "请求过于频繁", ip)
+		return codeRateLimited, "请求过于频繁，请稍后再试"
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
 	var playerGUID string
@@ -206,30 +211,26 @@ WHERE t.player_wxid = ? LIMIT 1`, account).Scan(&playerGUID, &storedPayPwd)
 		s.passwordAccountLimiter.fail(accountKey, now)
 		s.passwordIPLimiter.fail(ipKey, now)
 		s.logger.Warn("change-login-password unknown account", "account", account, "ip", ip)
-		s.auditPlayerPasswordChange(r.Context(), account, "", codeAccountOrPayPwdWrong, "账号不存在", ip)
-		writePlayerCode(w, http.StatusOK, codeAccountOrPayPwdWrong, "账号或交易密码错误")
-		return
+		s.auditPlayerPasswordChange(ctx, account, "", codeAccountOrPayPwdWrong, "账号不存在", ip)
+		return codeAccountOrPayPwdWrong, "账号或交易密码错误"
 	}
 	if err != nil {
 		s.logger.Error("change-login-password lookup failed", "error", err)
-		writePlayerCode(w, http.StatusInternalServerError, codeBadParameters, "服务暂时不可用，请稍后再试")
-		return
+		return codeBadParameters, "服务暂时不可用，请稍后再试"
 	}
 
 	if !storedPayPwd.Valid || strings.TrimSpace(storedPayPwd.String) == "" {
 		s.logger.Warn("change-login-password pay password not set", "account", account, "ip", ip)
-		s.auditPlayerPasswordChange(r.Context(), account, playerGUID, codePayPwdNotSet, "未设置交易密码", ip)
-		writePlayerCode(w, http.StatusOK, codePayPwdNotSet, "该账号未设置交易密码，请先登录游戏设置交易密码")
-		return
+		s.auditPlayerPasswordChange(ctx, account, playerGUID, codePayPwdNotSet, "未设置交易密码", ip)
+		return codePayPwdNotSet, "该账号未设置交易密码，请先登录游戏设置交易密码"
 	}
 
 	if !strings.EqualFold(md5Hex(payPwd), strings.TrimSpace(storedPayPwd.String)) {
 		s.passwordAccountLimiter.fail(accountKey, now)
 		s.passwordIPLimiter.fail(ipKey, now)
 		s.logger.Warn("change-login-password pay password mismatch", "account", account, "ip", ip)
-		s.auditPlayerPasswordChange(r.Context(), account, playerGUID, codeAccountOrPayPwdWrong, "交易密码错误", ip)
-		writePlayerCode(w, http.StatusOK, codeAccountOrPayPwdWrong, "账号或交易密码错误")
-		return
+		s.auditPlayerPasswordChange(ctx, account, playerGUID, codeAccountOrPayPwdWrong, "交易密码错误", ip)
+		return codeAccountOrPayPwdWrong, "账号或交易密码错误"
 	}
 
 	result, err := s.db.ExecContext(ctx, `UPDATE kbedm.third_marketing_info
@@ -237,25 +238,21 @@ SET player_wxpwd = MD5(?)
 WHERE player_wxid = ?`, newPwd, account)
 	if err != nil {
 		s.logger.Error("change-login-password update failed", "error", err)
-		writePlayerCode(w, http.StatusInternalServerError, codeBadParameters, "服务暂时不可用，请稍后再试")
-		return
+		return codeBadParameters, "服务暂时不可用，请稍后再试"
 	}
-	// MySQL 的 affected_rows 统计的是真正发生变化的行：新密码与当前密码相同时
-	// 返回 0，这正是文档 P10 的幂等场景，必须当成成功。只有异常的多行更新才报错。
+	// MySQL 的 affected_rows 统计真正变化的行：新旧密码相同时为 0，属幂等成功。
 	if affected, _ := result.RowsAffected(); affected > 1 {
 		s.logger.Error("change-login-password unexpected row count", "account", account, "rows", affected)
-		writePlayerCode(w, http.StatusInternalServerError, codeBadParameters, "服务暂时不可用，请稍后再试")
-		return
+		return codeBadParameters, "服务暂时不可用，请稍后再试"
 	}
 
 	s.passwordAccountLimiter.succeed(accountKey)
-	// 玩家自助改密同样能拿到明文，加密存一份供后台管理员查看；失败只记日志。
-	if err := s.savePlayerLoginPassword(r.Context(), account, newPwd, playerPasswordSourceSelfService); err != nil {
+	if err := s.savePlayerLoginPassword(ctx, account, newPwd, playerPasswordSourceSelfService); err != nil {
 		s.logger.Error("save self-service login password", "error", err, "account", account)
 	}
 	s.logger.Info("change-login-password ok", "account", account, "ip", ip)
-	s.auditPlayerPasswordChange(r.Context(), account, playerGUID, codePasswordOK, "修改成功", ip)
-	writePlayerCode(w, http.StatusOK, codePasswordOK, "ok")
+	s.auditPlayerPasswordChange(ctx, account, playerGUID, codePasswordOK, "修改成功", ip)
+	return codePasswordOK, "ok"
 }
 
 func md5Hex(plain string) string {

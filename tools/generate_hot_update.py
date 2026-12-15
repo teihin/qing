@@ -11,9 +11,13 @@ import re
 import shutil
 import sys
 import tempfile
+import time
 import zipfile
 from pathlib import Path
 from urllib.parse import quote
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import strip_build_output as jsc_tool
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -272,22 +276,27 @@ def encrypt_legacy_png(data: bytes) -> tuple[bytes, str]:
 
 
 def copy_runtime_files(build_dir: Path, destination: Path, encrypt_images: bool) -> dict:
-    stats = {"encrypted": 0, "already_encrypted": 0, "invalid_png": 0, "copied": 0}
+    stats = {"encrypted": 0, "already_encrypted": 0, "invalid_png": 0, "copied": 0, "jsc_sanitized": 0}
     runtime_files = list(iter_runtime_files(build_dir))
     png_total = sum(1 for path in runtime_files if path.suffix.lower() == ".png") if encrypt_images else 0
     png_current = 0
-    if encrypt_images:
-        print(f"\n开始加密 PNG，共 {png_total} 张...")
+    total_files = len(runtime_files)
+    plain_total = total_files - png_total if encrypt_images else total_files
+    plain_current = 0
+
+    if plain_total > 0:
+        print(f"\n复制运行时文件，共 {plain_total} 个...")
 
     for path in runtime_files:
         target = destination / path.relative_to(build_dir)
         target.parent.mkdir(parents=True, exist_ok=True)
+
         if encrypt_images and path.suffix.lower() == ".png":
             png_current += 1
             percent = png_current * 100 / png_total if png_total else 100
             relative = path.relative_to(build_dir).as_posix()
             print(
-                f"\r  [{png_current}/{png_total}  {percent:6.2f}%] {relative[:90]:<90}",
+                f"\r  [{png_current}/{png_total}  {percent:6.2f}%] {relative[:80]:<80}",
                 end="",
                 flush=True,
             )
@@ -297,10 +306,66 @@ def copy_runtime_files(build_dir: Path, destination: Path, encrypt_images: bool)
             shutil.copystat(path, target)
             stats[status] += 1
         else:
-            shutil.copy2(path, target)
+            plain_current += 1
+            if plain_current == 1 or plain_current == plain_total or plain_current % 20 == 0:
+                pct = plain_current * 100 / plain_total if plain_total else 100
+                relative = path.relative_to(build_dir).as_posix()
+                print(
+                    f"\r  [{plain_current}/{plain_total}  {pct:6.2f}%] {relative[:80]:<80}",
+                    end="",
+                    flush=True,
+                )
+            if path.suffix.lower() == ".jsc":
+                raw = path.read_bytes()
+                out, hits = jsc_tool.sanitize_bytes(raw)
+                if out is not None and sum(hits.values()) > 0:
+                    target.write_bytes(out)
+                    stats["jsc_sanitized"] = stats.get("jsc_sanitized", 0) + 1
+                else:
+                    shutil.copy2(path, target)
+            else:
+                shutil.copy2(path, target)
             stats["copied"] += 1
+
+    if plain_total > 0:
+        print("\r" + " " * 100 + "\r", end="", flush=True)
+        print(f"复制完成，共 {plain_total} 个文件。", flush=True)
     if encrypt_images:
         print("\nPNG 加密处理完成。", flush=True)
+    return stats
+
+
+def sanitize_native_jsc(build_dir: Path) -> dict:
+    """脱敏 Native 打包实际读取的 jsc（assets/ 与 src/）。
+
+    与图片批量加密同思路：Gradle / Xcode 从 build/jsb-link 复制资源进包，
+    所以这里就地处理源目录，打包出来的 APK / IPA 才是干净的。
+    """
+    stats = {"scanned": 0, "changed": 0}
+    files = []
+    for name in ("assets", "src"):
+        base = build_dir / name
+        if base.is_dir():
+            files.extend(sorted(base.rglob("*.jsc")))
+    if not files:
+        print("\nNative 待打包目录没有 jsc，跳过脱敏。")
+        return stats
+
+    print(f"\n开始脱敏 Native 待打包 jsc，共 {len(files)} 个...")
+    start = time.time()
+    for index, path in enumerate(files, 1):
+        stats["scanned"] += 1
+        result = jsc_tool.sanitize_file(path)
+        relative = path.relative_to(build_dir).as_posix()
+        if result is not None:
+            stats["changed"] += 1
+            hits, before, after = result
+            print(f"  已脱敏 {relative}  变量{hits['table']} 内联{hits['inline']} "                  f"公钥{hits['pubkey']} 开关{hits['enabled']}  {before} -> {after} 字节", flush=True)
+        pct = index * 100 / len(files)
+        print(f"\r  [{index}/{len(files)}  {pct:6.2f}%] {relative[:80]:<80}",
+              end="", flush=True)
+    print("\r" + " " * 110 + "\r", end="", flush=True)
+    print(f"Native jsc 脱敏完成：扫描 {stats['scanned']} 个，改动 {stats['changed']} 个，"          f"耗时 {time.time() - start:.1f}s", flush=True)
     return stats
 
 
@@ -455,6 +520,9 @@ def main() -> int:
         raise RuntimeError(f"ZIP 已存在，拒绝覆盖: {zip_path}")
     zip_directory(final_version_dir, zip_path)
 
+    # Native 打包读取的 jsc 脱敏（无条件执行）
+    native_jsc_stats = sanitize_native_jsc(build_dir)
+
     if update_resources:
         write_json(RESOURCE_MANIFEST_DIR / "project.manifest", project_manifest, compact=True)
         write_json(RESOURCE_MANIFEST_DIR / "version.manifest", version_manifest, compact=True)
@@ -489,6 +557,7 @@ def main() -> int:
     print(f"  解压目录: {final_version_dir}")
     print(f"  main.js 搜索路径恢复: {main_js_patch_status}")
     print("  注意: main.js 不进入热更新 ZIP，只对之后打出的基础原生包生效")
+    print("  Native jsc 脱敏: %d/%d 个" % (native_jsc_stats["changed"], native_jsc_stats["scanned"]))
     if encrypt_images:
         print(
             f"  PNG 加密: 新加密 {copy_stats['encrypted']} 张"

@@ -5,6 +5,7 @@
 
 #include <jni.h>
 #include <android/log.h>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <string>
@@ -112,8 +113,22 @@ int qing_ecdh_shared_take(const std::vector<uint8_t> &peer_pub, std::vector<uint
 }
 
 int qing_random_bytes(uint8_t *out, size_t len) {
-    JNIEnv *e = env();
-    if (!e || !out || len == 0) return -1;
+    JNIEnv *e;
+    if (!out || len == 0) return -1;
+
+    // 优先读 /dev/urandom：不依赖 JavaVM 初始化顺序，
+    // gateway 与 regcore 谁先调用都能拿到随机数。
+    {
+        FILE *fp = fopen("/dev/urandom", "rb");
+        if (fp) {
+            size_t got = fread(out, 1, len, fp);
+            fclose(fp);
+            if (got == len) return 0;
+        }
+    }
+
+    e = env();
+    if (!e) return -1;
     jclass clazz = e->FindClass("org/cocos2dx/javascript/QingDeviceBridge");
     if (!clazz) return -2;
     jmethodID id = e->GetStaticMethodID(clazz, "RandomHex", "(I)Ljava/lang/String;");

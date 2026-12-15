@@ -154,9 +154,13 @@ export default class UIManager extends cc.Component {
         }
 
 
-        //Native维持原顺序；网页在新Prefab成功实例化前保留旧界面，由跨场景进度层遮罩。
+        // 旧面板必须保留到新面板实例化完成，否则异步加载期间会露出相机黑底（原生闪黑）。
+        // 网页用 DOM 进度层遮罩；原生的空窗由 StartGameManager 铺的常驻底图兜住，
+        // 但更彻底的做法是统一延后关闭，避免任何可见间隙。
         let deferWebCloseOther = WebLoadingManager.isEnabled() && showMode == ShowPanelMode.CloseOther;
-        if(showMode == ShowPanelMode.CloseOther && !deferWebCloseOther)
+        let deferCloseOther = showMode == ShowPanelMode.CloseOther
+            && (deferWebCloseOther || cc.sys.isNative);
+        if(showMode == ShowPanelMode.CloseOther && !deferCloseOther)
             this.CloseOtherPanels(optRoot,strName);
 
 
@@ -212,6 +216,9 @@ export default class UIManager extends cc.Component {
                 {
                     let nativeNode = cc.instantiate(prefab);
                     nativeNode.parent = optRoot;
+                    // 新面板已挂上，此时再关旧面板：中间没有空帧，不会闪黑。
+                    if(deferCloseOther)
+                        this.CloseOtherPanels(optRoot,strName);
                     this.ClearPanelLoadRequest(strName,requestScene);
                     return this.setPanelInfo(nativeNode,strUserData,arrayEx);
                 }

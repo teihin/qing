@@ -1,0 +1,34 @@
+{
+  "source": "client runtime dump (kbengine.js __dumpProtocol)",
+  "generatedAt": "2026-12-14T10:49:54.963Z",
+  "serverProtocolMD5": "ABE51B27BDD8C0EE47267D5910FD3AA5",
+  "loginappProtocolMD5": "ECE2B843140F9B0F9783576F8198A772",
+  "serverEntityDefMD5": "B7F51D3A90BEBDF0EF751744438823CD",
+  "serverVersion": "1.3.12",
+  "serverScriptVersion": "0.1.0",
+  "counts": {
+    "datatypes": 59,
+    "loginappMessages": 9,
+    "baseappMessages": 14,
+    "clientMessages": 87,
+    "entities": 1,
+    "propertys": 70,
+    "clientMethods": 52,
+    "baseMethods": 57,
+    "cellMethods": 0,
+    "totalMethods": 109
+  },
+  "verification": {
+    "propertys": "服务端日志 propertys(70) 一致",
+    "clientMethods": "服务端日志 clientMethods(52) 一致",
+    "baseMethods": "服务端日志 baseMethods(57) 一致",
+    "cellMethods": "服务端日志 cellMethods(0) 一致",
+    "entityDefMD5": "服务端日志 B7F51D3A... 一致"
+  },
+  "notes": [
+    "argTypeIds/typeId 为服务器下发的原始类型 ID，是权威字段",
+    "argsType/argTypes/type 为 SDK 反查出的名称，仅参考",
+    "datatype2id 存在别名覆盖（同一 id 多名字），名称不可依赖",
+    "7 条 length=2 的错误码消息参数名显示 COMPLEX，数字 ID 准确"
+  ]
+}

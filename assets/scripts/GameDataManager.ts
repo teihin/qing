@@ -11,6 +11,8 @@ import WebWakeLockManager from "./common/WebWakeLockManager";
 import RoomInviteManager from "./logic/RoomInviteManager";
 import { resolveMyRoomClubId, resolveRoomSettingClubId, resolveRoomSettingUnionId } from "./logic/RoomClubContext";
 
+import { setupGatewaySocket } from "./logic/GatewayBootstrap";
+import { setupNativeGateway } from "./logic/GatewayNative";
 var KBEngine = require("kbengine");
 
 const {ccclass, property} = cc._decorator;
@@ -295,6 +297,14 @@ export default class GameDataManager extends cc.Component {
 
         var args = new KBEngine.KBEngineArgs();
         const useWebWss = false//cc.sys.isBrowser;
+        // 安全网关引导：
+        //   原生（APK/IPA）—— 协议表、公钥、Noise 全在 so/framework，JS 只收发字节
+        //   网页调试     —— 注入纯 JS 的 Noise 实现（构建时由 strip 脚本移除）
+        if (cc.sys.isNative) {
+            setupNativeGateway(KBEngine, "prod");
+        } else {
+            setupGatewaySocket(KBEngine);
+        }
     
         args.ip = GameDataManager.GetSerVerIP();
         args.port = SERVER_PORT;
@@ -310,6 +320,10 @@ export default class GameDataManager extends cc.Component {
     }
 
     loginDelay(){
+        // 静态协议表摘要不匹配：协议版本已变，自动重连只会无限重试，
+        // 必须让玩家更新客户端，因此这里直接放弃重连。
+        if(KBEngine.__staticMD5Mismatch)
+            return;
         if(this._antiTheftLoginStopped || this._automaticReconnectStoppedByKick)
             return;
         this.scheduleOnce(()=>{

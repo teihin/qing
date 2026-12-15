@@ -12,6 +12,11 @@
 		CBB8A181C9E9828666A58772 /* qing_reg_portable.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FD4755C93D9E92617743C82F /* qing_reg_portable.cpp */; };
 		46F1E453C268CD8DBB01D35E /* qing_reg_aesgcm.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5CBFD3AA6A4DCBCF8A0B1CE7 /* qing_reg_aesgcm.cpp */; };
 		DD59AD459D9F7A02D7B0C8EF /* qing_reg_bridge.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 82ACA5ADE5E5A28705DC5061 /* qing_reg_bridge.cpp */; };
+		A1B2C3D40000000000000011 /* qing_gateway_curve25519.c in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000001 /* qing_gateway_curve25519.c */; };
+		A1B2C3D40000000000000012 /* qing_gateway_table.c in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000002 /* qing_gateway_table.c */; };
+		A1B2C3D40000000000000013 /* qing_gateway_noise.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000003 /* qing_gateway_noise.cpp */; };
+		A1B2C3D40000000000000014 /* qing_gateway_bridge.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000004 /* qing_gateway_bridge.cpp */; };
+		A1B2C3D40000000000000015 /* QingGatewayBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000005 /* QingGatewayBridge.mm */; };
 		95AA9686A8B490CB72DD44FF /* qing_reg_platform_apple.mm in Sources */ = {isa = PBXBuildFile; fileRef = F1D9F4A0C830EF487296925A /* qing_reg_platform_apple.mm */; };
 		1A37E9DA200DEF120078AF72 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A37E9D9200DEF110078AF72 /* SystemConfiguration.framework */; };
 		1A37E9DC200DEF190078AF72 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A37E9DB200DEF190078AF72 /* SystemConfiguration.framework */; };
@@ -127,6 +132,16 @@
 		FD4755C93D9E92617743C82F /* qing_reg_portable.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = qing_reg_portable.cpp; path = regcore/qing_reg_portable.cpp; sourceTree = "<group>"; };
 		5CBFD3AA6A4DCBCF8A0B1CE7 /* qing_reg_aesgcm.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = qing_reg_aesgcm.cpp; path = regcore/qing_reg_aesgcm.cpp; sourceTree = "<group>"; };
 		82ACA5ADE5E5A28705DC5061 /* qing_reg_bridge.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = qing_reg_bridge.cpp; path = regcore/qing_reg_bridge.cpp; sourceTree = "<group>"; };
+		A1B2C3D40000000000000001 /* qing_gateway_curve25519.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = qing_gateway_curve25519.c; path = gateway/qing_gateway_curve25519.c; sourceTree = "<group>"; };
+		A1B2C3D40000000000000002 /* qing_gateway_table.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = qing_gateway_table.c; path = gateway/qing_gateway_table.c; sourceTree = "<group>"; };
+		A1B2C3D40000000000000003 /* qing_gateway_noise.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = qing_gateway_noise.cpp; path = gateway/qing_gateway_noise.cpp; sourceTree = "<group>"; };
+		A1B2C3D40000000000000004 /* qing_gateway_bridge.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = qing_gateway_bridge.cpp; path = gateway/qing_gateway_bridge.cpp; sourceTree = "<group>"; };
+		A1B2C3D40000000000000005 /* QingGatewayBridge.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; name = QingGatewayBridge.mm; path = gateway/QingGatewayBridge.mm; sourceTree = "<group>"; };
+		A1B2C3D40000000000000006 /* QingGatewayBridge.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = QingGatewayBridge.h; path = gateway/QingGatewayBridge.h; sourceTree = "<group>"; };
+		A1B2C3D40000000000000007 /* qing_gateway_bridge.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = qing_gateway_bridge.h; path = gateway/qing_gateway_bridge.h; sourceTree = "<group>"; };
+		A1B2C3D40000000000000008 /* qing_gateway_noise.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = qing_gateway_noise.h; path = gateway/qing_gateway_noise.h; sourceTree = "<group>"; };
+		A1B2C3D40000000000000009 /* qing_gateway_curve25519.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = qing_gateway_curve25519.h; path = gateway/qing_gateway_curve25519.h; sourceTree = "<group>"; };
+		A1B2C3D4000000000000000A /* qing_gateway_table.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = qing_gateway_table.h; path = gateway/qing_gateway_table.h; sourceTree = "<group>"; };
 		F1D9F4A0C830EF487296925A /* qing_reg_platform_apple.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; name = qing_reg_platform_apple.mm; path = regcore/qing_reg_platform_apple.mm; sourceTree = "<group>"; };
 		F4414E3BC814D98358C2B48A /* qing_reg_core.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = qing_reg_core.h; path = regcore/qing_reg_core.h; sourceTree = "<group>"; };
 		D23075D6D2978F983F2965DC /* qing_reg_crypto.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = qing_reg_crypto.h; path = regcore/qing_reg_crypto.h; sourceTree = "<group>"; };
@@ -440,6 +455,16 @@
 				F4414E3BC814D98358C2B48A /* qing_reg_core.h */,
 				D23075D6D2978F983F2965DC /* qing_reg_crypto.h */,
 				10F18AD133F3174C35F3D2D5 /* qing_reg_bridge.h */,
+				A1B2C3D40000000000000001 /* qing_gateway_curve25519.c */,
+				A1B2C3D40000000000000002 /* qing_gateway_table.c */,
+				A1B2C3D40000000000000003 /* qing_gateway_noise.cpp */,
+				A1B2C3D40000000000000004 /* qing_gateway_bridge.cpp */,
+				A1B2C3D40000000000000005 /* QingGatewayBridge.mm */,
+				A1B2C3D40000000000000006 /* QingGatewayBridge.h */,
+				A1B2C3D40000000000000007 /* qing_gateway_bridge.h */,
+				A1B2C3D40000000000000008 /* qing_gateway_noise.h */,
+				A1B2C3D40000000000000009 /* qing_gateway_curve25519.h */,
+				A1B2C3D4000000000000000A /* qing_gateway_table.h */,
 				509D4AB717EBB2AB00697056 /* Info.plist */,
 				509D4AB817EBB2AB00697056 /* main.m */,
 				509D4AB917EBB2AB00697056 /* Prefix.pch */,
@@ -619,6 +644,11 @@
 				CBB8A181C9E9828666A58772 /* qing_reg_portable.cpp in Sources */,
 				46F1E453C268CD8DBB01D35E /* qing_reg_aesgcm.cpp in Sources */,
 				DD59AD459D9F7A02D7B0C8EF /* qing_reg_bridge.cpp in Sources */,
+				A1B2C3D40000000000000011 /* qing_gateway_curve25519.c in Sources */,
+				A1B2C3D40000000000000012 /* qing_gateway_table.c in Sources */,
+				A1B2C3D40000000000000013 /* qing_gateway_noise.cpp in Sources */,
+				A1B2C3D40000000000000014 /* qing_gateway_bridge.cpp in Sources */,
+				A1B2C3D40000000000000015 /* QingGatewayBridge.mm in Sources */,
 				95AA9686A8B490CB72DD44FF /* qing_reg_platform_apple.mm in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
