@@ -86,4 +86,3 @@ func TestBuildPlayerClubChainForIndependentOwner(t *testing.T) {
 		t.Fatalf("owner chain = %+v, want only himself", chain)
 	}
 }
-

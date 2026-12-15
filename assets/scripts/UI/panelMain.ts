@@ -31,7 +31,7 @@ var KBEngine = require("kbengine");
 
 const {ccclass, property} = cc._decorator;
 
-/** ClubRoomInfo 推送行：前 10 位直接作列表行，index 是服务端给的新增下标（-1 非新增）。 */
+/** ClubRoomInfo 推送行：13 位压缩数组直接作列表行，index 是服务端给的新增下标（-1 非新增）。 */
 interface RoomPushEntry {
     row:any[];
     index:number;
@@ -3319,13 +3319,9 @@ export default class panelMain extends UIPanelViewBase {
                 Debug.Error("忽略格式错误的房间列表项");
                 continue;
             }
-            // 文档：zip 全量与 ClubRoomInfo 推送同构 12 位（[10] club_guuid、[11] 恒 -1）。
-            // 兼容未重启的旧服务端 10 位回包时补齐控制位，保证本地行结构一致。
-            const row:any[] = room.slice(0,12);
-            while(row.length < 12)
-                row.push(row.length === 11 ? -1 : "");
-            row[11] = -1;
-            temp.push(row);
+            // 文档 §4.3：zip 全量与 ClubRoomInfo 推送同构 13 位
+            // （[10] club_guuid、[11] 恒 -1、[12] 占座玩家数组）。
+            temp.push(this.NormalizeRoomRow(room));
         }
         this.scrollRoom2 = this.scrollRoom.getComponent(scrollview2);
         this.scrollRoom.nCurPage = nCurPage;
@@ -3512,10 +3508,10 @@ export default class panelMain extends UIPanelViewBase {
     }
 
     /**
-     * ClubRoomInfo 单房间增量推送，固定 12 位压缩数组，服务端 1 秒合并、只推状态/人数变化。
+     * ClubRoomInfo 单房间增量推送，固定 13 位压缩数组，服务端 1 秒合并、只推状态/人数/占座变化。
      * [0]room_id [1]状态 [2]备注 [3]人数 [4]上限 [5]底皮 [6]时长 [7]房间名
-     * [8]地九王 [9]union_name [10]club_guuid [11]新增下标（非新增为 -1）。
-     * 前 10 位与 AllRoomInfo 全量查询同值，可直接当列表行用。
+     * [8]地九王 [9]union_name [10]club_guuid [11]新增下标（非新增为 -1）
+     * [12]占座玩家数组 [{seat,photo,name}]。前 12 位与 AllRoomInfo 全量查询同值，可直接当列表行用。
      */
     public OnClubRoomPush(raw:any)
     {
@@ -3555,8 +3551,7 @@ export default class panelMain extends UIPanelViewBase {
             // 文档 §4.4-10：推送里的 [2] 也是校准值，收到就跳回服务端剩余时间。
             if(String(item[1]).trim() !== "关闭")
                 this.CalibrateRoomRemarks([item],false);
-            const row:any[] = item.slice(0,12);
-            row[11] = -1;                  // index 只用于插入，不落进列表
+            const row:any[] = this.NormalizeRoomRow(item);
             row[2] = this.LocalRoomRemark(roomId,row[2]);
             entries.push({row:row,index:Number(item[11])});
         }
@@ -3659,6 +3654,22 @@ export default class panelMain extends UIPanelViewBase {
                 return index;
         }
         return -1;
+    }
+
+    /**
+     * 文档 §4.3 / §4.5：查询与推送都是 13 位压缩数组。
+     * 旧服务端 10/12 位回包补齐缺省位；[11] 列表内恒 -1（推送的新增下标单独取 item[11]），
+     * [12] 占座玩家数组缺失或类型异常时按空数组处理，渲染端不再猜测人数占位。
+     */
+    private NormalizeRoomRow(room:any[]):any[]
+    {
+        const row:any[] = room.slice(0,13);
+        while(row.length < 13)
+            row.push(row.length === 12 ? [] : "");
+        row[11] = -1;
+        if(!Array.isArray(row[12]))
+            row[12] = [];
+        return row;
     }
 
     /** 同一帧内多条推送只重排一次，按 room_id 锚定滚动位置、不打断惯性。 */
@@ -6641,7 +6652,7 @@ export default class panelMain extends UIPanelViewBase {
         // 俱乐部页面只接受 ClubGoldWater，避免旧路由回包覆盖俱乐部积分流水。
         if(this.ResolveRoomClub() !== "")
             return;
-        this.scrollLiushui.UpdateList(strMsg,"ListPlayerCashWater","资金明细对象",this.PAGE_PER_COUNT,this.setLiushuiItemInfo.bind(this));
+        this.scrollLiushui.UpdateList(strMsg,"ListPlayerCashWater","金币流向对象",this.PAGE_PER_COUNT,this.setLiushuiItemInfo.bind(this));
     }
 
     /** 俱乐部积分流水推送：{"ClubGoldWater":[...]}。推送样例不带 club_id，按最近一次请求配对。 */
@@ -6670,7 +6681,7 @@ export default class panelMain extends UIPanelViewBase {
         }
         if(this.scrollLiushui == null)
             return;
-        this.scrollLiushui.UpdateList(payload,"ClubGoldWater","资金明细对象",
+        this.scrollLiushui.UpdateList(payload,"ClubGoldWater","金币流向对象",
             this.PAGE_PER_COUNT,this.setClubGoldWaterItemInfo.bind(this));
     }
 
@@ -6733,7 +6744,7 @@ export default class panelMain extends UIPanelViewBase {
 
         // 客户口径（2026-11-07 测试反馈）：红色 = 加分，绿色 = 减分，与旧实现相反。
         if(amount > 0)
-            countNode.color = new cc.Color(255,65,52,255);
+            countNode.color = new cc.Color(255,90,72,255);
         else if(amount < 0)
             countNode.color = new cc.Color(167,231,29,255);
         else
@@ -6774,7 +6785,7 @@ export default class panelMain extends UIPanelViewBase {
         // 客户口径（2026-11-07 测试反馈）：红色 = 加分，绿色 = 减分，与旧实现相反。
         if(change > 0)
         {
-            countNode.color = new cc.Color(255,65,52,255);
+            countNode.color = new cc.Color(255,90,72,255);
         }
         else if(change < 0)
         {

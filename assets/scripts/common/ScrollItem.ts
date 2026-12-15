@@ -8,6 +8,55 @@ const { ccclass, property } = cc._decorator;
 
 @ccclass
 export default class ScrollItem extends ScrollItemBase {
+    /** 房间卡片上的玩家槽位数量（玩家1～玩家8，左右各 4）。 */
+    private static readonly PLAYER_SLOT_COUNT:number = 8;
+
+    /**
+     * 卡片槽位（0 = 玩家1 … 7 = 玩家8）对应的座位号。
+     * 左列自上而下 4、5、6、7；右列自上而下 3、2、1、0（右下角为 0 号位，逆时针）。
+     */
+    private static readonly SEAT_BY_SLOT:number[] = [4,5,6,7,3,2,1,0];
+
+    /** 文档 §4.5：[12] 为对象数组；旧服务端缺省或给字符串时统一按数组处理。 */
+    private static ParseSeatedPlayers(value:any):any[]
+    {
+        if(Array.isArray(value))
+            return value;
+        if(typeof value === "string" && value.trim() !== "")
+        {
+            try
+            {
+                const parsed = JSON.parse(value);
+                if(Array.isArray(parsed))
+                    return parsed;
+            }
+            catch(error)
+            {
+            }
+        }
+        return [];
+    }
+
+    /** 名字节点宽 64，按中文 2、半角 1 估算宽度截断，避免 SHRINK 缩到看不清。 */
+    private static FormatPlayerName(value:any):string
+    {
+        const raw = value == null ? "" : value.toString().replace(/\s+/g," ").trim();
+        if(raw === "")
+            return "";
+        const maxWidth = 11;
+        let width = 0;
+        let text = "";
+        for(let index = 0; index < raw.length; index++)
+        {
+            const charWidth = raw.charCodeAt(index) > 0x2E80 ? 2 : 1;
+            if(width + charWidth > maxWidth)
+                return text + "…";
+            width += charWidth;
+            text += raw.charAt(index);
+        }
+        return text;
+    }
+
     public Refresh(jRoom:any){
         if(!Array.isArray(jRoom))
         {
@@ -80,29 +129,38 @@ export default class ScrollItem extends ScrollItemBase {
                 : (statusKey === "等待中" ? cc.color(255,228,180) : cc.color(180,186,196));
         }
 
-        // 接口尚未下发玩家列表，按当前人数生成确定性的本地头像占位；
-        // 后续 player_list 接入后，只需把这个循环替换成真实玩家数据。
-        const visiblePlayers = Math.min(8, plays);
-        for(let slot = 1; slot <= 8; slot++)
+        // 文档 §4.5：第 13 位是服务端下发的占座玩家数组（seat/photo/name）。
+        // 座位号按「左列 4~7、右列 3~0（右上→右下）」落到卡片槽位；9 人桌第 9 座没有槽位，不显示。
+        const playerBySeat:{[seat:number]:any} = {};
+        for(const player of ScrollItem.ParseSeatedPlayers(jRoom[12]))
         {
-            const slotNode = this.node.getChildByName("玩家" + slot);
+            if(player == null) continue;
+            const seat = Math.floor(Number(player.seat));
+            if(!isFinite(seat) || seat < 0 || seat >= ScrollItem.PLAYER_SLOT_COUNT) continue;
+            if(playerBySeat[seat] != null) continue;
+            playerBySeat[seat] = player;
+        }
+        for(let slot = 0; slot < ScrollItem.PLAYER_SLOT_COUNT; slot++)
+        {
+            const slotNode = this.node.getChildByName("玩家" + (slot + 1));
             if(slotNode == null) continue;
-            slotNode.active = slot <= visiblePlayers;
-            if(slot > visiblePlayers) continue;
+            const player = playerBySeat[ScrollItem.SEAT_BY_SLOT[slot]];
+            slotNode.active = player != null;
+            if(player == null) continue;
+
             const imgNode = Tool.GetChild(slotNode,"mask/img");
             const img = imgNode == null ? null : imgNode.getComponent(cc.Sprite);
             if(img != null)
             {
-                let hash = 0;
-                const seed = room_id + "#" + slot;
-                for(let i = 0; i < seed.length; i++) hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0;
-                ImageManager.getInstance().SetLocalAvatar(img, 1 + (Math.abs(hash) % 100), "");
+                const photo = player.photo == null ? "" : player.photo.toString().trim();
+                // 文档：photo 为空串时回退默认头像。
+                ImageManager.getInstance().SetLocalAvatar(img,photo === "" ? "1" : photo);
             }
             const nameNode = slotNode.getChildByName("名字");
             if(nameNode != null)
             {
                 const label = nameNode.getComponent(cc.Label);
-                if(label != null) label.string = "玩家" + slot;
+                if(label != null) label.string = ScrollItem.FormatPlayerName(player.name);
             }
         }
 

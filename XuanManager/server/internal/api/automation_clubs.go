@@ -750,15 +750,15 @@ func (s *Server) handleUpdateAutomationScope(w http.ResponseWriter, r *http.Requ
 }
 
 type automationDeployRequest struct {
-	RobotIDs     []int64              `json:"robotIds"`
-	GroupIDs     []int64              `json:"groupIds"`
-	StrategyID   int64                `json:"strategyId"`
-	ProfitMode   string               `json:"profitMode"`
-	ProfitTarget int64                `json:"profitTarget"`
-	PeriodStart  string               `json:"periodStart"`
-	PeriodEnd    string               `json:"periodEnd"`
+	RobotIDs       []int64              `json:"robotIds"`
+	GroupIDs       []int64              `json:"groupIds"`
+	StrategyID     int64                `json:"strategyId"`
+	ProfitMode     string               `json:"profitMode"`
+	ProfitTarget   int64                `json:"profitTarget"`
+	PeriodStart    string               `json:"periodStart"`
+	PeriodEnd      string               `json:"periodEnd"`
 	ProfitSchedule []profitScheduleItem `json:"profitSchedule"`
-	RoomPi       string               `json:"roomPi"`
+	RoomPi         string               `json:"roomPi"`
 }
 
 type deployAPIError struct {

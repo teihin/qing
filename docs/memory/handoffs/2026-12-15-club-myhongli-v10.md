@@ -204,3 +204,79 @@
 - 落地（两处树都写，保证「现有 build」和「下次构建」一致）：`build-templates/jsb-link/...` 与 `build/jsb-link/...` 下的 `proj.ios_mac/ios/Images.xcassets/AppIcon.appiconset/*.png`（25 条 Contents.json 全量，含 1024 商店图）和 `proj.android-studio/res/mipmap-{m,h,xh,xxh,xxxh}dpi/ic_launcher.png`（48/72/96/144/192）。按 Contents.json 的 size×scale 反算尺寸，LANCZOS 缩放，**全部存 RGB 无 alpha**（iOS 带 alpha 会被审核拒）。共 52 个文件。
 - 核对：52 个文件逐个 open 校验 `mode=RGB`、尺寸与 Contents.json 一致；iOS `Icon-1024.png` 的 md5 与母版 `icon_ngpoker_1024.png` 相同（a66ed5f2…）；用实际替换后的文件拼了验证图 `/tmp/hl4/icon_installed.png`。工程里无 `mipmap-anydpi-v26` 自适应图标、无 `ic_launcher_round`，OpenHarmony/win32 模板下也没有图标文件，所以不用处理。
 - 未验证：未重新构建 APK/IPA，未在真机桌面看实际显示；`build/ios-unsigned/*.xcarchive` 里的历史包是旧图标（属产物，按要求没动）。
+
+## 第十七批：金币流向页换 V10 红黑金（按定稿效果图 1:1）
+
+- 效果图 `design-previews/效果图V10-new/04-我的/03-金币流向.png`（750×1624），用户「可以按这个实现」。
+- 对象：`assets/resources/UI/panelMain.prefab` 的「资金明细」子树（id 3377，750×1334→1624），**不新建面板**，沿用原页面结构与按钮名。
+- 背景：`V7金币流向母版`（id 3378，原 750×1875 的 V8 整图 + Widget 17）换 `sp_bg` 750×1624、Widget 45 四边 0 全拉伸、位置归零（与钻石池那批同一坑：TOP|CENTER 会导致底部透出大厅）。旧 `V8盾牌` 停用。
+- 顶部：`title copy`（3520）750×120 换 `sp_topbar`，新增子节点 `标题字`（`t_cf_title` 185×51 @ (0,2)）；`关闭上上层`（3524）换 `hl_back` 64×64 @ (-317,0)，**名字不能改**（按钮路由按 node.name）。
+- 横幅：新增 `横幅`（`cf_banner` 750×330 @ ly 527，Widget TOP 120），**插到 3377 的 _children 第 2 位**，否则盖住页头与列表。
+- 分节标题：`V8记录标题`（3437）750×60 换 `t_cf_section`，Widget TOP 458。
+- 表头：`标题`（3441）698×64 换 `ud_head`，Widget TOP 528；7 个旧列名子节点全部停用，新增 `表头字`（`t_cf_head` 698×64，四列美术字与列线烘进图）——沿用「不依赖节点激活」的避坑做法，避免表头空白。
+- 列表：`资金明细列表`（3466）Widget 45 → TOP 608 / BOTTOM 154 / 左 26 / 右 26，尺寸 698×862，V8 底图 Sprite 停用；`view`（3467）四边 0；`content`（3468）宽 698、Layout 竖排 spacingY 12（每行 96 + 12，8 行 = 852 ≤ view 862）。
+- 分页：`分页`（3479）750×76、Widget BOTTOM 70，Layout `_enabled=false` 后手动摆位：四键 76×76 @ ±157/±269 换 `dlg_btn_ghost`，各加子节点 `箭头` 30×30（`ud_first/prev/next/last`）；`V8页码底框` 170×64 换 `sp_pill`；`页码` fs30、深棕 (48,26,8)、默认串 `1/1`。`PageEx` 只挂点击、不改布局，按钮名 首页/上一页/下一页/尾页 保持不变。
+- 行模板：新建 `assets/resources/Prefabs/金币流向对象.prefab`（698×96，根 Sprite `ud_row`… 实为新建的 `cf_row`）。**没有改旧 `资金明细对象.prefab`**——它被 `panelStoneWater.ts`（钻石流水，仍是 V8）共用，直接改会把那页染成红金。
+  - 列位（相对行中心，行左/-349）：列线 x -170/+10/+177（绝对 205/385/552，与表头列线一致）；时间 fs24 居中 -260 宽 160 暗金 (222,196,160)；类型锚 0 左对齐 -125 宽 150 fs24 暖白；金额锚 1 右对齐 +163 宽 170 fs30；余额锚 1 +337 宽 160 fs27。类型徽标 `V8类型图标_*` 换 4 张 `ic_cf_*` 40px @ -149（运行时按类型切 active）；`line` 等旧节点保持停用。`_lineHeight` 同步为 fs+2，否则 SHRINK 下文字偏上。
+- 新切图 `assets/V10/04-我的/coinflow/`：`cf_banner`(750×330，底部 110px 渐隐到 (42,13,16))、`t_cf_title`(185×51)、`t_cf_section`(750×60)、`t_cf_head`(698×64，含四条列线)、`ic_cf_in|out|gift|game`(48×48 金线徽标)、`cf_row`(1396×192，2x，圆角 10、渐变 (73,19,23)→(46,12,16)、1px 金边 (112,58,44)，九宫格 border 21)——`cf_row` 是这轮补的：直接沿用上下分记录的 `ud_row` 行卡偏亮偏圆，与效果图对不上。
+- 脚本：`panelMain.ts` 仅两处 `UpdateList(...,"资金明细对象",...)` → `"金币流向对象"`（`ListPlayerCashWater` / `ClubGoldWater`）。填充函数按节点名 `type/count/now/time`、`V8类型图标_*` 取值，未改；加分提亮为 (255,90,72)（同钻石池那批口径，深红底上更清楚）、减分为 (167,231,29)。
+- 核对：`r3.py` 渲染 3377 子树 750×1624；用 8 份带样例文案的临时副本渲染行模板并合成（`/tmp/hl4/cw/full.png`、`zoom.png`），列线、金额右边缘、余额右边缘与表头对齐；两 prefab 的 Sprite frame uuid 全部命中 meta（改前 HEAD 的 2 处历史缺失未变多）。
+- 未验证：未导入编辑器、未构建、未真机。`PageEx` 翻页、空列表态、`remark`（「前→后」长串）落在余额列时 SHRINK 后的字号没在包里看过。
+
+## 第十八批：兑换钻石弹窗效果图 + 重绘钻石图标（只出设计，未落地 prefab）
+
+- 效果图 `design-previews/效果图V10-new/07-弹窗/兑换钻石.png`（750×1624，PIL 合成）。按现有 `assets/resources/UI/panelExchangeStone.prefab` 的结构与坐标出稿：面板 660×835 居中、标题牌 340×82 @(0,409.5)、关闭 @(290,381.5)、头像/昵称/ID、右侧金币/钻石两行、群主徽标（上级位留空）、发丝线 @y164、档位 610×374（4×2，卡 142×180、间距 14）、确认 610×82 @-301.5、提示 @-376.5。生成脚本 `/tmp/hl4/ex/build.py`。
+- 钻石图标重绘：原 `sp_gem.png`（红宝石）在红底上对比弱、观感偏平。先用 PIL 画切面钻（`/tmp/hl4/ex/gem.py`，几何可行但渲染偏"贴纸感"），改用文生图出的白蓝 brilliant cut（1536 PNG，透明底），裁 bbox→宽 236→256 画布，落盘 `assets/V10/07-弹窗/gem_diamond.png`（256×256 RGBA + 自写 meta，subMeta uuid 见文件）。在 22–120px 各档都清楚（`/tmp/hl4/ex/gem_ladder2.png`）。
+- 注意：`assets/V10/04-我的/stonepool/sp_gem.png`（钻石池用的红宝石）**未改**，两页各用各的；要统一再单独替换。
+- 未验证：只出效果图与图标资源，`panelExchangeStone.prefab` 未改、未导入编辑器、未构建/真机。
+
+## 第十九批：兑换钻石弹窗落地（panelExchangeStone.prefab 1:1）
+
+- 依据第十八批效果图，改 `assets/resources/UI/panelExchangeStone.prefab`；节点名/路径全部保留（脚本按路径取名）。
+- 结构：根 750×1334→**1624**，Widget 45 四边 0；`msk` 换 `ex_mask`（8×8 黑 190 alpha，四边 0 铺满，点击关闭）；`弹窗` 换 `ex_panel`（1320×1670=2x，显示 660×835）、位置归零。
+- 标题：`标题` 换 `ex_title_plate`，旧 `文字` 停用（不删），新增 `标题字`（`t_ex_title` 185×51）与 `下角`（`ex_title_arrow` 28×16 @0,-35）。
+- 用户区：`关闭` 58×58 换 `my_icon_close`；`外环` 118×118 换 `my_avatar_ring`；`昵称` fs30 暖白 (247,236,214)、`ID` fs21 暗金 (206,170,120)；两行 `数量` fs27 (244,232,202)，`图标` 换 `my_icon_coin` 36 / `gem_diamond` 30。
+- 身份行：`角色` 96×36 @(-253,205.5) 换 `ex_badge`、`文字` fs20 (240,216,178)；`上级` x=-195、fs19 (185,150,110)，`上级名` 同色。
+- 分隔线：610×4 换 `ex_line`。**坑**：第一次生成的 alpha 掩膜只覆盖单行（`putpixel(x,3)` 后又 resize），实际只有 1/8 行可见，几乎看不出线；改为整条 rect + 逐列横向渐隐（两端 200px）重出，新 subMeta uuid `bfec4509-170d-4170-9aa7-09d9280f68ee`，已写入（分隔线 Node=66、其 Sprite=68，按 68 当节点写会 `KeyError: '_components'`）。
+- 档位模板 `档位`：`卡底`→`ex_card`、`选中`→`ex_card_sel`、`钻石`→`gem_diamond` 86×86 @0,26、`小钻`→`gem_diamond` 18×18 @-46、`数量` fs26 (240,224,190)。`选中` 仍在 `卡底` 之上、`钻石` 之下，`Select` 只切 active。
+- 确认：`确认` 610×82 换 `ex_btn`（金胶囊，`确认兑换` 四字烘进图 fs32），旧 `文字` 停用。`提示` fs20 (203,168,122)。
+- 新切图 `assets/V10/07-弹窗/`：`ex_panel` / `ex_title_plate` / `ex_title_arrow` / `t_ex_title` / `ex_card` / `ex_card_sel` / `ex_badge` / `ex_btn` / `ex_mask` / `ex_line` / `gem_diamond`（均含自写 meta，全部 2x 显示 1x）。
+- 核对：`r3.py` 渲染 750×1624，再把 8 档按脚本公式（`CELL` 156/194、`LayoutCardNumber` 的 18+7+labelW 居中、`SetCardValue` 的 26/23/19 字号、`SetBalance` 的图标右移）逐张渲染并合成（`/tmp/hl4/ex/final.png`、`final_zoom.png`），与效果图逐项对位；节点路径 20 条全命中，Sprite frame uuid 无缺失。
+- 未验证：未导入编辑器、未构建、未真机。`msk` 遮罩实效、`SetBalance` 长数字降 21 号、关闭/确认二次确认流程都没在包里看过。prefab 与 11 张切图未提交（等用户明确要求）。
+
+## 第二十批：钻石流向页（panelStoneWater）换 V10 红黑金
+
+- 对象：`assets/resources/UI/panelStoneWater.prefab`（750×1334 → 1624），结构与「金币流向」页同款视觉，但不做横幅与资金概况，只保留 标题栏 / 分节标题 / 表头 / 列表 / 分页。
+- 背景：`背景`（2）750×1624、位置归零、`sp_bg`（`fe38b680`）、Widget 45 四边 0（同金币流向，避免底部透出大厅）。根节点 Sprite 原本就是 disabled，未动。
+- 标题栏（89）750×120、`sp_topbar`（`fb9a1640`）、Widget 17 TOP 0；`关闭`（90）64×64 @(-317,0) 换 `hl_back`（`484162ff`）；新增 `标题字`（`t_sw_title` 185×51 @0,2）。
+- 新增根下 `分节标题`（107）750×60、`t_sw_section`、Widget 17 TOP 140；`表头底`（6）停用。
+- 表头（10）698×64、`ud_head`（`e7c74ab1`）、Widget 17 TOP 214；旧列名子节点（更变/数量/时间/说明/收支/流向后/时间）保持停用，新增 `表头字`（`t_sw_head` 698×64）把四列字与三条列线烘进图：时间居中 115、说明左 250、收支右 538、流向后右 712（列线与行模板 -170/+10/+177 对位）。
+- 列表（35）698×1176 @y-70、Widget 45 L26 R26 T294 B154；V8 蓝色面板 Sprite（`387ec36e`）**关掉 `_enabled`**（金币流向页也是关的，开着会露出整块深蓝）；`view`（36）四边 0；`content`（37）698 宽、Layout spacingY 12。
+- 分页（48）750×76、Widget 20 BOTTOM 70，Layout 保持 disabled，四键 76×76 @ ±269/±157 换 `dlg_btn_ghost`，各加 `箭头` 30×30（`ud_first/prev/next/last`）；`V8页码底框` 170×64 换 `sp_pill`；`页码` fs30/lineHeight 34、色 (48,26,8)。
+- 行模板：**直接复用** `assets/resources/Prefabs/金币流向对象.prefab`（698×96，四列位置与本页表头一致，小金币/line 本来就是停用）。`panelStoneWater.ts` 只改一行：`UpdateList(...,"资金明细对象",...)` → `"金币流向对象"`。旧的 `资金明细对象.prefab` 保持原样未动。
+- 新切图 `assets/V10/04-我的/stoneflow/`：`t_sw_title`（185×51）、`t_sw_section`（750×60）、`t_sw_head`（698×64），meta 以 `coinflow/t_cf_title.png.meta` 为模板；脚本 `/tmp/hl4/swart.py`。
+- 踩坑：① 早期 `clone()` 只复制节点不复制组件，克隆体共享原节点 Sprite，`setsf` 把原节点的图也改了（分页底框/表头底被串改）；改为「复制节点本体 + 逐个复制组件、`_prefab` 置 null」。② `import swart` 会执行模块级的出图逻辑并重换 uuid，导致 prefab 里已写的 title/section 指向失效；重出后要重新回写 prefab 三处 Sprite。
+- 核对：`r3.py` 渲染 750×1624，再用带样例文案的临时副本渲染 10 行合成（`/tmp/hl4/sw/full.png`、`zoom.png`），行从 y342 起每行 +108，与表头列线对齐；节点路径（列表/分页/标题栏/关闭/表头/分节标题/背景）全命中，Sprite frame uuid 无缺失，脚本组件仍在。
+- 未验证：未导入编辑器、未构建、未真机；翻页、空列表态、`备注` 长文案在说明列的 SHRINK 效果未在包里确认。
+
+## 第二十一批：我的战绩效果图（V10，真素材版，仅出稿）
+
+- 稿：`design-previews/效果图V10-new/04-我的/04-我的战绩.png`（750×1624）；脚本 `/tmp/hl4/zj/build14.py`（前序 build3~13 为迭代中间版）。
+- 元素与 V8 `panelRecordList` 一一对应，不加不减：顶栏（返回 +「我的战绩」+ 健康游戏提示）/ 总局数·总手数 / 今日·昨日·前日 / 表头 房间号·底注·带入·输赢 / 6 行（回放 + 四列）/ 分页四键 + 页码。
+- 顶部原「统计盾徽」按用户要求换成**赌场实景横幅**：`image_gen` 生成（酒红绒桌 + 金筹码 + 烫金扑克 + 骰盅 + 金色散景），750×292 放在 y=120，下缘 46% 起渐隐融底，左右加暗角，整体叠 40% 暖金压色统一到红黑金。原图存 `/tmp/hl4/zj/art/banner.jpg`（2354×1002）。
+- 金属按钮：`gold_btn()` 解析式生成——六段金渐变 + 横向柱面衰减 + y≈0.18 镜面高光带 + 底部内阴影 + 顶部亮边/底部暗边 + 双层高斯外发光（今日页签 214×64、页码胶囊 174×64）。踩坑：PIL `GaussianBlur` 在全尺寸画布内模糊会被边界裁掉，把选后造型直接 blur 会得到「矩形光晕板」；必须先 paste 到 +pad 的大画布再模糊。
+- 暗玻璃按钮：`glass_btn()` 深红渐变 + 细噪点 + 金丝双描边 + 上半部内反光（昨日/前日 214×64、分页四键 76×76）。
+- 艺术字：`gold_words()` 3 倍超采样 + 伪粗体（`stroke_width`）+ 4 段金渐变（hi/mid/mid2/lo）+ 横向金属衰减 + 细描边 + 顶部内高光 + 底部二次反射 + 投影，`bevel` 参数可加立体厚度，`engrave=True` 转成金底压印（深棕 + 下缘亮边）。应用：标题 46 / 表头 28 / 三页签 29 / 页码 29 / 统计条标签 19。
+- 卡片：纯渐变 + 细噪点 + 顶部受光 + 金边 (174,122,78)，不用织物贴图（贴图在行高 120 上会拉出重复纹路）。
+- 版式：顶栏 120 / 横幅 120–412 / 统计条 622×86 @420 / 页签 64 @518 / 表头 698×60 @594 / 列表 6×120 间 10 @666–1436 / 分页 76 @1478。列位：回放环 @288 +「回放」@316，房间号 -175，底注 -30，带入 +110，输赢右对齐 +320；表头分隔线 -105/45/200。
+- 未验证：仅效果图，prefab 未改；落地需新增横幅贴图与金按钮九宫格（或运行时绘制），并给 6 行卡换底图。
+
+## 第二十二批：我的战绩 1:1 落地（prefab 已改，未进编辑器）
+
+- 稿：`design-previews/效果图V10-new/04-我的/04-我的战绩.png`；切图脚本 `/tmp/hl4/rl/arts.py`，prefab 脚本 `/tmp/hl4/rl/prefab.py`。
+- 新增切图 `assets/V10/04-我的/record/`（15 张 + meta）：`rp_banner` 750×292、`rp_stat` 622×86（九宫 14）、`t_rl_caps` 620×26、`rp_head` 698×60（九宫 12）、`rp_tab_off_{today,yest,before}` 214×64、`rp_tab_sel_{today,yest,before}` 214×64、`rp_pill` 174×64、`rp_ghost` 76×76、`t_rl_title` 239×89、`rp_row` 698×120（九宫 20）、`rp_play` 128×44。
+- `panelRecordList.prefab`：根改 750×1624；`bg` 换 `sp_bg` 四边拉伸；`title`→`sp_topbar` 750×120，`关闭` 64×64→`hl_back`，`我的战绩` 启用并换 `t_rl_title`；把废弃的 `V8战绩延展底纹` 改名为 **横幅**（`rp_banner`，Widget TOP 120）并挪到 bg 之后；`统计` 改 622×86 统计条（`rp_stat`，TOP 420），`局数手数` 换 `t_rl_caps`（本地 y=+22），`总局数/总手数` 启用为 Label fs34 暖金（y=-12，x=∓155.5）；`条件` 666×64（TOP 518，Layout 横排 spacing 12，关掉 V8 底板 Sprite），三个 Toggle 214×64，`Background` 换 `rp_tab_off_*`，`checkmark` 214×64 换 `rp_tab_sel_*`（金底压印字），里面残留的 `V8日期文字` 全部停用（那是蓝色旧字，会透出来）；`标题` 698×60（TOP 594）换 `rp_head`；`战绩列表` 698×770（TOP 666 / BOTTOM 188）并**关掉 V8 蓝底板 Sprite**，`view` 四边 0，`content` spacingY 10；`分页` 750×76（BOTTOM 70，关掉 Sprite 与 Layout），四键 76×76 @±269/±157 换 `rp_ghost` + `ud_*` 箭头 30×30，`V8页码底框` 174×64 换 `rp_pill`，`页码` fs30 色 (58,28,8) 关掉 LabelOutline；`V8战绩列表底框` 停用。
+- `Prefabs/战绩对象.prefab`：根 706×96 → **698×120**，换 `rp_row`（九宫 20）；`房间号` fs28/x=-175、`底皮` fs25/-30、`带入` fs25/+110、`输赢` fs32/右对齐 x=240 宽 170；`V8查看回放` 换 `rp_play` 128×44 @-283；所有 Label 的 `_string` 与 `_N$string` 清空（否则会先闪旧数字）。
+- 静态核对：`r3.py` 渲染 750×1624（`/tmp/hl4/rl/page.png`），再把 `战绩对象` 拷贝 6 行按 y=666+i×130 合成为 `/tmp/hl4/rl/full.png`；所有 Sprite 引用 43 个 uuid 全部命中，无缺失。
+- 踩坑：① 坐标别把「距顶部」当 cocos y 写，Widget `_top` 也要按 `812-(y+h/2)` 换算，否则整块跑到屏幕上方。② Toggle 的文字节点挂在 **checkmark** 下（不是 toggle 下），只换 Background/checkmark 会露出 V8 的蓝色日期字。③ Label 有 `_string` 和 `_N$string` 两份，只清后者渲染仍是旧数字。④ `r3.py` 原来看的是节点色而不是 Label `_color`，已改成优先用 Label 颜色，才能看出页码深棕。
+- 未验证：未导入 Creator、未构建、未真机；数字是运行时填（`account.remark`），空列表、翻页、Toggle 切换的选中态均需包内确认；`rp_row` 九宫拉伸与 Label 长文本 SHRINK 待实测。

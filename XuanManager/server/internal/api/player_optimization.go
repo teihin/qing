@@ -867,7 +867,8 @@ func gameValueString(object map[string]any, key string) string {
 	return text
 }
 
-func winTargetRemark(reason, fallback string) string {	if strings.TrimSpace(reason) != "" {
+func winTargetRemark(reason, fallback string) string {
+	if strings.TrimSpace(reason) != "" {
 		return reason
 	}
 	return fallback
