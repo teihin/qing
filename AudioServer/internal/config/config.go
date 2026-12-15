@@ -51,6 +51,8 @@ type StorageConfig struct {
 
 type SecurityConfig struct {
 	VoiceIDSecret string `json:"voice_id_secret"`
+	// TicketKey 与 ChatTool/XuanManager 的 CHAT_DIRECT_TICKET_KEY 相同，校验 dc1 短时票据。
+	TicketKey string `json:"ticket_key"`
 }
 
 type LimitsConfig struct {
@@ -127,6 +129,7 @@ func Load(path string) (Config, error) {
 
 func applyEnvironment(cfg *Config) {
 	setStringFromEnv(&cfg.Security.VoiceIDSecret, "AUDIO_SERVER_ID_SECRET")
+	setStringFromEnv(&cfg.Security.TicketKey, "AUDIO_SERVER_TICKET_KEY")
 	setStringFromEnv(&cfg.Server.HTTPAddress, "AUDIO_SERVER_HTTP_ADDR")
 	setStringFromEnv(&cfg.Server.HTTPSAddress, "AUDIO_SERVER_HTTPS_ADDR")
 	setStringFromEnv(&cfg.Server.TLSCertFile, "AUDIO_SERVER_TLS_CERT_FILE")
@@ -192,6 +195,9 @@ func (cfg Config) Validate() error {
 	}
 	if len(cfg.Security.VoiceIDSecret) < 32 {
 		problems = append(problems, "security.voice_id_secret must contain at least 32 characters")
+	}
+	if cfg.Security.TicketKey != "" && len(cfg.Security.TicketKey) < 32 {
+		problems = append(problems, "security.ticket_key must contain at least 32 characters")
 	}
 	if cfg.Limits.MaxConnections <= 0 || cfg.Limits.MaxActiveRecordings <= 0 {
 		problems = append(problems, "connection and recording limits must be positive")

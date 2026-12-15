@@ -37,9 +37,10 @@ const (
 
 // handleHotupdateConfig 返回当前生效的限速参数，供 hotupd 轮询。
 func (s *Server) handleHotupdateConfig(w http.ResponseWriter, r *http.Request) {
-	// 只允许本机访问：Caddy 反代过来时 RemoteAddr 是 127.0.0.1。
-	if !isLoopbackRequest(r) {
-		writeError(w, http.StatusForbidden, "FORBIDDEN", "仅限本机访问")
+	// 只允许本机直连。公网请求经 Caddy 反代后 RemoteAddr 同样是 127.0.0.1，
+	// 因此必须同时拒绝带代理转发头的请求。
+	if !isDirectLoopbackRequest(r) {
+		writeError(w, http.StatusNotFound, "NOT_FOUND", "接口不存在")
 		return
 	}
 	writeData(w, http.StatusOK, s.hotupdateLimits(r))
@@ -87,4 +88,18 @@ func isLoopbackRequest(r *http.Request) bool {
 	}
 	ip := net.ParseIP(strings.TrimSpace(host))
 	return ip != nil && ip.IsLoopback()
+}
+
+// isDirectLoopbackRequest 只认可源站本机直连，不认可经 Caddy 等代理转发来的本机连接。
+// 公网访问会带上 X-Forwarded-* 等头，必须拒绝。
+func isDirectLoopbackRequest(r *http.Request) bool {
+	if !isLoopbackRequest(r) {
+		return false
+	}
+	for _, key := range []string{"X-Forwarded-For", "X-Forwarded-Host", "X-Real-IP", "Forwarded"} {
+		if strings.TrimSpace(r.Header.Get(key)) != "" {
+			return false
+		}
+	}
+	return true
 }

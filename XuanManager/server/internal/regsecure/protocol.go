@@ -107,6 +107,8 @@ type Ready struct {
 	V     int    `json:"v"`
 	Trust int    `json:"trust"`
 	Time  int64  `json:"time"`
+	// PowRequired 为 false 表示构建证明已通过，注册帧无需再接 PoW。
+	PowRequired *bool `json:"pow_required,omitempty"`
 }
 
 // ErrorFrame 是加密返回给客户端的业务结果（只在认证通过后出现）。

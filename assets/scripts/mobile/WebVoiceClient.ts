@@ -5,6 +5,7 @@ import {
     WEB_AUDIO_SERVER_WS_URL
 } from "../common/GameDef";
 import WebVoiceRecorder from "./WebVoiceRecorder";
+import ChatTicketManager from "../logic/ChatTicketManager";
 
 interface VoiceEndpoints {
     httpBase:string;
@@ -24,6 +25,7 @@ interface BufferedPCM {
 
 interface VoiceUploadSession {
     id:number;
+    ticket:string;
     requestID:string;
     endpoints:VoiceEndpoints;
     sequence:number;
@@ -129,7 +131,10 @@ export default class WebVoiceClient {
         this.activeSession = session;
         this.sessions.push(session);
 
-        session.connectPromise = this.connectAndStart(session).catch((error:any)=>{
+        session.connectPromise = ChatTicketManager.getTicket().then((ticket:string)=>{
+            session.ticket = ticket;
+            return this.connectAndStart(session);
+        }).catch((error:any)=>{
             session.socketFailed = true;
             this.closeSocket(session);
         });
@@ -447,6 +452,7 @@ export default class WebVoiceClient {
     private createSession():VoiceUploadSession {
         return {
             id: ++this.nextSessionID,
+            ticket: "",
             requestID: "web_" + new Date().getTime().toString() + "_" +
                 Math.floor(Math.random() * 100000000).toString(),
             endpoints: {
@@ -479,7 +485,8 @@ export default class WebVoiceClient {
 
     private connectAndStart(session:VoiceUploadSession):Promise<void> {
         return new Promise<void>((resolve, reject)=>{
-            let socket = new WebSocket(session.endpoints.wsURL);
+            let sep = session.endpoints.wsURL.indexOf("?") >= 0 ? "&" : "?";
+            let socket = new WebSocket(session.endpoints.wsURL + sep + "ticket=" + encodeURIComponent(session.ticket || ""));
             session.socket = socket;
             socket.binaryType = "arraybuffer";
             let timer = setTimeout(()=>{
@@ -660,7 +667,8 @@ export default class WebVoiceClient {
             method: "POST",
             headers: {
                 "Content-Type": "application/octet-stream",
-                "X-Request-ID": session.requestID
+                "X-Request-ID": session.requestID,
+                "X-Audio-Ticket": session.ticket
             },
             body: body.slice(0)
         };
@@ -989,9 +997,12 @@ export default class WebVoiceClient {
 
         let generation = this.downloadGeneration;
         let url = this.endpoints.httpBase + "/v1/files/" + encodeURIComponent(voiceID);
-        let download = fetch(url, {
-            method: "GET",
-            cache: "force-cache"
+        let download = ChatTicketManager.getTicket().then((ticket:string)=>{
+            return fetch(url, {
+                method: "GET",
+                cache: "no-store",
+                headers: { "X-Audio-Ticket": ticket }
+            });
         }).then((response:Response)=>{
             if(!response.ok)
                 throw new Error("语音下载失败(" + response.status.toString() + ")");

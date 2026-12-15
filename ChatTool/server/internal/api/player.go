@@ -16,12 +16,20 @@ import (
 	"strings"
 	"time"
 
+	"chattool/internal/directchat"
 	"chattool/internal/security"
 )
 
 type directPlayerSessionRequest struct {
-	EncryptedData string `json:"encryptedData"`
-	Embedded      bool   `json:"embedded,omitempty"`
+	// Ticket 是游戏侧 XuanManager 用服务端密钥签发的短时 dc1 票据，
+	// 取代旧的自述式加密资料；客户端不再持有可用来自称任意玩家的密钥。
+	Ticket   string `json:"ticket"`
+	Embedded bool   `json:"embedded,omitempty"`
+	// 以下字段只用于资料展示（等级/平台/频道），身份字段一律从票据取。
+	Level    playerTextValue `json:"level"`
+	Platform string          `json:"platform"`
+	Channel  string          `json:"channel"`
+	Metadata map[string]any  `json:"metadata"`
 }
 
 type directPlayerPayload struct {
@@ -74,24 +82,26 @@ func (s *Server) handleCreateDirectPlayerSession(w http.ResponseWriter, r *http.
 	if !decodeJSON(w, r, &req, 40<<10) {
 		return
 	}
-	payload, err := decryptPlayerLink(req.EncryptedData, s.cfg.PlayerLinkKey)
+	verifier := directchat.NewTicketVerifier([]byte(s.cfg.DirectTicketKey), 10*time.Minute)
+	user, err := verifier.Verify(r.Context(), strings.TrimSpace(req.Ticket))
 	if err != nil {
-		writeError(w, http.StatusUnauthorized, "INVALID_PLAYER_DATA", "客服入口信息无效，请返回游戏重新进入")
+		writeError(w, http.StatusUnauthorized, "INVALID_PLAYER_DATA", "客服入口票据无效或已过期，请返回游戏重新进入")
 		return
 	}
-	now := time.Now()
-	legacyPayload := payload.IssuedAt == 0
-	if !playerLinkTimestampValid(payload.IssuedAt, now, s.cfg.PlayerLinkTTL) {
-		writeError(w, http.StatusUnauthorized, "PLAYER_DATA_EXPIRED", "客服入口信息已过期，请返回游戏重新进入")
-		return
+	payload := directPlayerPayload{
+		PlayerID:  user.Guuid,
+		Nickname:  firstNonEmpty(user.Name, user.Guuid),
+		AvatarURL: strings.TrimSpace(user.Avatar),
+		Level:     req.Level,
+		Platform:  strings.TrimSpace(req.Platform),
+		Channel:   firstNonEmpty(strings.TrimSpace(req.Channel), "general"),
+		Metadata:  req.Metadata,
 	}
-	playerID := firstNonEmpty(payload.PlayerID, payload.VIPID, payload.Phone)
+	playerID := firstNonEmpty(payload.PlayerID)
 	nickname := firstNonEmpty(payload.Nickname, payload.Name)
-	loginName := strings.TrimSpace(payload.LoginName)
-	payload.AvatarURL = strings.TrimSpace(payload.AvatarURL)
+	loginName := ""
 	level := strings.TrimSpace(string(payload.Level))
-	vip := strings.TrimSpace(string(payload.VIP))
-	payload.Platform = strings.TrimSpace(payload.Platform)
+	vip := ""
 	channelCode, ok := normalizeChannelCode(payload.Channel)
 	if !ok {
 		writeError(w, http.StatusBadRequest, "INVALID_CHANNEL", "客服通道格式不正确")
@@ -121,10 +131,7 @@ func (s *Server) handleCreateDirectPlayerSession(w http.ResponseWriter, r *http.
 	if payload.Metadata == nil {
 		payload.Metadata = map[string]any{}
 	}
-	payload.Metadata["资料来源"] = "游戏客户端（轻量加密，未服务端认证）"
-	if legacyPayload {
-		payload.Metadata["入口版本"] = "旧客户端（无时间戳）"
-	}
+	payload.Metadata["资料来源"] = "服务端票据（短时签名）"
 	metadata, err := json.Marshal(payload.Metadata)
 	if err != nil || len(metadata) > 16<<10 {
 		writeError(w, http.StatusBadRequest, "INVALID_METADATA", "玩家扩展信息过大或格式不正确")

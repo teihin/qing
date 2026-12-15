@@ -163,24 +163,15 @@ func (s *Server) handleChangePasswordOptions(w http.ResponseWriter, _ *http.Requ
 
 func (s *Server) handleChangePlayerLoginPassword(w http.ResponseWriter, r *http.Request) {
 	setRegistrationCORS(w)
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16))
-	decoder.DisallowUnknownFields()
-	var body playerPasswordChangeRequest
-	if err := decoder.Decode(&body); err != nil {
-		writePlayerCode(w, http.StatusOK, codeBadParameters, "参数格式错误")
-		return
-	}
-	ctx, cancel := context.WithTimeout(r.Context(), 6*time.Second)
-	defer cancel()
-	code, message := s.changeLoginPasswordCore(ctx, body.Account, body.PayPwd, body.NewPwd, clientIP(r))
-	writePlayerCode(w, http.StatusOK, code, message)
+	// HTTP 明文改密已下线：只允许通过 /api/game/pwd-ws 的加密帧提交。
+	writeError(w, http.StatusGone, "CLIENT_UPGRADE_REQUIRED", "请更新客户端后通过安全通道修改密码")
 }
 
-// changeLoginPasswordCore 是改密的核心逻辑，HTTP 与 WS 安全通道共用。
+// changeLoginPasswordCore 是改密的核心逻辑，仅由 WS 安全通道调用。
 //
 // 身份核验只依赖交易密码（payPwd）：登录密码可能已经忘了，用它做凭据没有意义。
 // 返回 (业务码, 提示文案)，由调用方决定怎么回给客户端。
-func (s *Server) changeLoginPasswordCore(ctx context.Context, rawAccount, payPwd, newPwd, ip string) (int, string) {
+func (s *Server) changeLoginPasswordCore(ctx context.Context, rawAccount, payPwd, newPwd, ip, clientKey string) (int, string) {
 	account := strings.TrimSpace(rawAccount)
 	if !playerAccountPattern.MatchString(account) || strings.TrimSpace(payPwd) == "" {
 		return codeBadParameters, "参数格式错误"
@@ -191,7 +182,11 @@ func (s *Server) changeLoginPasswordCore(ctx context.Context, rawAccount, payPwd
 
 	now := time.Now()
 	accountKey := "account:" + account
-	ipKey := "ip:" + ip
+	// 高防后面拿不到真实用户 IP，按设备公钥哈希限流；缺失时退回账号维度。
+	if strings.TrimSpace(clientKey) == "" {
+		clientKey = "account:" + strings.ToLower(account)
+	}
+	ipKey := "client:" + clientKey
 	if s.passwordAccountLimiter.blocked(accountKey, now) || s.passwordIPLimiter.blocked(ipKey, now) {
 		s.logger.Warn("change-login-password rate limited", "account", account, "ip", ip)
 		s.auditPlayerPasswordChange(ctx, account, "", codeRateLimited, "请求过于频繁", ip)

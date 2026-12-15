@@ -25,6 +25,7 @@ import panelBossPlayerInfo from "./panelBossPlayerInfo";
 import panelInitTradePwd from "./panelInitTradePwd";
 import { resolveRoomClubId, withRoomClubId } from "../logic/RoomClubContext";
 import DirectChatManager from "../logic/DirectChatManager";
+import PasswordSecureClient from "../logic/PasswordSecureClient";
 
 var KBEngine = require("kbengine");
 
@@ -268,7 +269,6 @@ export default class panelMain extends UIPanelViewBase {
     private bNeedInitJYPwd:boolean = false;  //是否需要初始化交易密码
     // 修改交易密码改为用登录密码核验：走后台 HTTP 接口，不再用游戏服旧密码协议。
     private payPasswordSubmitting:boolean = false;
-    private payPasswordRequest:XMLHttpRequest = null;
     private scrollCFNotify:ScrollViewEx = null; //惩罚公告列表
 
     private pendingAvatarIndex:string = ""; //等待服务端回写的首次/兼容头像序号
@@ -2460,6 +2460,7 @@ export default class panelMain extends UIPanelViewBase {
     private strLastMMSMask:string = "";
 
     // 修改交易密码：后台用登录密码核验身份，再调游戏服写入新交易密码。
+    // HTTP 明文接口已关闭，统一走 /api/game/pwd-ws 的加密安全通道。
     private SubmitPayPasswordChange(strLoginPwd:string, strNewPwd:string)
     {
         const account = GameDataManager.getAccount();
@@ -2468,57 +2469,34 @@ export default class panelMain extends UIPanelViewBase {
             UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,"登录状态异常，请重新登录");
             return;
         }
+        const loginName = GameDataManager.getInstance().strLastUserName ||
+            String(cc.sys.localStorage.getItem("unionid") || "");
+        if(loginName === "")
+        {
+            UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,"登录状态异常，请重新登录");
+            return;
+        }
         this.payPasswordSubmitting = true;
-        let request = new XMLHttpRequest();
-        this.payPasswordRequest = request;
-        let completed = false;
-        let finish = (message:string,ok:boolean)=>{
-            if(completed)
-                return;
-            completed = true;
-            this.payPasswordRequest = null;
+        PasswordSecureClient.changePayPassword({
+            account: loginName,
+            playerId: account.guuid.toString(),
+            loginPassword: strLoginPwd,
+            newPayPassword: strNewPwd
+        }, (result) => {
             this.payPasswordSubmitting = false;
-            if(ok)
+            if(result.ok)
             {
                 this.ClearTransactionPasswordInputs();
                 let panel = this.node.getChildByName("修改交易密码");
                 if(panel != null)
                     panel.active = false;
-                UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,message);
+                UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,"交易密码修改成功！");
                 return;
             }
+            let message = result.error != null && result.error.message != null && result.error.message !== ""
+                ? result.error.message : "修改失败，请稍后再试";
             UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,message);
-        };
-        request.onreadystatechange = ()=>{
-            if(request.readyState !== 4)
-                return;
-            let payload:any = null;
-            try{ payload = JSON.parse(request.responseText); }catch(e){ payload = null; }
-            if(payload == null)
-            {
-                finish("无法连接服务器，请检查网络后重试",false);
-                return;
-            }
-            // 与后台统一使用 ok/data 信封
-            if(payload.ok === true)
-            {
-                finish("交易密码修改成功！",true);
-                return;
-            }
-            let message:string = payload.error != null && payload.error.message != null ? payload.error.message : "";
-            if(message === "") message = "修改失败，请稍后再试";
-            finish(message,false);
-        };
-        request.onerror = ()=>finish("无法连接服务器，请检查网络后重试",false);
-        request.ontimeout = ()=>finish("请求超时，请稍后再试",false);
-        request.open("POST",ConfigManager.getInstance().changePayPasswordUrl,true);
-        request.timeout = 15000;
-        request.setRequestHeader("Content-Type","application/json");
-        request.send(JSON.stringify({
-            player_id:account.guuid.toString(),
-            login_pwd:strLoginPwd,
-            new_pay_pwd:strNewPwd
-        }));
+        });
     }
 
     private ClearTransactionPasswordInputs()

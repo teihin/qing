@@ -52,6 +52,11 @@ func (s *Server) handleRegistrationWS(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if !s.allowWSHandshake(s.regHandshakeGate) {
+		w.Header().Set("Retry-After", "1")
+		http.Error(w, "busy", http.StatusTooManyRequests)
+		return
+	}
 	select {
 	case s.regConnSem <- struct{}{}:
 		defer func() { <-s.regConnSem }()
@@ -151,11 +156,13 @@ func (s *Server) handleRegistrationWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	powRequired := !session.ClientProofOK()
 	if err := conn.WriteJSON(regsecure.Ready{
-		Type:  "ready",
-		V:     regsecure.Version,
-		Trust: session.Trust(),
-		Time:  time.Now().Unix(),
+		Type:        "ready",
+		V:           regsecure.Version,
+		Trust:       session.Trust(),
+		Time:        time.Now().Unix(),
+		PowRequired: &powRequired,
 	}); err != nil {
 		return
 	}
@@ -231,7 +238,7 @@ func (s *Server) handleRegistrationWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.registrationCaptchaEnabled(ctx) {
-		if code := s.checkRegistrationCaptcha(payload.CaptchaID, payload.CaptchaOffset, payload.CaptchaElapsed, payload.CaptchaTrack); code != "" {
+		if code := s.checkRegistrationCaptchaOwned(payload.CaptchaID, payload.CaptchaOffset, payload.CaptchaElapsed, payload.CaptchaTrack, captchaOwner(session.DevicePubHash(), session.Account())); code != "" {
 			s.writeSecureError(conn, session, code, captchaErrorMessage(code))
 			return
 		}

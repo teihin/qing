@@ -61,65 +61,74 @@ func validatePayPasswordChange(playerID, loginPwd, newPayPwd string) (int, strin
 
 func (s *Server) handleChangePlayerPayPassword(w http.ResponseWriter, r *http.Request) {
 	setRegistrationCORS(w)
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16))
-	decoder.DisallowUnknownFields()
-	var body playerPayPasswordChangeRequest
-	if err := decoder.Decode(&body); err != nil {
-		writePlayerCode(w, http.StatusOK, codeBadParameters, "参数格式错误")
-		return
-	}
+	// HTTP 明文改密已下线：交易密码只允许通过 /api/game/pwd-ws 的加密帧提交。
+	writeError(w, http.StatusGone, "CLIENT_UPGRADE_REQUIRED", "请更新客户端后通过安全通道修改交易密码")
+}
 
-	playerID := strings.TrimSpace(body.PlayerID)
-	loginPwd := body.LoginPwd
-	newPayPwd := body.NewPayPwd
+// changePayPasswordCore 修改交易密码，仅由 WS 安全通道调用。
+//
+// account 是登录账号（已由 WS 握手绑定），playerID 是游戏角色 guuid。
+// 两者必须对应同一个玩家，避免拿自己的会话去改别人的交易密码。
+// 身份核验：player_wxpwd 比对登录密码；写交易密码仍走游戏服并回读确认。
+func (s *Server) changePayPasswordCore(ctx context.Context, rawAccount, rawPlayerID, loginPwd, newPayPwd, ip, clientKey string) (int, string) {
+	account := strings.TrimSpace(rawAccount)
+	playerID := strings.TrimSpace(rawPlayerID)
+	if account == "" {
+		return codeBadParameters, "参数格式错误"
+	}
 	if code, message := validatePayPasswordChange(playerID, loginPwd, newPayPwd); code != codePasswordOK {
-		writePlayerCode(w, http.StatusOK, code, message)
-		return
+		return code, message
 	}
 
 	now := time.Now()
-	ip := clientIP(r)
 	accountKey := "pay-" + playerID
-	ipKey := "pay-ip-" + ip
+	// 高防后无真实客户端 IP：按设备公钥哈希限流，缺失时退回账号维度。
+	if strings.TrimSpace(clientKey) == "" {
+		clientKey = "account:" + strings.ToLower(account)
+	}
+	ipKey := "pay-client-" + clientKey
 	if s.passwordAccountLimiter.blocked(accountKey, now) || s.passwordIPLimiter.blocked(ipKey, now) {
 		s.logger.Warn("change-pay-password rate limited", "player_id", playerID, "ip", ip)
-		s.auditPlayerPayPasswordChange(r.Context(), playerID, "", codeRateLimited, "请求过于频繁", ip)
-		writePlayerCode(w, http.StatusOK, codeRateLimited, "请求过于频繁，请稍后再试")
-		return
+		s.auditPlayerPayPasswordChange(ctx, playerID, "", codeRateLimited, "请求过于频繁", ip)
+		return codeRateLimited, "请求过于频繁，请稍后再试"
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
 
+	var storedGUID string
 	var storedLoginPwd sql.NullString
-	err := s.db.QueryRowContext(ctx, `SELECT t.player_wxpwd
+	err := s.db.QueryRowContext(ctx, `SELECT t.player_guuid, t.player_wxpwd
 FROM kbedm.third_marketing_info t
-WHERE t.player_guuid = ? LIMIT 1`, playerID).Scan(&storedLoginPwd)
+WHERE t.player_wxid = ? LIMIT 1`, account).Scan(&storedGUID, &storedLoginPwd)
 	if errors.Is(err, sql.ErrNoRows) {
 		s.passwordAccountLimiter.fail(accountKey, now)
 		s.passwordIPLimiter.fail(ipKey, now)
-		s.auditPlayerPayPasswordChange(r.Context(), playerID, "", codeAccountOrPayPwdWrong, "账号不存在", ip)
-		writePlayerCode(w, http.StatusOK, codeAccountOrPayPwdWrong, "登录密码错误")
-		return
+		s.auditPlayerPayPasswordChange(ctx, playerID, "", codeAccountOrPayPwdWrong, "账号不存在", ip)
+		return codeAccountOrPayPwdWrong, "登录密码错误"
 	}
 	if err != nil {
 		s.logger.Error("change-pay-password lookup failed", "error", err, "player_id", playerID)
-		writePlayerCode(w, http.StatusInternalServerError, codeBadParameters, "服务暂时不可用，请稍后再试")
-		return
+		return codeBadParameters, "服务暂时不可用，请稍后再试"
+	}
+	if strings.TrimSpace(storedGUID) != playerID {
+		s.passwordAccountLimiter.fail(accountKey, now)
+		s.passwordIPLimiter.fail(ipKey, now)
+		s.logger.Warn("change-pay-password player mismatch", "player_id", playerID, "ip", ip)
+		s.auditPlayerPayPasswordChange(ctx, playerID, "", codeAccountOrPayPwdWrong, "账号与角色不匹配", ip)
+		return codeAccountOrPayPwdWrong, "登录密码错误"
 	}
 	if !storedLoginPwd.Valid || strings.TrimSpace(storedLoginPwd.String) == "" {
 		s.logger.Warn("change-pay-password login password missing", "player_id", playerID, "ip", ip)
-		s.auditPlayerPayPasswordChange(r.Context(), playerID, "", codeAccountOrPayPwdWrong, "登录密码缺失", ip)
-		writePlayerCode(w, http.StatusOK, codeAccountOrPayPwdWrong, "登录密码错误")
-		return
+		s.auditPlayerPayPasswordChange(ctx, playerID, "", codeAccountOrPayPwdWrong, "登录密码缺失", ip)
+		return codeAccountOrPayPwdWrong, "登录密码错误"
 	}
 	if !strings.EqualFold(md5Hex(loginPwd), strings.TrimSpace(storedLoginPwd.String)) {
 		s.passwordAccountLimiter.fail(accountKey, now)
 		s.passwordIPLimiter.fail(ipKey, now)
 		s.logger.Warn("change-pay-password login password mismatch", "player_id", playerID, "ip", ip)
-		s.auditPlayerPayPasswordChange(r.Context(), playerID, "", codeAccountOrPayPwdWrong, "登录密码错误", ip)
-		writePlayerCode(w, http.StatusOK, codeAccountOrPayPwdWrong, "登录密码错误")
-		return
+		s.auditPlayerPayPasswordChange(ctx, playerID, "", codeAccountOrPayPwdWrong, "登录密码错误", ip)
+		return codeAccountOrPayPwdWrong, "登录密码错误"
 	}
 
 	result, err := s.callGameCommand(ctx, "异步_设置_玩家_属性", map[string]any{
@@ -130,29 +139,26 @@ WHERE t.player_guuid = ? LIMIT 1`, playerID).Scan(&storedLoginPwd)
 	})
 	if err != nil {
 		s.logger.Error("change-pay-password game command failed", "error", err, "player_id", playerID)
-		writePlayerCode(w, http.StatusInternalServerError, codeBadParameters, "服务暂时不可用，请稍后再试")
-		return
+		return codeBadParameters, "服务暂时不可用，请稍后再试"
 	}
 	if result.RetCode != gameRetCodeOK && result.RetCode != gameRetCodeOK2 {
 		s.logger.Warn("change-pay-password game command rejected", "player_id", playerID, "ret_code", result.RetCode)
-		s.auditPlayerPayPasswordChange(r.Context(), playerID, "", codeBadParameters, fmt.Sprintf("游戏服拒绝 ret_code=%d", result.RetCode), ip)
-		writePlayerCode(w, http.StatusOK, codeBadParameters, "修改失败，请稍后再试")
-		return
+		s.auditPlayerPayPasswordChange(ctx, playerID, "", codeBadParameters, fmt.Sprintf("游戏服拒绝 ret_code=%d", result.RetCode), ip)
+		return codeBadParameters, "修改失败，请稍后再试"
 	}
 
 	// 游戏服是异步落库的，回读确认后再给玩家成功提示，避免"提示成功但密码没变"。
 	if err := s.waitForPlayerPayPassword(ctx, playerID, newPayPwd); err != nil {
 		s.logger.Error("change-pay-password readback failed", "error", err, "player_id", playerID)
-		s.auditPlayerPayPasswordChange(r.Context(), playerID, "", codeBadParameters, "回读未生效", ip)
-		writePlayerCode(w, http.StatusOK, codeBadParameters, "修改未生效，请稍后再试")
-		return
+		s.auditPlayerPayPasswordChange(ctx, playerID, "", codeBadParameters, "回读未生效", ip)
+		return codeBadParameters, "修改未生效，请稍后再试"
 	}
 
 	s.passwordAccountLimiter.succeed(accountKey)
 	s.passwordIPLimiter.succeed(ipKey)
 	s.logger.Info("change-pay-password ok", "player_id", playerID, "ip", ip)
-	s.auditPlayerPayPasswordChange(r.Context(), playerID, playerID, codePasswordOK, "修改成功", ip)
-	writePlayerCode(w, http.StatusOK, codePasswordOK, "ok")
+	s.auditPlayerPayPasswordChange(ctx, playerID, playerID, codePasswordOK, "修改成功", ip)
+	return codePasswordOK, "ok"
 }
 
 func (s *Server) waitForPlayerPayPassword(ctx context.Context, playerID, password string) error {

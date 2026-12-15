@@ -469,58 +469,6 @@ export default class panelLogin extends UIPanelViewBase {
             });
     }
 
-    // 保留旧实现作为对照，不再被调用（接入安全通道后 HTTP 版本已下线）。
-    private requestResetPasswordHttpLegacy(params:{[key:string]:string})
-    {
-        let request = new XMLHttpRequest();
-        let completed = false;
-        this._resetRequest = request;
-        let finish = (message:string,ok:boolean)=>{
-            if(completed)
-                return;
-            completed = true;
-            this._resetRequest = null;
-            this._resetSubmitting = false;
-            if(ok)
-            {
-                this.closeResetPanel();
-                UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,message);
-                return;
-            }
-            UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,message);
-        };
-        request.onreadystatechange = ()=>{
-            if(request.readyState !== 4)
-                return;
-            let payload:any = null;
-            try{ payload = JSON.parse(request.responseText); }catch(e){ payload = null; }
-            if(payload == null)
-            {
-                finish("无法连接服务器，请检查网络后重试",false);
-                return;
-            }
-            // 与后台统一使用 ok/data 信封
-            if(payload.ok === true)
-            {
-                finish("登录密码修改成功，请使用新密码登录",true);
-                return;
-            }
-            let message:string = payload.error != null && payload.error.message != null ? payload.error.message : "";
-            if(message === "") message = "修改失败，请稍后再试";
-            finish(message,false);
-        };
-        request.onerror = ()=>finish("无法连接服务器，请检查网络后重试",false);
-        request.ontimeout = ()=>finish("请求超时，请稍后再试",false);
-        request.open("POST",ConfigManager.getInstance().changeLoginPasswordUrl,true);
-        request.timeout = 12000;
-        request.setRequestHeader("Content-Type","application/json");
-        request.send(JSON.stringify({
-            account:params["loginName"],
-            pay_pwd:params["tradePassword"],
-            new_pwd:params["password"]
-        }));
-    }
-
     private openRegisterPanel()
     {
         this.resetRegistration();
@@ -573,7 +521,8 @@ export default class panelLogin extends UIPanelViewBase {
     {
         if(!this.registrationActive(attempt)) return;
         this.resetRegistration();
-        this.showRegisterStatus(message,true);
+        this.hideRegisterStatus();
+        UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,message);
     }
 
     private closeRegisterPanel()
@@ -679,7 +628,6 @@ export default class panelLogin extends UIPanelViewBase {
                 this.resetRegistration();
                 this._registerAntiTheftToggle.isChecked = false;
                 let message = identity.message || "当前设备无法稳定保存设备标识，不能开启防盗号";
-                this.showRegisterStatus(message,true);
                 UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,message);
                 return;
             }
@@ -712,9 +660,11 @@ export default class panelLogin extends UIPanelViewBase {
 
     private showRegisterError(message:string,editBox:cc.EditBox)
     {
-        this.showRegisterStatus(message,true);
         if(editBox != null)
             editBox.blur();
+        // 输入格式错误统一用弹窗提示，不在表单上留一行行内文字。
+        this.hideRegisterStatus();
+        UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,message);
     }
 
     private blurRegisterInputs()
@@ -773,7 +723,7 @@ export default class panelLogin extends UIPanelViewBase {
                     return;
                 }
                 this.requestRegister(data,answer,attempt);
-            });
+            }, data.loginName, data.deviceId == null ? "" : data.deviceId);
         }
         catch(error)
         {
@@ -785,63 +735,8 @@ export default class panelLogin extends UIPanelViewBase {
     {
         if(!this.registrationActive(attempt))
             return;
-        this._registerTimer = setTimeout(()=>{
-            this.registrationFailed(attempt,"注册验证准备超时，请重试");
-        },45000);
-        this.CheckCaptchaRequirement((required:boolean)=>{
-            if(!this.registrationActive(attempt))
-                return;
-            this.clearRegisterTimer();
-            if(!required)
-            {
-                this.requestRegister(data,null,attempt);
-                return;
-            }
-            this.showRegisterCaptcha(data,attempt,"请完成滑动验证");
-        });
-    }
-
-    /** 查后台开关：返回 true 表示本次注册必须先过滑动验证。 */
-    private CheckCaptchaRequirement(done:(required:boolean)=>void):void
-    {
-        let request = new XMLHttpRequest();
-        let finished = false;
-        let finish = (required:boolean)=>{
-            if(finished)
-                return;
-            finished = true;
-            done(required);
-        };
-        request.onreadystatechange = ()=>{
-            if(request.readyState !== 4)
-                return;
-            let required = false;
-            try
-            {
-                let parsed = JSON.parse(request.responseText);
-                if(parsed != null && parsed.ok === true && parsed.data != null && typeof parsed.data.captchaRequired === "boolean")
-                    required = parsed.data.captchaRequired;
-                else
-                    return finish(true);
-            }
-            catch(error)
-            {
-                return finish(true);
-            }
-            finish(required);
-        };
-        request.onerror = ()=>finish(true);
-        request.ontimeout = ()=>finish(true);
-        try
-        {
-            request.open("GET",ConfigManager.getInstance().registrationConfigUrl,true);
-            request.timeout = 8000;
-            request.send();
-        }
-        catch(error)
-        {
-            finish(true);
-        }
+        // 是否需要滑动验证由 /captcha-ws 在握手后的加密帧里返回，不再请求 HTTP 配置。
+        this.showRegisterCaptcha(data,attempt,"请完成滑动验证");
     }
 
     /**
@@ -970,7 +865,7 @@ export default class panelLogin extends UIPanelViewBase {
             if(result.networkError === true && (code === "NETWORK" || code === "TIMEOUT" || code === "DISCONNECTED"))
                 errorMessage = "无法连接注册服务器，请检查网络后重试";
             this.resetRegistration();
-            this.showRegisterStatus(errorMessage,true);
+            this.hideRegisterStatus();
             UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,errorMessage);
         });
     }

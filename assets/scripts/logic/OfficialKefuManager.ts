@@ -2,6 +2,7 @@ import Tool from "../common/Tool";
 import GameDataManager from "../GameDataManager";
 import { KEFU_CHAT_HTTP_BASE, WEB_KEFU_CHAT_HTTP_BASE } from "../common/GameDef";
 import { DirectAttachment, DirectChatError, DirectMessage, DirectPickedImage } from "./DirectChatManager";
+import ChatTicketManager from "./ChatTicketManager";
 
 const OFFICIAL_CHANNEL = "general";
 const MEDIA_URL_TTL = 20 * 60 * 1000;
@@ -74,21 +75,21 @@ export default class OfficialKefuManager
         this.guuid = guuid;
 
         let account = GameDataManager.getAccount();
-        let playerInfo:any = {
-            playerId: guuid,
-            nickname: account.name,
-            level: account.level,
-            platform: cc.sys.os === cc.sys.OS_IOS ? "ios" : (cc.sys.os === cc.sys.OS_ANDROID ? "android" : "web"),
-            channel: OFFICIAL_CHANNEL,
-            metadata: {
-                "角色": account.role || "",
-                "当前房间": account.roomID || "",
-                "客服入口": "官方客服"
-            },
-            ts: Math.floor(Date.now() / 1000)
-        };
-        let encryptedData = Tool.encrypt(JSON.stringify(playerInfo),"");
-        return this.Send("POST","/api/player/session",{ encryptedData:encryptedData, embedded:true },true)
+        return ChatTicketManager.getTicket().then((ticket:string)=>{
+            // 身份由服务端签名票据决定；这里只附带展示资料，不再上传可由客户端伪造的加密身份。
+            return this.Send("POST","/api/player/session",{
+                ticket:ticket,
+                embedded:true,
+                level:account.level,
+                platform:cc.sys.os === cc.sys.OS_IOS ? "ios" : (cc.sys.os === cc.sys.OS_ANDROID ? "android" : "web"),
+                channel:OFFICIAL_CHANNEL,
+                metadata:{
+                    "角色": account.role || "",
+                    "当前房间": account.roomID || "",
+                    "客服入口": "官方客服"
+                }
+            },true);
+        })
             .then((data:any)=>{
                 this.token = String(data.embeddedToken || "");
                 this.sessionRef = String(data.sessionRef || "");

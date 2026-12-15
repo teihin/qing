@@ -19,14 +19,15 @@ import (
 // 与客服接口的关系：共用一个 Go 进程和同一份配置，但使用独立路由前缀、
 // 独立令牌、独立数据表，互不影响。
 type Handler struct {
-	service        *Service
-	logger         *slog.Logger
-	loginLimiter   *ipLimiter
-	uploadLimiter  *ipLimiter
-	realtime       *realtimeHub
-	allowedOrigins []string
-	wsTicketMu     sync.Mutex
-	wsTickets      map[string]wsTicket
+	service            *Service
+	logger             *slog.Logger
+	loginLimiter       *ipLimiter
+	loginGlobalLimiter *ipLimiter
+	uploadLimiter      *ipLimiter
+	realtime           *realtimeHub
+	allowedOrigins     []string
+	wsTicketMu         sync.Mutex
+	wsTickets          map[string]wsTicket
 	// hostedNotifier 由客服进程注入：托管账号收到消息时推送到客服工作台。
 	hostedNotifier func(HostedMessageNotice)
 }
@@ -58,13 +59,14 @@ func NewHandler(service *Service, logger *slog.Logger, origins ...[]string) *Han
 		allowedOrigins = append([]string(nil), origins[0]...)
 	}
 	return &Handler{
-		service:        service,
-		logger:         logger,
-		loginLimiter:   newIPLimiter(30, time.Minute),
-		uploadLimiter:  newIPLimiter(60, time.Minute),
-		realtime:       newRealtimeHub(),
-		allowedOrigins: allowedOrigins,
-		wsTickets:      make(map[string]wsTicket),
+		service:            service,
+		logger:             logger,
+		loginLimiter:       newIPLimiter(30, time.Minute),
+		loginGlobalLimiter: newIPLimiter(1200, time.Minute),
+		uploadLimiter:      newIPLimiter(60, time.Minute),
+		realtime:           newRealtimeHub(),
+		allowedOrigins:     allowedOrigins,
+		wsTickets:          make(map[string]wsTicket),
 	}
 }
 
@@ -154,29 +156,26 @@ func (h *Handler) handleWSTicket(w http.ResponseWriter, r *http.Request, session
 // ---------------- 会话 ----------------
 
 func (h *Handler) handleCreateSession(w http.ResponseWriter, r *http.Request) {
-	if !h.loginLimiter.Allow(clientIP(r)) {
+	// 高防后所有玩家共享出口 IP，不能按 clientIP 限流；这里只做高水位全局兜底，
+	// 真正的单玩家频率在票据验签拿到 guuid 后判断。
+	if !h.loginGlobalLimiter.Allow("global") {
 		writeDirectJSON(w, http.StatusTooManyRequests, nil, errRateLimited)
 		return
 	}
 	var body struct {
 		Ticket string `json:"ticket"`
-		// Payload 是与客服入口同格式的轻量加密资料（AES + ts）。
-		// 一期游戏客户端没有正式票据时走这条路，服务端解密后才知道 guuid。
-		Payload string `json:"payload"`
 	}
 	if !decodeDirectJSON(w, r, &body, 64<<10) {
 		return
 	}
-	var token string
-	var session Session
-	var err error
-	if strings.TrimSpace(body.Payload) != "" {
-		token, session, err = h.service.CreateLinkSession(r.Context(), body.Payload)
-	} else {
-		token, session, err = h.service.CreateSession(r.Context(), body.Ticket)
-	}
+	// 只接受服务端签发的短时 HMAC 票据；旧的客户端自述 payload 入口已关闭。
+	token, session, err := h.service.CreateSession(r.Context(), body.Ticket)
 	if err != nil {
 		writeDirectError(w, err)
+		return
+	}
+	if !h.loginLimiter.Allow("guuid:" + session.Guuid) {
+		writeDirectJSON(w, http.StatusTooManyRequests, nil, errRateLimited)
 		return
 	}
 	writeDirectData(w, http.StatusOK, map[string]any{
@@ -516,7 +515,8 @@ func (h *Handler) handleCreateAttachment(w http.ResponseWriter, r *http.Request,
 }
 
 func (h *Handler) handleUploadAttachment(w http.ResponseWriter, r *http.Request, session Session) {
-	if !h.uploadLimiter.Allow(clientIP(r)) {
+	// 按已认证玩家限流，不再把高防出口 IP 当作玩家身份。
+	if !h.uploadLimiter.Allow("guuid:" + session.Guuid) {
 		writeDirectJSON(w, http.StatusTooManyRequests, nil, errRateLimited)
 		return
 	}

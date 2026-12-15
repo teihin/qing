@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"xuanmanager/internal/regsecure"
 	"xuanmanager/internal/realtime"
+	"xuanmanager/internal/regsecure"
 )
 
 // wsChangePwdPayload 是加密帧里的改密请求。
@@ -16,23 +16,37 @@ import (
 // 与 HTTP 版本字段一一对应，只是换到加密通道里传，
 // 避免交易密码在明文 HTTP 上裸奔。
 type wsChangePwdPayload struct {
+	// Action 为空时按旧客户端处理，视为修改登录密码。
+	Action  string `json:"action"`
 	Account string `json:"account"`
 	PayPwd  string `json:"payPwd"`
 	NewPwd  string `json:"newPwd"`
-	PowNonce string `json:"powNonce"`
+	// 修改交易密码使用：playerId 为玩家 guuid，loginPwd 为登录密码，
+	// newPayPwd 为新交易密码。登录名仍放在 Account，用于和握手会话绑定。
+	PlayerID  string `json:"playerId"`
+	LoginPwd  string `json:"loginPwd"`
+	NewPayPwd string `json:"newPayPwd"`
+	PowNonce  string `json:"powNonce"`
 }
+
+const (
+	passwordWSActionLogin      = "changeLoginPassword"
+	passwordWSActionPay        = "changePayPassword"
+	passwordWSActionChatTicket = "issueChatTicket"
+)
 
 // handlePasswordWS 是改密的安全通道，复用注册那套握手与加密。
 //
 // 协议（与 /api/game/reg-ws 完全一致）：
-//   hello(明文 JSON) -> hello_ack(签名) -> auth(HMAC+设备签名) -> ready
-//   之后改密字段走 AES-GCM 数据帧。
+//
+//	hello(明文 JSON) -> hello_ack(签名) -> auth(HMAC+设备签名) -> ready
+//	之后改密字段走 AES-GCM 数据帧。
 //
 // 与注册的两点差异：
 //  1. AttestMode 用 optional 而不是 required —— 改密常发生在换机场景，
 //     强制设备绑定会把"换手机后想改密码"的正常玩家挡在门外；
-//  2. 仍然 RequireClientProof，要求 hello.proof（构建密钥 HMAC），
-//     把自制客户端挡在外面——这是不依赖设备身份的通用门槛。
+//  2. 与注册同样校验 hello.proof（构建密钥 HMAC）和设备签名，
+//     把自制客户端和刷连接脚本挡在外面；AttestMode=optional 只为兼容换机改密。
 //
 // 失败一律关闭连接，不回具体原因（与注册一致，不给探测者信息）。
 func (s *Server) handlePasswordWS(w http.ResponseWriter, r *http.Request) {
@@ -40,13 +54,20 @@ func (s *Server) handlePasswordWS(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	// 与注册共用连接配额，避免两条通道互相挤占。
-	select {
-	case s.regConnSem <- struct{}{}:
-		defer func() { <-s.regConnSem }()
-	default:
-		http.Error(w, "busy", http.StatusServiceUnavailable)
+	if !s.allowWSHandshake(s.pwdHandshakeGate) {
+		w.Header().Set("Retry-After", "1")
+		http.Error(w, "busy", http.StatusTooManyRequests)
 		return
+	}
+	// 改密有自己的连接配额，注册的连接洪泛影响不到改密，反之亦然。
+	if s.pwdConnSem != nil {
+		select {
+		case s.pwdConnSem <- struct{}{}:
+			defer func() { <-s.pwdConnSem }()
+		default:
+			http.Error(w, "busy", http.StatusServiceUnavailable)
+			return
+		}
 	}
 
 	conn, err := realtime.Upgrade(w, r)
@@ -57,23 +78,15 @@ func (s *Server) handlePasswordWS(w http.ResponseWriter, r *http.Request) {
 	s.logger.Info("password ws upgrade", "remote", clientIP(r), "ua", r.UserAgent())
 
 	_ = conn.SetReadDeadline(time.Now().Add(15 * time.Second))
+	secrets, requireProof := s.registrationClientSecrets(r.Context())
 	session, err := regsecure.NewServerSession(s.regSigner, regsecure.Config{
-		PowDifficulty:      s.cfg.RegPowDifficulty,
-		ClockSkew:          time.Minute,
+		PowDifficulty: s.cfg.RegPowDifficulty,
+		ClockSkew:     time.Minute,
 		// 改密不强制设备证明：换机是正常场景。
-		AttestMode:         "optional",
-		// 不传 ClientSecrets —— 这是关键，不是笔误。
-		//
-		// regsecure v3 的证明校验写死在 HandleAuth 里：
-		//     if s.version >= 3 && len(s.cfg.ClientSecrets) > 0 { ... 校验 proof ... }
-		// 它只看「有没有配置密钥」，完全不看 RequireClientProof。
-		// 所以想让网页版（拿不到 build_secret）能改密，只能不传密钥，
-		// 单纯把 RequireClientProof 设成 false 没有任何效果。
-		//
-		// 取舍：改密的真正门槛是「知道交易密码」+ 5 次/小时限流（账号+IP 双维度），
-		// 不依赖构建证明；而传输层加密已经把交易密码从明文 HTTP 里保护出来了。
-		ClientSecrets:      nil,
-		RequireClientProof: false,
+		AttestMode: "optional",
+		// 与注册使用同一套已发布客户端构建密钥；本机调试用 RegDebugSecret 生成 proof。
+		ClientSecrets:      secrets,
+		RequireClientProof: requireProof,
 	})
 	if err != nil {
 		return
@@ -130,34 +143,82 @@ func (s *Server) handlePasswordWS(w http.ResponseWriter, r *http.Request) {
 		s.logger.Warn("password ws payload invalid", "error", err, "remote", clientIP(r))
 		return
 	}
-	if strings.TrimSpace(payload.Account) == "" || strings.TrimSpace(payload.PayPwd) == "" ||
-		strings.TrimSpace(payload.NewPwd) == "" {
+	account := strings.TrimSpace(payload.Account)
+	if account == "" {
 		s.writePasswordWSError(conn, session, codeBadParameters, "参数格式错误")
 		return
 	}
 	// 握手阶段 account 已经过设备签名绑定，加密帧里再传一次用于业务定位。
 	// 两者必须一致，否则可能是拿 A 的会话改 B 的密码。
 	if bound := strings.TrimSpace(session.Account()); bound != "" &&
-		!strings.EqualFold(bound, strings.TrimSpace(payload.Account)) {
+		!strings.EqualFold(bound, account) {
 		s.logger.Warn("password ws account mismatch", "remote", clientIP(r),
-			"bound", shortHash(bound), "payload", shortHash(payload.Account))
+			"bound", shortHash(bound), "payload", shortHash(account))
 		s.writePasswordWSError(conn, session, codeBadParameters, "参数格式错误")
 		return
 	}
 
 	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
 	defer cancel()
-	code, message := s.changeLoginPasswordCore(ctx, payload.Account, payload.PayPwd, payload.NewPwd, clientIP(r))
+	clientKey := session.DevicePubHash()
+	action := strings.TrimSpace(payload.Action)
+	if action == "" {
+		action = passwordWSActionLogin
+	}
+
+	var code int
+	var message string
+	var successMessage string
+	var resultData any
+	switch action {
+	case passwordWSActionLogin:
+		if strings.TrimSpace(payload.PayPwd) == "" || strings.TrimSpace(payload.NewPwd) == "" {
+			s.writePasswordWSError(conn, session, codeBadParameters, "参数格式错误")
+			return
+		}
+		code, message = s.changeLoginPasswordCore(ctx, account, payload.PayPwd, payload.NewPwd, clientIP(r), clientKey)
+		successMessage = "登录密码修改成功"
+	case passwordWSActionPay:
+		if strings.TrimSpace(payload.PlayerID) == "" || strings.TrimSpace(payload.LoginPwd) == "" ||
+			strings.TrimSpace(payload.NewPayPwd) == "" {
+			s.writePasswordWSError(conn, session, codeBadParameters, "参数格式错误")
+			return
+		}
+		code, message = s.changePayPasswordCore(ctx, account, payload.PlayerID, payload.LoginPwd, payload.NewPayPwd, clientIP(r), clientKey)
+		successMessage = "交易密码修改成功"
+	case passwordWSActionChatTicket:
+		if strings.TrimSpace(payload.LoginPwd) == "" {
+			s.writePasswordWSError(conn, session, codeBadParameters, "参数格式错误")
+			return
+		}
+		ticket, expiresAt, ticketCode, ticketMessage := s.issueChatTicketCore(ctx, account, payload.LoginPwd, clientIP(r), clientKey)
+		code, message = ticketCode, ticketMessage
+		if code == codePasswordOK {
+			resultData = map[string]any{
+				"ticket":    ticket,
+				"expiresAt": expiresAt,
+				"expiresIn": int(chatTicketTTL / time.Second),
+			}
+			successMessage = "ok"
+		}
+	default:
+		s.writePasswordWSError(conn, session, codeBadParameters, "参数格式错误")
+		return
+	}
 	if code != codePasswordOK {
 		s.writePasswordWSError(conn, session, code, message)
 		return
 	}
 
-	encoded, err := json.Marshal(map[string]any{
+	response := map[string]any{
 		"ok":      true,
 		"code":    codePasswordOK,
-		"message": "登录密码修改成功",
-	})
+		"message": successMessage,
+	}
+	if resultData != nil {
+		response["data"] = resultData
+	}
+	encoded, err := json.Marshal(response)
 	if err != nil {
 		return
 	}
@@ -166,7 +227,7 @@ func (s *Server) handlePasswordWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = conn.WriteBinary(sealed)
-	s.logger.Info("password ws changed", "remote", clientIP(r), "platform", session.Platform())
+	s.logger.Info("password ws changed", "remote", clientIP(r), "platform", session.Platform(), "action", action)
 }
 
 func (s *Server) writePasswordWSError(conn *realtime.Conn, session *regsecure.ServerSession, code int, message string) {

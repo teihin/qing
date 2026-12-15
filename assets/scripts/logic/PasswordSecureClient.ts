@@ -1,19 +1,11 @@
 /**
- * 改密安全通道（WS + Noise 风格握手 + AES-GCM 帧）。
+ * 改密安全通道（WS + 握手 + AES-GCM 帧）。
  *
  * 与注册通道（RegSecure）共用同一套原生桥 QingRegBridge：
  *   hello -> hello_ack(签名) -> auth(HMAC+设备签名) -> ready -> 加密帧
  *
- * 为什么改密也要走这套：
- *   原来的 HTTP 版本把 account / pay_pwd / new_pwd 明文 POST 出去，
- *   公共 WiFi 下被抓包就等于交易密码泄露。走加密帧后，
- *   即使抓到流量也看不到交易密码。
- *
- * 与注册的差异：
- *   - 服务端 AttestMode=optional，换机也能改密（不强制设备绑定）；
- *   - 仍然要求 hello.proof（构建密钥 HMAC），挡掉自制客户端。
- *
- * 网页端：没有原生桥时直接用 WebCrypto 走同一协议（与 RegSecure 的 JS 路径同源）。
+ * 服务端已下线 HTTP 明文改密接口，登录密码与交易密码都只走这里。
+ * 网页版没有原生桥时走 RegSecure 的 WebCrypto 安全通道，不回退 HTTP。
  */
 
 import { REG_WS_URL, REG_SERVER_PUBKEY } from "../common/GameDef";
@@ -28,9 +20,35 @@ export interface ChangePasswordParams {
     newPassword: string;
 }
 
+export interface ChangePayPasswordParams {
+    /** 登录账号（与握手绑定） */
+    account: string;
+    /** 玩家角色 guuid */
+    playerId: string;
+    /** 当前登录密码 */
+    loginPassword: string;
+    /** 新交易密码 */
+    newPayPassword: string;
+}
+
 export interface ChangePasswordResult {
     ok: boolean;
+    data?: any;
     error?: { code: string; message: string };
+}
+
+export interface ChatTicketParams {
+    account: string;
+    loginPassword: string;
+}
+
+type PasswordAction = "changeLoginPassword" | "changePayPassword" | "issueChatTicket";
+
+interface SecureSubmit {
+    action: PasswordAction;
+    account: string;
+    fields: { [key: string]: string };
+    successMessage: string;
 }
 
 /** 改密端点：与注册同端口，路径不同。 */
@@ -61,52 +79,56 @@ function bytesToHex(bytes: Uint8Array): string {
     return s;
 }
 
+function buildPayload(request: SecureSubmit): any {
+    const payload: any = { action: request.action, account: request.account };
+    for (const key in request.fields) {
+        payload[key] = request.fields[key];
+    }
+    payload.powNonce = "";
+    return payload;
+}
+
 export default class PasswordSecureClient {
-    /**
-     * 通过安全通道修改登录密码。
-     *
-     * @param params 账号 + 交易密码 + 新密码
-     * @param callback 只会回调一次
-     */
-    /**
-     * 网页版实现：走 JS 版安全通道（WebCrypto）。
-     *
-     * 与原生的唯一差别是密码学原语由 WebCrypto 承担，握手与帧格式完全相同，
-     * 服务端不需要区分两种客户端。
-     */
-    private static async changeViaWebCrypto(
-        params: ChangePasswordParams,
-        finish: (result: ChangePasswordResult) => void): Promise<void> {
-        try {
-            const result = await openSecureChannel({
-                url: PWD_WS_URL,
-                account: params.account,
-                buildPayload: () => ({
-                    account: params.account,
-                    payPwd: params.payPassword,
-                    newPwd: params.newPassword,
-                }),
-                // 服务端改密端点不校验 powNonce，跳过以免白算 1-3 秒。
-                skipPow: true,
-            });
-            if (result.ok) {
-                finish({ ok: true });
-                return;
-            }
-            const error = result.error;
-            finish({
-                ok: false,
-                error: {
-                    code: error != null && error.code ? error.code : "CHANGE_FAILED",
-                    message: error != null && error.message ? error.message : "修改失败，请稍后再试",
-                },
-            });
-        } catch (error) {
-            finish({ ok: false, error: { code: "CLIENT_ERROR", message: "改密请求失败，请重试" } });
-        }
+    /** 通过安全通道修改登录密码（账号 + 交易密码 + 新登录密码）。 */
+    static change(params: ChangePasswordParams, callback: (result: ChangePasswordResult) => void): void {
+        PasswordSecureClient.submit({
+            action: "changeLoginPassword",
+            account: params.account,
+            fields: {
+                payPwd: params.payPassword,
+                newPwd: params.newPassword,
+            },
+            successMessage: "登录密码修改成功",
+        }, callback);
     }
 
-    static change(params: ChangePasswordParams, callback: (result: ChangePasswordResult) => void): void {
+    /** 通过安全通道修改交易密码（登录账号 + 玩家 guuid + 登录密码 + 新交易密码）。 */
+    static changePayPassword(params: ChangePayPasswordParams,
+                             callback: (result: ChangePasswordResult) => void): void {
+        PasswordSecureClient.submit({
+            action: "changePayPassword",
+            account: params.account,
+            fields: {
+                playerId: params.playerId,
+                loginPwd: params.loginPassword,
+                newPayPwd: params.newPayPassword,
+            },
+            successMessage: "交易密码修改成功",
+        }, callback);
+    }
+
+    /** 核验登录密码后向游戏服（XuanManager）申请短时客服/直聊/语音票据。 */
+    static issueChatTicket(params: ChatTicketParams,
+                           callback: (result: ChangePasswordResult) => void): void {
+        PasswordSecureClient.submit({
+            action: "issueChatTicket",
+            account: params.account,
+            fields: { loginPwd: params.loginPassword },
+            successMessage: "ok",
+        }, callback);
+    }
+
+    private static submit(request: SecureSubmit, callback: (result: ChangePasswordResult) => void): void {
         let finished = false;
         const finish = (result: ChangePasswordResult) => {
             if (finished) return;
@@ -158,10 +180,8 @@ export default class PasswordSecureClient {
         const hello = call("Hello", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
             REG_SERVER_PUBKEY, "", platform, "8.0.0");
         if (hello === "") {
-            // 原生桥不可用（网页版）：走 JS 实现的同一套通道，
-            // 协议完全一致，只是密码学原语由 WebCrypto 承担。
-            // 绝不回退明文 HTTP——那等于把交易密码重新暴露出去。
-            void PasswordSecureClient.changeViaWebCrypto(params, finish);
+            // 原生桥不可用（网页版）：走 JS 实现的同一套通道。
+            void PasswordSecureClient.submitViaWebCrypto(request, finish);
             return;
         }
 
@@ -183,10 +203,10 @@ export default class PasswordSecureClient {
                     return;
                 }
                 if (message.kind === "hello_ack") {
-                    // Hello 时传的是空 deviceId，Ack 的 account 参数要传真实账号，
+                    // Hello 时传的是空 deviceId，Ack 的 account 参数传真实账号，
                     // 服务端用它绑定会话与业务账号，避免拿 A 的会话改 B 的密码。
                     const auth = call("Ack", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
-                        event.data, params.account);
+                        event.data, request.account);
                     if (auth === "") {
                         fail("native_ack_failed", "身份校验失败，请重试");
                         return;
@@ -195,13 +215,7 @@ export default class PasswordSecureClient {
                     return;
                 }
                 if (message.kind === "ready") {
-                    const payload = {
-                        account: params.account,
-                        payPwd: params.payPassword,
-                        newPwd: params.newPassword,
-                        powNonce: "",
-                    };
-                    const frame = call("Seal", "(Ljava/lang/String;)Ljava/lang/String;", JSON.stringify(payload));
+                    const frame = call("Seal", "(Ljava/lang/String;)Ljava/lang/String;", JSON.stringify(buildPayload(request)));
                     if (frame === "") {
                         fail("native_seal_failed", "加密失败，请重试");
                         return;
@@ -226,7 +240,7 @@ export default class PasswordSecureClient {
             try { socket.close(); } catch (error) { /* ignore */ }
 
             if (parsed != null && parsed.ok === true) {
-                finish({ ok: true });
+                finish({ ok: true, data: parsed.data });
                 return;
             }
             const error = parsed != null ? parsed.error : null;
@@ -238,5 +252,40 @@ export default class PasswordSecureClient {
                 },
             });
         };
+    }
+
+    /**
+     * 网页版实现：走 JS 版安全通道（WebCrypto）。
+     *
+     * 与原生的唯一差别是密码学原语由 WebCrypto 承担，握手与帧格式完全相同，
+     * 服务端不需要区分两种客户端。
+     */
+    private static async submitViaWebCrypto(
+        request: SecureSubmit,
+        finish: (result: ChangePasswordResult) => void): Promise<void> {
+        try {
+            const result = await openSecureChannel({
+                url: PWD_WS_URL,
+                account: request.account,
+                buildPayload: () => buildPayload(request),
+                // 服务端改密端点不校验 powNonce，跳过以免白算 1-3 秒。
+                skipPow: true,
+            });
+            if (result.ok) {
+                const serverFrame: any = result.data;
+                finish({ ok: true, data: serverFrame != null ? serverFrame.data : undefined });
+                return;
+            }
+            const error = result.error;
+            finish({
+                ok: false,
+                error: {
+                    code: error != null && error.code ? error.code : "CHANGE_FAILED",
+                    message: error != null && error.message ? error.message : "修改失败，请稍后再试",
+                },
+            });
+        } catch (error) {
+            finish({ ok: false, error: { code: "CLIENT_ERROR", message: "改密请求失败，请重试" } });
+        }
     }
 }

@@ -87,6 +87,8 @@ type Config struct {
 	// PayPath 是玩家付款页与公开支付接口的路径前缀，默认 /pgw。
 	// 刻意与后台的 /xuanmanager 分开：玩家拿到的链接里不该出现后台入口。
 	PayPath string
+	// ChatTicketKey 与 ChatTool 的 CHAT_DIRECT_TICKET_KEY 相同，用于签发短时 dc1 客服/语音票据。
+	ChatTicketKey string
 }
 
 func Load() (Config, error) {
@@ -167,6 +169,7 @@ func Load() (Config, error) {
 	cfg.RegHTTPEnabled = regHTTP
 	cfg.RegInvitationRequired = regInvitation
 	cfg.RegServerKey = strings.TrimSpace(os.Getenv("XUAN_REG_SERVER_KEY"))
+	cfg.ChatTicketKey = strings.TrimSpace(os.Getenv("XUAN_CHAT_TICKET_KEY"))
 	cfg.RegServerKeyFile = env("XUAN_REG_SERVER_KEY_FILE", "/www/.xuanmanager/reg_server_key")
 	cfg.RegAttestMode = strings.ToLower(strings.TrimSpace(env("XUAN_REG_ATTEST_MODE", "optional")))
 	cfg.RegAndroidPackage = strings.TrimSpace(os.Getenv("XUAN_REG_ANDROID_PACKAGE"))

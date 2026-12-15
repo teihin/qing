@@ -82,6 +82,8 @@ static const NSUInteger QingVoiceCacheLimit = 20;
 
 @implementation QingVoiceBridge
 
+static NSString *voiceAuthTicket = @"";
+
 + (instancetype)sharedBridge
 {
     static QingVoiceBridge *bridge = nil;
@@ -126,6 +128,11 @@ static const NSUInteger QingVoiceCacheLimit = 20;
 + (void)initializeBridge
 {
     (void)[QingVoiceBridge sharedBridge];
+}
+
++ (void)SetTicket:(NSString *)ticket
+{
+    voiceAuthTicket = ticket == nil ? @"" : [ticket copy];
 }
 
 + (void)Prepare:(NSString *)serverBase
@@ -779,6 +786,9 @@ static const NSUInteger QingVoiceCacheLimit = 20;
     request.HTTPMethod = @"POST";
     [request setValue:@"application/octet-stream" forHTTPHeaderField:@"Content-Type"];
     [request setValue:requestId forHTTPHeaderField:@"X-Request-ID"];
+    if (voiceAuthTicket.length > 0) {
+        [request setValue:voiceAuthTicket forHTTPHeaderField:@"X-Audio-Ticket"];
+    }
     [request setValue:@"100-continue" forHTTPHeaderField:@"Expect"];
     [request setValue:@"close" forHTTPHeaderField:@"Connection"];
     return request;
@@ -953,6 +963,9 @@ didCompleteWithError:(NSError *)error
                                cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
                            timeoutInterval:15.0];
     [request setValue:@"close" forHTTPHeaderField:@"Connection"];
+    if (voiceAuthTicket.length > 0) {
+        [request setValue:voiceAuthTicket forHTTPHeaderField:@"X-Audio-Ticket"];
+    }
     NSURLSessionDataTask *task =
         [self.urlSession dataTaskWithRequest:request
                           completionHandler:^(NSData *data,

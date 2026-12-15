@@ -1003,7 +1003,9 @@ export default class RegSecureClient {
                     return;
                 }
                 if (message.kind === "ready") {
-                    if (powNonce === "") {
+                    // 服务端构建证明已校验通过时（pow_required=false）注册帧不再要求 PoW，
+                    // 不再在纯 JS 里白算几万次 SHA-256；仅未配密钥的环境才需要 PoW。
+                    if (powNonce === "" && message.pow_required !== false) {
                         // 放在 ready 之后算：服务端给这一步 30 秒，低端机也不会被握手的 15 秒超时误杀。
                         await new Promise((resolve) => setTimeout(resolve, 30));
                         powNonce = solvePow(powSeed, powDiff);

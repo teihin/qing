@@ -135,8 +135,9 @@ func (s *Server) handleRegistrationOptions(w http.ResponseWriter, _ *http.Reques
 
 func (s *Server) handleCreateGameRegistration(w http.ResponseWriter, r *http.Request) {
 	setRegistrationCORS(w)
-	// 新版本只走 WS 安全通道；HTTP 入口默认关闭，避免绕过通道直接 POST。
-	if s.cfg.RegWSEnabled && !s.cfg.RegHTTPEnabled {
+	// 只允许 WS 安全通道注册：只要 WS 已启用，HTTP 入口一律关闭，
+	// 即使配置里误开了 XUAN_REG_HTTP_ENABLED 也不放行。
+	if s.cfg.RegWSEnabled {
 		writeError(w, http.StatusGone, "CLIENT_UPGRADE_REQUIRED", "请升级到新版本后注册")
 		return
 	}

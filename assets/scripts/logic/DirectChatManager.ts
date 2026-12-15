@@ -2,6 +2,7 @@ import Tool from "../common/Tool";
 import Debug from "../common/Debug";
 import GameDataManager from "../GameDataManager";
 import MobileManager from "../mobile/MobileManager";
+import ChatTicketManager from "./ChatTicketManager";
 import {
     DIRECT_CHAT_HTTP_BASE,
     WEB_DIRECT_CHAT_HTTP_BASE,
@@ -660,14 +661,13 @@ export default class DirectChatManager
         let generation = this.accountGeneration;
         this.authPromise = new Promise<void>((resolve,reject)=>{
             let account = this.Account();
-            let body:any = {};
-            let ticket = account == null ? "" : this.ReadTicket(account);
-            if(ticket !== "")
-                body.ticket = ticket;
-            else
-                body.payload = this.BuildLinkPayload(account);
+            let gameTicket = account == null ? "" : this.ReadTicket(account);
             let authStartedAt = Date.now();
-            this.Send("POST",this.ApiBase() + "/session",body,{timeout:15000},true).then((data:any)=>{
+            let ticketPromise = gameTicket !== "" ? Promise.resolve(gameTicket) : ChatTicketManager.getTicket();
+            ticketPromise.then((ticket:string)=>{
+                // 旧的客户端自述 payload 入口已关闭；只提交服务端签发的短时票据。
+                return this.Send("POST",this.ApiBase() + "/session",{ticket:ticket},{timeout:15000},true);
+            }).then((data:any)=>{
                 let authCost = Date.now() - authStartedAt;
                 if(authCost >= 1000)
                     Debug.Log("直聊会话建立耗时 " + authCost + "ms");

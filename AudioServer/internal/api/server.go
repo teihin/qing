@@ -28,6 +28,7 @@ type Server struct {
 	allowedOrigin  map[string]struct{}
 	allowAnyOrigin bool
 	connectionSem  chan struct{}
+	quota          *audioQuota
 }
 
 func NewServer(
@@ -43,6 +44,7 @@ func NewServer(
 		logger:        logger,
 		allowedOrigin: make(map[string]struct{}),
 		connectionSem: make(chan struct{}, cfg.Limits.MaxConnections),
+		quota:         newAudioQuota(),
 	}
 	for _, origin := range cfg.Server.AllowedOrigins {
 		origin = strings.TrimSpace(origin)
@@ -68,19 +70,41 @@ func (s *Server) Handler() http.Handler {
 	return s.recoverMiddleware(s.corsMiddleware(mux))
 }
 
-func (s *Server) handleHealth(writer http.ResponseWriter, _ *http.Request) {
+func (s *Server) handleHealth(writer http.ResponseWriter, request *http.Request) {
+	if !isDirectLoopbackRequest(request) {
+		writeAPIError(writer, http.StatusNotFound, "not_found", "not found")
+		return
+	}
 	writeJSON(writer, http.StatusOK, map[string]any{
 		"status": "ok",
 		"time":   time.Now().UTC(),
 	})
 }
 
-func (s *Server) handleMetrics(writer http.ResponseWriter, _ *http.Request) {
+func (s *Server) handleMetrics(writer http.ResponseWriter, request *http.Request) {
+	if !isDirectLoopbackRequest(request) {
+		writeAPIError(writer, http.StatusNotFound, "not_found", "not found")
+		return
+	}
 	writer.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 	s.metrics.WritePrometheus(writer)
 }
 
 func (s *Server) handleFallbackUpload(writer http.ResponseWriter, request *http.Request) {
+	principal, ok := s.authenticateAudioRequest(request)
+	if !ok {
+		writeAPIError(writer, http.StatusUnauthorized, "auth_required", "audio ticket is required")
+		return
+	}
+	if !s.quota.acquire(principal) {
+		writeAPIError(writer, http.StatusTooManyRequests, "player_busy", "too many active recordings for this player")
+		return
+	}
+	defer s.quota.release(principal)
+	if !s.quota.allowStart(principal) {
+		writeAPIError(writer, http.StatusTooManyRequests, "player_rate_limited", "too many recordings for this player")
+		return
+	}
 	mediaType, _, err := mime.ParseMediaType(request.Header.Get("Content-Type"))
 	if err != nil || mediaType != "application/octet-stream" {
 		writeAPIError(writer, http.StatusUnsupportedMediaType, "unsupported_media_type", "Content-Type must be application/octet-stream")
@@ -155,6 +179,10 @@ func (s *Server) handleFallbackUpload(writer http.ResponseWriter, request *http.
 }
 
 func (s *Server) handleDownload(writer http.ResponseWriter, request *http.Request) {
+	if _, ok := s.authenticateAudioRequest(request); !ok {
+		writeAPIError(writer, http.StatusUnauthorized, "auth_required", "audio ticket is required")
+		return
+	}
 	voiceID := request.PathValue("voiceID")
 	if err := store.ValidateVoiceID(voiceID); err != nil {
 		writeAPIError(writer, http.StatusNotFound, "not_found", "voice was not found")

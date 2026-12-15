@@ -36,6 +36,16 @@ type serverControl struct {
 }
 
 func (s *Server) handleWebSocket(writer http.ResponseWriter, request *http.Request) {
+	principal, ok := s.authenticateAudioRequest(request)
+	if !ok {
+		writeAPIError(writer, http.StatusUnauthorized, "auth_required", "audio ticket is required")
+		return
+	}
+	if !s.quota.acquire(principal) {
+		writeAPIError(writer, http.StatusTooManyRequests, "player_busy", "too many active audio connections for this player")
+		return
+	}
+	defer s.quota.release(principal)
 	origin := request.Header.Get("Origin")
 	if origin != "" && !s.originAllowed(origin) {
 		writeAPIError(writer, http.StatusForbidden, "origin_denied", "origin is not allowed")
@@ -108,6 +118,12 @@ func (s *Server) handleWebSocket(writer http.ResponseWriter, request *http.Reque
 			control.Type = strings.ToLower(strings.TrimSpace(control.Type))
 			switch control.Type {
 			case "start":
+				if !s.quota.allowStart(principal) {
+					if !s.writeWSError(connection, "player_rate_limited", "too many recordings for this player", true) {
+						return
+					}
+					continue
+				}
 				if recording != nil {
 					if !s.writeWSError(connection, "recording_active", "this connection already has an active recording", false) {
 						return

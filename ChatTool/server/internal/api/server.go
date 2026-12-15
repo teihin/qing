@@ -140,10 +140,8 @@ func (s *Server) routesDirect() {
 		MinVoiceMS:     s.cfg.DirectMinVoiceMS,
 		MaxVoiceMS:     s.cfg.DirectMaxVoiceMS,
 		AllowDevLogin:  s.cfg.DirectAllowDevLogin,
-		// 游戏客户端一期用与客服入口同格式的轻量加密资料换票：
-		// 服务端解密 + ts 时效校验，客户端不提交 meGuuid 明文。
-		LinkKey: s.cfg.PlayerLinkKey,
-		LinkTTL: s.cfg.PlayerLinkTTL,
+		// 旧的自述式 AES 资料换票入口已关闭：只接受 XuanManager 签发的短时 dc1 票据。
+		LinkKey: "",
 	}, s.logger)
 	handler := directchat.NewHandler(service, s.logger, s.cfg.DirectCORSOrigins)
 	handler.SetHostedMessageNotifier(func(notice directchat.HostedMessageNotice) {

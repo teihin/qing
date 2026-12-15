@@ -12,6 +12,7 @@ import (
 	"image/png"
 	"math"
 	"math/big"
+	mrand "math/rand"
 	"net/http"
 	"sync"
 	"time"
@@ -33,31 +34,56 @@ const (
 	captchaTolerance   = 10
 	captchaMinElapsed  = 250
 	captchaMinTrackLen = 3
+
+	// maxCaptchaEntries 限制内存中未过期的验证码条数，防止匿名刷接口把内存撑大。
+	// 按 200 张/秒、120 秒过期计算稳态约 24000 条，留出余量到 32768 条。
+	maxCaptchaEntries = 32768
 )
 
 type captchaEntry struct {
 	answer   int
 	expireAt time.Time
 	used     bool
+	owner    string
 }
 
 type captchaStore struct {
-	mu    sync.Mutex
-	items map[string]*captchaEntry
+	mu         sync.Mutex
+	items      map[string]*captchaEntry
+	maxEntries int
 }
 
 func newCaptchaStore() *captchaStore {
-	return &captchaStore{items: make(map[string]*captchaEntry)}
+	return &captchaStore{items: make(map[string]*captchaEntry), maxEntries: maxCaptchaEntries}
 }
 
-func (s *captchaStore) put(id string, answer int) {
+// hasCapacity 在渲染前先判断容量；满了就清理过期/已用条目，仍满返回 false。
+func (s *captchaStore) hasCapacity(now time.Time) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.items[id] = &captchaEntry{answer: answer, expireAt: time.Now().Add(captchaTTL)}
+	if s.maxEntries <= 0 || len(s.items) < s.maxEntries {
+		return true
+	}
+	s.sweepLocked(now)
+	return len(s.items) < s.maxEntries
+}
+
+// put 写入一条验证码；容量满且清理后仍无空位时返回 false。
+func (s *captchaStore) put(id string, answer int, now time.Time, owner string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.maxEntries > 0 && len(s.items) >= s.maxEntries {
+		s.sweepLocked(now)
+		if len(s.items) >= s.maxEntries {
+			return false
+		}
+	}
+	s.items[id] = &captchaEntry{answer: answer, expireAt: now.Add(captchaTTL), owner: owner}
+	return true
 }
 
 // take 取出并立即标记已用：即使后续校验失败也不能二次提交。
-func (s *captchaStore) take(id string) (*captchaEntry, bool) {
+func (s *captchaStore) take(id, owner string) (*captchaEntry, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	entry, ok := s.items[id]
@@ -68,6 +94,10 @@ func (s *captchaStore) take(id string) (*captchaEntry, bool) {
 		delete(s.items, id)
 		return nil, false
 	}
+	// owner 为签发时绑定的设备公钥+账号；不匹配时不消耗别人的验证码。
+	if entry.owner != owner {
+		return nil, false
+	}
 	entry.used = true
 	return entry, true
 }
@@ -75,7 +105,10 @@ func (s *captchaStore) take(id string) (*captchaEntry, bool) {
 func (s *captchaStore) sweep() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	now := time.Now()
+	s.sweepLocked(time.Now())
+}
+
+func (s *captchaStore) sweepLocked(now time.Time) {
 	for id, entry := range s.items {
 		if entry.used || now.After(entry.expireAt) {
 			delete(s.items, id)
@@ -128,13 +161,22 @@ func randomID() string {
 // 单张能到 90KB），输出前再量化成调色板图，最终整包控制在 20KB 以内。
 func renderCaptchaImage(answer, posY int) (string, string, error) {
 	bg := image.NewRGBA(image.Rect(0, 0, captchaImageWidth, captchaImageHeight))
-	baseR := uint8(60 + randomInt(80))
-	baseG := uint8(70 + randomInt(80))
-	baseB := uint8(80 + randomInt(80))
+	// 视觉噪声用普通 PRNG 即可，种子仍取密码学随机数。
+	// 原实现每个 4x4 块都调 crypto/rand.Int，单张要 25ms；这是匿名接口最贵的部分。
+	seed, err := rand.Int(rand.Reader, big.NewInt(1<<62))
+	if err != nil {
+		seed = big.NewInt(time.Now().UnixNano())
+	}
+	rng := mrand.New(mrand.NewSource(seed.Int64()))
+	fastInt := func(max int) int { return rng.Intn(max) }
+
+	baseR := uint8(60 + fastInt(80))
+	baseG := uint8(70 + fastInt(80))
+	baseB := uint8(80 + fastInt(80))
 	const noiseBlock = 4
 	for blockY := 0; blockY < captchaImageHeight; blockY += noiseBlock {
 		for blockX := 0; blockX < captchaImageWidth; blockX += noiseBlock {
-			noise := uint8(randomInt(36))
+			noise := uint8(fastInt(36))
 			maxY := blockY + noiseBlock
 			if maxY > captchaImageHeight {
 				maxY = captchaImageHeight
@@ -158,9 +200,9 @@ func renderCaptchaImage(answer, posY int) (string, string, error) {
 	}
 	// 若干干扰线
 	for i := 0; i < 6; i++ {
-		x0, y0 := randomInt(captchaImageWidth), randomInt(captchaImageHeight)
-		x1, y1 := randomInt(captchaImageWidth), randomInt(captchaImageHeight)
-		drawLine(bg, x0, y0, x1, y1, color.RGBA{uint8(randomInt(255)), uint8(randomInt(255)), uint8(randomInt(255)), 120})
+		x0, y0 := fastInt(captchaImageWidth), fastInt(captchaImageHeight)
+		x1, y1 := fastInt(captchaImageWidth), fastInt(captchaImageHeight)
+		drawLine(bg, x0, y0, x1, y1, color.RGBA{uint8(fastInt(255)), uint8(fastInt(255)), uint8(fastInt(255)), 120})
 	}
 
 	// 拼图块从背景同位置裁出（保留原纹理，避免纯色块被一眼识别）
@@ -199,14 +241,40 @@ func captchaPalette() color.Palette {
 
 // encodeCaptchaPNG 先量化到调色板再按最高压缩率编码，体积约为原来的 1/6。
 func encodeCaptchaPNG(src image.Image) (*bytes.Buffer, error) {
-	paletted := image.NewPaletted(src.Bounds(), captchaPalette())
-	draw.Draw(paletted, paletted.Bounds(), src, src.Bounds().Min, draw.Src)
+	paletted := quantizeCaptcha(src)
 	var buf bytes.Buffer
-	encoder := png.Encoder{CompressionLevel: png.BestCompression}
+	// BestSpeed 仍输出标准 PNG；量化后体积已很小，换来数倍渲染速度。
+	encoder := png.Encoder{CompressionLevel: png.BestSpeed}
 	if err := encoder.Encode(&buf, paletted); err != nil {
 		return nil, err
 	}
 	return &buf, nil
+}
+
+// quantizeCaptcha 直接按 6 级 RGB 量化到固定调色板。
+// 不用 image/draw 的 drawPaletted：它对每个像素做最近色搜索，是原实现的最大热点。
+func quantizeCaptcha(src image.Image) *image.Paletted {
+	b := src.Bounds()
+	paletted := image.NewPaletted(b, captchaPalette())
+	rgba, ok := src.(*image.RGBA)
+	if !ok {
+		draw.Draw(paletted, b, src, b.Min, draw.Src)
+		return paletted
+	}
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		srcOff := rgba.PixOffset(b.Min.X, y)
+		dstOff := paletted.PixOffset(b.Min.X, y)
+		for x := 0; x < b.Dx(); x++ {
+			r := rgba.Pix[srcOff+x*4]
+			g := rgba.Pix[srcOff+x*4+1]
+			bl := rgba.Pix[srcOff+x*4+2]
+			rl := (int(r)*5 + 127) / 255
+			gl := (int(g)*5 + 127) / 255
+			blv := (int(bl)*5 + 127) / 255
+			paletted.Pix[dstOff+x] = uint8(rl*36 + gl*6 + blv)
+		}
+	}
+	return paletted
 }
 
 func drawLine(img *image.RGBA, x0, y0, x1, y1 int, c color.RGBA) {
@@ -227,39 +295,67 @@ func drawLine(img *image.RGBA, x0, y0, x1, y1 int, c color.RGBA) {
 }
 
 type captchaResponse struct {
-	CaptchaID  string `json:"captchaId"`
-	Background string `json:"background"`
-	Puzzle     string `json:"puzzle"`
-	PuzzleY    int    `json:"puzzleY"`
-	ExpiresIn  int    `json:"expiresIn"`
+	CaptchaRequired bool   `json:"captchaRequired"`
+	CaptchaID       string `json:"captchaId,omitempty"`
+	Background      string `json:"background,omitempty"`
+	Puzzle          string `json:"puzzle,omitempty"`
+	PuzzleY         int    `json:"puzzleY,omitempty"`
+	ExpiresIn       int    `json:"expiresIn,omitempty"`
 }
 
-// handleRegistrationCaptcha GET /api/game/registration-captcha
+// handleRegistrationCaptcha 旧 HTTP 取码入口已关闭：只允许通过 WS 安全通道取码。
 func (s *Server) handleRegistrationCaptcha(w http.ResponseWriter, r *http.Request) {
 	setRegistrationCORS(w)
+	writeError(w, http.StatusGone, "CLIENT_UPGRADE_REQUIRED", "请更新客户端后通过安全通道获取验证码")
+}
+
+// issueRegistrationCaptcha 生成一张验证码并绑定到 owner（设备公钥 + 账号）。
+// HTTP 与 WS 共用内部逻辑；入口层负责限速与并发控制，这里再次兜底。
+func (s *Server) issueRegistrationCaptcha(now time.Time, owner string) (captchaResponse, string, string) {
+	// 三层闸门：全局限速（总量）、并发信号量（CPU 峰值）、存储容量上限（内存）。
+	if s.captchaGate != nil && !s.captchaGate.allow(now) {
+		return captchaResponse{}, "CAPTCHA_RATE_LIMITED", "请求过于频繁，请稍后再试"
+	}
+	if s.captchaSem != nil {
+		select {
+		case s.captchaSem <- struct{}{}:
+			defer func() { <-s.captchaSem }()
+		default:
+			return captchaResponse{}, "CAPTCHA_BUSY", "当前请求过多，请稍后再试"
+		}
+	}
+	if s.captcha != nil && !s.captcha.hasCapacity(now) {
+		return captchaResponse{}, "CAPTCHA_BUSY", "当前请求过多，请稍后再试"
+	}
 	answer := captchaMinOffset + randomInt(captchaImageWidth-captchaPieceSize-captchaMinOffset)
 	posY := randomInt(captchaImageHeight - captchaPieceSize)
 	bg, piece, err := renderCaptchaImage(answer, posY)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "CAPTCHA_RENDER_FAILED", "验证码生成失败，请稍后重试")
-		return
+		return captchaResponse{}, "CAPTCHA_RENDER_FAILED", "验证码生成失败，请稍后重试"
 	}
 	id := randomID()
-	s.captcha.put(id, answer)
-	writeData(w, http.StatusOK, captchaResponse{
-		CaptchaID: id, Background: bg, Puzzle: piece, PuzzleY: posY,
+	if s.captcha == nil || !s.captcha.put(id, answer, now, owner) {
+		return captchaResponse{}, "CAPTCHA_BUSY", "当前请求过多，请稍后再试"
+	}
+	return captchaResponse{
+		CaptchaRequired: true,
+		CaptchaID:       id, Background: bg, Puzzle: piece, PuzzleY: posY,
 		ExpiresIn: int(captchaTTL / time.Second),
-	})
+	}, "", ""
 }
 
 // checkRegistrationCaptcha 校验验证码；返回错误码，空串表示通过。
 //
 // track 是拖动过程中的 x 采样点。要求非空且至少 3 点，用来挡住「算好坐标直接 POST」。
 func (s *Server) checkRegistrationCaptcha(id string, offset, elapsed int, track []int) string {
+	return s.checkRegistrationCaptchaOwned(id, offset, elapsed, track, "")
+}
+
+func (s *Server) checkRegistrationCaptchaOwned(id string, offset, elapsed int, track []int, owner string) string {
 	if id == "" {
 		return "CAPTCHA_REQUIRED"
 	}
-	entry, ok := s.captcha.take(id)
+	entry, ok := s.captcha.take(id, owner)
 	if !ok {
 		return "CAPTCHA_INVALID"
 	}
@@ -309,13 +405,8 @@ func decodeTrack(raw string) []int {
 	return track
 }
 
-// handleRegistrationConfig GET /api/game/registration-config
-//
-// 让客户端在提交注册前先问「要不要滑动验证」，避免先故意发一个必然 400 的请求：
-// 控制台一片红字，配置排查时很容易误判成接口坏了。
+// handleRegistrationConfig：旧 HTTP 配置查询已关闭，验证码开关改由 /captcha-ws 加密帧下发。
 func (s *Server) handleRegistrationConfig(w http.ResponseWriter, r *http.Request) {
 	setRegistrationCORS(w)
-	writeData(w, http.StatusOK, map[string]any{
-		"captchaRequired": s.registrationCaptchaEnabled(r.Context()),
-	})
+	writeError(w, http.StatusGone, "CLIENT_UPGRADE_REQUIRED", "请更新客户端后通过安全通道获取注册配置")
 }

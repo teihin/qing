@@ -49,17 +49,28 @@ type Server struct {
 	totpKey                []byte
 
 	// 注册安全通道：长期签名密钥、公钥（客户端 pin）、并发闸门。
-	regSigner        *ecdsa.PrivateKey
-	regServerPub     string
-	regConnSem       chan struct{}
-	androidAttest    *regattest.AndroidVerifier
-	androidAttestMu  sync.Mutex
-	androidAttestKey string
+	regSigner    *ecdsa.PrivateKey
+	regServerPub string
+	regConnSem   chan struct{}
+	// 改密通道独立配额：与注册分开，互不挤占。
+	pwdConnSem chan struct{}
+	// 验证码 WS 独立配额：短连接取码，容量按开服峰值设置。
+	captchaConnSem chan struct{}
+	// WS 握手尝试限速：高防后无法取得真实客户端 IP，只用全局限速桶。
+	regHandshakeGate     *tokenBucket
+	pwdHandshakeGate     *tokenBucket
+	captchaHandshakeGate *tokenBucket
+	androidAttest        *regattest.AndroidVerifier
+	androidAttestMu      sync.Mutex
+	androidAttestKey     string
 	// 仅测试用：替换注册落库，验证 WS 全链路。
 	regCreateOverride func(context.Context, gameRegistrationRequest, string, string, string) registrationOutcome
 
 	// 注册滑动验证码：一次一码，内存存储，定期清理。
 	captcha *captchaStore
+	// 验证码接口是全匿名的，渲染前先过全局令牌桶与并发闸门。
+	captchaGate *tokenBucket
+	captchaSem  chan struct{}
 
 	// 平台开关缓存（mgr_platform_setting），避免每条注册都查库。
 	settingMu       sync.Mutex
@@ -113,6 +124,8 @@ func NewRegistrationOnly(db, gameDB *sql.DB, cfg config.Config, logger *slog.Log
 		mux.HandleFunc("GET "+prefix+"/api/game/reg-server-key", s.handleRegistrationServerKey)
 		if cfg.RegWSEnabled {
 			mux.HandleFunc("GET "+prefix+"/api/game/reg-ws", s.handleRegistrationWS)
+			// 注册验证码改由加密 WS 签发，HTTP 取码入口已关闭。
+			mux.HandleFunc("GET "+prefix+"/api/game/captcha-ws", s.handleCaptchaWS)
 			// 改密安全通道：与注册共用握手与加密，避免交易密码走明文 HTTP。
 			mux.HandleFunc("GET "+prefix+"/api/game/pwd-ws", s.handlePasswordWS)
 		}
@@ -139,8 +152,9 @@ func newServer(db, gameDB *sql.DB, cfg config.Config, logger *slog.Logger) *Serv
 		logger:              logger,
 		registrationLimiter: newRegistrationRateLimiter(attemptsPer10Min, 10*time.Minute),
 		registrationGuard:   newRegistrationGuard(db, cfg, logger),
-		// 单设备每小时最多领 30 次证明盐：够正常重试，不够批量刷。
-		registrationSaltGate: newSaltGate(30, time.Hour),
+		// 单设备每小时最多领 120 次证明盐：验证码与注册各消耗一次，
+		// 约 60 次注册尝试，够正常重试；批量刷连接还有握手令牌桶兜底。
+		registrationSaltGate: newSaltGate(120, time.Hour),
 		// 玩家自助改密（改登录密码 / 改交易密码共用）：1 小时窗口内失败 5 次（IP 20 次）锁 10 分钟。
 		// 锁时长从 30 分钟收到 10 分钟：玩家输错几次就被锁半小时，实际比密码错本身更劝退。
 		passwordAccountLimiter: newPasswordAttemptLimiter(5, time.Hour, 10*time.Minute),
@@ -154,7 +168,20 @@ func newServer(db, gameDB *sql.DB, cfg config.Config, logger *slog.Logger) *Serv
 	// 不能用只增不减的注册事件流水。
 	s.registrationGuard.globalCount = s.countTodayRegisteredAccounts
 	s.regSigner, s.regServerPub = loadRegistrationSigner(cfg, logger)
-	s.regConnSem = make(chan struct{}, 128)
+	// 连接并发配额：注册提交与验证码取码都是短连接，按开服峰值放宽容量；
+	// 真正的洪水由握手令牌桶、验证码令牌桶和并发渲染闸门共同压住。
+	s.regConnSem = make(chan struct{}, 512)
+	s.pwdConnSem = make(chan struct{}, 64)
+	s.captchaConnSem = make(chan struct{}, 512)
+	// WS 取码：握手全服 300 次/秒（突发 600）。高防后无真实 IP，按全局计数。
+	s.captchaHandshakeGate = newTokenBucket(300, 600)
+	// 验证码签发：全服稳态 200 张/秒、突发 500 张，最多同时渲染 48 张。
+	// 单张渲染约 0.6ms，正常开服洪峰能消化。
+	s.captchaGate = newTokenBucket(200, 500)
+	s.captchaSem = make(chan struct{}, 48)
+	// WS 握手：注册 300 次/秒（突发 600），改密 8 次/秒（突发 16）。
+	s.regHandshakeGate = newTokenBucket(300, 600)
+	s.pwdHandshakeGate = newTokenBucket(8, 16)
 	if cfg.RegAndroidPackage != "" && cfg.RegAndroidSignatureSHA256 != "" {
 		verifier, err := regattest.NewAndroidVerifier(cfg.RegAndroidPackage, cfg.RegAndroidSignatureSHA256)
 		if err != nil {
@@ -535,6 +562,11 @@ func (s *Server) securityHeaders(next http.Handler) http.Handler {
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
+	// 健康检查只供本机 start.sh / 监控使用，公网不暴露服务存在与状态。
+	if !isDirectLoopbackRequest(r) {
+		writeError(w, http.StatusNotFound, "NOT_FOUND", "接口不存在")
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 	defer cancel()
 	if err := s.db.PingContext(ctx); err != nil {

@@ -6,6 +6,7 @@ import {
 } from "../common/GameDef";
 import Debug from "../common/Debug";
 import WebVoiceClient from "./WebVoiceClient";
+import ChatTicketManager from "../logic/ChatTicketManager";
 
 var KBEngine = require("kbengine");
 
@@ -26,6 +27,7 @@ export default class MobileManager extends cc.Component {
     private voiceRecordIntent:number = 0;
     private voiceRecordReleased:boolean = true;
     private voiceRecordTimer:any = null;
+    private voiceTicketTimer:any = null;
     private voiceRoomGeneration:number = 0;
     private nativeVoiceGenerations:any = {};
     private lastVoiceErrorAt:number = 0;
@@ -65,6 +67,7 @@ export default class MobileManager extends cc.Component {
         this.voiceRecordIntent++;
         this.voiceRecordReleased = true;
         this.ClearVoiceRecordTimer();
+        if(this.voiceTicketTimer != null) { clearInterval(this.voiceTicketTimer); this.voiceTicketTimer = null; }
         if(this.webVoiceClient != null)
         {
             this.webVoiceClient.shutdown();
@@ -241,6 +244,8 @@ export default class MobileManager extends cc.Component {
     // 进入牌桌后提前检查浏览器能力和地址配置。
     public PrepareVoice()
     {
+        this.StartVoiceTicketRefresh();
+        this.ApplyNativeVoiceTicket();
         if(this.IsIOSVoice())
         {
             try {
@@ -282,6 +287,8 @@ export default class MobileManager extends cc.Component {
     //开始录制
     public StartRecord()
     {
+        this.StartVoiceTicketRefresh();
+        this.ApplyNativeVoiceTicket();
         if(this.IsIOSVoice())
         {
             if(!this.voiceRecordReleased)
@@ -427,6 +434,8 @@ export default class MobileManager extends cc.Component {
     //下载录音
     public DownLoadRecord(strFile:string)
     {
+        this.StartVoiceTicketRefresh();
+        this.ApplyNativeVoiceTicket();
         if(this.IsIOSVoice())
         {
             try {
@@ -474,6 +483,8 @@ export default class MobileManager extends cc.Component {
     // 收到房间语音消息时立即预下载；轮到播放时直接命中内存缓存。
     public PreloadRecord(strFile:string)
     {
+        this.StartVoiceTicketRefresh();
+        this.ApplyNativeVoiceTicket();
         if(this.IsIOSVoice())
         {
             try {
@@ -600,6 +611,41 @@ export default class MobileManager extends cc.Component {
             && cc.sys.os === cc.sys.OS_IOS
             && typeof jsb !== "undefined"
             && jsb.reflection != null;
+    }
+
+    private ApplyNativeVoiceTicket():void
+    {
+        let ticket = ChatTicketManager.peek();
+        try {
+            if(this.IsIOSVoice()) {
+                jsb.reflection.callStaticMethod("QingVoiceBridge", "SetTicket:", ticket);
+            } else if(this.IsAndroidVoice()) {
+                jsb.reflection.callStaticMethod("org/cocos2dx/javascript/QingVoiceBridge", "SetTicket", "(Ljava/lang/String;)V", ticket);
+            }
+        } catch(error) {
+            Debug.Log("语音票据设置失败:" + this.GetVoiceErrorText(error));
+        }
+    }
+
+    private RefreshNativeVoiceTicket():void
+    {
+        if(!this.IsIOSVoice() && !this.IsAndroidVoice())
+            return;
+        ChatTicketManager.getTicket().then(()=>{
+            this.ApplyNativeVoiceTicket();
+        }).catch((error:any)=>{
+            Debug.Log("语音票据获取失败:" + this.GetVoiceErrorText(error));
+        });
+    }
+
+    private StartVoiceTicketRefresh():void
+    {
+        this.RefreshNativeVoiceTicket();
+        if(this.voiceTicketTimer != null)
+            return;
+        this.voiceTicketTimer = setInterval(()=>{
+            this.RefreshNativeVoiceTicket();
+        }, 60000);
     }
 
     private GetNativeVoiceHttpBase():string

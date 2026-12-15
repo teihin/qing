@@ -61,6 +61,7 @@ public final class QingVoiceBridge {
     private static final byte[] END_OF_STREAM = new byte[0];
 
     private static QingVoiceBridge instance;
+    private static volatile String authTicket = "";
 
     private final AppActivity activity;
     private final ExecutorService executor = Executors.newCachedThreadPool();
@@ -89,6 +90,10 @@ public final class QingVoiceBridge {
             instance.shutdownInternal();
         }
         instance = new QingVoiceBridge(activity);
+    }
+
+    public static void SetTicket(String ticket) {
+        authTicket = ticket == null ? "" : ticket.trim();
     }
 
     public static void Prepare(String serverBase) {
@@ -579,6 +584,8 @@ public final class QingVoiceBridge {
         connection.setRequestMethod("POST");
         connection.setRequestProperty("Content-Type", "application/octet-stream");
         connection.setRequestProperty("X-Request-ID", requestId);
+        String ticket = authTicket;
+        if (ticket.length() > 0) connection.setRequestProperty("X-Audio-Ticket", ticket);
         connection.setRequestProperty("Connection", "close");
         if (chunked) {
             connection.setChunkedStreamingMode(4096);
@@ -654,6 +661,8 @@ public final class QingVoiceBridge {
             connection.setReadTimeout(12000);
             connection.setUseCaches(false);
             connection.setRequestProperty("Connection", "close");
+            String ticket = authTicket;
+            if (ticket.length() > 0) connection.setRequestProperty("X-Audio-Ticket", ticket);
             int status = connection.getResponseCode();
             if (status != HttpURLConnection.HTTP_OK) {
                 String body = readResponse(connection, status);

@@ -1,4 +1,4 @@
-import { REG_HOST } from "../common/GameDef";
+import CaptchaSecureClient from "./CaptchaSecureClient";
 
 /** 滑动验证通过后要回传给注册接口的字段，与服务端 gameRegistrationRequest 对应。 */
 export interface CaptchaAnswer {
@@ -38,7 +38,7 @@ export class SliderCaptcha {
 
     private static readonly PANEL_MAX_WIDTH = 700;
 
-    public static Show(parent: cc.Node, onDone: (answer: CaptchaAnswer | null) => void): void
+    public static Show(parent: cc.Node, onDone: (answer: CaptchaAnswer | null) => void, account: string, deviceId: string): void
     {
         if(SliderCaptcha.activeMask != null && cc.isValid(SliderCaptcha.activeMask))
         {
@@ -51,19 +51,24 @@ export class SliderCaptcha {
             onDone(null);
             return;
         }
-        SliderCaptcha.LoadPayload((payload: CaptchaPayload) => {
+        SliderCaptcha.LoadPayload(account, deviceId, (payload: CaptchaPayload) => {
             if(payload == null)
             {
                 onDone(null);
+                return;
+            }
+            // 服务端关闭滑动验证时，WS 返回 captchaRequired=false，无需渲染滑块。
+            if((payload as any).captchaRequired === false)
+            {
+                onDone({captchaId:"",captchaOffset:0,captchaElapsed:0,captchaTrack:[]});
                 return;
             }
             SliderCaptcha.Build(parent,payload,onDone);
         });
     }
 
-    private static LoadPayload(done: (payload: CaptchaPayload) => void): void
+    private static LoadPayload(account: string, deviceId: string, done: (payload: CaptchaPayload) => void): void
     {
-        let request = new XMLHttpRequest();
         let finished = false;
         let finish = (payload: CaptchaPayload) => {
             if(finished)
@@ -71,29 +76,17 @@ export class SliderCaptcha {
             finished = true;
             done(payload);
         };
-        request.onreadystatechange = () => {
-            if(request.readyState !== 4)
-                return;
-            let payload: CaptchaPayload = null;
-            try
-            {
-                let parsed = JSON.parse(request.responseText);
-                if(parsed != null && parsed.ok && parsed.data != null)
-                    payload = parsed.data;
-            }
-            catch(error)
-            {
-                payload = null;
-            }
-            finish(payload);
-        };
-        request.onerror = () => finish(null);
-        request.ontimeout = () => finish(null);
         try
         {
-            request.open("GET","http://" + REG_HOST + "/xuanmanager/api/game/registration-captcha",true);
-            request.timeout = 10000;
-            request.send();
+            // 验证码改由加密 WS 短连接签发：握手通过后才发图，取完连接即关闭。
+            CaptchaSecureClient.fetch(account, deviceId, (payload: any) => {
+                if(payload == null || payload.background == null || payload.puzzle == null)
+                {
+                    finish(null);
+                    return;
+                }
+                finish(payload as CaptchaPayload);
+            });
         }
         catch(error)
         {

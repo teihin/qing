@@ -45,9 +45,9 @@ const (
 	payLinkDefaultHours = 1
 	payLinkMaxHours     = 168
 
-	payOrderPerIP10Min = 20
-	payCheckoutPath    = "/orders/v3/scan"
-	payQueryPath       = "/orders/query"
+	payOrderPerPlayer10Min = 20
+	payCheckoutPath        = "/orders/v3/scan"
+	payQueryPath           = "/orders/query"
 )
 
 var payLocation = time.FixedZone("Asia/Shanghai", 8*60*60)
@@ -1001,10 +1001,16 @@ func (s *Server) handlePayPublicCreateOrder(w http.ResponseWriter, r *http.Reque
 	}
 
 	ip := clientIP(r)
+	// 高防后拿不到真实用户 IP，payer_ip 存的是高防出口地址，不能按它限流。
+	// 按签名链接里的玩家 ID 限流；游客链接没有玩家 ID 时按 provider 兜底。
+	rateKey := strings.TrimSpace(payload.PlayerID)
+	if rateKey == "" {
+		rateKey = "guest:" + provider.Code
+	}
 	var recent int
-	_ = s.db.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM mgr_pay_order WHERE payer_ip = ? AND created_at > ?`,
-		ip, time.Now().Add(-10*time.Minute)).Scan(&recent)
-	if recent >= payOrderPerIP10Min {
+	_ = s.db.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM mgr_pay_order WHERE player_id = ? AND created_at > ?`,
+		rateKey, time.Now().Add(-10*time.Minute)).Scan(&recent)
+	if recent >= payOrderPerPlayer10Min {
 		writeError(w, http.StatusTooManyRequests, "PAY_TOO_MANY", "下单太频繁，请稍后再试或联系客服")
 		return
 	}
