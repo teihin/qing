@@ -331,7 +331,13 @@ export default class ClubManagementView {
                     (context.inviteCode ? "（邀请码:" + context.inviteCode + "）" : "") : ""));
         this.text("标题底/标题",this.kind === "allies" ? "盟友管理" :
             this.kind === "union" ? "入盟申请" : "入会申请",panel);
-        this.active("标题底/联盟徽记",union,panel);
+        // 标题已改为美术字图，按模式切换显示（Label 保留但已停用，供旧逻辑读取字符串）。
+        const artTitle = this.kind === "allies" ? "盟友管理" :
+            this.kind === "union" ? "入盟申请" : "入会申请";
+        for(const t of ["入会申请","入盟申请","盟友管理"])
+            this.active("标题底/标题图-" + t, t === artTitle, panel);
+        // V10 标题头是整条深红渐变色带，没有位置放徽记，全部收起。
+        this.active("标题底/联盟徽记",false,panel);
         this.text("俱乐部信息",header,panel);
         const headerNode = this.at("俱乐部信息",panel);
         const headerLabel = headerNode && headerNode.getComponent(cc.Label);
@@ -375,37 +381,42 @@ export default class ClubManagementView {
                 panel.setContentSize(660,panelHeight);
             }
             const half = panelHeight / 2;
-            place("标题底",0,half - 9);
-            place("管理关闭",289,half - 39);
-            place("俱乐部信息",0,half - 84);
-            place("管理返回成员",-185,half - 146);
+            // V10 弹窗文案与间距（标题头 76 高，顶边必须与面板顶边严丝合缝，否则会露出面板圆角形成重影）。
+            place("标题底",0,half - 38);
+            place("管理关闭",289,half - 38);
+            place("俱乐部信息",0,half - 126);
+            place("管理返回成员",-190,half - 184);
             // 盟友模式隐藏统计，把空间让给列表（否则会压到第一行）。
             if(stat) stat.active = false;
-            const listHeight = Math.max(420,panelHeight - 200);
-            place("列表",0,-15);
+            // 盟友管理里「返回成员」恒隐藏（见 syncDialogText），列表直接贴「俱乐部信息」下沿 12px。
+            const listTop = 158;
+            // 列表下沿固定留 101px 给「刷新列表」，顶部空隙由 listTop 决定。
+            const listHeight = Math.max(420,panelHeight - listTop - 101);
+            place("列表",0,half - listTop - listHeight / 2);
             resize(list,590,listHeight);
             resize(view,590,listHeight);
             if(view) view.setPosition(0,0);
-            place("空状态",0,-15);
-            place("管理刷新",0,-half + 40);
+            place("空状态",0,half - listTop - listHeight / 2);
+            place("管理刷新",0,-half + 64);
         } else {
             if(widget) widget.enabled = false;
             panel.setContentSize(660,940);
             panel.setPosition(0,0);
-            place("标题底",0,461);
-            place("管理关闭",289,431);
-            place("俱乐部信息",0,386);
-            place("管理返回成员",-185,324);
+            place("标题底",0,432);
+            place("管理关闭",289,432);
+            place("俱乐部信息",0,344);
+            place("管理返回成员",-190,286);
             if(stat) stat.active = true;
-            place("列表",0,-16);
-            resize(list,590,594);
-            resize(view,590,594);
+            // 列表上边贴「待审批申请」下沿 12px、下边贴「刷新列表」上沿 14px，高度 681（940 面板）。
+            place("列表",0,-29);
+            resize(list,590,681);
+            resize(view,590,681);
             if(view) view.setPosition(0,0);
-            place("空状态",0,-12);
-            place("管理刷新",0,-445);
-            place("管理上一页",-190,-386);
-            place("管理下一页",190,-386);
-            place("页码",0,-386);
+            place("空状态",0,-29);
+            place("管理刷新",0,-406);
+            place("管理上一页",-200,-338);
+            place("管理下一页",200,-338);
+            place("页码",0,-338);
         }
     }
     private listRoot():cc.Node { return this.at(this.kind === "members" ? "俱乐部成员弹窗" : "俱乐部申请弹窗"); }
@@ -1226,18 +1237,20 @@ export default class ClubManagementView {
         if(!panel) return;
         const bar = this.at("成员概况底板",panel);
         if(bar) bar.active = show;
-        // 汇总条高 100；列表与底板让位 104（条高 + 与搜索行/列表之间的间距差）。
-        const extra = show ? 104 : 0;
-        for(const item of [["成员列表底板",288],["列表",288]] as [string,number][]) {
-            const listNode = this.at(item[0],panel);
+        // 概况条 V10 固定顶部 252、高 120（底边 372），列表贴到 384（留 12px）；撤掉汇总时提到 240。
+        const listTop = show ? 384 : 240;
+        for(const name of ["成员列表底板","列表"]) {
+            const listNode = this.at(name,panel);
             const widget = listNode && listNode.getComponent(cc.Widget);
-            if(widget && widget.top !== item[1] + extra) {
-                widget.top = item[1] + extra;
+            if(widget && widget.top !== listTop) {
+                widget.top = listTop;
                 widget.updateAlignment();
             }
         }
         const empty = this.at("空状态",panel);
-        if(empty && Math.abs(empty.y - (show ? -110 : -58)) > 0.5) empty.y = show ? -110 : -58;
+        // 空态永远落在列表可视区的垂直中心（底边固定 1480）。
+        const emptyY = 812 - (listTop + 1480) / 2;
+        if(empty && Math.abs(empty.y - emptyY) > 0.5) empty.y = emptyY;
     }
     private writeSummary(goldText:string,bonusText:string):void {
         const bar = this.at("俱乐部成员弹窗/面板/成员概况底板");

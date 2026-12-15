@@ -135,8 +135,9 @@ export default class panelStonePoolCost extends UIPanelViewBase
             const label = tab.getChildByName("文字");
             if(label != null)
             {
+                // V10：选中态压在金色胶囊上用深棕，未选中态用暖金，避免旧版蓝灰破坏色系。
                 label.color = i === this.currentTab ?
-                    new cc.Color(48,30,8,255) : new cc.Color(169,192,214,255);
+                    new cc.Color(48,30,8,255) : new cc.Color(234,206,164,255);
             }
         }
         for(let i = 0; i < this.headerNodes.length; ++i)
@@ -442,8 +443,9 @@ export default class panelStonePoolCost extends UIPanelViewBase
         // 客户口径（2026-11-07 测试反馈）：红色 = 加分，绿色 = 减分。消耗是减，得到钻石是加。
         countNode.color = validCost && cost > 0 ?
             new cc.Color(167,231,29,255) : new cc.Color(239,225,194,255);
+        // 加分红在深红底上偏闷，提到 255,90,72 保证可读性（色相一致，仍是加分红）。
         nowNode.color = validStone && stone > 0 ?
-            new cc.Color(255,65,52,255) : new cc.Color(239,225,194,255);
+            new cc.Color(255,90,72,255) : new cc.Color(239,225,194,255);
     }
 
     private SetRoomRowInfo(node:cc.Node, jItem:any)
@@ -486,7 +488,7 @@ export default class panelStonePoolCost extends UIPanelViewBase
 
         countNode.color = validStone && stone < 0 ?
             new cc.Color(167,231,29,255) :
-            (validStone && stone > 0 ? new cc.Color(255,65,52,255) : new cc.Color(239,225,194,255));
+            (validStone && stone > 0 ? new cc.Color(255,90,72,255) : new cc.Color(239,225,194,255));
         nowNode.color = new cc.Color(239,225,194,255);
     }
 

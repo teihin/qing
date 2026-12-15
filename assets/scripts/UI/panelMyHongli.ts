@@ -457,7 +457,8 @@ export default class panelMyHongli extends UIPanelViewBase {
             this.currentTab = panelMyHongli.TAB_HONGLI;
         } else {
             if(this.perfTabNode) this.perfTabNode.active = false;
-            if(hongliTab) hongliTab.setPosition(0, 0);
+            // V10：页签贴左，只有一颗时也保持效果图里的左侧位置
+            if(hongliTab) hongliTab.setPosition(-245, 0);
         }
         this.applyTabVisual();
     }
@@ -474,8 +475,8 @@ export default class panelMyHongli extends UIPanelViewBase {
             const labelNode = tab.getChildByName("文字");
             if(labelNode)
                 labelNode.color = i === this.currentTab
-                    ? new cc.Color(48, 30, 8, 255)
-                    : new cc.Color(169, 192, 214, 255);
+                    ? new cc.Color(252, 244, 234, 255)
+                    : new cc.Color(232, 200, 154, 255);
         }
     }
 
@@ -716,7 +717,7 @@ export default class panelMyHongli extends UIPanelViewBase {
         if(this.tabRoot) this.tabRoot.active = true;
         if(this.perfTabNode) this.perfTabNode.active = available;
         const hongliTab = this.tabNodes.length > 0 ? this.tabNodes[0] : null;
-        if(hongliTab) hongliTab.setPosition(available ? -106 : 0, 0);
+        if(hongliTab) hongliTab.setPosition(-245, 0);
         if(!available && this.currentTab === panelMyHongli.TAB_PERF)
             this.switchTab(panelMyHongli.TAB_HONGLI, true);
     }

@@ -197,10 +197,13 @@ export default class panelUpDownRecord extends UIPanelViewBase
         const name = jItem["name"] == null ? "" : String(jItem["name"]).trim();
         const guuid = jItem["guuid"] == null ? "" : String(jItem["guuid"]).trim();
         const opter = jItem["opter_name"] == null ? "" : String(jItem["opter_name"]).trim();
-        let playerText = name || guuid || "—";
-        if(opter !== "")
-            playerText += "\n操作:" + opter;
-        node.getChildByName("type").getComponent(cc.Label).string = playerText;
+        // V10：玩家名与操作人拆成两个 Label，各自字号不同。
+        const nameNode = node.getChildByName("type");
+        if(nameNode != null)
+            nameNode.getComponent(cc.Label).string = name || guuid || "—";
+        const operNode = node.getChildByName("oper");
+        if(operNode != null)
+            operNode.getComponent(cc.Label).string = opter !== "" ? "操作:" + opter : "";
 
         // 接口 gold 单位元：正数加分、负数减分。
         const gold = Number(jItem["gold"] == null ? "" : String(jItem["gold"]).replace(/,/g,""));
@@ -279,7 +282,7 @@ export default class panelUpDownRecord extends UIPanelViewBase
 
     public onButtonClick(button:cc.Button)
     {
-        if(button.node.name === "关闭" || button.node.name === "关闭上上层")
+        if(button.node.name === "关闭" || button.node.name === "返回" || button.node.name === "关闭上上层")
         {
             UIManager.getInstance().closePanelByName(this.node.name,ClosePanelMode.Normal);
         }

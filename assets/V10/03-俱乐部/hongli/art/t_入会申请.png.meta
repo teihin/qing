@@ -1,0 +1,38 @@
+{
+  "ver": "2.3.7",
+  "uuid": "0528ce29-832b-48be-b003-e0a2487b2454",
+  "importer": "texture",
+  "type": "sprite",
+  "wrapMode": "clamp",
+  "filterMode": "bilinear",
+  "premultiplyAlpha": false,
+  "genMipmaps": false,
+  "packable": false,
+  "width": 452,
+  "height": 157,
+  "platformSettings": {},
+  "subMetas": {
+    "t_入会申请": {
+      "ver": "1.0.6",
+      "uuid": "4312a704-37fc-4678-b721-829c6e150a50",
+      "importer": "sprite-frame",
+      "rawTextureUuid": "0528ce29-832b-48be-b003-e0a2487b2454",
+      "trimType": "none",
+      "trimThreshold": 1,
+      "rotated": false,
+      "offsetX": 0,
+      "offsetY": 0,
+      "trimX": 0,
+      "trimY": 0,
+      "width": 452,
+      "height": 157,
+      "rawWidth": 452,
+      "rawHeight": 157,
+      "borderTop": 0,
+      "borderBottom": 0,
+      "borderLeft": 0,
+      "borderRight": 0,
+      "subMetas": {}
+    }
+  }
+}
