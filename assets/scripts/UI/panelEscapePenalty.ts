@@ -149,29 +149,34 @@ export default class panelEscapePenalty extends UIPanelViewBase
         return Array.isArray(data["result"]) || data["count"] != null;
     }
 
-    /** 顶部汇总：今日应扣 / 到账 / 笔数 / 人数。 */
+    /** 顶部汇总：今日应扣 / 到账 / 笔数 / 人数（V10 汇总卡，四个数值分开显示）。 */
     private SetSummary(data:any)
     {
-        const node = Tool.GetChild(this.node,"汇总");
-        if(node == null)
-            return;
-        const label = node.getComponent(cc.Label);
-        if(label == null)
-            return;
-
         const total = panelEscapePenalty.ToNumber(data["total"]);
         const income = panelEscapePenalty.ToNumber(data["income_gold"]);
         const count = panelEscapePenalty.ToNumber(data["count"]);
         const players = panelEscapePenalty.ToNumber(data["player_count"]);
-
-        let text = "今日应扣 " + panelEscapePenalty.Money(total) + " 元";
-        text += "　到账 " + panelEscapePenalty.Money(income) + " 元";
-        text += "　" + Math.max(0,Math.round(count)) + " 笔 / " + Math.max(0,Math.round(players)) + " 人";
-
         const unionName = data["union_name"] == null ? "" : String(data["union_name"]).trim();
-        if(unionName !== "")
-            text = unionName + "　" + text;
-        label.string = text;
+
+        this.SetSummaryText("联盟名", unionName, unionName !== "");
+        const sepNode = Tool.GetChild(this.node,"汇总卡/联盟分隔");
+        if(sepNode != null)
+            sepNode.active = unionName !== "";
+        this.SetSummaryText("应扣值", panelEscapePenalty.Money(total) + " 元", true);
+        this.SetSummaryText("到账值", panelEscapePenalty.Money(income) + " 元", true);
+        this.SetSummaryText("笔数值", Math.max(0,Math.round(count)) + " 笔", true);
+        this.SetSummaryText("人数值", Math.max(0,Math.round(players)) + " 人", true);
+    }
+
+    private SetSummaryText(strName:string, strText:string, bVisible:boolean)
+    {
+        const node = Tool.GetChild(this.node,"汇总卡/" + strName);
+        if(node == null)
+            return;
+        node.active = bVisible;
+        const label = node.getComponent(cc.Label);
+        if(label != null)
+            label.string = strText;
     }
 
     //--------------------------------------------------------------------------
@@ -213,11 +218,14 @@ export default class panelEscapePenalty extends UIPanelViewBase
             let club = String(jItem["club_name"] == null ? "" : jItem["club_name"]).trim();
             if(club === "")
                 club = String(jItem["club_id"] == null ? "" : jItem["club_id"]).trim();
-            // settle_batch 为空 = 还没凑整出账，标出来免得玩家对不上账。
+            // settle_batch 为空 = 还没凑整出账，标出来免得玩家对不上账（V10 用独立副行「待结转」）。
             const batch = String(jItem["settle_batch"] == null ? "" : jItem["settle_batch"]).trim();
-            if(club !== "" && batch === "")
-                club += "\n待结转";
+            const pending = club !== "" && batch === "";
             clubNode.getComponent(cc.Label).string = club === "" ? "—" : club;
+            clubNode.y = pending ? 11 : 0;
+            const pendingNode = node.getChildByName("待结转");
+            if(pendingNode != null)
+                pendingNode.active = pending;
         }
 
         const roomNode = node.getChildByName("room");
