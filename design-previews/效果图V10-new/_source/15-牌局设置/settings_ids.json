@@ -1,0 +1,132 @@
+{
+  "settings_panel_bg": {
+    "uuid": "b99992e8-05ca-554d-8948-d1c76c14cb2f",
+    "sf": "ccd4ef79-29bc-5097-b35f-8ead81f9c105",
+    "w": 1476,
+    "h": 2166,
+    "lw": 738,
+    "lh": 1083,
+    "panel_h": 1035
+  },
+  "settings_title_plate": {
+    "uuid": "2b5ce190-7841-5f9c-87e6-9a9c02bcdc8e",
+    "sf": "8ba3c0eb-0ecc-5c47-b22e-6ba092dbfdc1",
+    "w": 840,
+    "h": 154,
+    "lw": 420,
+    "lh": 77,
+    "panel_ph": 77
+  },
+  "settings_close": {
+    "uuid": "2b4d1c06-aba7-573c-b555-a00f422bd747",
+    "sf": "e2f73255-7e72-56ea-8949-c78cd83eec64",
+    "w": 112,
+    "h": 112,
+    "lw": 56,
+    "lh": 56
+  },
+  "settings_header_table": {
+    "uuid": "66ca2a05-3821-538f-94d0-c062c104c537",
+    "sf": "d14d4eb0-968f-56d6-a3b8-03be751d8702",
+    "w": 1040,
+    "h": 88,
+    "lw": 520,
+    "lh": 44
+  },
+  "settings_header_back": {
+    "uuid": "37721ff5-697d-5aae-a1db-5aa09372bfbc",
+    "sf": "3100071c-bd24-578c-8c88-1d9cf9ff7dc5",
+    "w": 1040,
+    "h": 88,
+    "lw": 520,
+    "lh": 44
+  },
+  "settings_table_red": {
+    "uuid": "4e6fb4bd-de77-53e3-adc5-cecc38f5a800",
+    "sf": "3e013b8a-929b-5fca-8002-d8aa8f75f9a2",
+    "w": 188,
+    "h": 312,
+    "lw": 94,
+    "lh": 156
+  },
+  "settings_table_blue": {
+    "uuid": "548ce9e8-0103-55bf-be75-d95030610cb3",
+    "sf": "38ba6d75-fcbc-5a16-bff0-a641d78dec28",
+    "w": 188,
+    "h": 312,
+    "lw": 94,
+    "lh": 156
+  },
+  "settings_table_green": {
+    "uuid": "fba936e9-6e7d-577d-a732-18c0d75f62a3",
+    "sf": "fe64d9bd-885a-577d-b50a-9f3b57b8127d",
+    "w": 188,
+    "h": 312,
+    "lw": 94,
+    "lh": 156
+  },
+  "settings_table_cyan": {
+    "uuid": "7d37a827-e809-5344-ba70-36983fec024f",
+    "sf": "b0ccf99a-8e1a-5ff5-86d9-7ecd693d661c",
+    "w": 188,
+    "h": 312,
+    "lw": 94,
+    "lh": 156
+  },
+  "settings_table_purple": {
+    "uuid": "75eb7274-1038-5d22-985f-0789e75a8048",
+    "sf": "a85f0c09-be63-5c3c-94da-e9cd00658d59",
+    "w": 188,
+    "h": 312,
+    "lw": 94,
+    "lh": 156
+  },
+  "settings_table_selected": {
+    "uuid": "a6112090-dbfb-529d-b690-f029ef5d13e0",
+    "sf": "dfa4eb6b-b676-5e37-ba07-ddd513233528",
+    "w": 208,
+    "h": 332,
+    "lw": 104,
+    "lh": 166
+  },
+  "settings_back_blue": {
+    "uuid": "d520b91b-8997-558a-8117-3644f3ab01d5",
+    "sf": "96effcf3-0bd6-55bc-991d-ed313bb5ce0a",
+    "w": 600,
+    "h": 828,
+    "lw": 300,
+    "lh": 414
+  },
+  "settings_back_red": {
+    "uuid": "0ca0f45b-eb2c-5fca-91a3-3ebf5230eeec",
+    "sf": "6d3adfeb-9153-58d7-a714-83c287d854f5",
+    "w": 600,
+    "h": 828,
+    "lw": 300,
+    "lh": 414
+  },
+  "settings_back_green": {
+    "uuid": "e45ebff3-c8c9-5b08-b064-ee04ebfe3fc8",
+    "sf": "287ef36f-dcfd-5bbe-bdbc-f957c8a1cb30",
+    "w": 600,
+    "h": 828,
+    "lw": 300,
+    "lh": 414
+  },
+  "settings_card_selected": {
+    "uuid": "63c26568-529d-514c-890c-91672aca4f28",
+    "sf": "8d63a02e-460b-562b-892b-5641a772d5d4",
+    "w": 288,
+    "h": 388,
+    "lw": 144,
+    "lh": 194
+  },
+  "settings_control_box": {
+    "uuid": "5ba8b29d-d471-5cb6-80da-d25bada453e3",
+    "sf": "c14f1ed2-500b-5dde-b2fa-88fd0eaa983b",
+    "w": 1028,
+    "h": 600,
+    "lw": 514,
+    "lh": 300
+  }
+}

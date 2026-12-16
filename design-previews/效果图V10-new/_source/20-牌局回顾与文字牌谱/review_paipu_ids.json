@@ -1,0 +1,106 @@
+{
+  "ids": {
+    "review_close_v10": {
+      "uuid": "d161894f-3f67-4be1-8d37-8948d7bbcfb6",
+      "sf": "1d64f07a-806b-4eb8-999f-7cd3de17ee35",
+      "w": 84,
+      "h": 84
+    },
+    "review_title_bg_ingame_v10": {
+      "uuid": "ccb401f2-dcf4-4cdc-86fc-9c657a932684",
+      "sf": "317d4b17-5afe-4ea9-84cb-094724176d4c",
+      "w": 750,
+      "h": 130
+    },
+    "review_mode_badge_v10": {
+      "uuid": "bc3c7b7c-a864-4136-946d-63c1dbad0f87",
+      "sf": "6ed7cb99-b002-4401-8bef-733064e2a6c7",
+      "w": 274,
+      "h": 46
+    },
+    "review_infobar_text_v10": {
+      "uuid": "4f6a759c-daec-4705-ac0b-cb95e25389b4",
+      "sf": "543c61d0-e0d7-46f8-acf7-780b07216cd9",
+      "w": 702,
+      "h": 84
+    },
+    "review_row_dealer_v10": {
+      "uuid": "41dad5cf-5ad1-4f58-8cd3-5bb9d04e1188",
+      "sf": "126a7d38-4d41-47c8-b438-9564506fce5b",
+      "w": 742,
+      "h": 276
+    },
+    "review_row_open_v10": {
+      "uuid": "f52f60e4-5988-4aa6-a6b2-a62f4bcd830d",
+      "sf": "1bdb67e0-9d70-4c7a-91ce-37ad67c816b6",
+      "w": 742,
+      "h": 276
+    },
+    "review_row_discard_v10": {
+      "uuid": "3cab407f-c14c-44c7-8640-00b9e51b5f76",
+      "sf": "2ef61216-b586-4895-8a29-b77b8b9d56b4",
+      "w": 742,
+      "h": 276
+    },
+    "review_flip_btn_v10": {
+      "uuid": "677266f8-2469-41ae-933b-4143d3a5acd5",
+      "sf": "0abe1973-b5bf-4ae8-a1e3-904ca9761aaf",
+      "w": 128,
+      "h": 56
+    },
+    "review_flip_gem_v10": {
+      "uuid": "752e0583-2dd3-4167-9d09-a2e88eae8039",
+      "sf": "d0eb9a4b-deaa-43d7-b969-2bd0de759680",
+      "w": 14,
+      "h": 14
+    },
+    "review_flip_deco_v10": {
+      "uuid": "181e0812-571f-486e-8339-fc1b9793323b",
+      "sf": "56685cca-eb6d-4ce3-bce2-cb3bca988a97",
+      "w": 104,
+      "h": 16
+    },
+    "review_footer_deco_v10": {
+      "uuid": "97166bd4-281b-4b30-bbb3-c8d9a055643c",
+      "sf": "871444da-cbed-4f02-aaf0-e043341737a1",
+      "w": 366,
+      "h": 24
+    },
+    "review_round_bg_v10": {
+      "uuid": "f71f37cb-6bb0-4830-8bdf-4066ba11497c",
+      "sf": "359c0bb1-2f2a-435c-8cbb-f591fc4ecb8a",
+      "w": 742,
+      "h": 160
+    },
+    "review_round_bg_ingame_v10": {
+      "uuid": "0402cf0f-f848-4d16-8c43-de0e25ef1dce",
+      "sf": "60676c18-19a2-4c29-9b9c-8d3e911c8b4e",
+      "w": 710,
+      "h": 128
+    },
+    "review_round_head_v10": {
+      "uuid": "95266c7b-0562-4746-8b66-14312b4fd0ca",
+      "sf": "80f0e8c8-f754-4618-9feb-0104bcf3c690",
+      "w": 694,
+      "h": 43
+    },
+    "review_paipu_row_v10": {
+      "uuid": "bf27a623-a263-4d85-8b67-8bd0400549f3",
+      "sf": "e7509b22-2e3b-42d6-b763-f3db07e2e5b3",
+      "w": 694,
+      "h": 58
+    },
+    "review_paipu_bar_v10": {
+      "uuid": "853b1992-35da-42b8-9fae-6808aad2b969",
+      "sf": "99ae2498-c2ad-4c20-8553-466eb32f9f09",
+      "w": 4,
+      "h": 32
+    },
+    "review_paipu_ring_v10": {
+      "uuid": "7961ebda-303b-48ab-99bc-de371c1579f3",
+      "sf": "afaa0b68-ea0e-4d93-a5f7-6a3f2948a7cb",
+      "w": 46,
+      "h": 46
+    }
+  }
+}

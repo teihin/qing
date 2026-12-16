@@ -1,0 +1,29 @@
+{
+  "mang_pool_bg": {
+    "uuid": "35fd1aea-bb9a-5dfe-8655-4d86629c04c2",
+    "sf": "85da3d14-3bb1-5c9d-96a7-5ebb6db4baff",
+    "old_sf": "1846fe7f-2738-4b77-b8e0-e0f96eb9389a",
+    "size": [
+      460,
+      140
+    ]
+  },
+  "bf_chip": {
+    "uuid": "e0783bed-552b-5530-9fd2-224009c2800b",
+    "sf": "477a1a39-f94c-580d-92d2-698901e7ee0b",
+    "old_sf": "a0014597-2780-460f-b62a-f26c6665bc37",
+    "size": [
+      256,
+      256
+    ]
+  },
+  "dijiuhwang_logo": {
+    "uuid": "ca891289-3bb3-51d8-aefe-9af4c8a72f23",
+    "sf": "dafd4f25-6863-5ac2-850d-5db50da5762a",
+    "old_sf": "98b5e4bc-28c0-4d5e-b987-ab4ea1c3a53f",
+    "size": [
+      600,
+      200
+    ]
+  }
+}

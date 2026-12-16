@@ -1,0 +1,114 @@
+{
+  "record_bg_v10": {
+    "uuid": "9ff76e57-72c7-5914-9e3a-038eac08cbbc",
+    "sf": "f05be292-ba9a-5d81-aaff-1ef1ef33b218",
+    "size": [
+      1164,
+      3000
+    ]
+  },
+  "record_title_v10": {
+    "uuid": "bde0c5d0-01a1-584a-8ade-db826b1b4137",
+    "sf": "c3943579-cf3f-53b6-94ae-14e7a4ee322b",
+    "size": [
+      1164,
+      344
+    ]
+  },
+  "record_thead_v10": {
+    "uuid": "3d25c643-6b87-5c89-b293-d409b71afbdd",
+    "sf": "c9c42302-300c-5fb2-8ee4-579b073a8948",
+    "size": [
+      1076,
+      100
+    ]
+  },
+  "record_row_live_v10": {
+    "uuid": "ab9e3d42-0144-545a-a948-6999cda03e94",
+    "sf": "fdbd1753-e497-59ca-90da-b03e2f331f00",
+    "size": [
+      1076,
+      124
+    ]
+  },
+  "record_row_sold_v10": {
+    "uuid": "d35e8127-866b-5bbb-a67b-e06b5ea6c42a",
+    "sf": "9bcd37d1-a486-569a-a7df-370a07611fc6",
+    "size": [
+      1076,
+      120
+    ]
+  },
+  "record_watch_v10": {
+    "uuid": "d04f698e-1cd2-55fa-a337-5ea80eaa8207",
+    "sf": "76ccf14d-267a-5871-ba38-5d44e7874620",
+    "size": [
+      1076,
+      384
+    ]
+  },
+  "record_toggle_track_v10": {
+    "uuid": "05a0ae30-36fc-533d-839c-3741b0f65d54",
+    "sf": "cd4913bc-4246-5e98-b491-19f21aa066fa",
+    "size": [
+      192,
+      96
+    ]
+  },
+  "record_toggle_knob_v10": {
+    "uuid": "989decec-b84c-5dbb-843c-6ff55fd3464b",
+    "sf": "ac377c2a-9e21-52c5-b946-46a5333e6e67",
+    "size": [
+      80,
+      80
+    ]
+  },
+  "record_close_v10": {
+    "uuid": "495481bf-f5f8-537d-acb0-0b784fc44e58",
+    "sf": "21a132f3-9bfd-55bf-b87f-116fc7b6587e",
+    "size": [
+      92,
+      92
+    ]
+  },
+  "record_cuo_title_v10": {
+    "uuid": "de6cc1e0-d6b9-52ab-92a9-a8da2b9d634d",
+    "sf": "1627ffd1-4131-5263-8950-550e3d911109",
+    "size": [
+      160,
+      108
+    ]
+  },
+  "record_cuo_line_v10": {
+    "uuid": "bcba3655-a41d-5e0c-a864-cf938fed6931",
+    "sf": "6cae0dfa-1367-52a8-a04b-56da96b50243",
+    "size": [
+      360,
+      32
+    ]
+  },
+  "record_avatar_ring_v10": {
+    "uuid": "fb40bde9-36ef-555b-98a1-228f92c87293",
+    "sf": "d9496c69-9d3f-5131-bd24-15dff4f2aa11",
+    "size": [
+      100,
+      100
+    ]
+  },
+  "record_scroll_thumb_v10": {
+    "uuid": "3daf8d54-fad5-57fe-91fd-c48a95aa0b9e",
+    "sf": "3bb9de83-343f-5140-bb27-896cbc342f7a",
+    "size": [
+      8,
+      60
+    ]
+  },
+  "record_divide_line_v10": {
+    "uuid": "bc5bda45-57a2-599e-8e15-ae558a927980",
+    "sf": "441b3f0c-37c0-5cab-87f7-4022de0a099f",
+    "size": [
+      1076,
+      80
+    ]
+  }
+}

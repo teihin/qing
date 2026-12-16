@@ -1,0 +1,38 @@
+{
+  "settings_panel_light": {
+    "uuid": "f34bb996-bb1d-5952-9cf5-883c85176d10",
+    "sf": "439c0059-3d91-5c34-87ec-c5ca18300529",
+    "w": 1476,
+    "h": 2166
+  },
+  "settings_header_table_light": {
+    "uuid": "1aab0b90-8dcb-5df7-a148-e0c06d939e3e",
+    "sf": "ec1d5016-6cf2-5ce9-8fc7-4adde2a467a3",
+    "w": 1040,
+    "h": 88
+  },
+  "settings_header_back_light": {
+    "uuid": "2649fc5e-2fc9-5154-9933-17031f4b01b1",
+    "sf": "b01ea168-484a-599b-b61f-43855166fec3",
+    "w": 1040,
+    "h": 88
+  },
+  "settings_table_selected_light": {
+    "uuid": "05c4cc33-ca03-5f17-bb0e-4dfc36d1b7d9",
+    "sf": "ee4ea272-512b-53f9-bf93-18f166f0afd8",
+    "w": 208,
+    "h": 332
+  },
+  "settings_card_selected_light": {
+    "uuid": "6d97a20c-b595-5df9-bab6-b593bd420296",
+    "sf": "d7484e64-c45b-54d9-b809-d46e24e4f92d",
+    "w": 288,
+    "h": 388
+  },
+  "settings_control_box_light": {
+    "uuid": "21ae275c-ecdf-5918-a2f4-aee744aa6029",
+    "sf": "7e30ab2e-19a3-5f75-bc60-87463e73307b",
+    "w": 1028,
+    "h": 580
+  }
+}

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{width:750px;height:640px;overflow:hidden;position:relative;
+    font-family:"Hiragino Sans GB","PingFang SC",sans-serif;
+    background:
+      radial-gradient(520px 300px at 50% -40px, rgba(168,38,42,.42), rgba(168,38,42,0) 70%),
+      linear-gradient(180deg,#2b0e13 0%,#1a0a0e 45%,#10070a 100%);
+    color:#f6ead8;}
+  .frame{position:absolute;inset:22px;border:1px solid rgba(214,128,102,.38);border-radius:18px;
+    background:linear-gradient(180deg,rgba(255,236,220,.035),rgba(255,236,220,.008));}
+  .corner{position:absolute;width:26px;height:26px;border-color:rgba(228,188,122,.85);border-style:solid;border-width:0;}
+  .c1{left:34px;top:34px;border-left-width:2px;border-top-width:2px;}
+  .c2{right:34px;top:34px;border-right-width:2px;border-top-width:2px;}
+  .c3{left:34px;bottom:34px;border-left-width:2px;border-bottom-width:2px;}
+  .c4{right:34px;bottom:34px;border-right-width:2px;border-bottom-width:2px;}
+  .head{position:absolute;left:0;right:0;top:56px;text-align:center;}
+  .kicker{font-size:13px;letter-spacing:5px;color:rgba(226,186,126,.78);margin-bottom:8px;}
+  h1{font-size:34px;font-weight:700;letter-spacing:5px;
+    background:linear-gradient(180deg,#fff8e8 0%,#f6dcae 46%,#d6a25d 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;}
+  .sub{margin-top:10px;font-size:14px;letter-spacing:1.5px;color:rgba(226,198,170,.62);}
+  .divider{position:absolute;left:72px;right:72px;top:162px;height:1px;
+    background:linear-gradient(90deg,rgba(206,170,112,0),rgba(206,170,112,.5),rgba(206,170,112,0));}
+  .showcase{position:absolute;left:72px;right:72px;top:188px;height:286px;border-radius:18px;
+    border:1px solid rgba(226,150,120,.32);
+    background:
+      radial-gradient(360px 180px at 26% 30%, rgba(160,44,46,.5), rgba(160,44,46,0) 70%),
+      radial-gradient(320px 200px at 82% 85%, rgba(110,18,24,.4), rgba(110,18,24,0) 75%),
+      linear-gradient(180deg,#4c1117 0%,#2e0c11 58%,#1d090d 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07), 0 12px 24px rgba(0,0,0,.38);
+    display:flex;align-items:center;}
+  .big{width:196px;height:196px;margin-left:34px;filter:drop-shadow(0 12px 14px rgba(0,0,0,.45));}
+  .notes{margin-left:34px;flex:1;}
+  .note{margin-bottom:16px;}
+  .note b{display:block;font-size:17px;color:#f8e8ce;letter-spacing:1.4px;margin-bottom:5px;}
+  .note span{font-size:13px;color:rgba(226,198,170,.66);letter-spacing:.6px;line-height:1.5;}
+  .sizes{position:absolute;left:72px;right:72px;top:500px;height:96px;display:flex;align-items:center;
+    justify-content:space-evenly;}
+  .sz{display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .sz .lbl{font-size:12px;letter-spacing:2px;color:rgba(214,172,116,.68);}
+  .row{display:flex;align-items:center;gap:14px;}
+  .row img{display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35));}
+</style>
+</head>
+<body>
+<div class="frame"></div>
+<div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
+<div class="head">
+  <div class="kicker">NG POKER · V10 EMPTY SEAT</div>
+  <h1>空位图标重设计</h1>
+  <div class="sub">半透明黑红玻璃底托 · 香槟金细环 · 扶手椅金色浮雕</div>
+</div>
+<div class="divider"></div>
+<div class="showcase">
+  <img class="big" src="seat_icon.png">
+  <div class="notes">
+    <div class="note"><b>半透明玻璃底托</b><span>低对比暗红玻璃压暗桌面，不遮挡桌面纹理与光影</span></div>
+    <div class="note"><b>香槟金细环 + 顶部高光</b><span>与新版 HUD 图标、牌局设置、牌背金边保持同一套材质语言</span></div>
+    <div class="note"><b>金色扶手椅浮雕</b><span>轮廓清晰、半透明退后一级，空位好认但不抢玩家信息</span></div>
+  </div>
+</div>
+<div class="sizes">
+  <div class="sz"><div class="row"><img src="seat_icon.png" width="96" height="96"><img src="seat_icon.png" width="64" height="64"></div><div class="lbl">实机 96 · 缩小 64</div></div>
+  <div class="sz"><div class="row"><img src="seat_icon.png" width="48" height="48"><img src="seat_icon.png" width="36" height="36"></div><div class="lbl">小尺寸清晰度检查</div></div>
+</div>
+</body>
+</html>

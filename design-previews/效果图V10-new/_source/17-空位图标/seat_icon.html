@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;background:transparent;}
+  .icon{width:192px;height:192px;display:block;}
+  svg{display:block;width:192px;height:192px;}
+</style>
+</head>
+<body>
+<div class="icon" id="seat">
+<svg viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="30" y1="22" x2="160" y2="170">
+      <stop offset="0" stop-color="#FFF2D2" stop-opacity="0.85"/>
+      <stop offset="0.3" stop-color="#EBC080" stop-opacity="0.72"/>
+      <stop offset="0.62" stop-color="#B37C3D" stop-opacity="0.58"/>
+      <stop offset="0.85" stop-color="#D9A65E" stop-opacity="0.62"/>
+      <stop offset="1" stop-color="#7B4A1F" stop-opacity="0.55"/>
+    </linearGradient>
+    <radialGradient id="glass" cx="36%" cy="26%" r="84%">
+      <stop offset="0" stop-color="#7A3138" stop-opacity="0.44"/>
+      <stop offset="0.35" stop-color="#4A181E" stop-opacity="0.34"/>
+      <stop offset="0.75" stop-color="#230C10" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#120709" stop-opacity="0.24"/>
+    </radialGradient>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="55" y1="45" x2="140" y2="150">
+      <stop offset="0" stop-color="#FFF4D8" stop-opacity="0.92"/>
+      <stop offset="0.28" stop-color="#F5CF8E" stop-opacity="0.86"/>
+      <stop offset="0.58" stop-color="#DCA65C" stop-opacity="0.78"/>
+      <stop offset="0.82" stop-color="#B77C3C" stop-opacity="0.70"/>
+      <stop offset="1" stop-color="#8F5A26" stop-opacity="0.64"/>
+    </linearGradient>
+    <linearGradient id="goldSeat" gradientUnits="userSpaceOnUse" x1="65" y1="95" x2="130" y2="132">
+      <stop offset="0" stop-color="#FFEFCC" stop-opacity="0.94"/>
+      <stop offset="0.45" stop-color="#EDC07A" stop-opacity="0.86"/>
+      <stop offset="1" stop-color="#B97F3F" stop-opacity="0.74"/>
+    </linearGradient>
+    <linearGradient id="topShine" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="150">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glyphShadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.4" flood-color="#170608" flood-opacity="0.45"/>
+    </filter>
+    <filter id="softShadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <!-- 底托：低对比半透明黑红玻璃 + 香槟金细环 -->
+  <g filter="url(#softShadow)" opacity="0.96">
+    <circle cx="96" cy="96" r="82" fill="#170A0C" fill-opacity="0.22"/>
+    <circle cx="96" cy="96" r="82" fill="url(#glass)"/>
+    <circle cx="96" cy="96" r="81" fill="none" stroke="url(#rim)" stroke-width="4.2"/>
+    <circle cx="96" cy="96" r="77.8" fill="none" stroke="#3A1812" stroke-opacity="0.35" stroke-width="1.2"/>
+    <circle cx="96" cy="96" r="74" fill="none" stroke="url(#rim)" stroke-width="1.2" stroke-opacity="0.55"/>
+    <!-- 顶部高光弧 / 底部红反光 -->
+    <path d="M 30 78 A 72 72 0 0 1 80 26" fill="none" stroke="url(#topShine)" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M 38 134 A 72 72 0 0 0 148 130" fill="none" stroke="#FF6B5E" stroke-opacity="0.28" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+
+  <!-- 现代单人沙发（扶手椅）金色半透明浮雕 -->
+  <g filter="url(#glyphShadow)" opacity="0.9">
+    <!-- 腿 -->
+    <rect x="63" y="124" width="8" height="16" rx="3.5" fill="url(#gold)" opacity="0.82"/>
+    <rect x="121" y="124" width="8" height="16" rx="3.5" fill="url(#gold)" opacity="0.82"/>
+    <!-- 靠背 -->
+    <path d="M 65 103 V 78 C 65 65 75 55 88 55 H 104 C 117 55 127 65 127 78 V 103 Z" fill="url(#gold)"/>
+    <path d="M 74 78 C 74 69.5 80 64 88.5 64 H 103.5 C 112 64 118 69.5 118 78 V 96" fill="none" stroke="#3A1712" stroke-opacity="0.34" stroke-width="2" stroke-linecap="round"/>
+    <path d="M 76 98 V 76 C 76 69 80 62 87 59" fill="none" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="2" stroke-linecap="round"/>
+    <!-- 坐垫 -->
+    <rect x="62" y="99" width="68" height="28" rx="11" fill="url(#goldSeat)"/>
+    <path d="M 72 104 H 120" fill="none" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="2" stroke-linecap="round"/>
+    <path d="M 68 120 H 124" fill="none" stroke="#3A1712" stroke-opacity="0.3" stroke-width="2" stroke-linecap="round"/>
+    <!-- 扶手 -->
+    <rect x="48" y="82" width="20" height="49" rx="10" fill="url(#gold)"/>
+    <rect x="124" y="82" width="20" height="49" rx="10" fill="url(#gold)"/>
+    <path d="M 54 92 V 120" fill="none" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="2" stroke-linecap="round"/>
+    <path d="M 130 92 V 120" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>
+</div>
+</body>
+</html>

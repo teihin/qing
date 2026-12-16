@@ -1,0 +1,41 @@
+{
+  "ids": {
+    "menu": {
+      "uuid": "337a5cbf-fe75-52ed-a124-3599f98d5eab",
+      "sf": "3c36c0e3-afea-54ca-b886-2d9946834353"
+    },
+    "play": {
+      "uuid": "f18517ab-eeae-555f-9f12-b5578c98cd0e",
+      "sf": "6195f566-b17c-5426-99a7-c3f106815572"
+    },
+    "cards": {
+      "uuid": "f6fe36c2-ae29-5169-bd93-7a89727e823b",
+      "sf": "b0a49cfd-c3cf-5913-902c-4d9875af35e7"
+    },
+    "headset": {
+      "uuid": "1e834482-5260-5e49-9cd5-864d86ee6f2c",
+      "sf": "9774a0d4-8456-540c-ad7f-5e0aad104555"
+    },
+    "list": {
+      "uuid": "93bb65a2-6f09-5d7a-96bc-ae1d96332db5",
+      "sf": "0d0fe9a5-b78f-5dd7-9f85-818de0b9cd4a"
+    },
+    "mic": {
+      "uuid": "e33836ec-dc1c-53c4-bcf2-d0029c0a1773",
+      "sf": "1167c44f-9fa1-5e56-b336-2d76724206e6"
+    },
+    "smile": {
+      "uuid": "bd6056a3-1e28-55dc-ba18-ef8293ed05d6",
+      "sf": "875ba093-4e57-58a0-94bd-c26fe8eaa8d2"
+    }
+  },
+  "old_to_new": {
+    "3fba9d2d-83fd-45e0-9bd6-1f646f5367f8": "3c36c0e3-afea-54ca-b886-2d9946834353",
+    "b443d4c1-3842-463f-9a17-9f9f5127dcc4": "6195f566-b17c-5426-99a7-c3f106815572",
+    "3e226175-ba3f-4784-bef1-375b7a59ef31": "b0a49cfd-c3cf-5913-902c-4d9875af35e7",
+    "93a62100-5ab1-4763-a5e7-8e8d51c4c885": "9774a0d4-8456-540c-ad7f-5e0aad104555",
+    "5a0be48d-c3d0-41aa-a739-c2f913f8453c": "0d0fe9a5-b78f-5dd7-9f85-818de0b9cd4a",
+    "ac39e62f-3d57-40ed-94d0-950207e0704d": "1167c44f-9fa1-5e56-b336-2d76724206e6",
+    "47aec444-cee8-4572-a1e4-d15e998e3bf0": "875ba093-4e57-58a0-94bd-c26fe8eaa8d2"
+  }
+}

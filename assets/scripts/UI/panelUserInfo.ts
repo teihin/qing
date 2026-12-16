@@ -75,6 +75,8 @@ export default class panelUserInfo extends UIPanelViewBase {
 
         Tool.GetChild(this.node,"数据/id").getComponent(cc.Label).string = this.player.info.strUserID;
         Tool.GetChild(this.node,"数据/name").getComponent(cc.Label).string = this.player.info.strUserName;
+        this.RefreshCopyIdPosition();
+        this.scheduleOnce(()=>this.RefreshCopyIdPosition(),0);
         let img = Tool.GetChild(this.node,"数据/头像/mask/img").getComponent(cc.Sprite);
         if (!ImageManager.getInstance().GetImageByName(this.player.info.strUserID, this.player.info.strPhoto, img))
         {
@@ -107,6 +109,16 @@ export default class panelUserInfo extends UIPanelViewBase {
             if(label != null)
                 label.string = String(nCost);
         }
+    }
+
+    /** 复制图标跟随动态 ID 文本宽度（长 ID 不重叠）。 */
+    private RefreshCopyIdPosition()
+    {
+        let idNode = Tool.GetChild(this.node,"数据/id");
+        let copyNode = Tool.GetChild(this.node,"数据/复制ID");
+        if(idNode == null || copyNode == null)
+            return;
+        copyNode.x = idNode.x + Math.max(idNode.width, 0) + 17;
     }
 
     // update (dt) {}
@@ -212,9 +224,10 @@ export default class panelUserInfo extends UIPanelViewBase {
     }
     public UpdateInfo()
     {
-        // 未付费时保持设计稿占位：上排 **、下排 -，避免先看到真实输赢。
+        // 未付费时用香槟金四角星遮住 6 项数值，避免先看到真实输赢。
         if(!this.statsUnlocked)
         {
+            this.SetStatsLockState(true);
             this.SetStatLabel("总手数","**");
             this.SetStatLabel("总胜率","**");
             this.SetStatLabel("摊牌率","**");
@@ -223,6 +236,7 @@ export default class panelUserInfo extends UIPanelViewBase {
             this.SetStatLabel("失败","-");
             return;
         }
+        this.SetStatsLockState(false);
 
         let strParam:string = this.player.info.remark;
         if (strParam == "")
@@ -254,6 +268,21 @@ export default class panelUserInfo extends UIPanelViewBase {
         this.SetStatLabel("翻牌胜率",this.bIsVip?(nFanWin.toFixed(0).toString()+"%"):"*");
     }
 
+    /** 锁定态隐藏 6 个数值、显示四角星；解锁态相反。 */
+    private SetStatsLockState(locked:boolean)
+    {
+        const names = ["总手数","总胜率","摊牌率","胜利","平局","失败"];
+        for(let name of names)
+        {
+            let node = Tool.GetChild(this.node,"数据/统计/" + name);
+            if(node != null)
+                node.active = !locked;
+            let star = Tool.GetChild(this.node,"数据/统计/锁_" + name);
+            if(star != null)
+                star.active = locked;
+        }
+    }
+
     private SetStatLabel(strName:string,strValue:string)
     {
         let node = Tool.GetChild(this.node,"数据/统计/" + strName);
@@ -262,21 +291,32 @@ export default class panelUserInfo extends UIPanelViewBase {
             label.string = strValue;
     }
 
-    /** 按钮文案跟随后台「看数据」价格；已查看后隐藏，避免重复扣费。 */
+    /** 按钮文案跟随后台「看数据」价格；已查看后切成「已解锁」并禁用点击，避免重复扣费。 */
     private RefreshViewButton()
     {
         let btn = Tool.GetChild(this.node,"数据/统计/查看");
         if(btn == null)
             return;
-        btn.active = !this.statsUnlocked;
+        btn.active = true;
+        let bgSprite = btn.getComponent(cc.Sprite);
+        if(bgSprite != null)
+            bgSprite.enabled = !this.statsUnlocked;
+        let labelNode = btn.getChildByName("V8文字");
+        if(labelNode != null)
+            labelNode.active = !this.statsUnlocked;
+        let unlockedNode = btn.getChildByName("V10已解锁");
+        if(unlockedNode != null)
+            unlockedNode.active = this.statsUnlocked;
+        let button = btn.getComponent(cc.Button);
+        if(button != null)
+            button.interactable = !this.statsUnlocked;
         if(this.statsUnlocked)
             return;
-        let labelNode = btn.getChildByName("V8文字");
         let label = labelNode == null ? null : labelNode.getComponent(cc.Label);
         if(label == null)
             return;
         let nCost = ConfigManager.getInstance().GetConsumeStone(ConfigManager.CONSUME_LOOK_DATA);
-        label.string = nCost > 0 ? "查看（扣除" + nCost + "钻石）" : "查看输赢统计";
+        label.string = nCost > 0 ? "查看（扣除 " + nCost + " 钻石）" : "查看输赢统计";
     }
 
     private OnClickViewStats()

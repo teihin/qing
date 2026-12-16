@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{width:750px;height:1310px;overflow:hidden;position:relative;
+    font-family:"Hiragino Sans GB","PingFang SC",sans-serif;
+    background:
+      radial-gradient(520px 300px at 50% -40px, rgba(168,38,42,.42), rgba(168,38,42,0) 70%),
+      linear-gradient(180deg,#2b0e13 0%,#1a0a0e 45%,#10070a 100%);
+    color:#f6ead8;}
+  .frame{position:absolute;inset:22px;border:1px solid rgba(214,128,102,.38);border-radius:18px;
+    background:linear-gradient(180deg,rgba(255,236,220,.035),rgba(255,236,220,.008));}
+  .corner{position:absolute;width:26px;height:26px;border-color:rgba(228,188,122,.85);border-style:solid;border-width:0;}
+  .c1{left:34px;top:34px;border-left-width:2px;border-top-width:2px;}
+  .c2{right:34px;top:34px;border-right-width:2px;border-top-width:2px;}
+  .c3{left:34px;bottom:34px;border-left-width:2px;border-bottom-width:2px;}
+  .c4{right:34px;bottom:34px;border-right-width:2px;border-bottom-width:2px;}
+  .head{position:absolute;left:0;right:0;top:52px;text-align:center;}
+  .kicker{font-size:13px;letter-spacing:5px;color:rgba(226,186,126,.78);margin-bottom:8px;}
+  h1{font-size:34px;font-weight:700;letter-spacing:5px;
+    background:linear-gradient(180deg,#fff8e8 0%,#f6dcae 46%,#d6a25d 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;}
+  .sub{margin-top:10px;font-size:14px;letter-spacing:1.5px;color:rgba(226,198,170,.62);}
+  .divider{position:absolute;left:72px;right:72px;top:158px;height:1px;
+    background:linear-gradient(90deg,rgba(206,170,112,0),rgba(206,170,112,.5),rgba(206,170,112,0));}
+  .card{position:absolute;left:56px;right:56px;border-radius:18px;
+    border:1px solid rgba(226,150,120,.30);
+    background:
+      radial-gradient(420px 220px at 20% 25%, rgba(146,30,36,.78), rgba(146,30,36,0) 72%),
+      radial-gradient(420px 240px at 86% 88%, rgba(118,22,28,.55), rgba(118,22,28,0) 75%),
+      linear-gradient(180deg,#4a1017 0%,#340c12 52%,#22090d 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07), 0 12px 24px rgba(0,0,0,.38);
+    display:flex;align-items:center;padding:20px 26px;}
+  .card1{top:174px;height:350px;}
+  .card2{top:534px;height:350px;}
+  .card3{top:894px;height:350px;}
+  .visual{width:356px;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .notes{flex:1;margin-left:20px;}
+  .note{margin-bottom:12px;}
+  .note b{display:block;font-size:15px;color:#f9ead0;letter-spacing:1px;margin-bottom:3px;}
+  .note span{font-size:12px;color:rgba(228,200,172,.70);letter-spacing:.2px;line-height:1.45;}
+  .visual img{display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));}
+  .cap-prev{width:356px;height:229px;}
+  .chip-main{width:206px;height:206px;margin-bottom:8px;}
+  .chip-row{display:flex;align-items:center;gap:14px;margin-bottom:6px;}
+  .chip-row img{filter:drop-shadow(0 3px 5px rgba(0,0,0,.4));}
+  .mini-label{font-size:11px;letter-spacing:1.6px;color:rgba(214,172,116,.66);white-space:nowrap;}
+  .logo-main{width:356px;height:119px;margin-bottom:8px;}
+  .logo-row{display:flex;align-items:center;gap:18px;}
+  .note b i{font-style:normal;color:#e9b96e;font-size:12px;letter-spacing:1px;margin-left:6px;}
+  .foot{position:absolute;left:0;right:0;bottom:42px;text-align:center;font-size:12px;
+    letter-spacing:2px;color:rgba(214,172,116,.64);}
+</style>
+</head>
+<body>
+<div class="frame"></div>
+<div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
+<div class="head">
+  <div class="kicker">NG POKER · V10 TABLE ELEMENTS</div>
+  <h1>桌面元素重设计</h1>
+  <div class="sub">圈芒/皮池资源条底托 · BF 筹码 · 地九王标题</div>
+</div>
+<div class="divider"></div>
+
+<div class="card card1">
+  <div class="visual"><img class="cap-prev" src="capsule_preview.png"></div>
+  <div class="notes">
+    <div class="note"><b>黑红玻璃胶囊底托</b><span>暗酒红玻璃 + 斜向高光 + 底部红反光，取代旧青蓝，与绯红桌面融合</span></div>
+    <div class="note"><b>香槟金双层外圈</b><span>亮金→古铜→反光金属渐变，与 HUD / 空位图标 / 牌局设置同一套金边</span></div>
+    <div class="note"><b>星光分隔线</b><span>字标与数值分区更明确，微细菱形暗纹提升质感</span></div>
+  </div>
+</div>
+
+<div class="card card2">
+  <div class="visual">
+    <img class="chip-main" src="bf_chip.png">
+    <div class="chip-row">
+      <img src="bf_chip.png" width="52" height="52">
+      <img src="bf_chip.png" width="38" height="38">
+      <img src="bf_chip.png" width="28" height="28">
+      <span class="mini-label">52 · 38 · 28 清晰度</span>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note"><b>宝石红漆面 + 厚底边</b><span>红宝石漆面压住绯红桌面，厚底边 + 投影让筹码更立体</span></div>
+    <div class="note"><b>香槟金外圈 + 暖象牙嵌块</b><span>8 块暖象牙嵌块替代刺眼纯白，红底金边层次更贵气</span></div>
+    <div class="note"><b>珐琅中心盘 + BF 浮雕字</b><span>深红漆字带高光投影，缩到 28px 仍能看清 BF</span></div>
+  </div>
+</div>
+
+<div class="card card3">
+  <div class="visual">
+    <img class="logo-main" src="dijiuhwang_logo.png">
+    <div class="logo-row">
+      <img src="dijiuhwang_logo.png" width="170" height="57">
+      <img src="dijiuhwang_logo.png" width="132" height="44">
+      <span class="mini-label">实机 · 缩小</span>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note"><b>行楷金漆书法字</b><span>行楷三字厚重立体，暖金浮雕 + 暗酒红挤出边，缩小仍醒目</span></div>
+    <div class="note"><b>暗酒红黑漆牌匾</b><span>暗酒红黑漆牌匾替代蓝色盾底蓝钻，双层金边统一桌面色调</span></div>
+    <div class="note"><b>红宝石菱形饰件</b><span>顶/底/两侧红宝石配金线翼饰，去掉旧版冷蓝，贵气不浮夸</span></div>
+  </div>
+</div>
+
+<div class="foot">与绯红桌面 / 暗红黑面板 / 金色角标 同一套黑红玻璃 + 香槟金光影语言</div>
+</body>
+</html>

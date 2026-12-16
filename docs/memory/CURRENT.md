@@ -4,7 +4,7 @@
 
 规则见 `AGENTS.md`；版本/UI 见[决策](DECISIONS.md)、[专题](topics/v7-ui.md)。未验证汇总见[剩余问题清单](handoffs/2026-10-28-open-issues-backlog.md)。
 
-- 12-16 对话聊天已换皮，静态渲染通过，见[交接](handoffs/2026-12-16-chat-v10-design.md)。
+- 12-16 已实施：[聊天](handoffs/2026-12-16-chat-v10-design.md)、[牌局菜单](handoffs/2026-12-16-menu-v10.md)、[牌型提示](handoffs/2026-12-16-handrank-v10.md)、[牌局设置 V10](handoffs/2026-12-16-game-table-settings-v10.md)；[桌面元素](handoffs/2026-12-16-table-elements-v10.md)已实施；[实时战绩](handoffs/2026-12-16-realtime-record-v10.md)已实施。
 
 ## 2026-12-15 俱乐部「我的」V10 换皮
 
@@ -12,7 +12,7 @@
 
 ## 2026-12-15 安装图标换 NGPoker 品牌图标
 
-- 按用户参考图 PIL 复刻，已铺进 `build-templates` 与 `build/jsb-link` 两棵树的 iOS `AppIcon.appiconset`（25 条含 1024）与安卓 5 档 `ic_launcher.png`，52 文件全 RGB。见[交接](handoffs/2026-12-15-club-myhongli-v10.md)第十六批。未重构建/真机。
+- 图标已铺进 `build-templates`/`build/jsb-link`，见[交接](handoffs/2026-12-15-club-myhongli-v10.md)。
 
 ## 2026-12-15 大厅房间列表人员显示
 
@@ -262,11 +262,10 @@ agent `gameHost` 空 → 连了测试服（已改 127.0.0.1:20013）；正式服
 ## 2026-11-25 自动化通道改实时（WS + SSE）
 
 详见 [`handoffs/2026-11-25-automation-realtime-channel.md`](handoffs/2026-11-25-automation-realtime-channel.md) 与 [`归档`](archive/2026-11-25/current-realtime-channel.md)。
-## 2026-11-25 牌桌内「牌局优化」加「只看当前房间」（未构建/未真机）
+## 2026-11-25 牌桌「牌局优化」只看当前房间
+见[归档](archive/2026-11-25/current-ingame-optimize.md)。
 
-原文见 [`archive/2026-11-25/current-ingame-optimize.md`](archive/2026-11-25/current-ingame-optimize.md)。
-
-## 2026-11-25 客户端「额度授权记录」按身份区分 club_id（未构建热更、未真机）
+## 2026-11-25 客户端「额度授权记录」按身份区分 club_id
 
 - 大盟主只看全联盟 → 只带 `union_id`；盟主两个都带；`panelQuotaGrantRecord` 按 `is_union_owner` 决定，仅语法自检 0 诊断。详见[交接](handoffs/2026-11-25-quota-grant-record-union-owner.md)。
 

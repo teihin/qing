@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;background:transparent;}
+  .icon{width:170px;height:170px;display:block;}
+  svg{display:block;width:170px;height:170px;}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+<defs>
+  <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="24" y1="18" x2="148" y2="156">
+    <stop offset="0" stop-color="#FFF4D6"/>
+    <stop offset="0.16" stop-color="#F8D796"/>
+    <stop offset="0.38" stop-color="#DCA65C"/>
+    <stop offset="0.58" stop-color="#B27838"/>
+    <stop offset="0.78" stop-color="#E0AE66"/>
+    <stop offset="0.92" stop-color="#9C642C"/>
+    <stop offset="1" stop-color="#6E401B"/>
+  </linearGradient>
+  <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="34" y1="24" x2="140" y2="150">
+    <stop offset="0" stop-color="#FFF9E6"/>
+    <stop offset="0.2" stop-color="#FCE4AD"/>
+    <stop offset="0.45" stop-color="#EFC27B"/>
+    <stop offset="0.7" stop-color="#C99048"/>
+    <stop offset="0.9" stop-color="#9C652C"/>
+    <stop offset="1" stop-color="#7E4C1E"/>
+  </linearGradient>
+  <linearGradient id="goldDim" gradientUnits="userSpaceOnUse" x1="34" y1="24" x2="140" y2="150">
+    <stop offset="0" stop-color="#E8C58C"/>
+    <stop offset="0.4" stop-color="#C08F51"/>
+    <stop offset="0.75" stop-color="#8F5F2D"/>
+    <stop offset="1" stop-color="#6B421C"/>
+  </linearGradient>
+  <radialGradient id="glass" cx="37%" cy="27%" r="82%">
+    <stop offset="0" stop-color="#7C3438"/>
+    <stop offset="0.18" stop-color="#5B2026"/>
+    <stop offset="0.45" stop-color="#361218"/>
+    <stop offset="0.75" stop-color="#1C0A0E"/>
+    <stop offset="1" stop-color="#0E0608"/>
+  </radialGradient>
+  <radialGradient id="glassRed" cx="37%" cy="27%" r="84%">
+    <stop offset="0" stop-color="#C44A3C"/>
+    <stop offset="0.2" stop-color="#8C2427"/>
+    <stop offset="0.5" stop-color="#4B1418"/>
+    <stop offset="0.8" stop-color="#220A0D"/>
+    <stop offset="1" stop-color="#0F0507"/>
+  </radialGradient>
+  <linearGradient id="topShine" gradientUnits="userSpaceOnUse" x1="0" y1="16" x2="0" y2="150">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.6"/>
+    <stop offset="0.38" stop-color="#FFFFFF" stop-opacity="0.08"/>
+    <stop offset="0.62" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="botRed" gradientUnits="userSpaceOnUse" x1="0" y1="90" x2="0" y2="162">
+    <stop offset="0" stop-color="#FF6B5E" stop-opacity="0"/>
+    <stop offset="1" stop-color="#FF6B5E" stop-opacity="0.6"/>
+  </linearGradient>
+  <radialGradient id="gloss" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.32"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="btnShadow" x="-30%" y="-30%" width="160%" height="170%">
+    <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#000000" flood-opacity="0.45"/>
+  </filter>
+  <filter id="glyphShadow" x="-30%" y="-30%" width="160%" height="170%">
+    <feDropShadow dx="0" dy="2.4" stdDeviation="1.5" flood-color="#000000" flood-opacity="0.55"/>
+    <feDropShadow dx="0" dy="0" stdDeviation="2.4" flood-color="#FFD790" flood-opacity="0.18"/>
+  </filter>
+  <filter id="softBlur" x="-40%" y="-40%" width="180%" height="180%">
+    <feGaussianBlur stdDeviation="3"/>
+  </filter>
+
+  <!-- 通用圆形底托 -->
+  <g id="disc">
+    <circle cx="85" cy="85" r="77" fill="url(#rim)"/>
+    <circle cx="85" cy="85" r="77" fill="none" stroke="#FFEFC9" stroke-opacity="0.5" stroke-width="1.2"/>
+    <circle cx="85" cy="85" r="72" fill="none" stroke="#5A3214" stroke-opacity="0.55" stroke-width="1.2"/>
+    <circle cx="85" cy="85" r="68.5" fill="#150A0C"/>
+    <circle cx="85" cy="85" r="65" fill="url(#glass)"/>
+    <circle cx="85" cy="85" r="64" fill="none" stroke="#F2CB8C" stroke-opacity="0.28" stroke-width="1.1"/>
+    <!-- 顶部高光弧与底部红反光 -->
+    <path d="M 25 62 A 63 63 0 0 1 72 22" fill="none" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M 34 124 A 63 63 0 0 0 134 122" fill="none" stroke="url(#botRed)" stroke-width="2.2" stroke-linecap="round"/>
+    <ellipse cx="62" cy="48" rx="34" ry="17" fill="url(#gloss)" transform="rotate(-24 62 48)"/>
+  </g>
+  <g id="discRed">
+    <circle cx="85" cy="85" r="77" fill="url(#rim)"/>
+    <circle cx="85" cy="85" r="77" fill="none" stroke="#FFEFC9" stroke-opacity="0.55" stroke-width="1.2"/>
+    <circle cx="85" cy="85" r="72" fill="none" stroke="#5A3214" stroke-opacity="0.55" stroke-width="1.2"/>
+    <circle cx="85" cy="85" r="68.5" fill="#190809"/>
+    <circle cx="85" cy="85" r="65" fill="url(#glassRed)"/>
+    <circle cx="85" cy="85" r="64" fill="none" stroke="#FFD9A2" stroke-opacity="0.34" stroke-width="1.1"/>
+    <path d="M 25 62 A 63 63 0 0 1 72 22" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M 34 124 A 63 63 0 0 0 134 122" fill="none" stroke="url(#botRed)" stroke-width="2.6" stroke-linecap="round"/>
+    <ellipse cx="62" cy="48" rx="34" ry="17" fill="url(#gloss)" transform="rotate(-24 62 48)"/>
+  </g>
+</defs>
+</svg>
+
+<!-- 1 菜单（圆角方板） -->
+<div class="icon" id="ic-menu">
+<svg viewBox="0 0 170 170">
+  <g filter="url(#btnShadow)">
+    <rect x="11" y="11" width="148" height="148" rx="35" fill="url(#rim)"/>
+    <rect x="11" y="11" width="148" height="148" rx="35" fill="none" stroke="#FFEFC9" stroke-opacity="0.5" stroke-width="1.2"/>
+    <rect x="17.5" y="17.5" width="135" height="135" rx="29" fill="#150A0C"/>
+    <rect x="21" y="21" width="128" height="128" rx="26" fill="url(#glass)"/>
+    <rect x="22" y="22" width="126" height="126" rx="25" fill="none" stroke="#F2CB8C" stroke-opacity="0.28" stroke-width="1.1"/>
+    <path d="M 32 74 A 60 60 0 0 1 78 32" fill="none" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M 38 126 C 52 141 112 143 132 122" fill="none" stroke="url(#botRed)" stroke-width="2.4" stroke-linecap="round"/>
+    <ellipse cx="66" cy="48" rx="36" ry="16" fill="url(#gloss)" transform="rotate(-18 66 48)"/>
+  </g>
+  <g filter="url(#glyphShadow)" fill="url(#gold)">
+    <rect x="46" y="54" width="78" height="15" rx="7.5"/>
+    <rect x="46" y="77.5" width="78" height="15" rx="7.5"/>
+    <rect x="46" y="101" width="78" height="15" rx="7.5"/>
+  </g>
+  <g fill="#FFFFFF" opacity="0.4">
+    <rect x="51" y="56.5" width="62" height="3.2" rx="1.6"/>
+    <rect x="51" y="80" width="62" height="3.2" rx="1.6"/>
+    <rect x="51" y="103.5" width="62" height="3.2" rx="1.6"/>
+  </g>
+</svg>
+</div>
+
+<!-- 2 开始（红宝石底 + 金色播放） -->
+<div class="icon" id="ic-play">
+<svg viewBox="0 0 170 170">
+  <g filter="url(#btnShadow)"><use href="#discRed"/></g>
+  <g filter="url(#glyphShadow)">
+    <path d="M 68 50 C 68 46.5 71.8 44.4 74.8 46.3 L 118.5 75.3 C 121.3 77.1 121.3 81.6 118.5 83.4 L 74.8 112.4 C 71.8 114.3 68 112.2 68 108.7 Z" fill="url(#gold)" stroke="#7A4A1F" stroke-opacity="0.5" stroke-width="1"/>
+  </g>
+  <path d="M 73 53.5 L 111 78.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2.2" stroke-linecap="round"/>
+</svg>
+</div>
+
+<!-- 3 切牌（双牌） -->
+<div class="icon" id="ic-cards">
+<svg viewBox="0 0 170 170">
+  <g filter="url(#btnShadow)"><use href="#disc"/></g>
+  <g filter="url(#glyphShadow)">
+    <g transform="rotate(-15 85 86)">
+      <rect x="64" y="50" width="46" height="64" rx="7" fill="url(#goldDim)" stroke="#6E411B" stroke-opacity="0.55" stroke-width="1"/>
+      <rect x="69" y="55" width="36" height="54" rx="4" fill="none" stroke="#6E411B" stroke-opacity="0.45" stroke-width="1.2"/>
+    </g>
+    <g transform="rotate(9 85 86)">
+      <rect x="66" y="46" width="48" height="68" rx="8" fill="url(#gold)" stroke="#7A4A1F" stroke-opacity="0.55" stroke-width="1"/>
+      <rect x="72" y="52" width="36" height="56" rx="4.5" fill="none" stroke="#6E411B" stroke-opacity="0.5" stroke-width="1.3"/>
+      <g fill="#5E3514" opacity="0.72">
+        <rect x="78" y="63" width="24" height="4.2" rx="2.1"/>
+        <rect x="78" y="73" width="18" height="4.2" rx="2.1"/>
+        <rect x="78" y="83" width="22" height="4.2" rx="2.1"/>
+        <rect x="78" y="93" width="13" height="4.2" rx="2.1"/>
+      </g>
+    </g>
+  </g>
+  <path d="M 70 50 L 68.5 62" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round" transform="rotate(9 85 86)"/>
+</svg>
+</div>
+
+<!-- 4 语音聊天（耳机） -->
+<div class="icon" id="ic-headset">
+<svg viewBox="0 0 170 170">
+  <g filter="url(#btnShadow)"><use href="#disc"/></g>
+  <g filter="url(#glyphShadow)" fill="none" stroke="url(#gold)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 49 91 C 49 48 121 48 121 91" stroke-width="10.5"/>
+    <g fill="url(#gold)" stroke="#7A4A1F" stroke-opacity="0.45" stroke-width="1">
+      <rect x="38" y="78" width="20" height="38" rx="9"/>
+      <rect x="112" y="78" width="20" height="38" rx="9"/>
+    </g>
+    <path d="M 122 112 C 122 126 106 128 93 128" stroke-width="7"/>
+  </g>
+  <g filter="url(#glyphShadow)">
+    <rect x="81" y="121" width="16" height="14" rx="6.5" fill="url(#gold)" stroke="#7A4A1F" stroke-opacity="0.45" stroke-width="1"/>
+  </g>
+  <path d="M 53 89 C 55 61 77 51 91 51" fill="none" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="2" stroke-linecap="round"/>
+</svg>
+</div>
+
+<!-- 5 记录（列表） -->
+<div class="icon" id="ic-list">
+<svg viewBox="0 0 170 170">
+  <g filter="url(#btnShadow)"><use href="#disc"/></g>
+  <g filter="url(#glyphShadow)" fill="url(#gold)">
+    <circle cx="55" cy="59" r="7.2"/>
+    <circle cx="55" cy="85" r="7.2"/>
+    <circle cx="55" cy="111" r="7.2"/>
+    <rect x="70" y="53" width="48" height="12" rx="6"/>
+    <rect x="70" y="79" width="48" height="12" rx="6"/>
+    <rect x="70" y="105" width="48" height="12" rx="6"/>
+  </g>
+  <g fill="#FFFFFF" opacity="0.38">
+    <circle cx="52.5" cy="56.5" r="2"/>
+    <circle cx="52.5" cy="82.5" r="2"/>
+    <circle cx="52.5" cy="108.5" r="2"/>
+    <rect x="74" y="55.2" width="36" height="3" rx="1.5"/>
+    <rect x="74" y="81.2" width="36" height="3" rx="1.5"/>
+    <rect x="74" y="107.2" width="36" height="3" rx="1.5"/>
+  </g>
+</svg>
+</div>
+
+<!-- 6 语音（麦克风） -->
+<div class="icon" id="ic-mic">
+<svg viewBox="0 0 170 170">
+  <g filter="url(#btnShadow)"><use href="#disc"/></g>
+  <g filter="url(#glyphShadow)">
+    <rect x="70" y="36" width="30" height="60" rx="15" fill="url(#gold)" stroke="#7A4A1F" stroke-opacity="0.5" stroke-width="1"/>
+    <path d="M 56 78 C 56 104 70 118 85 118 C 100 118 114 104 114 78" fill="none" stroke="url(#gold)" stroke-width="9.5" stroke-linecap="round"/>
+    <rect x="80.5" y="115" width="9" height="15" rx="2" fill="url(#gold)"/>
+    <rect x="62" y="126" width="46" height="10" rx="5" fill="url(#gold)" stroke="#7A4A1F" stroke-opacity="0.45" stroke-width="1"/>
+  </g>
+  <g fill="#6B3E19" opacity="0.45">
+    <rect x="76" y="47" width="18" height="2.6" rx="1.3"/>
+    <rect x="76" y="55" width="18" height="2.6" rx="1.3"/>
+    <rect x="76" y="63" width="18" height="2.6" rx="1.3"/>
+  </g>
+  <path d="M 76.5 42 L 76 57" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="2.2" stroke-linecap="round"/>
+</svg>
+</div>
+
+<!-- 7 表情（笑脸） -->
+<div class="icon" id="ic-smile">
+<svg viewBox="0 0 170 170">
+  <g filter="url(#btnShadow)"><use href="#disc"/></g>
+  <g filter="url(#glyphShadow)">
+    <circle cx="85" cy="85" r="43" fill="url(#gold)" stroke="#7A4A1F" stroke-opacity="0.55" stroke-width="1"/>
+  </g>
+  <ellipse cx="67" cy="63" rx="22" ry="12" fill="url(#gloss)" transform="rotate(-28 67 63)"/>
+  <g fill="#2B0C0F">
+    <ellipse cx="69" cy="74" rx="6.2" ry="8"/>
+    <ellipse cx="101" cy="74" rx="6.2" ry="8"/>
+  </g>
+  <path d="M 61 96 C 66 111 77 117 85 117 C 93 117 104 111 109 96" fill="none" stroke="#2B0C0F" stroke-width="7" stroke-linecap="round"/>
+  <path d="M 56 86 C 63 102 74 109 85 109" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="2" stroke-linecap="round"/>
+  <path d="M 53 78 A 36 36 0 0 1 75 49" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="2.2" stroke-linecap="round"/>
+</svg>
+</div>
+</body>
+</html>

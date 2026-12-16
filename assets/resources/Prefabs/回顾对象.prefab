@@ -89,7 +89,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 710,
-      "height": 256
+      "height": 244
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -511,7 +511,7 @@
       "ctor": "Float64Array",
       "array": [
         -273,
-        -80,
+        -78,
         0,
         0,
         0,
@@ -4460,7 +4460,7 @@
       "__id__": 1
     },
     "_enabled": true,
-    "alignMode": 1,
+    "alignMode": 2,
     "_target": null,
     "_alignFlags": 40,
     "_left": 0,
@@ -4476,7 +4476,7 @@
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
     "_originalWidth": 710,
-    "_originalHeight": 256,
+    "_originalHeight": 244,
     "_id": ""
   },
   {
@@ -4529,7 +4529,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 742,
-      "height": 288
+      "height": 276
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -4581,7 +4581,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "3544edec-61c2-40e5-bc78-a59481a85356"
+      "__uuid__": "126a7d38-4d41-47c8-b438-9564506fce5b"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -4636,7 +4636,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 742,
-      "height": 288
+      "height": 276
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -4688,7 +4688,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "9db81d41-222f-47f8-a5dc-3aec17cdb70e"
+      "__uuid__": "1bdb67e0-9d70-4c7a-91ce-37ad67c816b6"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -4743,7 +4743,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 742,
-      "height": 288
+      "height": 276
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -4795,7 +4795,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "fc0caf75-5357-46a3-aa96-9904507c6a28"
+      "__uuid__": "2ef61216-b586-4895-8a29-b77b8b9d56b4"
     },
     "_type": 0,
     "_sizeMode": 0,

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:1500px;height:2500px;overflow:hidden;}
+body{font-family:"PingFang SC","Hiragino Sans GB",sans-serif;color:#EAD3A8;
+  background:radial-gradient(70% 45% at 24% 12%, rgba(120,28,34,.42), transparent 62%),
+             radial-gradient(60% 40% at 96% 100%, rgba(255,74,60,.12), transparent 64%),
+             linear-gradient(160deg,#1B070A 0%,#120406 55%,#1A0709 100%);
+  padding:74px 70px;display:flex;gap:64px;}
+.left{width:880px;flex:none;}
+.left img{width:880px;display:block;border-radius:22px;box-shadow:0 36px 80px rgba(0,0,0,.7),0 0 0 1px rgba(242,206,142,.25);}
+.right{flex:1;min-width:0;width:416px;display:flex;flex-direction:column;gap:24px;padding-top:6px;}
+h1{font-size:44px;letter-spacing:6px;font-weight:800;
+  background:linear-gradient(180deg,#FFF8E4,#F6D091 38%,#D29C4E 62%,#F3CD8A);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.sub{font-size:19px;color:rgba(226,190,136,.72);letter-spacing:2px;margin-top:6px;}
+.tags{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap;}
+.tag{font-size:16px;padding:7px 16px;border-radius:20px;border:1px solid rgba(236,196,132,.4);background:rgba(58,17,22,.6);color:#EFD3A0;letter-spacing:1px;}
+.sw{display:flex;gap:14px;margin-top:2px;}
+.sw div{flex:1;border-radius:12px;padding-top:50px;font-size:11px;text-align:center;color:rgba(240,220,190,.8);position:relative;border:1px solid rgba(255,230,190,.16);}
+.sw div i{position:absolute;left:0;right:0;top:0;height:44px;border-radius:11px 11px 0 0;display:block;}
+.card{background:rgba(30,9,12,.55);border:1px solid rgba(232,188,114,.24);border-radius:16px;padding:14px 16px 16px;}
+.card .cap{font-size:15px;letter-spacing:1px;color:rgba(232,196,140,.85);margin-bottom:10px;display:flex;justify-content:space-between;}
+.card .cap span{color:rgba(210,170,110,.55);font-size:12px;letter-spacing:0;}
+.card img{width:100%;max-width:100%;height:auto;display:block;border-radius:10px;}
+.note{font-size:16px;line-height:1.75;color:rgba(226,196,150,.78);}
+.note b{color:#F4D9A6;font-weight:600;}
+</style></head>
+<body>
+  <div class="left"><img src="panel.png"></div>
+  <div class="right">
+    <div>
+      <h1>实时战绩</h1>
+      <div class="sub">V10 · 黑红玻璃 / 香槟金 / 红反光</div>
+      <div class="tags"><div class="tag">2x 切图 582×1500</div><div class="tag">去蓝改黑红金</div><div class="tag">层级：玻璃 → 金线 → 内容</div></div>
+    </div>
+    <div class="sw">
+      <div><i style="background:linear-gradient(180deg,#4E171D,#1B070A)"></i>#4E171D → #1B070A</div>
+      <div><i style="background:linear-gradient(180deg,#F8DDA8,#B4803F)"></i>#F8DDA8 → #B4803F</div>
+      <div><i style="background:linear-gradient(180deg,#FF6A57,#C63232)"></i>#FF6A57 积分+</div>
+      <div><i style="background:linear-gradient(180deg,#F3D9A6,#D6A45E)"></i>#F3D9A6 文字</div>
+    </div>
+    <div class="card"><div class="cap">标题区<span>行楷金漆 + 金黑桃 + 翼线</span></div><img src="c_title.png"></div>
+    <div class="card"><div class="cap">进行中行<span>酒红高亮 / 左侧金红条 / 红点</span></div><img src="c_live.png"></div>
+    <div class="card"><div class="cap">已结算行<span>暗色玻璃 / 铜金头像环 / 弱化字色</span></div><img src="c_settled.png"></div>
+    <div class="card"><div class="cap">围观区<span>金线标题 + 淡金黑桃水印</span></div><img src="c_watch.png"></div>
+    <div class="card"><div class="cap">搓牌开关<span>关闭态：暗酒红槽 + 香槟金旋钮</span></div><img src="c_toggle.png"></div>
+    <div class="note"><b>结构不变：</b>标题、表头、列表、围观、搓牌五区沿用旧节点位置；旧蓝色玻璃/蓝描边/青蓝表头全部换成暗酒红玻璃与香槟金描边，积分正红负金、倒计时象牙金。</div>
+  </div>
+</body></html>

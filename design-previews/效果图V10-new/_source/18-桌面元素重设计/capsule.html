@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;background:transparent;}
+  .box{width:230px;height:70px;display:block;}
+  svg{display:block;width:230px;height:70px;}
+</style>
+</head>
+<body>
+<div class="box" id="capsule">
+<svg viewBox="0 0 230 70" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 香槟金外圈：亮金 → 中金 → 古铜 → 底反光 -->
+    <linearGradient id="goldRim" gradientUnits="userSpaceOnUse" x1="0" y1="13" x2="0" y2="57">
+      <stop offset="0" stop-color="#FFF6DA"/>
+      <stop offset="0.12" stop-color="#F7D99E"/>
+      <stop offset="0.30" stop-color="#DDAE68"/>
+      <stop offset="0.50" stop-color="#B27C3C"/>
+      <stop offset="0.66" stop-color="#8B5A26"/>
+      <stop offset="0.84" stop-color="#CE9C54"/>
+      <stop offset="1" stop-color="#F4D192"/>
+    </linearGradient>
+    <linearGradient id="goldRimSoft" gradientUnits="userSpaceOnUse" x1="0" y1="18" x2="0" y2="52">
+      <stop offset="0" stop-color="#FFE9BC" stop-opacity="0.9"/>
+      <stop offset="0.5" stop-color="#C8944A" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#FFD28C" stop-opacity="0.75"/>
+    </linearGradient>
+    <!-- 黑红玻璃主体 -->
+    <linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="0" y1="16" x2="0" y2="54">
+      <stop offset="0" stop-color="#4C1B20"/>
+      <stop offset="0.22" stop-color="#351014"/>
+      <stop offset="0.55" stop-color="#200A0D"/>
+      <stop offset="0.84" stop-color="#150609"/>
+      <stop offset="1" stop-color="#1E090C"/>
+    </linearGradient>
+    <radialGradient id="glassTopLight" cx="0.26" cy="0.10" r="0.75">
+      <stop offset="0" stop-color="#FFC4B0" stop-opacity="0.24"/>
+      <stop offset="0.45" stop-color="#FF8A7A" stop-opacity="0.07"/>
+      <stop offset="1" stop-color="#FF8A7A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glassRedGlow" cx="0.78" cy="1.05" r="0.62">
+      <stop offset="0" stop-color="#FF4A3C" stop-opacity="0.30"/>
+      <stop offset="0.55" stop-color="#C0202A" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#C0202A" stop-opacity="0"/>
+    </radialGradient>
+    <!-- 玻璃斜向高光 -->
+    <linearGradient id="sweep" gradientUnits="userSpaceOnUse" x1="30" y1="14" x2="150" y2="56">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="divider" gradientUnits="userSpaceOnUse" x1="0" y1="19" x2="0" y2="51">
+      <stop offset="0" stop-color="#F8D898" stop-opacity="0"/>
+      <stop offset="0.25" stop-color="#F8D898" stop-opacity="0.85"/>
+      <stop offset="0.55" stop-color="#FFF3D2" stop-opacity="1"/>
+      <stop offset="0.8" stop-color="#E8BC72" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#E8BC72" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glint" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="0.35" stop-color="#FFE9B8" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#FFD38A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="topEdge" gradientUnits="userSpaceOnUse" x1="20" y1="17" x2="210" y2="17">
+      <stop offset="0" stop-color="#FFE7C8" stop-opacity="0"/>
+      <stop offset="0.2" stop-color="#FFE7C8" stop-opacity="0.55"/>
+      <stop offset="0.55" stop-color="#FFF3E0" stop-opacity="0.72"/>
+      <stop offset="0.8" stop-color="#FFE7C8" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#FFE7C8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bottomEdge" gradientUnits="userSpaceOnUse" x1="24" y1="53.5" x2="206" y2="53.5">
+      <stop offset="0" stop-color="#FF5A48" stop-opacity="0"/>
+      <stop offset="0.25" stop-color="#FF5A48" stop-opacity="0.42"/>
+      <stop offset="0.65" stop-color="#FF4638" stop-opacity="0.36"/>
+      <stop offset="1" stop-color="#FF5A48" stop-opacity="0"/>
+    </linearGradient>
+    <!-- 微细菱形暗纹 -->
+    <pattern id="weave" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#FFD9A0" stroke-opacity="0.055" stroke-width="0.7"/>
+      <line x1="0" y1="0" x2="9" y2="0" stroke="#FFD9A0" stroke-opacity="0.04" stroke-width="0.7"/>
+    </pattern>
+    <clipPath id="innerClip">
+      <rect x="10.2" y="16.2" width="209.6" height="37.6" rx="18.8"/>
+    </clipPath>
+    <filter id="dropShadow" x="-10%" y="-25%" width="120%" height="170%">
+      <feDropShadow dx="0" dy="2.4" stdDeviation="2.2" flood-color="#140306" flood-opacity="0.62"/>
+    </filter>
+    <filter id="glintBlur" x="-200%" y="-200%" width="500%" height="500%">
+      <feGaussianBlur stdDeviation="1.3"/>
+    </filter>
+  </defs>
+
+  <!-- 投影 + 暖金光晕 -->
+  <rect x="9" y="13.5" width="212" height="44" rx="22" fill="#000000" opacity="0.25" filter="url(#dropShadow)"/>
+
+  <!-- 外圈香槟金 -->
+  <rect x="7" y="13" width="216" height="44" rx="22" fill="url(#goldRim)" stroke="#2A0D08" stroke-width="0.9"/>
+  <!-- 外圈顶部亮线 & 底部暗槽 -->
+  <rect x="7.9" y="13.9" width="214.2" height="42.2" rx="21.1" fill="none" stroke="#FFF8E4" stroke-opacity="0.55" stroke-width="0.55"/>
+  <rect x="10.1" y="16.1" width="209.8" height="37.8" rx="18.9" fill="#150507" stroke="#3A1610" stroke-width="0.9"/>
+
+  <!-- 内层玻璃 -->
+  <rect x="10.2" y="16.2" width="209.6" height="37.6" rx="18.8" fill="url(#glass)"/>
+  <g clip-path="url(#innerClip)">
+    <rect x="10.2" y="16.2" width="209.6" height="37.6" fill="url(#glassTopLight)"/>
+    <rect x="10.2" y="16.2" width="209.6" height="37.6" fill="url(#glassRedGlow)"/>
+    <rect x="10.2" y="16.2" width="209.6" height="37.6" fill="url(#weave)"/>
+    <!-- 斜向玻璃高光 -->
+    <path d="M 4 16 H 92 L 58 54 H 4 Z" fill="url(#sweep)"/>
+    <!-- 顶部玻璃厚边折射 -->
+    <rect x="11" y="17" width="208" height="10.5" rx="5" fill="#FFFFFF" opacity="0.055"/>
+    <!-- 右侧微弱内阴影，增加景深 -->
+    <rect x="196" y="16" width="26" height="38" fill="#0A0204" opacity="0.18"/>
+  </g>
+
+  <!-- 香槟金细内线 -->
+  <rect x="12.6" y="18.6" width="204.8" height="32.8" rx="16.4" fill="none" stroke="url(#goldRimSoft)" stroke-width="0.7"/>
+  <!-- 玻璃顶部高光弧 & 底部红反光 -->
+  <path d="M 27 17.4 H 203" fill="none" stroke="url(#topEdge)" stroke-width="1.05" stroke-linecap="round"/>
+  <path d="M 26 53.2 H 204" fill="none" stroke="url(#bottomEdge)" stroke-width="1.05" stroke-linecap="round"/>
+
+  <!-- 左侧字标区与右侧数值区的分隔线 -->
+  <g>
+    <line x1="79.2" y1="20" x2="79.2" y2="50" stroke="#0B0204" stroke-opacity="0.6" stroke-width="1.4"/>
+    <line x1="80.2" y1="19.2" x2="80.2" y2="50.8" stroke="url(#divider)" stroke-width="1.15"/>
+    <circle cx="80.2" cy="35" r="5.5" fill="url(#glint)" filter="url(#glintBlur)"/>
+    <!-- 四角星芒 -->
+    <path d="M 80.2 31.2 L 81.2 34.2 L 84.2 35 L 81.2 35.8 L 80.2 38.8 L 79.2 35.8 L 76.2 35 L 79.2 34.2 Z" fill="#FFF6DC"/>
+  </g>
+  <!-- 右端小菱形铆钉 -->
+  <path d="M 214.6 32.6 L 217 35 L 214.6 37.4 L 212.2 35 Z" fill="url(#goldRim)" stroke="#5A3212" stroke-width="0.4"/>
+  <path d="M 214.6 33.5 L 216.1 35 L 214.6 36.5 L 213.1 35 Z" fill="#FFF3D2" opacity="0.8"/>
+</svg>
+</div>
+</body>
+</html>

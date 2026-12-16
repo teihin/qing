@@ -1,0 +1,106 @@
+{
+  "ids": {
+    "userinfo_panel_v10": {
+      "uuid": "31e14d28-85bc-44f7-916f-9ecf632c0e1a",
+      "sf": "31788b86-a394-444e-90cb-cc8dad8ac1f5",
+      "w": 726,
+      "h": 1188
+    },
+    "userinfo_title_v10": {
+      "uuid": "c519e24d-4e5d-4236-ae14-4534fc832ae7",
+      "sf": "93db7053-09b1-46ed-bb6a-c930239d388d",
+      "w": 560,
+      "h": 110
+    },
+    "userinfo_close_v10": {
+      "uuid": "be0121ba-ab93-435a-a311-85ba74bd5f3a",
+      "sf": "5719eee9-3cf0-46d6-a030-121af4dec572",
+      "w": 120,
+      "h": 120
+    },
+    "userinfo_avatar_ring_v10": {
+      "uuid": "5b3be7cf-7cd1-41d0-ac1b-0df01e38b7b2",
+      "sf": "b1a5ecc6-dbe9-4416-b1ba-5de238a5db75",
+      "w": 216,
+      "h": 216
+    },
+    "userinfo_copy_v10": {
+      "uuid": "77a85c23-29de-4bd8-9fd4-9d3af253c7b9",
+      "sf": "80ee43f5-cac5-4da7-8280-fb374283e10b",
+      "w": 36,
+      "h": 36
+    },
+    "userinfo_toggle_bg_v10": {
+      "uuid": "b42b8471-fe3e-4804-a2b4-6c3b922a26bd",
+      "sf": "415bd279-f5a3-4a2c-942d-af6e0868fbe0",
+      "w": 96,
+      "h": 64
+    },
+    "userinfo_toggle_on_v10": {
+      "uuid": "7284818d-ec77-494a-806a-65f87e5579e7",
+      "sf": "c31006be-8af5-433e-b56f-850b16912f4b",
+      "w": 96,
+      "h": 64
+    },
+    "userinfo_btn_secondary_v10": {
+      "uuid": "78491564-494f-4359-81e0-de7c58d3a7b0",
+      "sf": "25afeba2-6af7-4c37-96dc-71eed3ad5699",
+      "w": 324,
+      "h": 96
+    },
+    "userinfo_btn_primary_v10": {
+      "uuid": "c9d19ab0-c2bd-4bfb-b20e-fe6c8edce171",
+      "sf": "bc3cf186-bd8f-4f0f-9060-44aad5d32122",
+      "w": 340,
+      "h": 96
+    },
+    "userinfo_mic_v10": {
+      "uuid": "d43b774b-6d16-41e8-b562-ad686ef91dc0",
+      "sf": "b895221e-39d9-4d5d-96ad-e862ca2d35c8",
+      "w": 32,
+      "h": 40
+    },
+    "userinfo_stats_panel_v10": {
+      "uuid": "ee033836-1d16-4a9b-9d12-5edc55fbdeb3",
+      "sf": "a2c4bef2-9495-424a-8a18-221241352eeb",
+      "w": 650,
+      "h": 354
+    },
+    "userinfo_statcard_v10": {
+      "uuid": "0e85b99b-3127-48a3-9f93-2d1cf581180f",
+      "sf": "b30b4332-b9b2-4578-93f6-55fce3869913",
+      "w": 202,
+      "h": 118
+    },
+    "userinfo_lock_stars_v10": {
+      "uuid": "2cf04bbb-dce4-4dd5-85c3-03b19df20947",
+      "sf": "a5faab5c-3617-4ed8-b2b3-f3412984bc6b",
+      "w": 96,
+      "h": 56
+    },
+    "userinfo_btn_view_locked_v10": {
+      "uuid": "87b4db3b-471c-4df0-ab3a-8f448f574dd9",
+      "sf": "a03c7a69-c9d9-4f81-a1be-24d6378a796a",
+      "w": 392,
+      "h": 84
+    },
+    "userinfo_btn_unlocked_v10": {
+      "uuid": "28347341-132b-42ed-a373-6e0dbeb72549",
+      "sf": "57cb8f9e-66eb-4ee3-8ba2-5f78e9331304",
+      "w": 380,
+      "h": 72
+    },
+    "userinfo_giftcard_v10": {
+      "uuid": "f66878d1-c317-406b-acc0-1728fa7d3155",
+      "sf": "2d04d352-9fe1-4166-9ce9-6d43526351df",
+      "w": 206,
+      "h": 184
+    },
+    "userinfo_giftcard_hot_v10": {
+      "uuid": "c65a4654-38ab-4483-9ee7-9f54bf54d7c8",
+      "sf": "dc61541f-c716-4c4a-9923-467aaec5d2f2",
+      "w": 214,
+      "h": 192
+    }
+  }
+}

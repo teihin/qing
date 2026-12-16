@@ -859,11 +859,11 @@ export default class panelRecordInfo extends UIPanelViewBase {
            //刷新手牌
            let handCard:Array<PKCardInfoScript> = objNew.getChildByName("手牌").getComponentsInChildren(PKCardInfoScript);
 
-        //修改牌面（V10：固定黑红金牌背）
-        let reviewBackFrame = this.GetReviewCardBackFrame();
+        //牌背跟随「设置 → 牌背」当前选择（不再固定 V10 牌背）
         for(let one of handCard)
         {
-            one.SetFixedBackFrame(reviewBackFrame);
+            one.SetFixedBackFrame(null);
+            one.ApplyCardBack();
         }
 
            let nPos = 0;

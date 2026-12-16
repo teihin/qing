@@ -1,0 +1,94 @@
+{
+  "ids": {
+    "buyin_panel_v10": {
+      "uuid": "75a7e82a-f99e-4b80-9c44-68effb56720d",
+      "sf": "f541ead7-c226-45f8-b5fb-d5c720eb0b34",
+      "w": 726,
+      "h": 804
+    },
+    "buyin_title_v10": {
+      "uuid": "00fa5b08-a129-42d7-b409-8a5fa0b2149d",
+      "sf": "cc6bb5ac-ece4-4177-b93c-c279d2e694f9",
+      "w": 420,
+      "h": 160
+    },
+    "buyin_close_v10": {
+      "uuid": "d9537230-d27a-41a5-8fbf-1a61d4228ff8",
+      "sf": "141358bd-775b-4b02-a3bd-f79e2a6e27f2",
+      "w": 120,
+      "h": 120
+    },
+    "buyin_caption_v10": {
+      "uuid": "eda7ee22-4bba-4c51-8054-fab5bbe546fa",
+      "sf": "a6ef2d8b-810b-4b57-ac70-e734995e54fe",
+      "w": 360,
+      "h": 48
+    },
+    "buyin_amount_bg_v10": {
+      "uuid": "2b29d9db-3aa8-4a9e-b5f7-2a643d2cd817",
+      "sf": "3ef95f1e-f971-4c0d-9188-b34f98f37755",
+      "w": 590,
+      "h": 164
+    },
+    "buyin_slider_track_v10": {
+      "uuid": "c4a72a94-5d60-476b-a278-4089f2a5781d",
+      "sf": "70ffe479-f9bb-4cac-9753-cefd11675f5a",
+      "w": 514,
+      "h": 18
+    },
+    "buyin_slider_fill_v10": {
+      "uuid": "dbc5ac41-e1af-4f33-84cd-2af046344cfe",
+      "sf": "0dc148a2-62fa-4b67-a639-aedd564d6e7f",
+      "w": 514,
+      "h": 18
+    },
+    "buyin_handle_v10": {
+      "uuid": "662d102b-61e0-4ef7-8f5b-49244b28d8ce",
+      "sf": "c67f6f7f-53ed-4d1d-97b2-e3cbfc6669fc",
+      "w": 76,
+      "h": 76
+    },
+    "buyin_balance_card_v10": {
+      "uuid": "7a64187f-0576-4124-a5df-a15cf31754b3",
+      "sf": "a2618d57-04ed-4906-9bd5-3c5bb11b5c75",
+      "w": 594,
+      "h": 188
+    },
+    "buyin_label_bringin_v10": {
+      "uuid": "8b29b338-29e3-4f54-bdc4-c047d4334441",
+      "sf": "902691f6-afe7-4c02-abb8-ad95702c2fda",
+      "w": 120,
+      "h": 40
+    },
+    "buyin_label_balance_v10": {
+      "uuid": "777262c6-6fe2-49e3-9c35-59b8f7af7cca",
+      "sf": "10eec471-cef3-499e-9187-fc91e3cfc281",
+      "w": 120,
+      "h": 40
+    },
+    "buyin_label_min_v10": {
+      "uuid": "9c58a414-744f-4299-aee7-54e91d77c162",
+      "sf": "0bcecfc5-3fef-4e97-8fca-0fdbc94a56ea",
+      "w": 60,
+      "h": 36
+    },
+    "buyin_label_max_v10": {
+      "uuid": "2c317e8d-78fb-4ab9-928e-d53225047265",
+      "sf": "4c4a5765-10ed-42f9-922c-4e6ad1f98136",
+      "w": 60,
+      "h": 36
+    },
+    "buyin_btn_cancel_v10": {
+      "uuid": "83b81344-91e4-49b0-9217-512121141aa0",
+      "sf": "dbe64d12-4d23-4808-912a-819444162d6a",
+      "w": 324,
+      "h": 96
+    },
+    "buyin_btn_confirm_v10": {
+      "uuid": "f6b283ea-beab-4f0d-b334-4e8d19d6a16a",
+      "sf": "d84ab150-ea62-4bb0-8334-c9d9d6e8ec14",
+      "w": 324,
+      "h": 96
+    }
+  }
+}

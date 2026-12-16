@@ -184,13 +184,13 @@ export default class PKCardInfoScript extends cc.Component {
             spr.spriteFrame = frame;
     }
 
-    /** 与 Tool.GetCardBackIndex() 同一口径（0/1/2，越界归 0），避免依赖 Tool 的加载顺序。 */
+    /** 与 Tool.GetCardBackIndex() 同一口径（0 蓝 / 1 红默认 / 2 绿，越界归 1），避免依赖 Tool 的加载顺序。 */
     private GetCardBackName():string
     {
         let strItem = cc.sys.localStorage.getItem("牌背");
         if (strItem == null || ["0","1","2"].indexOf(strItem) < 0)
         {
-            strItem = "0";
+            strItem = "1";
             cc.sys.localStorage.setItem("牌背", strItem);
         }
         return strItem;

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{width:750px;height:900px;overflow:hidden;position:relative;
+    font-family:"Hiragino Sans GB","PingFang SC",sans-serif;
+    background:
+      radial-gradient(520px 300px at 50% -40px, rgba(168,38,42,.42), rgba(168,38,42,0) 70%),
+      radial-gradient(700px 500px at 50% 110%, rgba(90,16,20,.35), rgba(90,16,20,0) 70%),
+      linear-gradient(180deg,#2b0e13 0%,#1a0a0e 42%,#10070a 100%);
+    color:#f6ead8;}
+  .frame{position:absolute;inset:22px;border:1px solid rgba(214,128,102,.38);border-radius:18px;
+    background:linear-gradient(180deg,rgba(255,236,220,.035),rgba(255,236,220,.008));}
+  .corner{position:absolute;width:28px;height:28px;border-color:rgba(228,188,122,.85);border-style:solid;border-width:0;}
+  .c1{left:34px;top:34px;border-left-width:2px;border-top-width:2px;}
+  .c2{right:34px;top:34px;border-right-width:2px;border-top-width:2px;}
+  .c3{left:34px;bottom:44px;border-left-width:2px;border-bottom-width:2px;}
+  .c4{right:34px;bottom:44px;border-right-width:2px;border-bottom-width:2px;}
+  .inner-line{position:absolute;left:56px;right:56px;top:142px;height:1px;
+    background:linear-gradient(90deg,rgba(206,170,112,0),rgba(206,170,112,.55),rgba(206,170,112,0));}
+  .head{position:absolute;left:0;right:0;top:64px;text-align:center;}
+  .kicker{font-size:14px;letter-spacing:5px;color:rgba(226,186,126,.78);margin-bottom:10px;}
+  h1{font-size:38px;font-weight:700;letter-spacing:5px;
+    background:linear-gradient(180deg,#fff8e8 0%,#f6dcae 46%,#d6a25d 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 2px 10px rgba(0,0,0,.35);}
+  .sub{margin-top:12px;font-size:15px;letter-spacing:1.5px;color:rgba(226,198,170,.62);}
+  .grid{position:absolute;left:74px;right:74px;top:180px;display:grid;grid-template-columns:repeat(4,1fr);
+    row-gap:26px;column-gap:8px;}
+  .cell{display:flex;flex-direction:column;align-items:center;padding-top:6px;}
+  .cell img{width:132px;height:132px;display:block;
+    filter:drop-shadow(0 10px 14px rgba(0,0,0,.45));}
+  .name{margin-top:2px;font-size:20px;font-weight:600;letter-spacing:2px;color:#f7e9d2;}
+  .en{margin-top:5px;font-size:11px;letter-spacing:2.4px;color:rgba(214,172,116,.66);}
+  .material{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    width:132px;height:132px;border-radius:24px;border:1px solid rgba(226,150,120,.32);
+    background:linear-gradient(160deg,rgba(255,232,214,.08),rgba(255,232,214,.015));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 10px 16px rgba(0,0,0,.32);}
+  .chip{width:88px;height:15px;border-radius:8px;margin:5px 0;}
+  .chip1{background:linear-gradient(90deg,#7d3539,#3a1217 55%,#15080b);}
+  .chip2{background:linear-gradient(90deg,#fff3d4,#efc27b 45%,#9c652c);}
+  .chip3{background:linear-gradient(90deg,#ff7262,#b32a2a 60%,#4a1114);}
+  .chip-label{margin-top:8px;font-size:11px;letter-spacing:1.2px;color:rgba(232,206,176,.62);}
+  .divider{position:absolute;left:74px;right:74px;top:600px;height:1px;
+    background:linear-gradient(90deg,rgba(206,170,112,0),rgba(206,170,112,.45),rgba(206,170,112,0));}
+  .size-head{position:absolute;left:0;right:0;top:622px;text-align:center;
+    font-size:14px;letter-spacing:3px;color:rgba(226,190,140,.72);}
+  .strip{position:absolute;left:74px;right:74px;top:662px;height:132px;border-radius:18px;
+    border:1px solid rgba(226,150,120,.28);
+    background:
+      radial-gradient(320px 120px at 50% 0%, rgba(160,40,42,.28), rgba(160,40,42,0) 75%),
+      linear-gradient(180deg,#4a1016 0%,#2b0c10 60%,#1b090c 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07), 0 12px 22px rgba(0,0,0,.35);
+    display:flex;align-items:center;justify-content:space-around;padding:0 18px;}
+  .strip img{width:90px;height:90px;display:block;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5));}
+  .foot{position:absolute;left:0;right:0;bottom:44px;text-align:center;font-size:13px;
+    letter-spacing:2px;color:rgba(206,168,124,.55);}
+</style>
+</head>
+<body>
+<div class="frame"></div>
+<div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
+<div class="head">
+  <div class="kicker">NG POKER · V10 HUD</div>
+  <h1>游戏内图标重设计</h1>
+  <div class="sub">黑红玻璃底托 · 香槟金浮雕 · 顶部高光与底部红反光</div>
+</div>
+<div class="inner-line"></div>
+<div class="grid">
+  <div class="cell"><img src="icon_menu.png"><div class="name">菜单</div><div class="en">MENU</div></div>
+  <div class="cell"><img src="icon_play.png"><div class="name">开始</div><div class="en">START</div></div>
+  <div class="cell"><img src="icon_cards.png"><div class="name">切牌</div><div class="en">CARDS</div></div>
+  <div class="cell"><img src="icon_headset.png"><div class="name">语音聊天</div><div class="en">VOICE CHAT</div></div>
+  <div class="cell"><img src="icon_smile.png"><div class="name">表情</div><div class="en">EMOJI</div></div>
+  <div class="cell"><img src="icon_list.png"><div class="name">记录</div><div class="en">RECORD</div></div>
+  <div class="cell"><img src="icon_mic.png"><div class="name">语音</div><div class="en">MIC</div></div>
+  <div class="cell">
+    <div class="material">
+      <div class="chip chip1"></div>
+      <div class="chip chip2"></div>
+      <div class="chip chip3"></div>
+      <div class="chip-label">玻璃 / 鎏金 / 红反光</div>
+    </div>
+  </div>
+</div>
+<div class="divider"></div>
+<div class="size-head">实机显示尺寸 · 85 × 85</div>
+<div class="strip">
+  <img src="icon_menu.png"><img src="icon_play.png"><img src="icon_cards.png">
+  <img src="icon_smile.png"><img src="icon_list.png"><img src="icon_mic.png">
+</div>
+<div class="foot">与绯红桌面 / 暗红黑面板 / 金色角标 同一套光影语言</div>
+</body>
+</html>
