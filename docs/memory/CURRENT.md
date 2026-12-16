@@ -2,11 +2,13 @@
 
 更新时间：2026-12-16
 
-规则见 `AGENTS.md`；版本与 UI 见 [决策](DECISIONS.md)、[专题](topics/v7-ui.md)。未发布与待验证汇总见[剩余问题清单](handoffs/2026-10-28-open-issues-backlog.md)。
+规则见 `AGENTS.md`；版本/UI 见[决策](DECISIONS.md)、[专题](topics/v7-ui.md)。未验证汇总见[剩余问题清单](handoffs/2026-10-28-open-issues-backlog.md)。
 
-## 2026-12-15 俱乐部「我的」V10 换皮（赠送记录 + 金币流向）
+- 12-16 对话聊天已换皮，静态渲染通过，见[交接](handoffs/2026-12-16-chat-v10-design.md)。
 
-- 弹窗、我的红利、上下分记录、钻石池消耗、赠送记录、金币流向、钻石流向、兑换钻石弹窗、我的战绩、系统设置、修改登录密码已按 V10 落地，见[交接](handoffs/2026-12-15-club-myhongli-v10.md)等批。兑换弹窗改 750×1624；战绩页/设置页换横幅 + 红金面板 + 美术字，见[交接](handoffs/2026-12-16-settings-v10.md)；两密码页见[交接](handoffs/2026-12-16-pwd-v10.md)。仅静态渲染，未进编辑器。
+## 2026-12-15 俱乐部「我的」V10 换皮
+
+- 弹窗、我的红利、上下分、钻石池、赠送/金币/钻石记录、兑换弹窗、战绩、设置已按 V10 落地，[我的红利等](handoffs/2026-12-15-club-myhongli-v10.md)；战绩/设置 [系统设置](handoffs/2026-12-16-settings-v10.md)；[密码页](handoffs/2026-12-16-pwd-v10.md)；[游戏设置三页](handoffs/2026-12-16-game-settings-v10.md)；[排行榜](handoffs/2026-12-16-rank-v10.md)。仅静态校验。
 
 ## 2026-12-15 安装图标换 NGPoker 品牌图标
 

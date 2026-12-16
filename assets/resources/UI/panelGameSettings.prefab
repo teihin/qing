@@ -209,7 +209,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "5ae0a656-3905-5381-a619-3ec6d648dc36"
+      "__uuid__": "2f587614-1258-4b62-a058-4c512f5bd09b"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -272,7 +272,7 @@
     "_prefab": {
       "__id__": 8
     },
-    "_opacity": 105,
+    "_opacity": 80,
     "_color": {
       "__type__": "cc.Color",
       "r": 0,
@@ -427,7 +427,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 750,
-      "height": 72
+      "height": 92
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -509,7 +509,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 96,
-      "height": 72
+      "height": 92
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -583,8 +583,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 40,
-      "height": 40
+      "width": 42,
+      "height": 42
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -647,7 +647,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "819d0331-f53a-4619-a162-55682ff907b6"
+      "__uuid__": "280bc2d8-948f-43fe-a90b-60db96d233a9"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -782,9 +782,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -854,8 +854,8 @@
     "_dstBlendFactor": 771,
     "_string": "游戏设置",
     "_N$string": "游戏设置",
-    "_fontSize": 38,
-    "_lineHeight": 44,
+    "_fontSize": 40,
+    "_lineHeight": 46,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -881,12 +881,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 40,
+      "g": 14,
+      "b": 12,
       "a": 255
     },
-    "_width": 1.5,
+    "_width": 1.6,
     "_id": "",
     "_name": ""
   },
@@ -906,7 +906,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "5414d11a-1a02-5138-a2d2-e36386d6ef3d"
+      "__uuid__": "bfd10153-4836-4121-aeb0-325d965555fe"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -984,7 +984,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 702,
-      "height": 64
+      "height": 68
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -1066,7 +1066,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 136,
-      "height": 64
+      "height": 68
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -1133,15 +1133,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 48,
-      "g": 30,
-      "b": 8,
+      "r": 54,
+      "g": 32,
+      "b": 10,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 136,
-      "height": 64
+      "height": 68
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -1205,8 +1205,8 @@
     "_dstBlendFactor": 771,
     "_string": "游戏规则",
     "_N$string": "游戏规则",
-    "_fontSize": 24,
-    "_lineHeight": 28,
+    "_fontSize": 26,
+    "_lineHeight": 30,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -1239,7 +1239,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "91a341b0-c173-4455-8c97-e470fc1cda87"
+      "__uuid__": "7534a848-2eb4-40f5-b1e8-d38e97e0603b"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -1359,7 +1359,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 136,
-      "height": 64
+      "height": 68
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -1426,15 +1426,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 169,
+      "r": 222,
       "g": 192,
-      "b": 214,
+      "b": 150,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 136,
-      "height": 64
+      "height": 68
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -1498,8 +1498,8 @@
     "_dstBlendFactor": 771,
     "_string": "奖池设置",
     "_N$string": "奖池设置",
-    "_fontSize": 24,
-    "_lineHeight": 28,
+    "_fontSize": 26,
+    "_lineHeight": 30,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -1532,7 +1532,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "88253e0e-4413-48f2-bf36-2742948efc1f"
+      "__uuid__": "0ba366e2-ab5f-44a7-9086-ee1f17135b0d"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -1627,7 +1627,7 @@
     "_alignFlags": 41,
     "_left": 24,
     "_right": 24,
-    "_top": 92,
+    "_top": 102,
     "_bottom": 0,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
@@ -1767,9 +1767,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 224,
       "a": 255
     },
     "_contentSize": {
@@ -1839,8 +1839,8 @@
     "_dstBlendFactor": 771,
     "_string": "奖池设置",
     "_N$string": "奖池设置",
-    "_fontSize": 32,
-    "_lineHeight": 37,
+    "_fontSize": 36,
+    "_lineHeight": 42,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -1866,12 +1866,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.3,
     "_id": "",
     "_name": ""
   },
@@ -1883,7 +1883,7 @@
     "alignMode": 1,
     "_target": null,
     "_alignFlags": 9,
-    "_left": 76,
+    "_left": 84,
     "_right": 0,
     "_top": 22,
     "_bottom": 0,
@@ -1925,9 +1925,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 208,
+      "g": 176,
+      "b": 138,
       "a": 255
     },
     "_contentSize": {
@@ -1998,7 +1998,7 @@
     "_string": "各牌型比例与底皮奖池数量",
     "_N$string": "各牌型比例与底皮奖池数量",
     "_fontSize": 22,
-    "_lineHeight": 25,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -2023,7 +2023,7 @@
     "alignMode": 1,
     "_target": null,
     "_alignFlags": 9,
-    "_left": 76,
+    "_left": 84,
     "_right": 0,
     "_top": 70,
     "_bottom": 0,
@@ -2072,8 +2072,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 44,
-      "height": 44
+      "width": 46,
+      "height": 46
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -2136,7 +2136,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "bc29d894-3aef-4da4-96ec-54717ebe21c1"
+      "__uuid__": "db933523-2514-4359-8251-7b4e4a15e073"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -2160,9 +2160,9 @@
     "alignMode": 1,
     "_target": null,
     "_alignFlags": 9,
-    "_left": 28,
+    "_left": 26,
     "_right": 0,
-    "_top": 25,
+    "_top": 22,
     "_bottom": 0,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
@@ -2290,9 +2290,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 224,
       "a": 255
     },
     "_contentSize": {
@@ -2389,12 +2389,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -2418,9 +2418,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 204,
+      "g": 172,
+      "b": 136,
       "a": 255
     },
     "_contentSize": {
@@ -2491,7 +2491,7 @@
     "_string": "关闭后不进池、不派奖、不提留",
     "_N$string": "关闭后不进池、不派奖、不提留",
     "_fontSize": 16,
-    "_lineHeight": 18,
+    "_lineHeight": 20,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -2693,8 +2693,8 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 242,
-      "b": 216,
+      "g": 246,
+      "b": 236,
       "a": 255
     },
     "_contentSize": {
@@ -2711,7 +2711,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -24,
+        -22,
         0,
         0,
         0,
@@ -2765,7 +2765,7 @@
     "_string": "开",
     "_N$string": "开",
     "_fontSize": 20,
-    "_lineHeight": 23,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -2791,12 +2791,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 28,
+      "g": 9,
+      "b": 10,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -2816,7 +2816,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "46a4bf31-e865-50a8-8049-f575bf4ab223"
+      "__uuid__": "f8015840-59f8-4b19-9433-a3f3aa2ccf4c"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -2934,9 +2934,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 242,
-      "b": 216,
+      "r": 230,
+      "g": 204,
+      "b": 170,
       "a": 255
     },
     "_contentSize": {
@@ -2953,7 +2953,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        24,
+        22,
         0,
         0,
         0,
@@ -3007,7 +3007,7 @@
     "_string": "关",
     "_N$string": "关",
     "_fontSize": 20,
-    "_lineHeight": 23,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -3033,12 +3033,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 28,
+      "g": 9,
+      "b": 10,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -3058,7 +3058,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "2e352454-459d-5df0-8d61-34ce4c868a9b"
+      "__uuid__": "d4675b55-c0e0-40f1-ab7b-7baad2685fe5"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -3159,7 +3159,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f5615488-849d-52f2-a291-d4c0fa7ba873"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -3183,8 +3183,8 @@
     "alignMode": 1,
     "_target": null,
     "_alignFlags": 41,
-    "_left": 0,
-    "_right": 0,
+    "_left": 24,
+    "_right": 24,
     "_top": 110,
     "_bottom": 0,
     "_verticalCenter": 0,
@@ -3513,9 +3513,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 238,
+      "b": 214,
       "a": 255
     },
     "_contentSize": {
@@ -3586,7 +3586,7 @@
     "_string": "牌型比例",
     "_N$string": "牌型比例",
     "_fontSize": 28,
-    "_lineHeight": 33,
+    "_lineHeight": 32,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -3612,12 +3612,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -3736,8 +3736,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 46,
+      "height": 46
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -3800,7 +3800,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "bc29d894-3aef-4da4-96ec-54717ebe21c1"
+      "__uuid__": "db933523-2514-4359-8251-7b4e4a15e073"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -3839,9 +3839,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 226,
       "a": 255
     },
     "_contentSize": {
@@ -3912,7 +3912,7 @@
     "_string": "天皇",
     "_N$string": "天皇",
     "_fontSize": 32,
-    "_lineHeight": 37,
+    "_lineHeight": 38,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -3938,12 +3938,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -4132,8 +4132,8 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 242,
-      "b": 216,
+      "g": 246,
+      "b": 236,
       "a": 255
     },
     "_contentSize": {
@@ -4150,7 +4150,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -24,
+        -22,
         0,
         0,
         0,
@@ -4204,7 +4204,7 @@
     "_string": "开",
     "_N$string": "开",
     "_fontSize": 20,
-    "_lineHeight": 23,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -4230,12 +4230,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 28,
+      "g": 9,
+      "b": 10,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -4255,7 +4255,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "46a4bf31-e865-50a8-8049-f575bf4ab223"
+      "__uuid__": "f8015840-59f8-4b19-9433-a3f3aa2ccf4c"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -4373,9 +4373,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 242,
-      "b": 216,
+      "r": 230,
+      "g": 204,
+      "b": 170,
       "a": 255
     },
     "_contentSize": {
@@ -4392,7 +4392,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        24,
+        22,
         0,
         0,
         0,
@@ -4446,7 +4446,7 @@
     "_string": "关",
     "_N$string": "关",
     "_fontSize": 20,
-    "_lineHeight": 23,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -4472,12 +4472,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 28,
+      "g": 9,
+      "b": 10,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -4497,7 +4497,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "2e352454-459d-5df0-8d61-34ce4c868a9b"
+      "__uuid__": "d4675b55-c0e0-40f1-ab7b-7baad2685fe5"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -4684,9 +4684,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 240,
-      "b": 214,
+      "r": 246,
+      "g": 214,
+      "b": 162,
       "a": 255
     },
     "_contentSize": {
@@ -4790,7 +4790,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "538885ed-fc43-4d89-afe5-80fd7b281f62"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -4891,7 +4891,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f5615488-849d-52f2-a291-d4c0fa7ba873"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -5022,8 +5022,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 46,
+      "height": 46
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -5086,7 +5086,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "bc29d894-3aef-4da4-96ec-54717ebe21c1"
+      "__uuid__": "db933523-2514-4359-8251-7b4e4a15e073"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -5125,9 +5125,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 226,
       "a": 255
     },
     "_contentSize": {
@@ -5198,7 +5198,7 @@
     "_string": "地皇",
     "_N$string": "地皇",
     "_fontSize": 32,
-    "_lineHeight": 37,
+    "_lineHeight": 38,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -5224,12 +5224,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -5418,8 +5418,8 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 242,
-      "b": 216,
+      "g": 246,
+      "b": 236,
       "a": 255
     },
     "_contentSize": {
@@ -5436,7 +5436,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -24,
+        -22,
         0,
         0,
         0,
@@ -5490,7 +5490,7 @@
     "_string": "开",
     "_N$string": "开",
     "_fontSize": 20,
-    "_lineHeight": 23,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -5516,12 +5516,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 28,
+      "g": 9,
+      "b": 10,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -5541,7 +5541,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "46a4bf31-e865-50a8-8049-f575bf4ab223"
+      "__uuid__": "f8015840-59f8-4b19-9433-a3f3aa2ccf4c"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -5659,9 +5659,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 242,
-      "b": 216,
+      "r": 230,
+      "g": 204,
+      "b": 170,
       "a": 255
     },
     "_contentSize": {
@@ -5678,7 +5678,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        24,
+        22,
         0,
         0,
         0,
@@ -5732,7 +5732,7 @@
     "_string": "关",
     "_N$string": "关",
     "_fontSize": 20,
-    "_lineHeight": 23,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -5758,12 +5758,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 28,
+      "g": 9,
+      "b": 10,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -5783,7 +5783,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "2e352454-459d-5df0-8d61-34ce4c868a9b"
+      "__uuid__": "d4675b55-c0e0-40f1-ab7b-7baad2685fe5"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -5970,9 +5970,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 240,
-      "b": 214,
+      "r": 246,
+      "g": 214,
+      "b": 162,
       "a": 255
     },
     "_contentSize": {
@@ -6076,7 +6076,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "538885ed-fc43-4d89-afe5-80fd7b281f62"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -6177,7 +6177,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f5615488-849d-52f2-a291-d4c0fa7ba873"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -6308,8 +6308,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 46,
+      "height": 46
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -6372,7 +6372,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "bc29d894-3aef-4da4-96ec-54717ebe21c1"
+      "__uuid__": "db933523-2514-4359-8251-7b4e4a15e073"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -6411,9 +6411,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 226,
       "a": 255
     },
     "_contentSize": {
@@ -6484,7 +6484,7 @@
     "_string": "朵皇",
     "_N$string": "朵皇",
     "_fontSize": 32,
-    "_lineHeight": 37,
+    "_lineHeight": 38,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -6510,12 +6510,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -6704,8 +6704,8 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 242,
-      "b": 216,
+      "g": 246,
+      "b": 236,
       "a": 255
     },
     "_contentSize": {
@@ -6722,7 +6722,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -24,
+        -22,
         0,
         0,
         0,
@@ -6776,7 +6776,7 @@
     "_string": "开",
     "_N$string": "开",
     "_fontSize": 20,
-    "_lineHeight": 23,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -6802,12 +6802,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 28,
+      "g": 9,
+      "b": 10,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -6827,7 +6827,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "46a4bf31-e865-50a8-8049-f575bf4ab223"
+      "__uuid__": "f8015840-59f8-4b19-9433-a3f3aa2ccf4c"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -6945,9 +6945,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 242,
-      "b": 216,
+      "r": 230,
+      "g": 204,
+      "b": 170,
       "a": 255
     },
     "_contentSize": {
@@ -6964,7 +6964,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        24,
+        22,
         0,
         0,
         0,
@@ -7018,7 +7018,7 @@
     "_string": "关",
     "_N$string": "关",
     "_fontSize": 20,
-    "_lineHeight": 23,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -7044,12 +7044,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 28,
+      "g": 9,
+      "b": 10,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -7069,7 +7069,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "2e352454-459d-5df0-8d61-34ce4c868a9b"
+      "__uuid__": "d4675b55-c0e0-40f1-ab7b-7baad2685fe5"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -7256,9 +7256,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 240,
-      "b": 214,
+      "r": 246,
+      "g": 214,
+      "b": 162,
       "a": 255
     },
     "_contentSize": {
@@ -7362,7 +7362,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "538885ed-fc43-4d89-afe5-80fd7b281f62"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -7463,7 +7463,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f5615488-849d-52f2-a291-d4c0fa7ba873"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -7594,8 +7594,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 46,
+      "height": 46
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -7658,7 +7658,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "bc29d894-3aef-4da4-96ec-54717ebe21c1"
+      "__uuid__": "db933523-2514-4359-8251-7b4e4a15e073"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -7697,9 +7697,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 226,
       "a": 255
     },
     "_contentSize": {
@@ -7770,7 +7770,7 @@
     "_string": "朵朵",
     "_N$string": "朵朵",
     "_fontSize": 32,
-    "_lineHeight": 37,
+    "_lineHeight": 38,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -7796,12 +7796,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -7990,8 +7990,8 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 242,
-      "b": 216,
+      "g": 246,
+      "b": 236,
       "a": 255
     },
     "_contentSize": {
@@ -8008,7 +8008,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -24,
+        -22,
         0,
         0,
         0,
@@ -8062,7 +8062,7 @@
     "_string": "开",
     "_N$string": "开",
     "_fontSize": 20,
-    "_lineHeight": 23,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -8088,12 +8088,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 28,
+      "g": 9,
+      "b": 10,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -8113,7 +8113,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "46a4bf31-e865-50a8-8049-f575bf4ab223"
+      "__uuid__": "f8015840-59f8-4b19-9433-a3f3aa2ccf4c"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -8231,9 +8231,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 242,
-      "b": 216,
+      "r": 230,
+      "g": 204,
+      "b": 170,
       "a": 255
     },
     "_contentSize": {
@@ -8250,7 +8250,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        24,
+        22,
         0,
         0,
         0,
@@ -8304,7 +8304,7 @@
     "_string": "关",
     "_N$string": "关",
     "_fontSize": 20,
-    "_lineHeight": 23,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -8330,12 +8330,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 28,
+      "g": 9,
+      "b": 10,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -8355,7 +8355,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "2e352454-459d-5df0-8d61-34ce4c868a9b"
+      "__uuid__": "d4675b55-c0e0-40f1-ab7b-7baad2685fe5"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -8542,9 +8542,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 240,
-      "b": 214,
+      "r": 246,
+      "g": 214,
+      "b": 162,
       "a": 255
     },
     "_contentSize": {
@@ -8648,7 +8648,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "538885ed-fc43-4d89-afe5-80fd7b281f62"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -8749,7 +8749,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f5615488-849d-52f2-a291-d4c0fa7ba873"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -8880,8 +8880,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 46,
+      "height": 46
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -8944,7 +8944,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "bc29d894-3aef-4da4-96ec-54717ebe21c1"
+      "__uuid__": "db933523-2514-4359-8251-7b4e4a15e073"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -8983,9 +8983,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 226,
       "a": 255
     },
     "_contentSize": {
@@ -9056,7 +9056,7 @@
     "_string": "单独丁儿皇",
     "_N$string": "单独丁儿皇",
     "_fontSize": 32,
-    "_lineHeight": 37,
+    "_lineHeight": 38,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -9082,12 +9082,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -9276,8 +9276,8 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 242,
-      "b": 216,
+      "g": 246,
+      "b": 236,
       "a": 255
     },
     "_contentSize": {
@@ -9294,7 +9294,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -24,
+        -22,
         0,
         0,
         0,
@@ -9348,7 +9348,7 @@
     "_string": "开",
     "_N$string": "开",
     "_fontSize": 20,
-    "_lineHeight": 23,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -9374,12 +9374,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 28,
+      "g": 9,
+      "b": 10,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -9399,7 +9399,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "46a4bf31-e865-50a8-8049-f575bf4ab223"
+      "__uuid__": "f8015840-59f8-4b19-9433-a3f3aa2ccf4c"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -9517,9 +9517,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 242,
-      "b": 216,
+      "r": 230,
+      "g": 204,
+      "b": 170,
       "a": 255
     },
     "_contentSize": {
@@ -9536,7 +9536,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        24,
+        22,
         0,
         0,
         0,
@@ -9590,7 +9590,7 @@
     "_string": "关",
     "_N$string": "关",
     "_fontSize": 20,
-    "_lineHeight": 23,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -9616,12 +9616,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 28,
+      "g": 9,
+      "b": 10,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -9641,7 +9641,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "2e352454-459d-5df0-8d61-34ce4c868a9b"
+      "__uuid__": "d4675b55-c0e0-40f1-ab7b-7baad2685fe5"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -9828,9 +9828,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 240,
-      "b": 214,
+      "r": 246,
+      "g": 214,
+      "b": 162,
       "a": 255
     },
     "_contentSize": {
@@ -9934,7 +9934,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "538885ed-fc43-4d89-afe5-80fd7b281f62"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -10035,7 +10035,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f5615488-849d-52f2-a291-d4c0fa7ba873"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -10074,9 +10074,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 238,
+      "b": 214,
       "a": 255
     },
     "_contentSize": {
@@ -10147,7 +10147,7 @@
     "_string": "底皮奖池数量（元 · 覆盖写入，上下滑动查看全部）",
     "_N$string": "底皮奖池数量（元 · 覆盖写入，上下滑动查看全部）",
     "_fontSize": 28,
-    "_lineHeight": 33,
+    "_lineHeight": 32,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -10173,12 +10173,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -10297,8 +10297,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 46,
+      "height": 46
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -10361,7 +10361,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "bc29d894-3aef-4da4-96ec-54717ebe21c1"
+      "__uuid__": "db933523-2514-4359-8251-7b4e4a15e073"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -10400,9 +10400,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 240,
+      "b": 222,
       "a": 255
     },
     "_contentSize": {
@@ -10472,8 +10472,8 @@
     "_dstBlendFactor": 771,
     "_string": "底皮 0.1/0.3",
     "_N$string": "底皮 0.1/0.3",
-    "_fontSize": 26,
-    "_lineHeight": 30,
+    "_fontSize": 28,
+    "_lineHeight": 34,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -10499,12 +10499,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -10610,9 +10610,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 240,
-      "b": 214,
+      "r": 246,
+      "g": 214,
+      "b": 162,
       "a": 255
     },
     "_contentSize": {
@@ -10682,8 +10682,8 @@
     "_dstBlendFactor": 771,
     "_string": "0 元",
     "_N$string": "0 元",
-    "_fontSize": 24,
-    "_lineHeight": 28,
+    "_fontSize": 26,
+    "_lineHeight": 30,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -10716,7 +10716,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "538885ed-fc43-4d89-afe5-80fd7b281f62"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -10821,9 +10821,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 196,
+      "g": 162,
+      "b": 128,
       "a": 255
     },
     "_contentSize": {
@@ -10927,7 +10927,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f5615488-849d-52f2-a291-d4c0fa7ba873"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -11058,8 +11058,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 46,
+      "height": 46
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -11122,7 +11122,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "bc29d894-3aef-4da4-96ec-54717ebe21c1"
+      "__uuid__": "db933523-2514-4359-8251-7b4e4a15e073"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -11161,9 +11161,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 240,
+      "b": 222,
       "a": 255
     },
     "_contentSize": {
@@ -11233,8 +11233,8 @@
     "_dstBlendFactor": 771,
     "_string": "底皮 0.2/0.5",
     "_N$string": "底皮 0.2/0.5",
-    "_fontSize": 26,
-    "_lineHeight": 30,
+    "_fontSize": 28,
+    "_lineHeight": 34,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -11260,12 +11260,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -11371,9 +11371,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 240,
-      "b": 214,
+      "r": 246,
+      "g": 214,
+      "b": 162,
       "a": 255
     },
     "_contentSize": {
@@ -11443,8 +11443,8 @@
     "_dstBlendFactor": 771,
     "_string": "0 元",
     "_N$string": "0 元",
-    "_fontSize": 24,
-    "_lineHeight": 28,
+    "_fontSize": 26,
+    "_lineHeight": 30,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -11477,7 +11477,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "538885ed-fc43-4d89-afe5-80fd7b281f62"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -11582,9 +11582,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 196,
+      "g": 162,
+      "b": 128,
       "a": 255
     },
     "_contentSize": {
@@ -11688,7 +11688,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f5615488-849d-52f2-a291-d4c0fa7ba873"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -11819,8 +11819,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 46,
+      "height": 46
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -11883,7 +11883,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "bc29d894-3aef-4da4-96ec-54717ebe21c1"
+      "__uuid__": "db933523-2514-4359-8251-7b4e4a15e073"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -11922,9 +11922,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 240,
+      "b": 222,
       "a": 255
     },
     "_contentSize": {
@@ -11994,8 +11994,8 @@
     "_dstBlendFactor": 771,
     "_string": "底皮 1/3",
     "_N$string": "底皮 1/3",
-    "_fontSize": 26,
-    "_lineHeight": 30,
+    "_fontSize": 28,
+    "_lineHeight": 34,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -12021,12 +12021,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -12132,9 +12132,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 240,
-      "b": 214,
+      "r": 246,
+      "g": 214,
+      "b": 162,
       "a": 255
     },
     "_contentSize": {
@@ -12204,8 +12204,8 @@
     "_dstBlendFactor": 771,
     "_string": "0 元",
     "_N$string": "0 元",
-    "_fontSize": 24,
-    "_lineHeight": 28,
+    "_fontSize": 26,
+    "_lineHeight": 30,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -12238,7 +12238,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "538885ed-fc43-4d89-afe5-80fd7b281f62"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -12343,9 +12343,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 196,
+      "g": 162,
+      "b": 128,
       "a": 255
     },
     "_contentSize": {
@@ -12449,7 +12449,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f5615488-849d-52f2-a291-d4c0fa7ba873"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -12580,8 +12580,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 46,
+      "height": 46
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -12644,7 +12644,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "bc29d894-3aef-4da4-96ec-54717ebe21c1"
+      "__uuid__": "db933523-2514-4359-8251-7b4e4a15e073"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -12683,9 +12683,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 240,
+      "b": 222,
       "a": 255
     },
     "_contentSize": {
@@ -12755,8 +12755,8 @@
     "_dstBlendFactor": 771,
     "_string": "底皮 2/5",
     "_N$string": "底皮 2/5",
-    "_fontSize": 26,
-    "_lineHeight": 30,
+    "_fontSize": 28,
+    "_lineHeight": 34,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -12782,12 +12782,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -12893,9 +12893,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 240,
-      "b": 214,
+      "r": 246,
+      "g": 214,
+      "b": 162,
       "a": 255
     },
     "_contentSize": {
@@ -12965,8 +12965,8 @@
     "_dstBlendFactor": 771,
     "_string": "0 元",
     "_N$string": "0 元",
-    "_fontSize": 24,
-    "_lineHeight": 28,
+    "_fontSize": 26,
+    "_lineHeight": 30,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -12999,7 +12999,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "538885ed-fc43-4d89-afe5-80fd7b281f62"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -13104,9 +13104,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 196,
+      "g": 162,
+      "b": 128,
       "a": 255
     },
     "_contentSize": {
@@ -13210,7 +13210,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f5615488-849d-52f2-a291-d4c0fa7ba873"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -13341,8 +13341,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 46,
+      "height": 46
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -13405,7 +13405,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "bc29d894-3aef-4da4-96ec-54717ebe21c1"
+      "__uuid__": "db933523-2514-4359-8251-7b4e4a15e073"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -13444,9 +13444,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 240,
+      "b": 222,
       "a": 255
     },
     "_contentSize": {
@@ -13516,8 +13516,8 @@
     "_dstBlendFactor": 771,
     "_string": "底皮 5/10",
     "_N$string": "底皮 5/10",
-    "_fontSize": 26,
-    "_lineHeight": 30,
+    "_fontSize": 28,
+    "_lineHeight": 34,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -13543,12 +13543,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -13654,9 +13654,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 240,
-      "b": 214,
+      "r": 246,
+      "g": 214,
+      "b": 162,
       "a": 255
     },
     "_contentSize": {
@@ -13726,8 +13726,8 @@
     "_dstBlendFactor": 771,
     "_string": "0 元",
     "_N$string": "0 元",
-    "_fontSize": 24,
-    "_lineHeight": 28,
+    "_fontSize": 26,
+    "_lineHeight": 30,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -13760,7 +13760,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "538885ed-fc43-4d89-afe5-80fd7b281f62"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -13865,9 +13865,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 196,
+      "g": 162,
+      "b": 128,
       "a": 255
     },
     "_contentSize": {
@@ -13971,7 +13971,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f5615488-849d-52f2-a291-d4c0fa7ba873"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -14102,8 +14102,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 46,
+      "height": 46
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -14166,7 +14166,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "bc29d894-3aef-4da4-96ec-54717ebe21c1"
+      "__uuid__": "db933523-2514-4359-8251-7b4e4a15e073"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -14205,9 +14205,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 240,
+      "b": 222,
       "a": 255
     },
     "_contentSize": {
@@ -14277,8 +14277,8 @@
     "_dstBlendFactor": 771,
     "_string": "底皮 10/20",
     "_N$string": "底皮 10/20",
-    "_fontSize": 26,
-    "_lineHeight": 30,
+    "_fontSize": 28,
+    "_lineHeight": 34,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -14304,12 +14304,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -14415,9 +14415,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 240,
-      "b": 214,
+      "r": 246,
+      "g": 214,
+      "b": 162,
       "a": 255
     },
     "_contentSize": {
@@ -14487,8 +14487,8 @@
     "_dstBlendFactor": 771,
     "_string": "0 元",
     "_N$string": "0 元",
-    "_fontSize": 24,
-    "_lineHeight": 28,
+    "_fontSize": 26,
+    "_lineHeight": 30,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -14521,7 +14521,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "538885ed-fc43-4d89-afe5-80fd7b281f62"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -14626,9 +14626,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 196,
+      "g": 162,
+      "b": 128,
       "a": 255
     },
     "_contentSize": {
@@ -14732,7 +14732,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f5615488-849d-52f2-a291-d4c0fa7ba873"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -14863,8 +14863,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 46,
+      "height": 46
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -14927,7 +14927,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "bc29d894-3aef-4da4-96ec-54717ebe21c1"
+      "__uuid__": "db933523-2514-4359-8251-7b4e4a15e073"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -14966,9 +14966,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 240,
+      "b": 222,
       "a": 255
     },
     "_contentSize": {
@@ -15038,8 +15038,8 @@
     "_dstBlendFactor": 771,
     "_string": "底皮 20/40",
     "_N$string": "底皮 20/40",
-    "_fontSize": 26,
-    "_lineHeight": 30,
+    "_fontSize": 28,
+    "_lineHeight": 34,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -15065,12 +15065,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -15176,9 +15176,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 240,
-      "b": 214,
+      "r": 246,
+      "g": 214,
+      "b": 162,
       "a": 255
     },
     "_contentSize": {
@@ -15248,8 +15248,8 @@
     "_dstBlendFactor": 771,
     "_string": "0 元",
     "_N$string": "0 元",
-    "_fontSize": 24,
-    "_lineHeight": 28,
+    "_fontSize": 26,
+    "_lineHeight": 30,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -15282,7 +15282,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "538885ed-fc43-4d89-afe5-80fd7b281f62"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -15387,9 +15387,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 196,
+      "g": 162,
+      "b": 128,
       "a": 255
     },
     "_contentSize": {
@@ -15493,7 +15493,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f5615488-849d-52f2-a291-d4c0fa7ba873"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -15624,8 +15624,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 46,
+      "height": 46
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -15688,7 +15688,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "bc29d894-3aef-4da4-96ec-54717ebe21c1"
+      "__uuid__": "db933523-2514-4359-8251-7b4e4a15e073"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -15727,9 +15727,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 240,
+      "b": 222,
       "a": 255
     },
     "_contentSize": {
@@ -15799,8 +15799,8 @@
     "_dstBlendFactor": 771,
     "_string": "底皮 50/100",
     "_N$string": "底皮 50/100",
-    "_fontSize": 26,
-    "_lineHeight": 30,
+    "_fontSize": 28,
+    "_lineHeight": 34,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -15826,12 +15826,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -15937,9 +15937,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 240,
-      "b": 214,
+      "r": 246,
+      "g": 214,
+      "b": 162,
       "a": 255
     },
     "_contentSize": {
@@ -16009,8 +16009,8 @@
     "_dstBlendFactor": 771,
     "_string": "0 元",
     "_N$string": "0 元",
-    "_fontSize": 24,
-    "_lineHeight": 28,
+    "_fontSize": 26,
+    "_lineHeight": 30,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -16043,7 +16043,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "538885ed-fc43-4d89-afe5-80fd7b281f62"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -16148,9 +16148,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 196,
+      "g": 162,
+      "b": 128,
       "a": 255
     },
     "_contentSize": {
@@ -16254,7 +16254,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f5615488-849d-52f2-a291-d4c0fa7ba873"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -16452,9 +16452,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 214,
+      "g": 182,
+      "b": 146,
       "a": 255
     },
     "_contentSize": {
@@ -16524,8 +16524,8 @@
     "_dstBlendFactor": 771,
     "_string": "合计 44% · 各档独立按底皮奖池计算",
     "_N$string": "合计 44% · 各档独立按底皮奖池计算",
-    "_fontSize": 22,
-    "_lineHeight": 25,
+    "_fontSize": 20,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -16585,7 +16585,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "dcf0aa39-235d-49dc-b4dc-f84eed44e18f"
+      "__uuid__": "b597612a-268b-46a5-b547-86ca5556681a"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -16611,7 +16611,7 @@
     "_alignFlags": 45,
     "_left": 24,
     "_right": 24,
-    "_top": 176,
+    "_top": 180,
     "_bottom": 40,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
@@ -16754,9 +16754,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 224,
       "a": 255
     },
     "_contentSize": {
@@ -16826,8 +16826,8 @@
     "_dstBlendFactor": 771,
     "_string": "游戏规则",
     "_N$string": "游戏规则",
-    "_fontSize": 32,
-    "_lineHeight": 37,
+    "_fontSize": 36,
+    "_lineHeight": 42,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -16853,12 +16853,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.3,
     "_id": "",
     "_name": ""
   },
@@ -16870,7 +16870,7 @@
     "alignMode": 1,
     "_target": null,
     "_alignFlags": 9,
-    "_left": 76,
+    "_left": 84,
     "_right": 0,
     "_top": 22,
     "_bottom": 0,
@@ -16912,9 +16912,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 208,
+      "g": 176,
+      "b": 138,
       "a": 255
     },
     "_contentSize": {
@@ -16985,7 +16985,7 @@
     "_string": "创建后自动开房 · 满员/开局自动补房",
     "_N$string": "创建后自动开房 · 满员/开局自动补房",
     "_fontSize": 22,
-    "_lineHeight": 25,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -17010,7 +17010,7 @@
     "alignMode": 1,
     "_target": null,
     "_alignFlags": 9,
-    "_left": 76,
+    "_left": 84,
     "_right": 0,
     "_top": 70,
     "_bottom": 0,
@@ -17059,8 +17059,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 44,
-      "height": 44
+      "width": 46,
+      "height": 46
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -17123,7 +17123,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "bc29d894-3aef-4da4-96ec-54717ebe21c1"
+      "__uuid__": "db933523-2514-4359-8251-7b4e4a15e073"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -17147,9 +17147,9 @@
     "alignMode": 1,
     "_target": null,
     "_alignFlags": 9,
-    "_left": 28,
+    "_left": 26,
     "_right": 0,
-    "_top": 25,
+    "_top": 22,
     "_bottom": 0,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
@@ -17189,9 +17189,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 242,
+      "g": 210,
+      "b": 164,
       "a": 255
     },
     "_contentSize": {
@@ -17262,7 +17262,7 @@
     "_string": "正在读取游戏规则…",
     "_N$string": "正在读取游戏规则…",
     "_fontSize": 22,
-    "_lineHeight": 25,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -17675,8 +17675,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 32,
-      "height": 32
+      "width": 34,
+      "height": 34
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -17739,7 +17739,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "bc29d894-3aef-4da4-96ec-54717ebe21c1"
+      "__uuid__": "db933523-2514-4359-8251-7b4e4a15e073"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -17778,9 +17778,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 226,
       "a": 255
     },
     "_contentSize": {
@@ -17850,8 +17850,8 @@
     "_dstBlendFactor": 771,
     "_string": "底皮 1/3",
     "_N$string": "底皮 1/3",
-    "_fontSize": 30,
-    "_lineHeight": 35,
+    "_fontSize": 32,
+    "_lineHeight": 38,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -17877,12 +17877,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -17897,6 +17897,9 @@
     "_active": true,
     "_components": [
       {
+        "__id__": 966
+      },
+      {
         "__id__": 478
       }
     ],
@@ -17906,26 +17909,26 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 120,
-      "g": 220,
-      "b": 250,
+      "r": 255,
+      "g": 234,
+      "b": 198,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 120,
-      "height": 30
+      "width": 108,
+      "height": 34
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
-      "x": 0,
+      "x": 0.5,
       "y": 0.5
     },
     "_trs": {
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -90,
+        -75,
         86,
         0,
         0,
@@ -17978,7 +17981,7 @@
     "_dstBlendFactor": 771,
     "_string": "地九王",
     "_N$string": "地九王",
-    "_fontSize": 21,
+    "_fontSize": 20,
     "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
@@ -17989,7 +17992,7 @@
     "_batchAsBitmap": false,
     "_styleFlags": 1,
     "_underlineHeight": 2,
-    "_N$horizontalAlign": 0,
+    "_N$horizontalAlign": 1,
     "_N$verticalAlign": 1,
     "_N$fontFamily": "Arial",
     "_N$overflow": 2,
@@ -18099,8 +18102,8 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 176,
-      "b": 162,
+      "g": 238,
+      "b": 224,
       "a": 255
     },
     "_contentSize": {
@@ -18171,7 +18174,7 @@
     "_string": "删除",
     "_N$string": "删除",
     "_fontSize": 22,
-    "_lineHeight": 25,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -18204,7 +18207,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "8d2ad4f8-6f49-42a1-a1d8-32b270c55adc"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -18309,9 +18312,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 216,
+      "g": 186,
+      "b": 152,
       "a": 255
     },
     "_contentSize": {
@@ -18382,7 +18385,7 @@
     "_string": "准入 50 · 8 人 · 30 分钟",
     "_N$string": "准入 50 · 8 人 · 30 分钟",
     "_fontSize": 21,
-    "_lineHeight": 24,
+    "_lineHeight": 25,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -18442,7 +18445,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -166,
+        0,
         -8,
         0,
         0,
@@ -18500,7 +18503,7 @@
       "__type__": "cc.Color",
       "r": 255,
       "g": 240,
-      "b": 214,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -18570,8 +18573,8 @@
     "_dstBlendFactor": 771,
     "_string": "抽水 5%",
     "_N$string": "抽水 5%",
-    "_fontSize": 23,
-    "_lineHeight": 27,
+    "_fontSize": 24,
+    "_lineHeight": 28,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -18604,7 +18607,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "7190928d-1e40-41d8-9594-5c734b7d203b"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -18721,7 +18724,7 @@
       "__type__": "cc.Color",
       "r": 255,
       "g": 240,
-      "b": 214,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -18792,7 +18795,7 @@
     "_string": "暗抽 1% · 仅创建者",
     "_N$string": "暗抽 1% · 仅创建者",
     "_fontSize": 22,
-    "_lineHeight": 25,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -18825,7 +18828,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "7190928d-1e40-41d8-9594-5c734b7d203b"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -18861,9 +18864,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 206,
+      "g": 174,
+      "b": 138,
       "a": 255
     },
     "_contentSize": {
@@ -18934,7 +18937,7 @@
     "_string": "房间 3 个 · 满员/开局自动补房",
     "_N$string": "房间 3 个 · 满员/开局自动补房",
     "_fontSize": 21,
-    "_lineHeight": 24,
+    "_lineHeight": 25,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -18967,7 +18970,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f5615488-849d-52f2-a291-d4c0fa7ba873"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -19103,9 +19106,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 200,
+      "g": 168,
+      "b": 132,
       "a": 255
     },
     "_contentSize": {
@@ -19176,7 +19179,7 @@
     "_string": "暂无游戏规则，点击下方创建",
     "_N$string": "暂无游戏规则，点击下方创建",
     "_fontSize": 22,
-    "_lineHeight": 25,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -19298,9 +19301,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 48,
-      "g": 30,
-      "b": 8,
+      "r": 64,
+      "g": 36,
+      "b": 10,
       "a": 255
     },
     "_contentSize": {
@@ -19368,10 +19371,10 @@
     ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
-    "_string": "＋ 创建游戏规则",
-    "_N$string": "＋ 创建游戏规则",
-    "_fontSize": 30,
-    "_lineHeight": 35,
+    "_string": "+ 创建游戏规则",
+    "_N$string": "+ 创建游戏规则",
+    "_fontSize": 32,
+    "_lineHeight": 38,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -19404,7 +19407,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "c69c260d-b85a-490f-85e4-264f8a660cb6"
+      "__uuid__": "334a6e06-44de-4b43-9061-b7329b56f0a0"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -19500,7 +19503,7 @@
     "_left": 24,
     "_right": 24,
     "_top": 10,
-    "_bottom": 0,
+    "_bottom": 20,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
     "_isAbsLeft": true,
@@ -19532,7 +19535,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "dcf0aa39-235d-49dc-b4dc-f84eed44e18f"
+      "__uuid__": "b597612a-268b-46a5-b547-86ca5556681a"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -19558,7 +19561,7 @@
     "_alignFlags": 45,
     "_left": 24,
     "_right": 24,
-    "_top": 176,
+    "_top": 180,
     "_bottom": 40,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
@@ -19995,9 +19998,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 224,
       "a": 255
     },
     "_contentSize": {
@@ -20094,12 +20097,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1.5,
+    "_width": 1.4,
     "_id": "",
     "_name": ""
   },
@@ -20123,9 +20126,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 208,
+      "g": 176,
+      "b": 138,
       "a": 255
     },
     "_contentSize": {
@@ -20389,7 +20392,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "2c02d741-5c1e-418b-830a-ea33508ffe03"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -20429,8 +20432,8 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 240,
-      "b": 214,
+      "g": 244,
+      "b": 226,
       "a": 255
     },
     "_contentSize": {
@@ -20568,9 +20571,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 120,
-      "g": 154,
-      "b": 182,
+      "r": 160,
+      "g": 130,
+      "b": 104,
       "a": 255
     },
     "_contentSize": {
@@ -20641,7 +20644,7 @@
     "_string": "0-100",
     "_N$string": "0-100",
     "_fontSize": 28,
-    "_lineHeight": 33,
+    "_lineHeight": 34,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -20852,7 +20855,7 @@
       "__type__": "cc.Color",
       "r": 255,
       "g": 240,
-      "b": 214,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -20956,7 +20959,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "7190928d-1e40-41d8-9594-5c734b7d203b"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -21145,7 +21148,7 @@
       "__type__": "cc.Color",
       "r": 255,
       "g": 240,
-      "b": 214,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -21249,7 +21252,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "7190928d-1e40-41d8-9594-5c734b7d203b"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -21438,7 +21441,7 @@
       "__type__": "cc.Color",
       "r": 255,
       "g": 240,
-      "b": 214,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -21542,7 +21545,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "7190928d-1e40-41d8-9594-5c734b7d203b"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -21731,7 +21734,7 @@
       "__type__": "cc.Color",
       "r": 255,
       "g": 240,
-      "b": 214,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -21835,7 +21838,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "7190928d-1e40-41d8-9594-5c734b7d203b"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -21940,9 +21943,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 204,
+      "g": 174,
+      "b": 138,
       "a": 255
     },
     "_contentSize": {
@@ -22013,7 +22016,7 @@
     "_string": "其余牌型共占 80%，本项最多可改到 20%",
     "_N$string": "其余牌型共占 80%，本项最多可改到 20%",
     "_fontSize": 20,
-    "_lineHeight": 23,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -22132,9 +22135,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 255,
+      "g": 240,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -22205,7 +22208,7 @@
     "_string": "取消",
     "_N$string": "取消",
     "_fontSize": 30,
-    "_lineHeight": 35,
+    "_lineHeight": 34,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -22238,7 +22241,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "7190928d-1e40-41d8-9594-5c734b7d203b"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -22425,9 +22428,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 48,
-      "g": 30,
-      "b": 8,
+      "r": 64,
+      "g": 36,
+      "b": 10,
       "a": 255
     },
     "_contentSize": {
@@ -22498,7 +22501,7 @@
     "_string": "确定",
     "_N$string": "确定",
     "_fontSize": 30,
-    "_lineHeight": 35,
+    "_lineHeight": 34,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -22531,7 +22534,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "c69c260d-b85a-490f-85e4-264f8a660cb6"
+      "__uuid__": "334a6e06-44de-4b43-9061-b7329b56f0a0"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -22632,7 +22635,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "dcf0aa39-235d-49dc-b4dc-f84eed44e18f"
+      "__uuid__": "b597612a-268b-46a5-b547-86ca5556681a"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -23191,9 +23194,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 244,
+      "b": 228,
       "a": 255
     },
     "_contentSize": {
@@ -23263,8 +23266,8 @@
     "_dstBlendFactor": 771,
     "_string": "创建游戏规则",
     "_N$string": "创建游戏规则",
-    "_fontSize": 34,
-    "_lineHeight": 40,
+    "_fontSize": 38,
+    "_lineHeight": 44,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -23290,9 +23293,9 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 36,
+      "g": 12,
+      "b": 12,
       "a": 255
     },
     "_width": 1.5,
@@ -23319,9 +23322,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 210,
+      "g": 178,
+      "b": 142,
       "a": 255
     },
     "_contentSize": {
@@ -23392,7 +23395,7 @@
     "_string": "可按底皮创建多条规则 · 创建后自动开房",
     "_N$string": "可按底皮创建多条规则 · 创建后自动开房",
     "_fontSize": 20,
-    "_lineHeight": 23,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -23432,9 +23435,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 224,
       "a": 255
     },
     "_contentSize": {
@@ -23531,12 +23534,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -23560,9 +23563,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 204,
+      "g": 172,
+      "b": 136,
       "a": 255
     },
     "_contentSize": {
@@ -23633,7 +23636,7 @@
     "_string": "准入由底皮自动推导",
     "_N$string": "准入由底皮自动推导",
     "_fontSize": 18,
-    "_lineHeight": 21,
+    "_lineHeight": 22,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -23755,9 +23758,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 48,
-      "g": 30,
-      "b": 8,
+      "r": 58,
+      "g": 34,
+      "b": 12,
       "a": 255
     },
     "_contentSize": {
@@ -23827,8 +23830,8 @@
     "_dstBlendFactor": 771,
     "_string": "1/3",
     "_N$string": "1/3",
-    "_fontSize": 24,
-    "_lineHeight": 28,
+    "_fontSize": 25,
+    "_lineHeight": 30,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -23865,9 +23868,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 48,
-      "g": 30,
-      "b": 8,
+      "r": 78,
+      "g": 50,
+      "b": 22,
       "a": 255
     },
     "_contentSize": {
@@ -23938,7 +23941,7 @@
     "_string": "准入 50",
     "_N$string": "准入 50",
     "_fontSize": 17,
-    "_lineHeight": 20,
+    "_lineHeight": 21,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -23971,7 +23974,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "91a341b0-c173-4455-8c97-e470fc1cda87"
+      "__uuid__": "e8556d7e-eeef-46ab-877c-f306bbe2a8e0"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -24162,8 +24165,8 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 240,
-      "b": 214,
+      "g": 242,
+      "b": 224,
       "a": 255
     },
     "_contentSize": {
@@ -24233,8 +24236,8 @@
     "_dstBlendFactor": 771,
     "_string": "2/5",
     "_N$string": "2/5",
-    "_fontSize": 24,
-    "_lineHeight": 28,
+    "_fontSize": 25,
+    "_lineHeight": 30,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -24271,9 +24274,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 204,
+      "g": 174,
+      "b": 138,
       "a": 255
     },
     "_contentSize": {
@@ -24344,7 +24347,7 @@
     "_string": "准入 100",
     "_N$string": "准入 100",
     "_fontSize": 17,
-    "_lineHeight": 20,
+    "_lineHeight": 21,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -24377,7 +24380,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "831aac34-0ed1-4848-8b48-1ed3b5211b82"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -24568,8 +24571,8 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 240,
-      "b": 214,
+      "g": 242,
+      "b": 224,
       "a": 255
     },
     "_contentSize": {
@@ -24639,8 +24642,8 @@
     "_dstBlendFactor": 771,
     "_string": "5/10",
     "_N$string": "5/10",
-    "_fontSize": 24,
-    "_lineHeight": 28,
+    "_fontSize": 25,
+    "_lineHeight": 30,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -24677,9 +24680,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 204,
+      "g": 174,
+      "b": 138,
       "a": 255
     },
     "_contentSize": {
@@ -24750,7 +24753,7 @@
     "_string": "准入 250",
     "_N$string": "准入 250",
     "_fontSize": 17,
-    "_lineHeight": 20,
+    "_lineHeight": 21,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -24783,7 +24786,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "831aac34-0ed1-4848-8b48-1ed3b5211b82"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -24974,8 +24977,8 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 240,
-      "b": 214,
+      "g": 242,
+      "b": 224,
       "a": 255
     },
     "_contentSize": {
@@ -25045,8 +25048,8 @@
     "_dstBlendFactor": 771,
     "_string": "10/20",
     "_N$string": "10/20",
-    "_fontSize": 24,
-    "_lineHeight": 28,
+    "_fontSize": 25,
+    "_lineHeight": 30,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -25083,9 +25086,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 204,
+      "g": 174,
+      "b": 138,
       "a": 255
     },
     "_contentSize": {
@@ -25156,7 +25159,7 @@
     "_string": "准入 500",
     "_N$string": "准入 500",
     "_fontSize": 17,
-    "_lineHeight": 20,
+    "_lineHeight": 21,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -25189,7 +25192,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "831aac34-0ed1-4848-8b48-1ed3b5211b82"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -25380,8 +25383,8 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 240,
-      "b": 214,
+      "g": 242,
+      "b": 224,
       "a": 255
     },
     "_contentSize": {
@@ -25451,8 +25454,8 @@
     "_dstBlendFactor": 771,
     "_string": "20/40",
     "_N$string": "20/40",
-    "_fontSize": 24,
-    "_lineHeight": 28,
+    "_fontSize": 25,
+    "_lineHeight": 30,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -25489,9 +25492,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 204,
+      "g": 174,
+      "b": 138,
       "a": 255
     },
     "_contentSize": {
@@ -25562,7 +25565,7 @@
     "_string": "准入 1000",
     "_N$string": "准入 1000",
     "_fontSize": 17,
-    "_lineHeight": 20,
+    "_lineHeight": 21,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -25595,7 +25598,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "831aac34-0ed1-4848-8b48-1ed3b5211b82"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -25788,9 +25791,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 224,
       "a": 255
     },
     "_contentSize": {
@@ -25887,12 +25890,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -25916,9 +25919,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 204,
+      "g": 172,
+      "b": 136,
       "a": 255
     },
     "_contentSize": {
@@ -25989,7 +25992,7 @@
     "_string": "开启后按地九王规则结算",
     "_N$string": "开启后按地九王规则结算",
     "_fontSize": 18,
-    "_lineHeight": 21,
+    "_lineHeight": 22,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -26191,8 +26194,8 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 242,
-      "b": 216,
+      "g": 246,
+      "b": 236,
       "a": 255
     },
     "_contentSize": {
@@ -26209,7 +26212,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -24,
+        -22,
         0,
         0,
         0,
@@ -26263,7 +26266,7 @@
     "_string": "开",
     "_N$string": "开",
     "_fontSize": 20,
-    "_lineHeight": 23,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -26289,12 +26292,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 28,
+      "g": 9,
+      "b": 10,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -26314,7 +26317,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "46a4bf31-e865-50a8-8049-f575bf4ab223"
+      "__uuid__": "f8015840-59f8-4b19-9433-a3f3aa2ccf4c"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -26432,9 +26435,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 242,
-      "b": 216,
+      "r": 230,
+      "g": 204,
+      "b": 170,
       "a": 255
     },
     "_contentSize": {
@@ -26451,7 +26454,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        24,
+        22,
         0,
         0,
         0,
@@ -26505,7 +26508,7 @@
     "_string": "关",
     "_N$string": "关",
     "_fontSize": 20,
-    "_lineHeight": 23,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -26531,12 +26534,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 28,
+      "g": 9,
+      "b": 10,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -26556,7 +26559,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "2e352454-459d-5df0-8d61-34ce4c868a9b"
+      "__uuid__": "d4675b55-c0e0-40f1-ab7b-7baad2685fe5"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -26657,7 +26660,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f5615488-849d-52f2-a291-d4c0fa7ba873"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -26696,9 +26699,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 224,
       "a": 255
     },
     "_contentSize": {
@@ -26795,12 +26798,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -26824,9 +26827,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 204,
+      "g": 172,
+      "b": 136,
       "a": 255
     },
     "_contentSize": {
@@ -26897,7 +26900,7 @@
     "_string": "房间总水率 0~20%",
     "_N$string": "房间总水率 0~20%",
     "_fontSize": 18,
-    "_lineHeight": 21,
+    "_lineHeight": 22,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -26934,9 +26937,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 204,
+      "g": 172,
+      "b": 136,
       "a": 255
     },
     "_contentSize": {
@@ -27007,7 +27010,7 @@
     "_string": "0 = 不抽水",
     "_N$string": "0 = 不抽水",
     "_fontSize": 18,
-    "_lineHeight": 21,
+    "_lineHeight": 22,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -27127,7 +27130,7 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 240,
+      "g": 238,
       "b": 214,
       "a": 255
     },
@@ -27199,7 +27202,7 @@
     "_string": "－",
     "_N$string": "－",
     "_fontSize": 36,
-    "_lineHeight": 42,
+    "_lineHeight": 40,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -27232,7 +27235,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "538885ed-fc43-4d89-afe5-80fd7b281f62"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -27416,8 +27419,8 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
+      "r": 246,
+      "g": 212,
       "b": 156,
       "a": 255
     },
@@ -27488,8 +27491,8 @@
     "_dstBlendFactor": 771,
     "_string": "5%",
     "_N$string": "5%",
-    "_fontSize": 36,
-    "_lineHeight": 42,
+    "_fontSize": 40,
+    "_lineHeight": 46,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -27522,7 +27525,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "538885ed-fc43-4d89-afe5-80fd7b281f62"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -27641,7 +27644,7 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 240,
+      "g": 238,
       "b": 214,
       "a": 255
     },
@@ -27713,7 +27716,7 @@
     "_string": "＋",
     "_N$string": "＋",
     "_fontSize": 36,
-    "_lineHeight": 42,
+    "_lineHeight": 40,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -27746,7 +27749,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "538885ed-fc43-4d89-afe5-80fd7b281f62"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -27935,7 +27938,7 @@
       "__type__": "cc.Color",
       "r": 255,
       "g": 240,
-      "b": 214,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -28006,7 +28009,7 @@
     "_string": "0%",
     "_N$string": "0%",
     "_fontSize": 22,
-    "_lineHeight": 25,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -28039,7 +28042,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "831aac34-0ed1-4848-8b48-1ed3b5211b82"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -28228,7 +28231,7 @@
       "__type__": "cc.Color",
       "r": 255,
       "g": 240,
-      "b": 214,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -28299,7 +28302,7 @@
     "_string": "2%",
     "_N$string": "2%",
     "_fontSize": 22,
-    "_lineHeight": 25,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -28332,7 +28335,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "831aac34-0ed1-4848-8b48-1ed3b5211b82"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -28521,7 +28524,7 @@
       "__type__": "cc.Color",
       "r": 255,
       "g": 240,
-      "b": 214,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -28592,7 +28595,7 @@
     "_string": "3%",
     "_N$string": "3%",
     "_fontSize": 22,
-    "_lineHeight": 25,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -28625,7 +28628,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "831aac34-0ed1-4848-8b48-1ed3b5211b82"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -28812,9 +28815,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 48,
-      "g": 30,
-      "b": 8,
+      "r": 255,
+      "g": 240,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -28885,7 +28888,7 @@
     "_string": "5%",
     "_N$string": "5%",
     "_fontSize": 22,
-    "_lineHeight": 25,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -28918,7 +28921,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "91a341b0-c173-4455-8c97-e470fc1cda87"
+      "__uuid__": "831aac34-0ed1-4848-8b48-1ed3b5211b82"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -29107,7 +29110,7 @@
       "__type__": "cc.Color",
       "r": 255,
       "g": 240,
-      "b": 214,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -29178,7 +29181,7 @@
     "_string": "10%",
     "_N$string": "10%",
     "_fontSize": 22,
-    "_lineHeight": 25,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -29211,7 +29214,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "831aac34-0ed1-4848-8b48-1ed3b5211b82"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -29316,9 +29319,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 200,
+      "g": 168,
+      "b": 134,
       "a": 255
     },
     "_contentSize": {
@@ -29389,7 +29392,7 @@
     "_string": "抽水从每手输赢中按比例提取，进入合伙人分账。",
     "_N$string": "抽水从每手输赢中按比例提取，进入合伙人分账。",
     "_fontSize": 18,
-    "_lineHeight": 21,
+    "_lineHeight": 22,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -29429,9 +29432,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 224,
       "a": 255
     },
     "_contentSize": {
@@ -29528,12 +29531,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -29557,9 +29560,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 204,
+      "g": 172,
+      "b": 136,
       "a": 255
     },
     "_contentSize": {
@@ -29630,7 +29633,7 @@
     "_string": "按玩家输赢 · 仅创建者可见",
     "_N$string": "按玩家输赢 · 仅创建者可见",
     "_fontSize": 18,
-    "_lineHeight": 21,
+    "_lineHeight": 22,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -29667,9 +29670,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 204,
+      "g": 172,
+      "b": 136,
       "a": 255
     },
     "_contentSize": {
@@ -29740,7 +29743,7 @@
     "_string": "0 = 不暗抽",
     "_N$string": "0 = 不暗抽",
     "_fontSize": 18,
-    "_lineHeight": 21,
+    "_lineHeight": 22,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -29860,7 +29863,7 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 240,
+      "g": 238,
       "b": 214,
       "a": 255
     },
@@ -29932,7 +29935,7 @@
     "_string": "－",
     "_N$string": "－",
     "_fontSize": 36,
-    "_lineHeight": 42,
+    "_lineHeight": 40,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -29965,7 +29968,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "538885ed-fc43-4d89-afe5-80fd7b281f62"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -30149,8 +30152,8 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
+      "r": 246,
+      "g": 212,
       "b": 156,
       "a": 255
     },
@@ -30221,8 +30224,8 @@
     "_dstBlendFactor": 771,
     "_string": "0%",
     "_N$string": "0%",
-    "_fontSize": 36,
-    "_lineHeight": 42,
+    "_fontSize": 40,
+    "_lineHeight": 46,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -30255,7 +30258,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "538885ed-fc43-4d89-afe5-80fd7b281f62"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -30374,7 +30377,7 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 240,
+      "g": 238,
       "b": 214,
       "a": 255
     },
@@ -30446,7 +30449,7 @@
     "_string": "＋",
     "_N$string": "＋",
     "_fontSize": 36,
-    "_lineHeight": 42,
+    "_lineHeight": 40,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -30479,7 +30482,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "538885ed-fc43-4d89-afe5-80fd7b281f62"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -30666,9 +30669,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 48,
-      "g": 30,
-      "b": 8,
+      "r": 255,
+      "g": 240,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -30739,7 +30742,7 @@
     "_string": "0%",
     "_N$string": "0%",
     "_fontSize": 22,
-    "_lineHeight": 25,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -30772,7 +30775,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "91a341b0-c173-4455-8c97-e470fc1cda87"
+      "__uuid__": "831aac34-0ed1-4848-8b48-1ed3b5211b82"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -30961,7 +30964,7 @@
       "__type__": "cc.Color",
       "r": 255,
       "g": 240,
-      "b": 214,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -31032,7 +31035,7 @@
     "_string": "1%",
     "_N$string": "1%",
     "_fontSize": 22,
-    "_lineHeight": 25,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -31065,7 +31068,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "831aac34-0ed1-4848-8b48-1ed3b5211b82"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -31254,7 +31257,7 @@
       "__type__": "cc.Color",
       "r": 255,
       "g": 240,
-      "b": 214,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -31325,7 +31328,7 @@
     "_string": "2%",
     "_N$string": "2%",
     "_fontSize": 22,
-    "_lineHeight": 25,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -31358,7 +31361,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "831aac34-0ed1-4848-8b48-1ed3b5211b82"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -31547,7 +31550,7 @@
       "__type__": "cc.Color",
       "r": 255,
       "g": 240,
-      "b": 214,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -31618,7 +31621,7 @@
     "_string": "3%",
     "_N$string": "3%",
     "_fontSize": 22,
-    "_lineHeight": 25,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -31651,7 +31654,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "831aac34-0ed1-4848-8b48-1ed3b5211b82"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -31840,7 +31843,7 @@
       "__type__": "cc.Color",
       "r": 255,
       "g": 240,
-      "b": 214,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -31911,7 +31914,7 @@
     "_string": "5%",
     "_N$string": "5%",
     "_fontSize": 22,
-    "_lineHeight": 25,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -31944,7 +31947,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "831aac34-0ed1-4848-8b48-1ed3b5211b82"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -32049,9 +32052,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 200,
+      "g": 168,
+      "b": 134,
       "a": 255
     },
     "_contentSize": {
@@ -32122,7 +32125,7 @@
     "_string": "不能大于抽水比例；合伙人单独覆盖，玩家与合伙人不可见。",
     "_N$string": "不能大于抽水比例；合伙人单独覆盖，玩家与合伙人不可见。",
     "_fontSize": 18,
-    "_lineHeight": 21,
+    "_lineHeight": 22,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -32198,7 +32201,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -318,
+        -358,
         0,
         0,
         0,
@@ -32253,9 +32256,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 204,
+      "g": 172,
+      "b": 136,
       "a": 255
     },
     "_contentSize": {
@@ -32326,7 +32329,7 @@
     "_string": "准入",
     "_N$string": "准入",
     "_fontSize": 18,
-    "_lineHeight": 21,
+    "_lineHeight": 22,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -32363,9 +32366,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 224,
       "a": 255
     },
     "_contentSize": {
@@ -32435,8 +32438,8 @@
     "_dstBlendFactor": 771,
     "_string": "50 分",
     "_N$string": "50 分",
-    "_fontSize": 26,
-    "_lineHeight": 30,
+    "_fontSize": 28,
+    "_lineHeight": 34,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -32473,9 +32476,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 204,
+      "g": 172,
+      "b": 136,
       "a": 255
     },
     "_contentSize": {
@@ -32546,7 +32549,7 @@
     "_string": "人数",
     "_N$string": "人数",
     "_fontSize": 18,
-    "_lineHeight": 21,
+    "_lineHeight": 22,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -32583,9 +32586,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 224,
       "a": 255
     },
     "_contentSize": {
@@ -32655,8 +32658,8 @@
     "_dstBlendFactor": 771,
     "_string": "8 人",
     "_N$string": "8 人",
-    "_fontSize": 26,
-    "_lineHeight": 30,
+    "_fontSize": 28,
+    "_lineHeight": 34,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -32693,9 +32696,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 204,
+      "g": 172,
+      "b": 136,
       "a": 255
     },
     "_contentSize": {
@@ -32766,7 +32769,7 @@
     "_string": "时长",
     "_N$string": "时长",
     "_fontSize": 18,
-    "_lineHeight": 21,
+    "_lineHeight": 22,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -32803,9 +32806,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 224,
       "a": 255
     },
     "_contentSize": {
@@ -32875,8 +32878,8 @@
     "_dstBlendFactor": 771,
     "_string": "30 分钟",
     "_N$string": "30 分钟",
-    "_fontSize": 26,
-    "_lineHeight": 30,
+    "_fontSize": 28,
+    "_lineHeight": 34,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -32909,7 +32912,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f5615488-849d-52f2-a291-d4c0fa7ba873"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -32945,9 +32948,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 204,
+      "g": 172,
+      "b": 136,
       "a": 255
     },
     "_contentSize": {
@@ -32965,7 +32968,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -372,
+        -412,
         0,
         0,
         0,
@@ -33018,7 +33021,7 @@
     "_string": "创建后自动开 1 个可加入房，满员/开局补房。",
     "_N$string": "创建后自动开 1 个可加入房，满员/开局补房。",
     "_fontSize": 18,
-    "_lineHeight": 21,
+    "_lineHeight": 22,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -33082,7 +33085,7 @@
       "ctor": "Float64Array",
       "array": [
         -160,
-        -480,
+        -520,
         0,
         0,
         0,
@@ -33137,9 +33140,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 255,
+      "g": 240,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -33210,7 +33213,7 @@
     "_string": "取消",
     "_N$string": "取消",
     "_fontSize": 30,
-    "_lineHeight": 35,
+    "_lineHeight": 34,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -33243,7 +33246,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "7190928d-1e40-41d8-9594-5c734b7d203b"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -33375,7 +33378,7 @@
       "ctor": "Float64Array",
       "array": [
         160,
-        -480,
+        -520,
         0,
         0,
         0,
@@ -33430,9 +33433,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 48,
-      "g": 30,
-      "b": 8,
+      "r": 64,
+      "g": 36,
+      "b": 10,
       "a": 255
     },
     "_contentSize": {
@@ -33503,7 +33506,7 @@
     "_string": "创建并开房",
     "_N$string": "创建并开房",
     "_fontSize": 30,
-    "_lineHeight": 35,
+    "_lineHeight": 34,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -33536,7 +33539,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "c69c260d-b85a-490f-85e4-264f8a660cb6"
+      "__uuid__": "334a6e06-44de-4b43-9061-b7329b56f0a0"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -33637,7 +33640,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "dcf0aa39-235d-49dc-b4dc-f84eed44e18f"
+      "__uuid__": "b597612a-268b-46a5-b547-86ca5556681a"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -34134,9 +34137,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 224,
       "a": 255
     },
     "_contentSize": {
@@ -34206,8 +34209,8 @@
     "_dstBlendFactor": 771,
     "_string": "删除游戏规则",
     "_N$string": "删除游戏规则",
-    "_fontSize": 32,
-    "_lineHeight": 37,
+    "_fontSize": 34,
+    "_lineHeight": 40,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -34233,12 +34236,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1.5,
+    "_width": 1.4,
     "_id": "",
     "_name": ""
   },
@@ -34262,9 +34265,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 208,
+      "g": 176,
+      "b": 138,
       "a": 255
     },
     "_contentSize": {
@@ -34335,7 +34338,7 @@
     "_string": "删除后该规则的房间不再补房",
     "_N$string": "删除后该规则的房间不再补房",
     "_fontSize": 20,
-    "_lineHeight": 23,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -34457,9 +34460,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 240,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -34567,9 +34570,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 206,
+      "g": 174,
+      "b": 138,
       "a": 255
     },
     "_contentSize": {
@@ -34640,7 +34643,7 @@
     "_string": "准入 50 · 8 人 · 30 分钟",
     "_N$string": "准入 50 · 8 人 · 30 分钟",
     "_fontSize": 18,
-    "_lineHeight": 21,
+    "_lineHeight": 22,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -34677,9 +34680,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 206,
+      "g": 174,
+      "b": 138,
       "a": 255
     },
     "_contentSize": {
@@ -34750,7 +34753,7 @@
     "_string": "抽水 5% · 暗抽 1% · 3 个房间",
     "_N$string": "抽水 5% · 暗抽 1% · 3 个房间",
     "_fontSize": 18,
-    "_lineHeight": 21,
+    "_lineHeight": 22,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -34783,7 +34786,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -34819,9 +34822,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 240,
-      "g": 200,
-      "b": 150,
+      "r": 214,
+      "g": 176,
+      "b": 140,
       "a": 255
     },
     "_contentSize": {
@@ -34930,8 +34933,8 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 176,
-      "b": 162,
+      "g": 140,
+      "b": 120,
       "a": 255
     },
     "_contentSize": {
@@ -35002,7 +35005,7 @@
     "_string": "",
     "_N$string": "",
     "_fontSize": 18,
-    "_lineHeight": 21,
+    "_lineHeight": 22,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -35121,9 +35124,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 255,
+      "g": 240,
+      "b": 220,
       "a": 255
     },
     "_contentSize": {
@@ -35194,7 +35197,7 @@
     "_string": "取消",
     "_N$string": "取消",
     "_fontSize": 28,
-    "_lineHeight": 33,
+    "_lineHeight": 32,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -35227,7 +35230,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "7a4a8109-3556-42c9-94e3-9f808d5bb4bf"
+      "__uuid__": "7190928d-1e40-41d8-9594-5c734b7d203b"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -35414,9 +35417,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 48,
-      "g": 30,
-      "b": 8,
+      "r": 255,
+      "g": 238,
+      "b": 224,
       "a": 255
     },
     "_contentSize": {
@@ -35487,7 +35490,7 @@
     "_string": "确认删除",
     "_N$string": "确认删除",
     "_fontSize": 28,
-    "_lineHeight": 33,
+    "_lineHeight": 32,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -35520,7 +35523,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "c69c260d-b85a-490f-85e4-264f8a660cb6"
+      "__uuid__": "8d2ad4f8-6f49-42a1-a1d8-32b270c55adc"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -35621,7 +35624,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "dcf0aa39-235d-49dc-b4dc-f84eed44e18f"
+      "__uuid__": "b597612a-268b-46a5-b547-86ca5556681a"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -35761,9 +35764,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 92,
-      "b": 84,
+      "r": 204,
+      "g": 172,
+      "b": 136,
       "a": 255
     },
     "_contentSize": {
@@ -35781,7 +35784,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -410,
+        -450,
         0,
         0,
         0,
@@ -35860,12 +35863,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.0,
     "_id": "",
     "_name": ""
   },
@@ -35919,7 +35922,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -238,
+        -278,
         0,
         0,
         0,
@@ -35977,9 +35980,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 242,
-      "g": 214,
-      "b": 156,
+      "r": 255,
+      "g": 242,
+      "b": 224,
       "a": 255
     },
     "_contentSize": {
@@ -36076,12 +36079,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 30,
+      "g": 10,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -36105,9 +36108,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 143,
-      "g": 166,
-      "b": 186,
+      "r": 204,
+      "g": 172,
+      "b": 136,
       "a": 255
     },
     "_contentSize": {
@@ -36178,7 +36181,7 @@
     "_string": "带入/结算按 1 积分 = 1 钻同步扣退",
     "_N$string": "带入/结算按 1 积分 = 1 钻同步扣退",
     "_fontSize": 18,
-    "_lineHeight": 21,
+    "_lineHeight": 22,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -36380,8 +36383,8 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 242,
-      "b": 216,
+      "g": 246,
+      "b": 236,
       "a": 255
     },
     "_contentSize": {
@@ -36398,7 +36401,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -24,
+        -22,
         0,
         0,
         0,
@@ -36452,7 +36455,7 @@
     "_string": "开",
     "_N$string": "开",
     "_fontSize": 20,
-    "_lineHeight": 23,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -36478,12 +36481,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 28,
+      "g": 9,
+      "b": 10,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -36503,7 +36506,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "46a4bf31-e865-50a8-8049-f575bf4ab223"
+      "__uuid__": "f8015840-59f8-4b19-9433-a3f3aa2ccf4c"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -36621,9 +36624,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 242,
-      "b": 216,
+      "r": 230,
+      "g": 204,
+      "b": 170,
       "a": 255
     },
     "_contentSize": {
@@ -36640,7 +36643,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        24,
+        22,
         0,
         0,
         0,
@@ -36694,7 +36697,7 @@
     "_string": "关",
     "_N$string": "关",
     "_fontSize": 20,
-    "_lineHeight": 23,
+    "_lineHeight": 24,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -36720,12 +36723,12 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 28,
+      "g": 9,
+      "b": 10,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
   },
@@ -36745,7 +36748,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "2e352454-459d-5df0-8d61-34ce4c868a9b"
+      "__uuid__": "d4675b55-c0e0-40f1-ab7b-7baad2685fe5"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -36846,7 +36849,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f5615488-849d-52f2-a291-d4c0fa7ba873"
+      "__uuid__": "55e633a7-d40b-47e8-a958-3de2d1ab3a96"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -36885,9 +36888,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 214,
-      "b": 90,
+      "r": 244,
+      "g": 198,
+      "b": 132,
       "a": 255
     },
     "_contentSize": {
@@ -36957,8 +36960,8 @@
     "_dstBlendFactor": 771,
     "_string": "带入钻石",
     "_N$string": "带入钻石",
-    "_fontSize": 28,
-    "_lineHeight": 32,
+    "_fontSize": 22,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -36984,13 +36987,45 @@
     },
     "_color": {
       "__type__": "cc.Color",
-      "r": 2,
-      "g": 18,
-      "b": 31,
+      "r": 40,
+      "g": 14,
+      "b": 12,
       "a": 255
     },
-    "_width": 1,
+    "_width": 1.2,
     "_id": "",
     "_name": ""
+  },
+  {
+    "__type__": "cc.Sprite",
+    "_name": "",
+    "_objFlags": 0,
+    "_enabled": true,
+    "node": {
+      "__id__": 476
+    },
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_srcBlendFactor": 770,
+    "_dstBlendFactor": 771,
+    "_spriteFrame": {
+      "__uuid__": "74eb81b4-d6b5-43f7-b9ff-2a3ad4f947e7"
+    },
+    "_type": 0,
+    "_sizeMode": 0,
+    "_fillType": 0,
+    "_fillCenter": {
+      "__type__": "cc.Vec2",
+      "x": 0,
+      "y": 0
+    },
+    "_fillStart": 0,
+    "_fillRange": 0,
+    "_isTrimmedMode": false,
+    "_atlas": null,
+    "_id": ""
   }
 ]

@@ -20,6 +20,14 @@ export default class PKCardInfoScript extends cc.Component {
     private transBK0:cc.Node;  //正面
     private transBK1:cc.Node;  //背面
     private imgBk0:cc.Sprite;
+    private fixedBackFrame:cc.SpriteFrame = null; // 外部固定牌背（牌局回顾 V10），优先于玩家设置
+
+    /** 固定这张牌背面使用的 SpriteFrame；传入 null 恢复按玩家「牌背」设置。 */
+    public SetFixedBackFrame(frame:cc.SpriteFrame):void
+    {
+        this.fixedBackFrame = frame;
+        this.ApplyCardBack();
+    }
 
 
 
@@ -107,6 +115,15 @@ export default class PKCardInfoScript extends cc.Component {
         if (spr == null)
             return;
 
+        // 牌局回顾 V10：固定黑红金牌背，不受玩家「牌背」设置影响
+        if (this.fixedBackFrame != null && cc.isValid(this.fixedBackFrame))
+        {
+            if (spr.spriteFrame !== this.fixedBackFrame)
+                spr.spriteFrame = this.fixedBackFrame;
+            this.ApplyBackFrameToPlaceholderFace(this.fixedBackFrame);
+            return;
+        }
+
         let strName = this.GetCardBackName();
         let strKey = "zuotype/牌背" + strName;
         let frame = PKCardInfoScript.s_cardBackFrames[strKey];
@@ -130,6 +147,19 @@ export default class PKCardInfoScript extends cc.Component {
                 return;
             }
             PKCardInfoScript.s_cardBackFrames[strKey] = obj;
+            // 加载期间若已被外部固定牌背，则以固定牌背为准
+            if (this.fixedBackFrame != null && cc.isValid(this.fixedBackFrame))
+            {
+                let transFixed = this.FindBackNode();
+                if (transFixed != null)
+                {
+                    let sprFixed = transFixed.getComponent(cc.Sprite);
+                    if (sprFixed != null)
+                        sprFixed.spriteFrame = this.fixedBackFrame;
+                }
+                this.ApplyBackFrameToPlaceholderFace(this.fixedBackFrame);
+                return;
+            }
             let transBK1Now = this.FindBackNode();
             if (transBK1Now == null)
                 return;

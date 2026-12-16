@@ -18,6 +18,12 @@ export default class PaiHangScrollItem  extends ScrollItemBase {
         this.node.active = true;
         const rank = Number(jRoom.user_no);
         const medal = rank >= 1 && rank <= 3 && Math.floor(rank) === rank;
+        const normalBg = this.node.getComponent(cc.Sprite);
+        if (normalBg) normalBg.enabled = !medal;
+        for (let n = 1; n <= 3; n++) {
+            const bg = this.node.getChildByName("底" + ["", "金", "银", "铜"][n]);
+            if (bg) bg.active = medal && rank === n;
+        }
         const idx = this.node.getChildByName("idx");
         idx.active = !medal;
         idx.getComponent(cc.Label).string = PaiHangScrollItem.number(jRoom.user_no);

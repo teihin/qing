@@ -1,0 +1,160 @@
+{
+  "ids": {
+    "review_row_dealer": {
+      "uuid": "c93db46d-67e9-4f9c-b928-38aeb0d31dd1",
+      "sf": "3544edec-61c2-40e5-bc78-a59481a85356",
+      "w": 742,
+      "h": 288
+    },
+    "review_row_open": {
+      "uuid": "9d86d4be-be00-4b3d-a11c-56fa17e038b3",
+      "sf": "9db81d41-222f-47f8-a5dc-3aec17cdb70e",
+      "w": 742,
+      "h": 288
+    },
+    "review_row_discard": {
+      "uuid": "bcd339e9-e539-4928-adb4-4ef376c46bde",
+      "sf": "fc0caf75-5357-46a3-aa96-9904507c6a28",
+      "w": 742,
+      "h": 288
+    },
+    "review_ring_dealer": {
+      "uuid": "e458d0a4-eecd-4a52-ad9e-34b7483bdc30",
+      "sf": "1cfe8646-4485-4fcb-a970-1e688b41ec8d",
+      "w": 126,
+      "h": 126
+    },
+    "review_ring_open": {
+      "uuid": "724dfdf9-bf02-47ae-b937-814713f75895",
+      "sf": "f4b3601d-3790-43a5-b4b3-bdb3c796abc6",
+      "w": 126,
+      "h": 126
+    },
+    "review_ring_discard": {
+      "uuid": "de365361-3f3b-48f1-8120-266fe9918603",
+      "sf": "123587eb-a01d-4380-a18e-49d89ca5c2c1",
+      "w": 126,
+      "h": 126
+    },
+    "review_badge_open": {
+      "uuid": "2c4e6d88-f32c-43e6-b666-f75d455f59df",
+      "sf": "cf698dc7-d66d-4a5c-838e-f03b8ce6f3f9",
+      "w": 82,
+      "h": 30
+    },
+    "review_badge_discard": {
+      "uuid": "feffe178-2b91-41c9-a1b0-72ac838927e0",
+      "sf": "731e6c17-4d7a-436c-a78f-a3fbb0560bf3",
+      "w": 82,
+      "h": 30
+    },
+    "review_badge_rest": {
+      "uuid": "2706e999-f85c-49ba-b08f-4dce8f27ccd4",
+      "sf": "804de5ec-36f6-4aa8-a5c6-481baec28477",
+      "w": 82,
+      "h": 30
+    },
+    "review_dealer_seal": {
+      "uuid": "20002a57-a3d3-4f6d-8609-b55cc82c1f56",
+      "sf": "7d8d79ad-ca55-4c9c-8226-8b9779a55d3a",
+      "w": 38,
+      "h": 38
+    },
+    "review_mode_tag": {
+      "uuid": "224a6a7d-5388-4574-af80-c59511ca5344",
+      "sf": "1cafbd11-650e-4731-8612-7cc06e4b3c13",
+      "w": 96,
+      "h": 34
+    },
+    "review_back_btn": {
+      "uuid": "47625801-5459-45b8-947f-598a800e1113",
+      "sf": "a5fe779e-c91e-46b9-9d56-ccb77b3d7133",
+      "w": 84,
+      "h": 84
+    },
+    "review_title_bg": {
+      "uuid": "2ec4e7e0-253d-4994-b7c6-50caf97eb493",
+      "sf": "ad535505-0795-4366-baf1-1ef0a8479b2c",
+      "w": 750,
+      "h": 130
+    },
+    "review_infobar": {
+      "uuid": "b60de30b-92c2-45ad-9eb1-b3d913960ff5",
+      "sf": "9cdb0121-970c-4fa0-abc8-20a616e74c9b",
+      "w": 702,
+      "h": 84
+    },
+    "review_page_pill": {
+      "uuid": "20a967f7-b7bf-4afa-bcd7-98ffd3c4c612",
+      "sf": "4be0a812-7545-48ca-a90a-2f619ca1658e",
+      "w": 286,
+      "h": 72
+    },
+    "review_pg_first": {
+      "uuid": "4fc559a7-f053-4535-be3b-f0c922be9ce8",
+      "sf": "c34e6b4f-514b-4dbf-9d15-12d79ed406b3",
+      "w": 82,
+      "h": 82
+    },
+    "review_pg_prev": {
+      "uuid": "e2beb48d-f636-45f1-9534-51fbbd0e7f53",
+      "sf": "dc6f3a5e-e0ef-4fa5-b74f-301033c19bd8",
+      "w": 82,
+      "h": 82
+    },
+    "review_pg_next": {
+      "uuid": "c0dd5aeb-0835-4e2c-9ef9-cda2082d8e41",
+      "sf": "11254aad-e270-4abe-a7f6-8944f3a9e950",
+      "w": 82,
+      "h": 82
+    },
+    "review_pg_last": {
+      "uuid": "2ee6d91a-e829-4a5e-b723-ae96504692d9",
+      "sf": "5706d53b-842c-401e-95b4-66bf7558d864",
+      "w": 82,
+      "h": 82
+    },
+    "review_tab_bg_huigu": {
+      "uuid": "185fe05d-1fb8-4db6-837d-72ed5240d91d",
+      "sf": "34f04871-5847-455e-a418-c769ace4ae6d",
+      "w": 300,
+      "h": 78
+    },
+    "review_tab_bg_paipu": {
+      "uuid": "906ee8b4-437b-4c0c-a54e-86808fba8a1b",
+      "sf": "d992c784-4af7-4d8a-b664-e266cc26b382",
+      "w": 300,
+      "h": 78
+    },
+    "review_tab_on_huigu": {
+      "uuid": "93c4bff1-c227-4a54-8c8e-f1a2e79e8235",
+      "sf": "8b705339-b2bd-47ca-bc1d-b84ad2aa752b",
+      "w": 300,
+      "h": 78
+    },
+    "review_tab_on_paipu": {
+      "uuid": "16a52dbd-dcad-4f5e-9dff-e70cfdd3ee34",
+      "sf": "62ee9f38-e808-4413-9040-c4105538d25f",
+      "w": 300,
+      "h": 78
+    },
+    "review_card_back": {
+      "uuid": "d0b57f69-c87b-4c68-8949-acec2b02a8b4",
+      "sf": "d0e9229a-8cc7-4ee6-a913-b2ef6248fd91",
+      "w": 172,
+      "h": 228
+    },
+    "review_report_btn": {
+      "uuid": "24260d12-eeaa-4b2b-96de-79127bebb975",
+      "sf": "71b32d0d-495b-4e29-8084-e36581d92c4e",
+      "w": 104,
+      "h": 44
+    },
+    "review_flip_btn": {
+      "uuid": "00b68dc8-1a14-4efb-bdb8-b255e5f291a9",
+      "sf": "3844e002-9fc5-460b-80c7-2b2fc2acca3e",
+      "w": 116,
+      "h": 52
+    }
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "chat_bg": {
+    "uuid": "c51ed954-68f6-48bc-97da-f99ce79f0df0",
+    "sf": "2834b757-37c0-419c-bccd-350a8ca3892c",
+    "w": 750,
+    "h": 1624
+  },
+  "chat_panel": {
+    "uuid": "48c785cd-046c-4ad9-87f8-f419e0d12b7a",
+    "sf": "d6d53c51-620b-40d0-a32a-d992bb8e2699",
+    "w": 750,
+    "h": 252
+  },
+  "chat_nav_back": {
+    "uuid": "6323415e-7fbe-4ae2-b16b-9cf08f61b54b",
+    "sf": "fc73b96d-5998-435e-a661-1ccc660952bf",
+    "w": 84,
+    "h": 84
+  },
+  "chat_nav_delete": {
+    "uuid": "7069fd49-3903-42e0-a6e9-294b5ff98ed0",
+    "sf": "f62aed3b-fdc2-4cf2-9cbb-55f53b944ee8",
+    "w": 84,
+    "h": 84
+  },
+  "chat_btn_voice": {
+    "uuid": "95b13e5a-b390-4035-9d8c-e69d08bae416",
+    "sf": "dfd5f744-2f97-47be-afc1-504750e14c78",
+    "w": 84,
+    "h": 84
+  },
+  "chat_btn_photo": {
+    "uuid": "5f925ce4-d95f-4ae0-a24f-ac9a89f0097f",
+    "sf": "d1a190de-f02a-4d12-b961-e948e3a8acbe",
+    "w": 90,
+    "h": 90
+  },
+  "chat_btn_image": {
+    "uuid": "513c1ac8-2db2-4693-9076-90a99c3a0b2c",
+    "sf": "a5b8cb60-cb10-4abf-bb97-6d17e840353b",
+    "w": 90,
+    "h": 90
+  },
+  "chat_btn_gift": {
+    "uuid": "3a0423aa-1722-45a7-a3e3-0b1fae2d46b2",
+    "sf": "5aee2e01-9e7e-4116-9335-307155166682",
+    "w": 90,
+    "h": 90
+  },
+  "chat_btn_updown": {
+    "uuid": "78bdc9ae-5553-48a4-aa98-3f250efea164",
+    "sf": "04779cb8-3f7a-42fd-bbc7-2f0620845ef0",
+    "w": 90,
+    "h": 90
+  },
+  "chat_btn_clear": {
+    "uuid": "bb55845e-b4b0-4c9b-bbc4-89e39c98aedb",
+    "sf": "b24bd14b-cf53-4257-bfbc-31134e34405f",
+    "w": 90,
+    "h": 90
+  },
+  "chat_card": {
+    "uuid": "ec1e0e79-30af-4a0e-ac70-a9952c131b33",
+    "sf": "fcc20d8a-b7c8-48ea-be8c-fe8cdd9203fc",
+    "w": 120,
+    "h": 120
+  },
+  "chat_btn_send": {
+    "uuid": "1e543643-6e4a-48e2-8f50-bbc3389baa68",
+    "sf": "bbac527d-fb34-4d0a-9fe6-2bb46e6776bf",
+    "w": 138,
+    "h": 84
+  },
+  "chat_bubble_right": {
+    "uuid": "ae39babb-b0e3-447c-b197-4a589d0d71d0",
+    "sf": "96ebafa0-627e-4af4-a222-8a6873ca55e5",
+    "w": 192,
+    "h": 128
+  },
+  "chat_line": {
+    "uuid": "ead47f30-9c4d-45d2-af8e-aab39a656217",
+    "sf": "e457da1c-c808-4623-a73f-575b6b6b0b6a",
+    "w": 90,
+    "h": 4
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "ver": "2.3.7",
+  "uuid": "1f903658-6950-44a3-893f-26b5a54d3ef9",
+  "importer": "texture",
+  "type": "sprite",
+  "wrapMode": "clamp",
+  "filterMode": "bilinear",
+  "premultiplyAlpha": false,
+  "genMipmaps": false,
+  "packable": false,
+  "width": 382,
+  "height": 382,
+  "platformSettings": {},
+  "subMetas": {
+    "settle_ring_top_gold": {
+      "ver": "1.0.6",
+      "uuid": "d6fbbc49-cd84-420c-9fb2-d3639362cb39",
+      "importer": "sprite-frame",
+      "rawTextureUuid": "1f903658-6950-44a3-893f-26b5a54d3ef9",
+      "trimType": "none",
+      "trimThreshold": 1,
+      "rotated": false,
+      "offsetX": 0,
+      "offsetY": 0,
+      "trimX": 0,
+      "trimY": 0,
+      "width": 382,
+      "height": 382,
+      "rawWidth": 382,
+      "rawHeight": 382,
+      "borderTop": 0,
+      "borderBottom": 0,
+      "borderLeft": 0,
+      "borderRight": 0,
+      "subMetas": {}
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "ver": "2.3.7",
+  "uuid": "5f925ce4-d95f-4ae0-a24f-ac9a89f0097f",
+  "importer": "texture",
+  "type": "sprite",
+  "wrapMode": "clamp",
+  "filterMode": "bilinear",
+  "premultiplyAlpha": false,
+  "genMipmaps": false,
+  "packable": false,
+  "width": 90,
+  "height": 90,
+  "platformSettings": {},
+  "subMetas": {
+    "chat_btn_photo": {
+      "ver": "1.0.6",
+      "uuid": "d1a190de-f02a-4d12-b961-e948e3a8acbe",
+      "importer": "sprite-frame",
+      "rawTextureUuid": "5f925ce4-d95f-4ae0-a24f-ac9a89f0097f",
+      "trimType": "none",
+      "trimThreshold": 1,
+      "rotated": false,
+      "offsetX": 0,
+      "offsetY": 0,
+      "trimX": 0,
+      "trimY": 0,
+      "width": 90,
+      "height": 90,
+      "rawWidth": 90,
+      "rawHeight": 90,
+      "borderTop": 0,
+      "borderBottom": 0,
+      "borderLeft": 0,
+      "borderRight": 0,
+      "subMetas": {}
+    }
+  }
+}

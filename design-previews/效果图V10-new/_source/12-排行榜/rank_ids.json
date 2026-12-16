@@ -1,0 +1,208 @@
+{
+  "ids": {
+    "panel_bg": {
+      "uuid": "fff7c7eb-fe46-5ff6-a678-c1097ff81625",
+      "sf": "a0d60836-23b9-5690-924b-410db1fc1fff",
+      "w": 128,
+      "h": 128,
+      "border": [
+        40,
+        40,
+        40,
+        40
+      ]
+    },
+    "tab_on": {
+      "uuid": "477a36f6-576d-551f-825e-f38db19b48d1",
+      "sf": "0e789b77-71a5-593d-9518-5fd64921dada",
+      "w": 136,
+      "h": 68,
+      "border": [
+        24,
+        24,
+        24,
+        24
+      ]
+    },
+    "tab_off": {
+      "uuid": "dbafff4d-a8a8-5bb0-a3e4-76b80cebbf71",
+      "sf": "2e39bdbd-b318-5008-bac9-d2f6bc49d92a",
+      "w": 136,
+      "h": 68,
+      "border": [
+        24,
+        24,
+        24,
+        24
+      ]
+    },
+    "back_arrow": {
+      "uuid": "94486a4f-96e3-5a9e-9947-45a654bf739a",
+      "sf": "2400ad24-fd91-5d2d-8f8e-138d5c7aa423",
+      "w": 80,
+      "h": 80,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "btn_gold": {
+      "uuid": "686fef97-af26-5940-af84-90bec7c67971",
+      "sf": "aaa4663a-1d26-524e-92ff-6b5499b79e61",
+      "w": 160,
+      "h": 96,
+      "border": [
+        38,
+        38,
+        38,
+        38
+      ]
+    },
+    "bg_rank": {
+      "uuid": "591a51c5-79e2-5267-8e75-71c69c50bca1",
+      "sf": "593434cf-e699-5239-8264-0e547d2a639e",
+      "w": 750,
+      "h": 1624,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "topbar_rank": {
+      "uuid": "c8896b46-b11c-597b-b41b-20b0cce01a73",
+      "sf": "2e699e9d-8aaa-54c0-9e33-207795fe74e5",
+      "w": 750,
+      "h": 92,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "divider_gold": {
+      "uuid": "8e7903dc-f596-5265-a8bf-c447e35dfd9e",
+      "sf": "1edbbe06-f2a4-536d-883c-61f38cb2de95",
+      "w": 560,
+      "h": 2,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "vline": {
+      "uuid": "a9093d95-d88b-543a-9d25-9203d47a3b3e",
+      "sf": "7033fdbb-81bf-5079-a22d-8585e3dc3ad0",
+      "w": 4,
+      "h": 40,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_row_normal": {
+      "uuid": "f38bb326-6cd3-53a8-a3d0-977d68666c3a",
+      "sf": "e8f40231-3ec9-5642-afe6-d9ca358e5ea8",
+      "w": 96,
+      "h": 96,
+      "border": [
+        16,
+        16,
+        16,
+        16
+      ]
+    },
+    "rank_avatar_ring": {
+      "uuid": "63b1a385-a6c0-5c01-ac62-12d898c9ef17",
+      "sf": "092b0a46-bad0-5730-8f9c-52e1e0ad8590",
+      "w": 96,
+      "h": 96,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_row_gold": {
+      "uuid": "b62c2781-68e0-5a34-a56d-cd72a62dbe54",
+      "sf": "c9fde9dc-94d2-546a-97a1-de49295d1132",
+      "w": 128,
+      "h": 96,
+      "border": [
+        26,
+        26,
+        26,
+        26
+      ]
+    },
+    "rank_row_silver": {
+      "uuid": "f96aa335-6b42-5902-bc97-bd9cd4a8a1bc",
+      "sf": "6eb537eb-ee84-5a78-9c87-f68b31080637",
+      "w": 128,
+      "h": 96,
+      "border": [
+        26,
+        26,
+        26,
+        26
+      ]
+    },
+    "rank_row_bronze": {
+      "uuid": "cc65a3f5-db23-5160-b01c-fc70c60e8a9c",
+      "sf": "2a353a1b-105f-5c75-9ae0-7ca1311cd7fe",
+      "w": 128,
+      "h": 96,
+      "border": [
+        26,
+        26,
+        26,
+        26
+      ]
+    },
+    "rank_medal_1": {
+      "uuid": "9c8f3cc2-6691-5388-a59b-26dfeccda236",
+      "sf": "bdd3d4b8-a86f-515a-ad99-a4706863085d",
+      "w": 104,
+      "h": 104,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_medal_2": {
+      "uuid": "8b17bf87-bff9-5625-a361-74321744b0c4",
+      "sf": "07d20475-1c2a-5670-bb19-bd2b23ae04ab",
+      "w": 104,
+      "h": 104,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_medal_3": {
+      "uuid": "bae5e9a8-ebc9-512b-92e4-626c6b7a50be",
+      "sf": "b22bc4a9-6d8a-5a3a-8ba6-3292ec6b2475",
+      "w": 104,
+      "h": 104,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

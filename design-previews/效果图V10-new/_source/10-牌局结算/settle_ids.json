@@ -1,0 +1,129 @@
+{
+  "ids": {
+    "settle_bg": {
+      "uuid": "72e06026-0995-4fe3-9fc5-60fd794bb892",
+      "sf": "71656edf-764d-4269-b1fb-b02bee15d6b8",
+      "w": 750,
+      "h": 1624
+    },
+    "settle_title": {
+      "uuid": "37b9f338-19da-442e-b7e3-2be46d176cbb",
+      "sf": "edd872df-df03-46db-aac1-b798159537f8",
+      "w": 750,
+      "h": 130
+    },
+    "settle_plate_mvp": {
+      "uuid": "0d5e9da9-5810-470a-99e9-ea4eb7aadd55",
+      "sf": "04f6e4a9-cd31-4b20-8e80-99b951d5d3ad",
+      "w": 164,
+      "h": 76
+    },
+    "settle_plate_th": {
+      "uuid": "c02ccbeb-87d7-425f-afb5-103802a959b7",
+      "sf": "733ffb89-0eca-4124-b484-3db1b2612fb6",
+      "w": 124,
+      "h": 54
+    },
+    "settle_plate_dy": {
+      "uuid": "2f13534f-5f66-4766-adcf-81c2804e40d7",
+      "sf": "6fcd1bbc-550f-400d-b8f7-c85bd6b5fdc6",
+      "w": 124,
+      "h": 54
+    },
+    "settle_infobar": {
+      "uuid": "badf39fd-2e58-4e87-bf2e-ec8ddebd015e",
+      "sf": "cf95f00c-838b-4b4f-8d65-7ff1b06b6549",
+      "w": 718,
+      "h": 88
+    },
+    "settle_table_header": {
+      "uuid": "16115263-2079-49d8-9006-d7c5f0af2a6c",
+      "sf": "d0bbf162-1ddd-446a-83b4-35ec00190705",
+      "w": 718,
+      "h": 88
+    },
+    "settle_row_1": {
+      "uuid": "8baeaccc-42af-4b17-9cef-e291543ca568",
+      "sf": "7e9f5750-58bd-4e7e-9fa8-d7491d9204dc",
+      "w": 734,
+      "h": 134
+    },
+    "settle_row_2": {
+      "uuid": "0361cd40-e7e7-44a1-aa12-400cd27efaad",
+      "sf": "21959bd8-f6cc-4082-a1d4-9a0af114bb59",
+      "w": 734,
+      "h": 134
+    },
+    "settle_row_3": {
+      "uuid": "c079a3a1-b3f0-4a8f-8c10-9d729ec64b56",
+      "sf": "c46a682d-d715-4585-9721-87a3ceb2deb1",
+      "w": 734,
+      "h": 134
+    },
+    "settle_row_n": {
+      "uuid": "2e7466c5-4be2-48c5-8d99-1e3a4fd6fde2",
+      "sf": "d9983001-0677-4f1a-8365-eae693644974",
+      "w": 734,
+      "h": 134
+    },
+    "settle_btn_return": {
+      "uuid": "147ef61c-ea32-4d0a-948f-2ff086831916",
+      "sf": "44813765-6349-4d62-872d-4f8358079fd2",
+      "w": 470,
+      "h": 148
+    },
+    "settle_deco": {
+      "uuid": "b1f964e3-3364-4057-bbbd-6ec33a4d8509",
+      "sf": "2d75c8eb-b905-4b0b-a1a4-04a2225bf42c",
+      "w": 750,
+      "h": 20
+    },
+    "settle_ring_top_mvp": {
+      "uuid": "81abed97-b191-4233-b80b-c08699d06a2f",
+      "sf": "cb6700f1-062a-460c-b6dd-29a95e8c044f",
+      "w": 496,
+      "h": 496
+    },
+    "settle_ring_top_gold": {
+      "uuid": "1f903658-6950-44a3-893f-26b5a54d3ef9",
+      "sf": "d6fbbc49-cd84-420c-9fb2-d3639362cb39",
+      "w": 382,
+      "h": 382
+    },
+    "settle_ring_top_cyan": {
+      "uuid": "2231654f-1b32-4bd1-94ee-e4b164998c89",
+      "sf": "33c0b625-b93a-4472-bd04-a35ed110dfdf",
+      "w": 386,
+      "h": 386
+    },
+    "settle_ring_row_mvp": {
+      "uuid": "f12e8702-7575-48c3-bd25-e5364d9df737",
+      "sf": "d37f2f08-6dad-4e9b-b8be-02ee6f0c3a89",
+      "w": 152,
+      "h": 152
+    },
+    "settle_ring_row_cyan": {
+      "uuid": "84bbd2c1-951d-4312-9645-319070c1120a",
+      "sf": "e1a99127-3078-4b19-b48a-daa0e36642fa",
+      "w": 152,
+      "h": 152
+    },
+    "settle_ring_row_bronze": {
+      "uuid": "791a576b-7168-4d77-aba2-e24e64b508a9",
+      "sf": "f6a05f99-e185-4301-814c-755f78958454",
+      "w": 130,
+      "h": 130
+    },
+    "settle_ring_row_gold": {
+      "uuid": "052e4d05-44bf-4c3d-9b7a-a170fb7a1235",
+      "sf": "11afa1f3-3444-438c-87e8-f7c9cc5faba8",
+      "w": 152,
+      "h": 152
+    }
+  },
+  "infobar_labels": {
+    "房间号:—": 77.75,
+    "底皮:—": 322.25,
+    "总奖池:—": 543.75
+  }
+}

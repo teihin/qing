@@ -328,7 +328,7 @@ export default class panelGameSettings extends UIPanelViewBase {
     /** 总开关关闭时，整个滚动区（牌型比例 + 底皮奖池数量）置灰且不可修改。 */
     private refreshListEnabled() {
         const content = Tool.GetChild(this.node, "卡片/滚动/view/content");
-        if (content) content.opacity = this.poolOn ? 255 : 120;
+        if (content) content.opacity = this.poolOn ? 255 : 150;
     }
 
     private refreshBiliRows() {
@@ -654,8 +654,8 @@ export default class panelGameSettings extends UIPanelViewBase {
             }
             const text = tab.getChildByName("文字");
             if (text) text.color = i === this.activeTab
-                ? new cc.Color(48, 30, 8, 255)
-                : new cc.Color(169, 192, 214, 255);
+                ? new cc.Color(54, 32, 10, 255)
+                : new cc.Color(222, 192, 150, 255);
         }
     }
 
@@ -775,9 +775,11 @@ export default class panelGameSettings extends UIPanelViewBase {
         const typeNode = row.getChildByName("类型");
         if (typeNode) {
             this.setNodeLabel(typeNode, nine ? "地九王" : "常规");
+            const typeSprite = typeNode.getComponent(cc.Sprite);
+            if (typeSprite) typeSprite.enabled = nine;
             typeNode.color = nine
-                ? new cc.Color(120, 220, 250, 255)
-                : new cc.Color(143, 166, 186, 255);
+                ? new cc.Color(255, 234, 198, 255)
+                : new cc.Color(226, 198, 164, 255);
         }
         const seatNode = row.getChildByName("带入钻石");
         if (seatNode) seatNode.active = seatStone;
@@ -875,12 +877,12 @@ export default class panelGameSettings extends UIPanelViewBase {
             if (sprite) sprite.spriteFrame = on ? this.tabOnFrame : this.chipFrame;
             const nameNode = chip.getChildByName("名称");
             if (nameNode) nameNode.color = on
-                ? new cc.Color(48, 30, 8, 255)
-                : new cc.Color(255, 240, 214, 255);
+                ? new cc.Color(58, 34, 12, 255)
+                : new cc.Color(255, 242, 224, 255);
             const admitNode = chip.getChildByName("准入");
             if (admitNode) admitNode.color = on
-                ? new cc.Color(48, 30, 8, 255)
-                : new cc.Color(143, 166, 186, 255);
+                ? new cc.Color(78, 50, 22, 255)
+                : new cc.Color(204, 174, 138, 255);
         }
 
         const switchNode = Tool.GetChild(this.node, "创建规则弹窗/面板/地九王行/地九王开关");
@@ -924,8 +926,8 @@ export default class panelGameSettings extends UIPanelViewBase {
             ? "房费：开房扣 " + fee + " 钻；首局开始后每 30 分钟再扣 " + fee + " 钻；自动补房同扣"
             : "房费未开启：开房不扣钻石";
         node.color = fee > 0
-            ? new cc.Color(255, 92, 84, 255)
-            : new cc.Color(143, 166, 186, 255);
+            ? new cc.Color(255, 110, 92, 255)
+            : new cc.Color(202, 172, 138, 255);
     }
 
     /** 价目表补拉回来后，弹窗开着就同步刷新红字。 */
@@ -944,8 +946,8 @@ export default class panelGameSettings extends UIPanelViewBase {
             if (sprite) sprite.spriteFrame = on ? this.tabOnFrame : this.chipFrame;
             const text = node.getChildByName("文字");
             if (text) text.color = on
-                ? new cc.Color(48, 30, 8, 255)
-                : new cc.Color(255, 240, 214, 255);
+                ? new cc.Color(60, 36, 12, 255)
+                : new cc.Color(255, 242, 224, 255);
             const enabled = values[i] <= maxValue && !this.createPending;
             const button = node.getComponent(cc.Button);
             if (button) button.interactable = enabled;
@@ -1009,7 +1011,7 @@ export default class panelGameSettings extends UIPanelViewBase {
             ? "带入/结算按 1 积分 = " + panelGameSettings.FormatRatio(ratio) + " 钻同步扣退"
             : "兑换比例为 0，开启后不扣钻石";
         hint.color = ratio > 0
-            ? new cc.Color(143, 166, 186, 255)
+            ? new cc.Color(204, 172, 136, 255)
             : new cc.Color(255, 176, 162, 255);
     }
 

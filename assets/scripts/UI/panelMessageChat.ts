@@ -50,7 +50,7 @@ const LINK_PATTERN = /(https?:\/\/[^\s<>"'`，。、；：！？（）【】「�
 /** 链接文字的高亮色（气泡底是深色，用偏亮的蓝）；按需创建，避免模块加载期依赖 cc。 */
 function LinkColor():cc.Color
 {
-    return cc.color(94,178,255);
+    return cc.color(235,197,127);
 }
 
 /**
@@ -296,7 +296,7 @@ export default class panelMessageChat extends UIPanelViewBase {
         let inputWidget = this.inputBox == null ? null : this.inputBox.node.getComponent(cc.Widget);
         if(inputWidget != null)
         {
-            inputWidget.left = 16;
+            inputWidget.left = 28;
             inputWidget.updateAlignment();
         }
         this.SetTopTip("加载中…");
@@ -655,6 +655,15 @@ export default class panelMessageChat extends UIPanelViewBase {
         if(this.topTip == null)
             return;
         this.topTip.string = text == null ? "" : text;
+        // V10 素版：「没有更多消息」两侧显示细线，其它提示文字隐藏装饰线避免压字。
+        let showLine = this.topTip.string === "没有更多消息";
+        let tipNode = this.topTip.node;
+        let lineLeft = tipNode.getChildByName("线-左");
+        if(lineLeft != null)
+            lineLeft.active = showLine;
+        let lineRight = tipNode.getChildByName("线-右");
+        if(lineRight != null)
+            lineRight.active = showLine;
     }
 
     private CheckLoadBefore():void
@@ -1786,9 +1795,9 @@ export default class panelMessageChat extends UIPanelViewBase {
         }
         if(visible.length === 0)
             return;
-        const width = 108;
-        // 五个入口时收窄间距，保证 750 设计宽度下左右各留 21px。
-        const gap = visible.length >= 5 ? 42 : 63;
+        // V10 素版：按钮 90×90，间距固定 56（五个时左右各留 38px，四个时自动居中）。
+        const width = 90;
+        const gap = 56;
         const total = visible.length * width + (visible.length - 1) * gap;
         let x = -total / 2 + width / 2;
         for(let node of visible)

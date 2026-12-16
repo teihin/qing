@@ -1,0 +1,112 @@
+{
+  "ids": {
+    "bg_settings": {
+      "uuid": "6a467382-57be-4646-99c8-4896c5932845",
+      "sf": "2f587614-1258-4b62-a058-4c512f5bd09b",
+      "w": 750,
+      "h": 1624
+    },
+    "topbar_bg": {
+      "uuid": "e28382fe-1b6a-4ad9-af9c-5f2c57f91943",
+      "sf": "bfd10153-4836-4121-aeb0-325d965555fe",
+      "w": 750,
+      "h": 92
+    },
+    "panel_bg": {
+      "uuid": "c2ae50df-c2f8-4a44-8722-4f9409402e89",
+      "sf": "b597612a-268b-46a5-b547-86ca5556681a",
+      "w": 128,
+      "h": 128
+    },
+    "row_bg": {
+      "uuid": "d55cc077-2948-4c44-b657-a98e82162af6",
+      "sf": "55e633a7-d40b-47e8-a958-3de2d1ab3a96",
+      "w": 96,
+      "h": 96
+    },
+    "btn_gold": {
+      "uuid": "65354aa6-d6fa-44ab-a6e1-90379d770b21",
+      "sf": "334a6e06-44de-4b43-9061-b7329b56f0a0",
+      "w": 160,
+      "h": 96
+    },
+    "btn_dark": {
+      "uuid": "56a8c271-66a9-4568-a07d-d2769016cf29",
+      "sf": "7190928d-1e40-41d8-9594-5c734b7d203b",
+      "w": 160,
+      "h": 88
+    },
+    "btn_red": {
+      "uuid": "a5d7968f-6a9f-41d0-9d3f-4c7efe5e330b",
+      "sf": "8d2ad4f8-6f49-42a1-a1d8-32b270c55adc",
+      "w": 120,
+      "h": 64
+    },
+    "tab_on": {
+      "uuid": "d080ba8c-421a-4151-8ff2-8e2fa9624b67",
+      "sf": "7534a848-2eb4-40f5-b1e8-d38e97e0603b",
+      "w": 136,
+      "h": 68
+    },
+    "tab_off": {
+      "uuid": "0fe3a292-948c-4de7-ab35-de5f9c0cfc97",
+      "sf": "0ba366e2-ab5f-44a7-9086-ee1f17135b0d",
+      "w": 136,
+      "h": 68
+    },
+    "chip_on": {
+      "uuid": "0558da9f-138c-4a46-980b-6b1eebedcd8b",
+      "sf": "e8556d7e-eeef-46ab-877c-f306bbe2a8e0",
+      "w": 116,
+      "h": 76
+    },
+    "chip_off": {
+      "uuid": "3a519dd4-6cc1-4f87-86f4-7ab8bf3cba34",
+      "sf": "831aac34-0ed1-4848-8b48-1ed3b5211b82",
+      "w": 116,
+      "h": 76
+    },
+    "toggle_on": {
+      "uuid": "06b60fe0-755c-46d7-b801-b8debb8d24dc",
+      "sf": "f8015840-59f8-4b19-9433-a3f3aa2ccf4c",
+      "w": 104,
+      "h": 52
+    },
+    "toggle_off": {
+      "uuid": "d87bbc38-233a-4900-aea1-f014a5a16ffd",
+      "sf": "d4675b55-c0e0-40f1-ab7b-7baad2685fe5",
+      "w": 104,
+      "h": 52
+    },
+    "star_badge": {
+      "uuid": "fa8fab3b-52d8-4e1b-8e00-ed4e9e69a902",
+      "sf": "db933523-2514-4359-8251-7b4e4a15e073",
+      "w": 96,
+      "h": 96
+    },
+    "back_arrow": {
+      "uuid": "c03f1b38-75fc-41dc-84d1-21a01fd34b00",
+      "sf": "280bc2d8-948f-43fe-a90b-60db96d233a9",
+      "w": 80,
+      "h": 80
+    },
+    "tag_nine": {
+      "uuid": "453dcf64-94d8-450c-880d-0216763adf4c",
+      "sf": "74eb81b4-d6b5-43f7-b9ff-2a3ad4f947e7",
+      "w": 110,
+      "h": 34
+    },
+    "tag_normal": {
+      "uuid": "a608b4f6-5668-48c6-ae4c-acf84a3cccb3",
+      "sf": "eef15cb9-b84f-488c-ba0d-1d5cd52a01ea",
+      "w": 110,
+      "h": 34
+    },
+    "value_box": {
+      "uuid": "54e3b7f8-304f-4b95-94a0-b162e7e34ceb",
+      "sf": "538885ed-fc43-4d89-afe5-80fd7b281f62",
+      "w": 128,
+      "h": 64
+    }
+  }
+}

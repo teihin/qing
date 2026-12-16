@@ -45,7 +45,7 @@ for(const [i,[name,id,bring,score]] of rows.entries()){
  assert.equal(n.getChildByName('id').getComponent(Label).string,'ID:'+id);
  assert.equal(n.getChildByName('带入').getComponent(Label).string,String(bring));
  assert.equal(n.getChildByName('输赢').getComponent(Label).string,(score>0?'+':'')+score);
- assert.deepEqual(n.getChildByName('输赢').color,score>0?cc.color(255,105,89,255):score<0?cc.color(203,225,55,255):cc.color(255,242,216,255));
+ assert.deepEqual(n.getChildByName('输赢').color,score>0?cc.color(255,222,128,255):score<0?cc.color(255,128,124,255):cc.color(255,242,216,255));
  assert.equal(n.getChildByName('idx').getComponent(Label).enabled,false);cases++;
 }
 assert.equal(p.strMaxInName,'beta');assert.equal(p.strMaxWinName,'alpha');assert.equal(p.strMinWinName,'beta');cases++;
