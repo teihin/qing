@@ -191,6 +191,12 @@ export interface AntiTheftAccountItem {
   registrationAt: string;
   lastLoginAt: string | null;
   stateHealthy: boolean;
+  /** 账号—设备公钥绑定状态（Android/iOS/网页调试共用）。 */
+  publicKeyBound: boolean;
+  publicKeyPlatform: string;
+  publicKeyHashPrefix: string;
+  /** 完整设备公钥（P-256 X9.63 base64）。 */
+  publicKey: string;
 }
 
 export interface AntiTheftAccountsResponse {

@@ -81,7 +81,8 @@ int attest_callback(const uint8_t *challenge, size_t len, char *out, size_t out_
 
 extern "C" {
 
-int qing_bridge_ready(void) { return qing_reg_has_secret(); }
+// 旧静态 proof 核心已退役；硬件设备签名由平台桥接直接提供，不再走该 C++ 会话。
+int qing_bridge_ready(void) { return 0; }
 
 void qing_bridge_free(char *value) { std::free(value); }
 
@@ -136,32 +137,6 @@ char *qing_bridge_open(const char *frame_hex) {
         return nullptr;
     }
     return copy_out(std::string(reinterpret_cast<const char *>(out.data()), length));
-}
-
-// JS 路径的客户端证明：只回 HMAC 结果，构建密钥始终留在原生。
-// 原文必须与服务端 CanonicalClientProofV3 一致：
-//   qing-reg-proof-v3|salt|build|platform|device_id|device_pub|cnonce|cpub
-char *qing_bridge_proof(const char *salt, const char *build, const char *platform, const char *device_id,
-                        const char *device_pub_b64, const char *cnonce, const char *cpub_b64) {
-    std::string transcript = "qing-reg-proof-v3|";
-    transcript += salt ? salt : "";
-    transcript += "|";
-    transcript += build ? build : "";
-    transcript += "|";
-    transcript += platform ? platform : "";
-    transcript += "|";
-    transcript += device_id ? device_id : "";
-    transcript += "|";
-    transcript += device_pub_b64 ? device_pub_b64 : "";
-    transcript += "|";
-    transcript += cnonce ? cnonce : "";
-    transcript += "|";
-    transcript += cpub_b64 ? cpub_b64 : "";
-    uint8_t mac[32];
-    if (qing_reg_proof_hmac(transcript.c_str(), mac) != 0) return nullptr;
-    std::string encoded = qing_base64_encode(mac, sizeof(mac));
-    qing_secure_zero(mac, sizeof(mac));
-    return copy_out(encoded);
 }
 
 }  // extern "C"

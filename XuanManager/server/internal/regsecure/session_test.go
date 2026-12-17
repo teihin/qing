@@ -4,6 +4,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -177,5 +178,100 @@ func TestPoW(t *testing.T) {
 	}
 	if CheckPoW(seed, nonce+"0", 10) {
 		t.Fatal("invalid pow accepted")
+	}
+}
+
+func TestNativeHardwareModeDoesNotUseStaticProof(t *testing.T) {
+	secret := make([]byte, 32)
+	for i := range secret {
+		secret[i] = byte(i + 1)
+	}
+	for _, platform := range []string{"ios", "android"} {
+		t.Run(platform, func(t *testing.T) {
+			signer := newTestSigner(t)
+			server, err := NewServerSession(signer, Config{
+				PowDifficulty: 8, ClockSkew: time.Minute, AttestMode: "off",
+				ClientSecrets: [][]byte{secret}, RequireClientProof: true,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			client, err := NewClientSession(SigningPublicB64(signer))
+			if err != nil {
+				t.Fatal(err)
+			}
+			hello, err := client.Hello(platform, "8.0.0")
+			if err != nil {
+				t.Fatal(err)
+			}
+			ack, err := server.HandleHello(hello)
+			if err != nil {
+				t.Fatalf("hello rejected: %v", err)
+			}
+			var decoded HelloAck
+			if err := json.Unmarshal(ack, &decoded); err != nil {
+				t.Fatal(err)
+			}
+			if decoded.Salt != "" {
+				t.Fatalf("native platform must not receive static proof salt: %q", decoded.Salt)
+			}
+			if err := client.HandleAck(ack); err != nil {
+				t.Fatal(err)
+			}
+			auth, err := client.Auth("abc123", time.Now())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := server.HandleAuth(auth); err != nil {
+				t.Fatalf("hardware-signed auth without static proof rejected: %v", err)
+			}
+			if server.ClientProofOK() {
+				t.Fatal("native session must not be marked static-proof verified")
+			}
+		})
+	}
+}
+
+func TestWebDebugStillRequiresStaticProof(t *testing.T) {
+	secret := make([]byte, 32)
+	for i := range secret {
+		secret[i] = byte(i + 1)
+	}
+	signer := newTestSigner(t)
+	server, err := NewServerSession(signer, Config{
+		PowDifficulty: 8, ClockSkew: time.Minute, AttestMode: "off",
+		ClientSecrets: [][]byte{secret}, RequireClientProof: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, err := NewClientSession(SigningPublicB64(signer))
+	if err != nil {
+		t.Fatal(err)
+	}
+	hello, err := client.Hello("web", "8.0.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ack, err := server.HandleHello(hello)
+	if err != nil {
+		t.Fatalf("web hello rejected: %v", err)
+	}
+	var decoded HelloAck
+	if err := json.Unmarshal(ack, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if decoded.Salt == "" {
+		t.Fatal("web debug session must receive signed proof salt")
+	}
+	if err := client.HandleAck(ack); err != nil {
+		t.Fatal(err)
+	}
+	auth, err := client.Auth("abc123", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := server.HandleAuth(auth); !errors.Is(err, ErrAuthProof) {
+		t.Fatalf("web without static proof should be rejected with ErrAuthProof, got %v", err)
 	}
 }

@@ -104,8 +104,8 @@ func New(db *sql.DB, cfg config.Config, logger *slog.Logger) http.Handler {
 	return NewWithGameDB(db, db, cfg, logger)
 }
 
-func NewWithGameDB(db, gameDB *sql.DB, cfg config.Config, logger *slog.Logger) http.Handler {
-	s := newServer(db, gameDB, cfg, logger)
+func NewWithGameDB(db, gameDB *sql.DB, cfg config.Config, logger *slog.Logger, shared ...*SharedPasswordLimiters) http.Handler {
+	s := newServer(db, gameDB, cfg, logger, shared...)
 	s.routes()
 	return s.securityHeaders(s.mux)
 }
@@ -115,8 +115,8 @@ func NewWithGameDB(db, gameDB *sql.DB, cfg config.Config, logger *slog.Logger) h
 // 该端口直接对外、不经过反向代理，所以调用方要同时关闭 keep-alive：
 // 四层代理只能看到 TCP 连接，看不到 HTTP 请求，只有让「一次注册 = 一条连接」，
 // 代理侧按「单 IP 连接数」限速才等价于按「注册次数」限速。
-func NewRegistrationOnly(db, gameDB *sql.DB, cfg config.Config, logger *slog.Logger) http.Handler {
-	s := newServer(db, gameDB, cfg, logger)
+func NewRegistrationOnly(db, gameDB *sql.DB, cfg config.Config, logger *slog.Logger, shared ...*SharedPasswordLimiters) http.Handler {
+	s := newServer(db, gameDB, cfg, logger, shared...)
 	mux := http.NewServeMux()
 	// 这个端口是直连的，不经过 Caddy 的 /xuanmanager 前缀剥离，
 	// 所以两种路径都要挂：带前缀（客户端实际请求）和不带前缀（与主服务保持一致）。
@@ -146,8 +146,8 @@ func NewRegistrationOnly(db, gameDB *sql.DB, cfg config.Config, logger *slog.Log
 
 // NewLoginTicketOnly 只开放登录取票 WS，监听独立端口（默认 :28806）。
 // 与注册/改密的注册端口分开：登录高峰不会挤占改密/客服票据，也便于单独做高防与容量扩展。
-func NewLoginTicketOnly(db, gameDB *sql.DB, cfg config.Config, logger *slog.Logger) http.Handler {
-	s := newServer(db, gameDB, cfg, logger)
+func NewLoginTicketOnly(db, gameDB *sql.DB, cfg config.Config, logger *slog.Logger, shared ...*SharedPasswordLimiters) http.Handler {
+	s := newServer(db, gameDB, cfg, logger, shared...)
 	mux := http.NewServeMux()
 	for _, prefix := range []string{"", "/xuanmanager"} {
 		mux.HandleFunc("GET "+prefix+"/api/game/login-ticket-ws", s.handleLoginTicketWS)
@@ -155,12 +155,32 @@ func NewLoginTicketOnly(db, gameDB *sql.DB, cfg config.Config, logger *slog.Logg
 	return s.securityHeaders(mux)
 }
 
-func newServer(db, gameDB *sql.DB, cfg config.Config, logger *slog.Logger) *Server {
+// SharedPasswordLimiters 让同一进程内的主后台、28802 注册/改密服务、28806 独立取票服务
+// 共用同一组密码失败/限流封禁计数器：取票锁能在后台列表看到并手动解除，不会各自维护一份。
+type SharedPasswordLimiters struct {
+	account *passwordAttemptLimiter
+	client  *passwordAttemptLimiter
+}
+
+func NewSharedPasswordLimiters() *SharedPasswordLimiters {
+	return &SharedPasswordLimiters{
+		account: newPasswordAttemptLimiter(5, time.Hour, 10*time.Minute),
+		client:  newPasswordAttemptLimiter(20, time.Hour, 10*time.Minute),
+	}
+}
+
+func newServer(db, gameDB *sql.DB, cfg config.Config, logger *slog.Logger, shared ...*SharedPasswordLimiters) *Server {
 	// 尝试次数限流（防连点）。做成配置项，调参不用重新发二进制。
 	// 显式配 0 表示关闭：高防接入后源 IP 统一为节点地址，按 IP 限流会误伤整节点玩家。
 	attemptsPer10Min := cfg.RegAttempts10Min
 	if attemptsPer10Min < 0 {
 		attemptsPer10Min = 0
+	}
+	accountLimiter := newPasswordAttemptLimiter(5, time.Hour, 10*time.Minute)
+	clientLimiter := newPasswordAttemptLimiter(20, time.Hour, 10*time.Minute)
+	if len(shared) > 0 && shared[0] != nil {
+		accountLimiter = shared[0].account
+		clientLimiter = shared[0].client
 	}
 	s := &Server{
 		db:                  db,
@@ -175,8 +195,8 @@ func newServer(db, gameDB *sql.DB, cfg config.Config, logger *slog.Logger) *Serv
 		registrationSaltGate: newSaltGate(120, time.Hour),
 		// 玩家自助改密（改登录密码 / 改交易密码共用）：1 小时窗口内失败 5 次（IP 20 次）锁 10 分钟。
 		// 锁时长从 30 分钟收到 10 分钟：玩家输错几次就被锁半小时，实际比密码错本身更劝退。
-		passwordAccountLimiter: newPasswordAttemptLimiter(5, time.Hour, 10*time.Minute),
-		passwordIPLimiter:      newPasswordAttemptLimiter(20, time.Hour, 10*time.Minute),
+		passwordAccountLimiter: accountLimiter,
+		passwordIPLimiter:      clientLimiter,
 		gameHTTPClient:         &http.Client{Timeout: 6 * time.Second},
 		platformRevenueSem:     make(chan struct{}, 1),
 		totpKey:                security.DeriveTOTPKey(cfg.CredentialKey),
@@ -232,6 +252,8 @@ func (s *Server) routes() {
 	s.mux.Handle("POST /api/auth/totp/recovery", s.authorized("", true, s.handleTOTPRegenerateRecovery))
 	s.mux.Handle("POST /api/service/clubs/{clubId}/members/{userId}/gold", s.serviceAuthorized(s.handleServiceClubMemberGold))
 	s.mux.Handle("GET /api/service/game-call-logs", s.serviceAuthorized(s.handleServiceGameCallLogs))
+	// KBE 关闭防盗号开关（设置_防盗号_开关 anti_theft_on=0）后同步清除 XuanManager 的账号设备公钥绑定。
+	s.mux.Handle("POST /api/service/account-device-binding/unbind", s.serviceAuthorized(s.handleServiceUnbindAccountDeviceBinding))
 	// 注册接口已迁到独立端口（见 NewRegistrationOnly / XUAN_REGISTRATION_ADDR）。
 	// 主服务保留这两个路径，但只返回明确的升级提示：
 	// 旧客户端如果不升级会表现为「点了没反应」，给一句话比给 404 好排查。
@@ -387,10 +409,17 @@ func (s *Server) routes() {
 	s.mux.Handle("GET /api/game/room-records/{roomId}/rounds/{round}", s.authorized("game.room_record.view", false, s.handleRoomRecordRound))
 	s.mux.Handle("GET /api/game/bans", s.authorized("game.ban.view", false, s.handleListBannedPlayers))
 	s.mux.Handle("GET /api/game/bans/history", s.authorized("game.ban.view", false, s.handleListPlayerBanHistory))
+	s.mux.Handle("GET /api/game/bans/rate-limits", s.authorized("game.ban.view", false, s.handleListPasswordRateLimits))
+	s.mux.Handle("POST /api/game/bans/rate-limits/unlock", s.authorized("game.ban.remove", true, s.handleUnlockPasswordRateLimit))
 	s.mux.Handle("POST /api/game/bans", s.authorized("game.ban.create", true, s.handleCreatePlayerBan))
 	s.mux.Handle("POST /api/game/bans/{playerId}/unban", s.authorized("game.ban.remove", true, s.handleRemovePlayerBan))
 	s.mux.Handle("GET /api/game/anti-theft", s.authorized("game.anti_theft.view", false, s.handleListAntiTheftAccounts))
 	s.mux.Handle("POST /api/game/anti-theft/{playerId}/unbind", s.authorized("game.anti_theft.unbind", true, s.handleUnbindAntiTheftAccount))
+	s.mux.Handle("GET /api/game/account-device-binding", s.authorized("game.anti_theft.view", false, s.handleAccountDeviceBindingStatus))
+	s.mux.Handle("POST /api/game/account-device-binding/unbind", s.authorized("game.anti_theft.unbind", true, s.handleUnbindAccountDeviceBinding))
+	// 兼容旧 iOS 专用管理路径（读取/解绑统一绑定表，Android 绑定也一并可见）。
+	s.mux.Handle("GET /api/game/ios-device-binding", s.authorized("game.anti_theft.view", false, s.handleAccountDeviceBindingStatus))
+	s.mux.Handle("POST /api/game/ios-device-binding/unbind", s.authorized("game.anti_theft.unbind", true, s.handleUnbindAccountDeviceBinding))
 	s.mux.Handle("GET /api/admin/hall/rooms", s.superAuthorized("game.room_maintenance.view", false, s.handleListCurrentRooms))
 	s.mux.Handle("GET /api/game/room-maintenance", s.superAuthorized("game.room_maintenance.view", false, s.handleListCurrentRooms))
 	s.mux.Handle("GET /api/game/room-maintenance/clubs", s.superAuthorized("game.room_maintenance.view", false, s.handleListClubRooms))

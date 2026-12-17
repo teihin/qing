@@ -1,12 +1,13 @@
 /**
- * 注册安全通道客户端（WS + ECDH + AES-GCM + 设备签名 + PoW）。
+ * 注册/登录安全通道客户端（WS + ECDH + AES-GCM + 硬件设备签名 + PoW）。
  *
  * 服务端：XuanManager internal/regsecure。
  * 协议：hello(明文) -> hello_ack(签名) -> auth(HMAC+设备签名) -> ready -> 加密注册帧。
  *
  * 说明：
- * - 浏览器/Node 用 WebCrypto；Cocos 原生没有 WebCrypto 时走 window.QingRegDevice 原生桥。
- * - 设备私钥优先放原生 Keystore/Secure Enclave；Web 端退回 localStorage JWK（仅提高成本）。
+ * - 浏览器/Node 用 WebCrypto 或打包的 noble；原生 Android/iOS 用平台桥接的硬件设备私钥签名。
+ * - 原生设备私钥放 AndroidKeyStore / Secure Enclave，不导出到 JS，不回退软件密钥；
+ *   Web 端 localStorage JWK 仅用于本地预览调试。
  * - 服务端公钥必须内置（GameDef.REG_SERVER_PUBKEY）；为空时开发期 TOFU 拉取并缓存。
  */
 import { REG_WS_URL, REG_SERVER_PUBKEY } from "../common/GameDef";
@@ -384,6 +385,39 @@ async function loadDeviceSigner(): Promise<DeviceSigner> {
         };
     }
 
+    // 原生客户端：Android 走 AndroidKeyStore 持久私钥，iOS 走 Secure Enclave 持久私钥。
+    // 两边都只把公钥和签名结果交给 JS，私钥不导出；原生环境不再回退 localStorage 软件密钥。
+    if (typeof cc !== "undefined" && cc.sys != null && cc.sys.isNative === true &&
+        typeof jsb !== "undefined" && jsb.reflection != null) {
+        try {
+            if (cc.sys.os === cc.sys.OS_ANDROID) {
+                const publicKeyB64 = String((jsb.reflection.callStaticMethod as any)(
+                    "org/cocos2dx/javascript/QingRegBridge", "EnsureDeviceKey", "()Ljava/lang/String;") || "");
+                if (publicKeyB64.length > 0) {
+                    return {
+                        publicKeyB64: publicKeyB64,
+                        sign: async (message: string) => String((jsb.reflection.callStaticMethod as any)(
+                            "org/cocos2dx/javascript/QingRegBridge", "SignHex",
+                            "(Ljava/lang/String;)Ljava/lang/String;", message) || "")
+                    };
+                }
+            } else if (cc.sys.os === cc.sys.OS_IOS) {
+                const publicKeyB64 = String((jsb.reflection.callStaticMethod as any)(
+                    "QingRegBridge", "devicePublicKey") || "");
+                if (publicKeyB64.length > 0) {
+                    return {
+                        publicKeyB64: publicKeyB64,
+                        sign: async (message: string) => String((jsb.reflection.callStaticMethod as any)(
+                            "QingRegBridge", "sign:", message) || "")
+                    };
+                }
+            }
+        } catch (error) {
+            // 落到下面统一报错：原生设备密钥不可用时绝不静默降级为软件密钥。
+        }
+        throw new Error("硬件设备密钥不可用，请升级版本或使用受支持设备");
+    }
+
     const lib = noble();
     if (!hasSubtle() && lib != null) {
         let privateKey: Uint8Array = null;
@@ -506,50 +540,6 @@ async function loadAndroidAttestation(challenge: string): Promise<string> {
     }
 }
 
-// 原生注册核心：存在时优先走它（协议、KDF、client_secret 都在原生）。
-function nativeBridge(): any {
-    if (typeof jsb === "undefined" || jsb.reflection == null) {
-        return null;
-    }
-    return jsb.reflection;
-}
-
-/**
- * 生成 hello.proof：构建密钥留在原生（Android JNI / iOS ObjC++），
- * JS 只传参与收结果，脚本里不出现 secret，复刻客户端无法凭空算出证明。
- * 原文与服务端 CanonicalClientProof 一致：build|platform|deviceId|devicePub|cnonce|cpub。
- */
-
-function computeClientProof(salt: string, build: string, platform: string, deviceId: string,
-                            devicePub: string, cnonce: string, cpub: string): string {
-    if (typeof jsb === "undefined" || jsb.reflection == null || typeof cc === "undefined") {
-        return "";
-    }
-    try {
-        if (cc.sys.os === cc.sys.OS_ANDROID) {
-            const value = (jsb.reflection.callStaticMethod as any)(
-                "org/cocos2dx/javascript/QingRegBridge", "Proof",
-                "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
-                salt, build, platform, deviceId, devicePub, cnonce, cpub);
-            return value == null ? "" : String(value);
-        }
-        if (cc.sys.os === cc.sys.OS_IOS) {
-            const value = (jsb.reflection.callStaticMethod as any)(
-                "QingRegBridge", "proof:build:platform:deviceId:devicePub:cnonce:cpub:",
-                salt, build, platform, deviceId, devicePub, cnonce, cpub);
-            return value == null ? "" : String(value);
-        }
-    } catch (error) {
-        return "";
-    }
-    return "";
-}
-
-/** 当前平台是否真能出证明，用于给服务端强制模式做兼容判断。 */
-function clientProofAvailable(): boolean {
-    return computeClientProof("", "", "", "", "", "", "").length > 0;
-}
-
 /**
  * 读取 APK 签名证书摘要（安卓）。改包必然重签，摘要必然变化，
  * 因此服务端可以用白名单把它变成硬约束，而不是仅靠客户端自检。
@@ -607,25 +597,6 @@ export function clientHardwareFingerprint(): string {
     return "";
 }
 
-// 临时开关：原生通道修复期间回退 JS 路径，保证注册可用。
-const NATIVE_REG_DISABLED = false;
-// 原生 Hello 返回内容先做 JSON 校验与清理，防止 JNI 返回尾部 NUL/空串等异常直接发给服务器。
-export function normalizeNativeHello(raw: string): string {
-    if (raw == null) return "";
-    let text = String(raw).replace(/^\uFEFF/, "").replace(/\u0000+$/g, "").trim();
-    try {
-        const parsed = JSON.parse(text);
-        if (parsed != null && parsed.kind === "hello" && typeof parsed.cpub === "string" && parsed.cpub.length > 0) {
-            return text;
-        }
-    } catch (error) { /* fall through */ }
-    console.log("[安全通道] 原生 Hello 非合法 JSON: len=" + String(raw).length +
-        " head=" + text.substring(0, 24).replace(/[^ -~]/g, "?"));
-    return "";
-}
-
-
-
 function normalizeTrack(value: any): number[] {
     if (!value || typeof value.length !== "number") {
         return [];
@@ -636,30 +607,6 @@ function normalizeTrack(value: any): number[] {
         out.push(isFinite(n) ? n : 0);
     }
     return out;
-}
-
-function nativeRegisterAvailable(): boolean {
-    if (NATIVE_REG_DISABLED) {
-        return false;
-    }
-    if (typeof cc === "undefined" || cc.sys == null || !cc.sys.isNative) {
-        return false;
-    }
-    if (nativeBridge() == null) {
-        return false;
-    }
-    try {
-        if (cc.sys.os === cc.sys.OS_ANDROID) {
-            return (jsb.reflection.callStaticMethod as any)(
-                "org/cocos2dx/javascript/QingRegBridge", "Ready", "()Z") === true;
-        }
-        if (cc.sys.os === cc.sys.OS_IOS) {
-            return Number((jsb.reflection.callStaticMethod as any)("QingRegBridge", "ready")) === 1;
-        }
-    } catch (error) {
-        return false;
-    }
-    return false;
 }
 
 export default class RegSecureClient {
@@ -677,147 +624,10 @@ export default class RegSecureClient {
         }
 
         resolveServerPublicKey((serverPub) => {
-            if (nativeRegisterAvailable()) {
-                this.runNative(form, captcha, serverPub, finish);
-            } else {
-                this.run(form, captcha, serverPub, finish);
-            }
+            // 旧 C++ 静态 proof 注册路径已退役：统一走 JS 安全通道，
+            // 原生 Android/iOS 由 loadDeviceSigner 调用平台硬件设备私钥签名。
+            this.run(form, captcha, serverPub, finish);
         }, () => finish({ ok: false, networkError: true, error: { code: "SERVER_KEY_UNAVAILABLE", message: "无法连接注册服务器" } }));
-    }
-
-    // 原生路径：JS 只负责收发，密钥与协议在原生。
-    private static runNative(form: RegSecureForm, captcha: RegSecureCaptcha | null, serverPub: string, finish: (result: RegSecureResult) => void): void {
-        const iosSelectors: any = {
-            Hello: "hello:deviceId:platform:build:",
-            Ack: "ack:account:",
-            Seal: "seal:",
-            Open: "open:",
-            Reset: "resetSession",
-            Ready: "ready",
-        };
-        const call = (method: string, signature: string, ...args: any[]): string => {
-            try {
-                if (cc.sys.os === cc.sys.OS_ANDROID) {
-                    const value = (jsb.reflection.callStaticMethod as any)(
-                        "org/cocos2dx/javascript/QingRegBridge", method, signature, ...args);
-                    return value == null ? "" : String(value);
-                }
-                const selector = iosSelectors[method] || method;
-                const value = (jsb.reflection.callStaticMethod as any)("QingRegBridge", selector, ...args);
-                return value == null ? "" : String(value);
-            } catch (error) {
-                return "";
-            }
-        };
-
-        let socket: WebSocket = null;
-        let closed = false;
-        let platform = cc.sys.os === cc.sys.OS_IOS ? "ios" : "android";
-        const fail = (code: string, message: string) => {
-            if (closed) return;
-            closed = true;
-            if (socket != null) {
-                try { socket.close(); } catch (error) { /* ignore */ }
-            }
-            call("Reset", "()V");
-            finish({ ok: false, error: { code: code, message: message } });
-        };
-
-        const rawHello = call("Hello", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
-            serverPub, form.deviceId == null ? "" : form.deviceId, platform, "8.0.0");
-        let hello = normalizeNativeHello(rawHello);
-        if (hello === "") {
-            // 原生未注入 client_secret、设备密钥不可用或返回值非法：退回 JS 路径，保证玩家能注册。
-            this.run(form, captcha, serverPub, finish);
-            return;
-        }
-        // 原生 hello 不含 sig/fp：在 JS 侧补上官方证书摘要与硬件指纹，供服务端白名单/风控使用。
-        try {
-            const helloObject = JSON.parse(hello);
-            const signature = clientSignature();
-            if (signature !== "") helloObject.sig = signature;
-            const fingerprint = clientHardwareFingerprint();
-            if (fingerprint !== "") helloObject.fp = fingerprint;
-            hello = JSON.stringify(helloObject);
-        } catch (error) {
-            this.run(form, captcha, serverPub, finish);
-            return;
-        }
-
-        socket = new WebSocket(REG_WS_URL);
-        socket.binaryType = "arraybuffer";
-        socket.onopen = () => socket.send(hello);
-        socket.onerror = () => fail("NETWORK", "无法连接注册服务器，请检查网络后重试");
-        socket.onclose = () => {
-            if (!closed) fail("DISCONNECTED", "注册连接已断开，请重试");
-        };
-        socket.onmessage = (event: MessageEvent) => {
-            if (typeof event.data === "string") {
-                const message = JSON.parse(event.data);
-                if (message.kind === "hello_ack") {
-                    const auth = call("Ack", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", event.data, form.loginName);
-                    if (auth === "") {
-                        fail("native_ack_failed", "设备验证失败，请重试");
-                        return;
-                    }
-                    socket.send(auth);
-                    return;
-                }
-                if (message.kind === "ready") {
-                    const payload: any = {
-                        loginName: form.loginName,
-                        nickname: form.nickname,
-                        password: form.password,
-                        avatarIndex: form.avatarIndex,
-                        antiTheftEnabled: form.antiTheftEnabled,
-                        deviceId: form.deviceId,
-                        devicePlatform: platform,
-                        deviceVersion: form.deviceVersion,
-                        powNonce: "",
-                    };
-                    if (captcha != null) {
-                        payload.captchaId = captcha.captchaId;
-                        payload.captchaOffset = captcha.captchaOffset;
-                        payload.captchaElapsed = captcha.captchaElapsed;
-                        payload.captchaTrack = normalizeTrack(captcha.captchaTrack);
-                    }
-                    const frame = call("Seal", "(Ljava/lang/String;)Ljava/lang/String;", JSON.stringify(payload));
-                    if (frame === "") {
-                        fail("native_seal_failed", "注册失败，请稍后再试");
-                        return;
-                    }
-                    socket.send(frame);
-                }
-                return;
-            }
-            const bytes = new Uint8Array(event.data as ArrayBuffer);
-            let hex = "";
-            for (let i = 0; i < bytes.length; i++) {
-                hex += (bytes[i] < 16 ? "0" : "") + bytes[i].toString(16);
-            }
-            const result = call("Open", "(Ljava/lang/String;)Ljava/lang/String;", hex);
-            if (result === "") {
-                fail("native_open_failed", "注册结果解析失败");
-                return;
-            }
-            const parsed = JSON.parse(result);
-            if (closed) return;
-            closed = true;
-            try { socket.close(); } catch (error) { /* ignore */ }
-            call("Reset", "()V");
-            if (parsed != null && parsed.ok === true) {
-                finish({ ok: true, data: parsed.data });
-            } else {
-                const error = parsed != null ? parsed.error : null;
-                finish({
-                    ok: false,
-                    error: {
-                        code: error != null ? String(error.code) : "REGISTRATION_FAILED",
-                        message: error != null ? String(error.message) : "注册失败，请稍后再试"
-                    }
-                });
-            }
-        };
     }
 
     private static run(form: RegSecureForm, captcha: RegSecureCaptcha | null, serverPub: string, finish: (result: RegSecureResult) => void): void {
@@ -931,29 +741,27 @@ export default class RegSecureClient {
                     const mac = await hmacWithKey(keyBytes,
                         utf8("qing-reg-auth|" + PROTOCOL_VERSION + "|" + sid + "|" + cnonce + "|" + snonce + "|" + account + "|" + t));
                     const deviceSig = await device.sign("qing-reg-dev|" + PROTOCOL_VERSION + "|" + sid + "|" + challenge + "|" + account + "|" + t);
-                    // v3 客户端证明：必须用本次握手下发的盐，过后即失效。
-                    const saltValue = message.salt == null ? "" : String(message.salt);
-                    let proof = computeClientProof(saltValue, "8.0.0", platform,
-                        form.deviceId == null ? "" : form.deviceId, device.publicKeyB64, cnonce, cpubB64);
-                    if (proof === "") {
-                        // 网页版没有原生桥：本地调试时用调试密钥算证明（仅 localhost 生效）。
-                        proof = await computeLocalProofFallback(saltValue, "8.0.0", platform,
-                            form.deviceId == null ? "" : form.deviceId, device.publicKeyB64, cnonce, cpubB64);
+                    // 原生 Android/iOS/网页调试均以设备持久密钥签名 + 账号—设备公钥绑定为授权依据。
+                    // 旧的静态构建 proof 仅作为本地历史兼容可选附带，缺失时不再阻止网页调试握手。
+                    let proof = "";
+                    if (platform === "web") {
+                        const saltValue = message.salt == null ? "" : String(message.salt);
+                        try {
+                            proof = await computeLocalProofFallback(saltValue, "8.0.0", platform,
+                                form.deviceId == null ? "" : form.deviceId, device.publicKeyB64, cnonce, cpubB64);
+                        } catch (error) { proof = ""; }
                     }
-                    if (proof === "") {
-                        fail("CLIENT_UNSUPPORTED", "当前客户端无法生成注册证明，请升级版本");
-                        return;
-                    }
-                    socket.send(JSON.stringify({
+                    const auth: any = {
                         kind: "auth",
                         v: PROTOCOL_VERSION,
                         account: account,
                         t: t,
                         hmac: b64encode(new Uint8Array(mac)),
                         device_sig: deviceSig,
-                        proof: proof,
                         attest: attest
-                    }));
+                    };
+                    if (proof !== "") auth.proof = proof;
+                    socket.send(JSON.stringify(auth));
                     return;
                 }
                 if (message.kind === "ready") {
@@ -1080,12 +888,11 @@ export default class RegSecureClient {
 
 
 // ============================================================================
-// 通用安全通道（JS 路径）
+// 通用安全通道
 //
 // 与 RegSecureClient.run 共用同一套原语与握手协议，但把「业务载荷」解耦出来。
-// 用途：改密（/pwd-ws）等不含注册字段的业务，避免各自实现握手导致协议漂移。
-//
-// 只在原生桥不可用时使用（网页版）；原生永远走 QingRegBridge。
+// 用途：改密（/pwd-ws）、验证码（/captcha-ws）、取票（/login-ticket-ws）等业务。
+// 原生 Android/iOS 仍走本通道，只是 loadDeviceSigner 用平台硬件设备私钥签名。
 // ============================================================================
 
 export interface SecureChannelOptions {
@@ -1233,30 +1040,26 @@ export async function openSecureChannel(options: SecureChannelOptions): Promise<
                             snonceValue + "|" + options.account + "|" + t));
                     const deviceSig = await device.sign("qing-reg-dev|" + PROTOCOL_VERSION + "|" +
                         sidValue + "|" + challenge + "|" + options.account + "|" + t);
-                    const saltValue = message.salt == null ? "" : String(message.salt);
-                    let proof = computeClientProof(saltValue, BUILD_VERSION, platform,
-                        options.deviceId == null ? "" : options.deviceId,
-                        device.publicKeyB64, cnonce, cpubB64);
-                    if (proof === "") {
-                        // 本地调试兜底：只有 localhost 才可能拿到调试密钥。
-                        proof = await computeLocalProofFallback(saltValue, BUILD_VERSION, platform,
-                            options.deviceId == null ? "" : options.deviceId,
-                            device.publicKeyB64, cnonce, cpubB64);
+                    let proof = "";
+                    if (platform === "web") {
+                        const saltValue = message.salt == null ? "" : String(message.salt);
+                        try {
+                            proof = await computeLocalProofFallback(saltValue, BUILD_VERSION, platform,
+                                options.deviceId == null ? "" : options.deviceId,
+                                device.publicKeyB64, cnonce, cpubB64);
+                        } catch (error) { proof = ""; }
                     }
-                    if (proof === "") {
-                        finish(fail("CLIENT_UNSUPPORTED", "当前客户端无法生成请求证明，请升级版本"));
-                        return;
-                    }
-                    socket.send(JSON.stringify({
+                    const auth: any = {
                         kind: "auth",
                         v: PROTOCOL_VERSION,
                         account: options.account,
                         t: t,
                         hmac: b64encode(new Uint8Array(mac)),
                         device_sig: deviceSig,
-                        proof: proof,
                         attest: attest,
-                    }));
+                    };
+                    if (proof !== "") auth.proof = proof;
+                    socket.send(JSON.stringify(auth));
                     return;
                 }
                 if (message.kind === "ready") {

@@ -54,6 +54,7 @@
 - `HotUpdateSecurity.ts` 按平台分支调用 Android 类名或 iOS `QingHotUpdateGuard` 选择器；`generate_hot_update.py` 的 `main.js` 启动守卫按 `cc.sys.os === cc.sys.OS_IOS` 调 iOS 方法，其他平台回退内置资源。
 - 交叉测试（macOS 上编译同一份 ObjC++ 源码）：Python 签名的 project/version 清单 iOS 验签通过；带运行时 `updating/downloadState` 回写仍通过；注入 `path` 拒绝；`verifyInstalled` 对临时 `~/Documents/Remote` 有效缓存返回 1 并保留，同长度篡改 `.jsc` 返回 0 并删除 Remote；MD5 正确/错误/非法长度判定正确。iPhoneOS SDK arm64 实际编译目标文件成功（exit 0）；TS 转译 0 诊断；Node VM 验证 iOS/Android 分支各走对应原生方法。
 - iOS 上线形态：TestFlight/第三方重签只要不修改二进制，内置公钥与守卫仍在，热更新验签链路可用；第三方改包/注入原生补丁后无法仅靠客户端阻止（见下）。
+- 修复 Xcode 编译缺文件：`tools/sync_native_gateway.py` 原先只把 `native/ios/gateway` 的桥接文件同步到 iOS，未同步工程已引用的 `native/gateway` 共享源码（curve25519/table/noise/bridge）；现同步到 `build-templates` 与 `build` 两处 `proj.ios_mac/gateway/`（排除 Android JNI），并恢复 `native/android/gateway/QingGatewayBridge.java` 的官方签名门禁，保证三份 Java 一致。iPhoneOS arm64 语法编译各网关源文件通过。
 
 ## 已知边界/未完成
 

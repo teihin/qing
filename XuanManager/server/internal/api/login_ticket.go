@@ -13,6 +13,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"xuanmanager/internal/regsecure"
 )
 
 // KBE 登录票据（lt1.*）——由 XuanManager 在 pwd-ws 加密帧的 issueLoginTicket 动作里签发。
@@ -117,15 +119,60 @@ func (s *Server) loginTicketDebugProofOK(normalizedAccount, rawNonce, rawProof s
 	return len(expected) == 32 && hmac.Equal(given, expected)
 }
 
+// loginTicketIntegrityMode 判定取票前的会话完整性模式：
+//   - attested：无会话对象的旧调用路径且 trust>=2（Android Key Attestation）；
+//   - native_device_bound：Android/iOS 原生设备公钥与本账号绑定一致（密码校验后才允许首次绑定）；
+//   - web_debug_bound：网页调试浏览器设备公钥与本账号绑定一致；
+//   - local_debug：localhost web 调试双证明；
+//   - rejected：其余全部拒绝。
+func (s *Server) loginTicketIntegrityMode(platform string, trust int, clientProofOK bool, normalized, debugNonce, debugProof string) string {
+	return s.loginTicketIntegrityModeWithDevice(platform, trust, clientProofOK, false, normalized, debugNonce, debugProof)
+}
+
+func (s *Server) loginTicketIntegrityModeWithDevice(platform string, trust int, clientProofOK bool, nativeDeviceOK bool, normalized, debugNonce, debugProof string) string {
+	if trust >= 2 && !nativeDeviceOK {
+		return "attested"
+	}
+	if accountDeviceBindingPlatform(platform) && nativeDeviceOK {
+		if strings.EqualFold(strings.TrimSpace(platform), "web") {
+			return "web_debug_bound"
+		}
+		return "native_device_bound"
+	}
+	normalizedPlatform := strings.ToLower(strings.TrimSpace(platform))
+	if normalizedPlatform == "web" && clientProofOK && s.loginTicketDebugProofOK(normalized, debugNonce, debugProof) {
+		return "local_debug"
+	}
+	return "rejected"
+}
+
 // issueLoginTicketCore 校验账号登录密码后签发一次性 KBE 登录票据。
 //
-// 调用前置条件：pwd-ws 握手认证通过、账号与会话绑定一致、会话已过应用完整性策略。
+// 调用前置条件：安全通道握手认证通过、账号与会话绑定一致、会话已过应用完整性策略。
 // trust 取 session.Trust()：2=TEE、3=StrongBox；<2 表示没有通过 Android Key Attestation。
-// 除 trust>=2 外，还允许 localhost 调试版（web 会话）持有的 debugProof 通过。
-// 调试签发同时要求：platform=web、已通过 pwd-ws 的客户端 proof（构建密钥 HMAC）、
-// debugProof 的独立 HMAC 正确；发布构建里两个调试密钥都会被裁剪，无法算出 proof。
+// 允许签发的三种情况：
+//  1. Android/iOS 原生设备公钥通过安全通道 device_sig 验签，且与本账号的账号—设备绑定一致；
+//     Android 还必须先通过 Key Attestation（trust>=2）；
+//  2. 网页调试（web 会话）使用浏览器本地持久随机 P-256 设备密钥，签名通过后同样走账号—设备绑定；
+//     不再依赖静态构建密钥/debugProof；
+//  3. 旧的无会话对象内部调用仅在 trust>=2 时保留兼容（正式取票不经过该分支）。
+//
 // 返回 (ticket, expiresAt, ttlSeconds, code, message)。
 func (s *Server) issueLoginTicketCore(ctx context.Context, rawAccount, loginPwd, ip, clientKey string, trust int, platform string, clientProofOK bool, debugNonce, debugProof string) (string, int64, int, int, string) {
+	return s.issueLoginTicketCoreInternal(ctx, rawAccount, loginPwd, ip, clientKey, trust, platform, clientProofOK, nil, debugNonce, debugProof)
+}
+
+// issueLoginTicketCoreWithDeviceBinding 供 login-ticket-ws / pwd-ws 使用：Android/iOS/网页调试都必须经过
+// 账号密码校验后，再校验/首次登记账号—设备公钥绑定；Android 还必须先通过 Key Attestation（trust>=2）。
+func (s *Server) issueLoginTicketCoreWithDeviceBinding(ctx context.Context, rawAccount, loginPwd, ip string, session *regsecure.ServerSession, debugNonce, debugProof string) (string, int64, int, int, string) {
+	if session == nil {
+		return "", 0, 0, codeAppIntegrityRequired, "当前设备环境异常，请使用官方客户端后重试"
+	}
+	return s.issueLoginTicketCoreInternal(ctx, rawAccount, loginPwd, ip, session.DevicePubHash(),
+		session.Trust(), session.Platform(), session.ClientProofOK(), session, debugNonce, debugProof)
+}
+
+func (s *Server) issueLoginTicketCoreInternal(ctx context.Context, rawAccount, loginPwd, ip, clientKey string, trust int, platform string, clientProofOK bool, deviceSession *regsecure.ServerSession, debugNonce, debugProof string) (string, int64, int, int, string) {
 	account := strings.TrimSpace(rawAccount)
 	if account == "" || strings.TrimSpace(loginPwd) == "" {
 		return "", 0, 0, codeBadParameters, "参数格式错误"
@@ -134,22 +181,40 @@ func (s *Server) issueLoginTicketCore(ctx context.Context, rawAccount, loginPwd,
 	if !ok {
 		return "", 0, 0, codeBadParameters, "参数格式错误"
 	}
-	// 只有服务端核验通过的证明（trust>=2）才能取票；不采信客户端自报的 platform/version/scene。
-	// localhost 调试版（无 Android 硬件证明）可凭调试 proof 取票，发布构建中调试密钥已被裁剪。
+	// 不采信客户端自报的 platform/version/scene：Android/iOS/网页调试设备都必须在密码校验后
+	// 校验账号—设备公钥绑定；Android 还必须先通过 Key Attestation（trust>=2）。
+	// 网页调试只依赖浏览器本地持久随机设备密钥，和设备 ID 类似，不再要求静态 proof/debugProof。
 	debugIssued := false
-	if trust < 2 {
-		if strings.ToLower(strings.TrimSpace(platform)) != "web" || !clientProofOK || !s.loginTicketDebugProofOK(normalized, debugNonce, debugProof) {
-			s.logger.Warn("issue login ticket rejected: attestation not verified",
-				"ip", ip, "platform", platform, "trust", trust,
-				"client_proof_ok", clientProofOK,
-				"debug_key_configured", strings.TrimSpace(s.cfg.LoginTicketDebugKey) != "",
-				"debug_nonce_len", len(strings.TrimSpace(debugNonce)),
-				"debug_proof_len", len(strings.TrimSpace(debugProof)))
+	normalizedPlatform := strings.ToLower(strings.TrimSpace(platform))
+	bindEligible := deviceBindingEligible(deviceSession, trust)
+	nativeDeviceOK := false
+	var integrityMode string
+	if bindEligible {
+		integrityMode = "native_device_bound_pending"
+	} else {
+		integrityMode = s.loginTicketIntegrityModeWithDevice(platform, trust, clientProofOK, nativeDeviceOK, normalized, debugNonce, debugProof)
+	}
+	switch integrityMode {
+	case "attested":
+		// 无会话对象的旧调用路径（仅兼容测试/旧内部调用）；正式取票都走 pending 后的绑定校验。
+		if deviceSession != nil {
 			return "", 0, 0, codeAppIntegrityRequired, "当前设备环境异常，请使用官方客户端后重试"
 		}
+	case "native_device_bound_pending":
+		// 密码校验通过后再绑定/比对设备，避免未通过密码的人抢绑账号。
+	case "local_debug":
+		// 兼容旧调试调用路径；正式网页调试会话走上面的设备公钥绑定，不依赖 debugProof。
 		debugIssued = true
 		s.logger.Info("issue login ticket accepted via local debug proof",
 			"account", shortHash(normalized), "ip", ip, "platform", platform)
+	default:
+		s.logger.Warn("issue login ticket rejected: attestation not verified",
+			"ip", ip, "platform", platform, "trust", trust,
+			"client_proof_ok", clientProofOK,
+			"debug_key_configured", strings.TrimSpace(s.cfg.LoginTicketDebugKey) != "",
+			"debug_nonce_len", len(strings.TrimSpace(debugNonce)),
+			"debug_proof_len", len(strings.TrimSpace(debugProof)))
+		return "", 0, 0, codeAppIntegrityRequired, "当前设备环境异常，请使用官方客户端后重试"
 	}
 
 	now := time.Now()
@@ -185,6 +250,28 @@ WHERE t.player_wxid = ? LIMIT 1`, account).Scan(&guuid, &storedPwd)
 		s.passwordIPLimiter.fail(clientFailKey, now)
 		s.logger.Warn("issue login ticket credential mismatch", "account", shortHash(normalized), "ip", ip)
 		return "", 0, 0, codeAccountOrPayPwdWrong, "账号或登录密码错误"
+	}
+
+	if bindEligible {
+		ok, newlyBound, bindErr := s.ensureAccountDeviceBinding(queryCtx, deviceSession, normalized)
+		if bindErr != nil {
+			s.logger.Warn("issue login ticket rejected: account device binding mismatch",
+				"account", shortHash(normalized), "ip", ip, "platform", platform,
+				"device", shortHash(clientKey), "error", bindErr)
+			return "", 0, 0, codeAppIntegrityRequired, "当前设备环境异常，请使用官方客户端后重试"
+		}
+		if !ok {
+			s.logger.Warn("issue login ticket rejected: account bound by another device",
+				"account", shortHash(normalized), "ip", ip, "platform", platform,
+				"device", shortHash(clientKey))
+			return "", 0, 0, codeAppIntegrityRequired, "设备已被其他设备绑定，请先解绑！"
+		}
+		if normalizedPlatform == "web" {
+			debugIssued = true
+		}
+		s.logger.Info("issue login ticket accepted via account device binding",
+			"account", shortHash(normalized), "ip", ip, "platform", platform,
+			"device", shortHash(clientKey), "newly_bound", newlyBound)
 	}
 
 	ticket, err := generateLoginTicket()

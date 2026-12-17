@@ -48,49 +48,6 @@ public final class QingRegBridge {
     private static native String nativeOpen(String frameHex);
     private static native void nativeReset();
     private static native boolean nativeReady();
-    private static native String nativeProof(String salt, String build, String platform, String deviceId,
-                                             String devicePub, String cnonce, String cpub);
-
-    /**
-     * JS 路径生成 hello.proof：构建密钥只在原生，脚本里没有密钥。
-     * 原文与服务端 CanonicalClientProof 一致：build|platform|deviceId|devicePub|cnonce|cpub。
-     */
-    public static String Proof(String salt, String build, String platform, String deviceId,
-                               String devicePub, String cnonce, String cpub) {
-        if (!libraryLoaded) return "";
-        try {
-            String value = nativeProof(salt, build, platform, deviceId, devicePub, cnonce, cpub);
-            return value == null ? "" : value;
-        } catch (Throwable error) {
-            android.util.Log.e("QingRegBridge", "proof failed", error);
-            return "";
-        }
-    }
-
-    private static final String PREF = "qing_reg_sw";
-    private static final String PREF_KEY = "device_key_pkcs8";
-
-    /** Keystore 不可用时的软件密钥（仍不可导出到 JS，只在本进程内签名）。 */
-    private static java.security.PrivateKey softwareKey() {
-        try {
-            android.content.SharedPreferences sp = applicationContext.getSharedPreferences(PREF, 0);
-            String stored = sp.getString(PREF_KEY, "");
-            java.security.KeyFactory factory = java.security.KeyFactory.getInstance("EC");
-            if (stored != null && !stored.isEmpty()) {
-                byte[] der = Base64.decode(stored, Base64.NO_WRAP);
-                return factory.generatePrivate(new java.security.spec.PKCS8EncodedKeySpec(der));
-            }
-            KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
-            generator.initialize(new ECGenParameterSpec("secp256r1"));
-            KeyPair pair = generator.generateKeyPair();
-            sp.edit().putString(PREF_KEY, Base64.encodeToString(pair.getPrivate().getEncoded(), Base64.NO_WRAP)).apply();
-            return pair.getPrivate();
-        } catch (Exception error) {
-            android.util.Log.e("QingRegBridge", "softwareKey failed", error);
-            return null;
-        }
-    }
-
     private static String signWith(java.security.PrivateKey key, String message) {
         try {
             Signature signature = Signature.getInstance("SHA256withECDSA");
@@ -117,10 +74,11 @@ public final class QingRegBridge {
                 return hardware;
             }
         } catch (Exception error) {
-            android.util.Log.e("QingRegBridge", "keystore sign failed, fallback", error);
+            // 生产鉴权只接受 AndroidKeyStore 设备密钥；禁止回退软件密钥，避免降级绕过硬件信任。
+            android.util.Log.e("QingRegBridge", "keystore sign failed", error);
+            return "";
         }
-        java.security.PrivateKey fallback = softwareKey();
-        return fallback == null ? "" : signWith(fallback, message);
+        return "";
     }
 
     /** 平台回调：安卓 Key Attestation。 */

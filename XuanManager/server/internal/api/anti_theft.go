@@ -16,19 +16,23 @@ import (
 var antiTheftMutationMu sync.Mutex
 
 type antiTheftAccountItem struct {
-	RegistrationID  int64      `json:"registrationId"`
-	PlayerID        string     `json:"playerId"`
-	LoginName       string     `json:"loginName"`
-	Name            string     `json:"name"`
-	Enabled         bool       `json:"enabled"`
-	DeviceMasked    string     `json:"deviceMasked"`
-	DevicePlatform  string     `json:"devicePlatform"`
-	DeviceVersion   int64      `json:"deviceVersion"`
-	BoundAt         *time.Time `json:"boundAt"`
-	BindingRevision int64      `json:"bindingRevision"`
-	RegistrationAt  string     `json:"registrationAt"`
-	LastLoginAt     *time.Time `json:"lastLoginAt"`
-	StateHealthy    bool       `json:"stateHealthy"`
+	RegistrationID      int64      `json:"registrationId"`
+	PlayerID            string     `json:"playerId"`
+	LoginName           string     `json:"loginName"`
+	Name                string     `json:"name"`
+	Enabled             bool       `json:"enabled"`
+	DeviceMasked        string     `json:"deviceMasked"`
+	DevicePlatform      string     `json:"devicePlatform"`
+	DeviceVersion       int64      `json:"deviceVersion"`
+	BoundAt             *time.Time `json:"boundAt"`
+	BindingRevision     int64      `json:"bindingRevision"`
+	RegistrationAt      string     `json:"registrationAt"`
+	LastLoginAt         *time.Time `json:"lastLoginAt"`
+	StateHealthy        bool       `json:"stateHealthy"`
+	PublicKeyBound      bool       `json:"publicKeyBound"`
+	PublicKeyPlatform   string     `json:"publicKeyPlatform"`
+	PublicKeyHashPrefix string     `json:"publicKeyHashPrefix"`
+	PublicKey           string     `json:"publicKey"`
 }
 
 type antiTheftUnbindRequest struct {
@@ -130,6 +134,7 @@ LIMIT ? OFFSET ?`, queryArgs...)
 		return
 	}
 	s.fillAntiTheftPlayerIDs(r.Context(), items)
+	s.fillAntiTheftPublicKeyBindings(r.Context(), items)
 	writeData(w, http.StatusOK, map[string]any{"items": items, "page": page, "pageSize": size, "total": total})
 }
 
@@ -183,6 +188,58 @@ ORDER BY id`, args...)
 	}
 	if err := rows.Err(); err != nil {
 		s.logger.Error("iterate anti theft player ids", "error", err)
+	}
+}
+
+// fillAntiTheftPublicKeyBindings 补充账号—设备公钥绑定状态。
+// 防盗号（KBE 明文设备 ID）与 XuanManager 公钥绑定是两套数据，后台解绑必须同时清理，
+// 列表同时展示，避免只解绑一侧导致仍被另一侧拦截或放行。
+func (s *Server) fillAntiTheftPublicKeyBindings(ctx context.Context, items []antiTheftAccountItem) {
+	if len(items) == 0 {
+		return
+	}
+	index := make(map[string][]int, len(items))
+	logins := make([]string, 0, len(items))
+	for i := range items {
+		account, ok := normalizeLoginTicketAccount(items[i].LoginName)
+		if !ok {
+			continue
+		}
+		if _, exists := index[account]; !exists {
+			logins = append(logins, account)
+		}
+		index[account] = append(index[account], i)
+	}
+	if len(logins) == 0 {
+		return
+	}
+	args := make([]any, len(logins))
+	for i, value := range logins {
+		args[i] = value
+	}
+	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(logins)), ",")
+	rows, err := s.db.QueryContext(ctx, `SELECT account, platform, LEFT(device_pub_hash, 12), COALESCE(device_pub, '')
+FROM mgr_account_device_binding WHERE account IN (`+placeholders+`)`, args...)
+	if err != nil {
+		s.logger.Warn("fill anti theft public key bindings failed", "error", err)
+		return
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var account, platform, hashPrefix, publicKey string
+		if err := rows.Scan(&account, &platform, &hashPrefix, &publicKey); err != nil {
+			s.logger.Warn("scan anti theft public key binding failed", "error", err)
+			return
+		}
+		for _, idx := range index[strings.ToLower(strings.TrimSpace(account))] {
+			items[idx].PublicKeyBound = true
+			items[idx].PublicKeyPlatform = platform
+			items[idx].PublicKeyHashPrefix = hashPrefix
+			items[idx].PublicKey = publicKey
+		}
+	}
+	if err := rows.Err(); err != nil {
+		s.logger.Warn("iterate anti theft public key bindings failed", "error", err)
 	}
 }
 
@@ -284,8 +341,15 @@ func (s *Server) handleUnbindAntiTheftAccount(w http.ResponseWriter, r *http.Req
 		writeError(w, http.StatusInternalServerError, "QUERY_ERROR", "读取玩家防盗号状态失败")
 		return
 	}
-	if !before.Enabled {
-		writeError(w, http.StatusConflict, "ANTI_THEFT_NOT_ENABLED", "该玩家当前没有开启防盗号")
+	account, accountOK := normalizeLoginTicketAccount(before.LoginName)
+	pubBefore, pubFound, err := s.getAccountDeviceBinding(ctx, account)
+	if err != nil {
+		s.logger.Error("read public key binding before anti theft unbind", "error", err, "playerId", playerID)
+		writeError(w, http.StatusInternalServerError, "QUERY_ERROR", "读取账号设备公钥绑定失败")
+		return
+	}
+	if !before.Enabled && !pubFound {
+		writeError(w, http.StatusConflict, "ANTI_THEFT_NOT_ENABLED", "该玩家当前没有开启防盗号，也没有设备公钥绑定")
 		return
 	}
 
@@ -293,38 +357,72 @@ func (s *Server) handleUnbindAntiTheftAccount(w http.ResponseWriter, r *http.Req
 	auditRequest := map[string]any{
 		"playerId": playerID, "loginName": before.LoginName,
 		"reasonCode": reasonCode, "reason": reason, "requestId": requestID,
+		"publicKeyBound": pubFound,
 	}
-	commandErr := s.requestAntiTheftUnbind(ctx, playerID, before.LoginName, reasonCode, requestID)
-	// 2026-11-09：游戏服实际没有实现「异步_解除_玩家_防盗号绑定」——
-	// 拿一个随手编的命令名去问，返回的正是同一个 769 + 空结果，命令名根本不进分发。
-	// 客服点解绑永远失败，所以命令不可用时降级为直接改营销表（离线玩家下次登录即按新状态校验；
-	// 在线 Account 的内存属性同步不了，需玩家重新登录）。
 	usedDirectWrite := false
-	if commandErr != nil {
-		if fallbackErr := s.directUnbindAntiTheft(ctx, playerID, before.LoginName); fallbackErr != nil {
-			s.logger.Error("unbind anti theft account", "error", commandErr, "fallbackError", fallbackErr, "playerId", playerID, "requestId", requestID)
-			s.audit(ctx, &p, "game.anti_theft.unbind", "game_player", playerID, auditRequest, before, nil, 502, "KB 未接受防盗号解绑操作", clientIP(r))
-			writeError(w, http.StatusBadGateway, "ANTI_THEFT_UNBIND_FAILED", "KB 服务未接受解绑操作，请稍后重试")
+	after := before
+	if before.Enabled {
+		commandErr := s.requestAntiTheftUnbind(ctx, playerID, before.LoginName, reasonCode, requestID)
+		// 2026-11-09：游戏服未实现「异步_解除_玩家_防盗号绑定」，命令不可用时降级为直接改营销表。
+		if commandErr != nil {
+			if fallbackErr := s.directUnbindAntiTheft(ctx, playerID, before.LoginName); fallbackErr != nil {
+				s.logger.Error("unbind anti theft account", "error", commandErr, "fallbackError", fallbackErr, "playerId", playerID, "requestId", requestID)
+				s.audit(ctx, &p, "game.anti_theft.unbind", "game_player", playerID, auditRequest, before, nil, 502, "KB 未接受防盗号解绑操作", clientIP(r))
+				writeError(w, http.StatusBadGateway, "ANTI_THEFT_UNBIND_FAILED", "KB 服务未接受解绑操作，请稍后重试")
+				return
+			}
+			usedDirectWrite = true
+			s.logger.Warn("unbind anti theft via direct write", "commandError", commandErr, "playerId", playerID, "requestId", requestID)
+		}
+		after, err = s.waitForAntiTheftUnbound(ctx, playerID)
+		if err != nil {
+			s.logger.Error("verify anti theft unbind", "error", err, "playerId", playerID, "requestId", requestID)
+			s.audit(ctx, &p, "game.anti_theft.unbind", "game_player", playerID, auditRequest, before, nil, 500, "解绑已提交但回读校验失败", clientIP(r))
+			writeError(w, http.StatusInternalServerError, "ANTI_THEFT_UNBIND_VERIFY_FAILED", "解绑已提交，但未能确认最终状态，请刷新后人工核对")
 			return
 		}
-		usedDirectWrite = true
-		s.logger.Warn("unbind anti theft via direct write", "commandError", commandErr, "playerId", playerID, "requestId", requestID)
 	}
-	after, err := s.waitForAntiTheftUnbound(ctx, playerID)
-	if err != nil {
-		s.logger.Error("verify anti theft unbind", "error", err, "playerId", playerID, "requestId", requestID)
-		s.audit(ctx, &p, "game.anti_theft.unbind", "game_player", playerID, auditRequest, before, nil, 500, "解绑已提交但回读校验失败", clientIP(r))
-		writeError(w, http.StatusInternalServerError, "ANTI_THEFT_UNBIND_VERIFY_FAILED", "解绑已提交，但未能确认最终状态，请刷新后人工核对")
-		return
+
+	// 统一解绑：防盗号明文设备 ID 与 XuanManager 公钥绑定必须同时清除，避免只清一侧。
+	pubCleared := false
+	if accountOK && (pubFound || before.Enabled) {
+		_, pubCleared, err = s.deleteAccountDeviceBinding(ctx, account)
+		if err != nil {
+			s.logger.Error("clear public key binding after anti theft unbind", "error", err, "playerId", playerID)
+			s.audit(ctx, &p, "game.anti_theft.unbind", "game_player", playerID, auditRequest, before, after, 500, "防盗号设备 ID 已处理，但公钥绑定清理失败", clientIP(r))
+			writeError(w, http.StatusInternalServerError, "ANTI_THEFT_UNBIND_PARTIAL_FAILED", "防盗号设备 ID 已解除，但设备公钥绑定清理失败，请重试")
+			return
+		}
+		if _, stillFound, readErr := s.getAccountDeviceBinding(ctx, account); readErr != nil || stillFound {
+			s.logger.Error("verify public key binding cleared", "error", readErr, "stillFound", stillFound, "playerId", playerID)
+			writeError(w, http.StatusInternalServerError, "ANTI_THEFT_UNBIND_VERIFY_FAILED", "设备公钥绑定未能确认清除，请刷新后人工核对")
+			return
+		}
 	}
-	detail := "防盗号绑定已解除并完成回读校验"
+	if !before.Enabled {
+		// 只有公钥绑定、防盗号本来关闭时，也清理 KBE 残留设备字段，保持两边一致。
+		if _, clearErr := s.clearAntiTheftDeviceByLogin(ctx, before.LoginName); clearErr != nil {
+			s.logger.Warn("clear residual anti theft device fields", "error", clearErr, "playerId", playerID)
+		}
+	}
+
+	detail := "防盗号绑定与账号设备公钥绑定已解除并完成回读校验"
 	message := fmt.Sprintf("玩家 %s 的防盗号绑定已解除", playerID)
-	if usedDirectWrite {
-		detail = "游戏服未实现解绑命令，后台直接改库解除并完成回读校验"
-		message = fmt.Sprintf("玩家 %s 的防盗号绑定已解除（游戏服未提供解绑命令，本次由后台直接改库；玩家如在线需重新登录才生效）", playerID)
+	if pubFound || pubCleared {
+		message = fmt.Sprintf("玩家 %s 的防盗号绑定与设备公钥绑定已解除", playerID)
 	}
-	s.audit(ctx, &p, "game.anti_theft.unbind", "game_player", playerID, auditRequest, before, after, 0, detail, clientIP(r))
-	writeData(w, http.StatusOK, map[string]any{"account": after, "message": message})
+	if usedDirectWrite {
+		detail = "游戏服未实现解绑命令，后台直接改库解除防盗号设备 ID 并同步清除公钥绑定，已完成回读校验"
+		message = fmt.Sprintf("玩家 %s 的防盗号绑定与设备公钥绑定已解除（本次由后台直接改库；玩家如在线需重新登录才生效）", playerID)
+	}
+	s.audit(ctx, &p, "game.anti_theft.unbind", "game_player", playerID, auditRequest, map[string]any{
+		"antiTheft": before, "publicKeyBinding": pubBefore,
+	}, map[string]any{
+		"antiTheft": after, "publicKeyBindingCleared": pubCleared,
+	}, 0, detail, clientIP(r))
+	writeData(w, http.StatusOK, map[string]any{
+		"account": after, "message": message, "publicKeyBindingCleared": pubCleared,
+	})
 }
 
 // directUnbindAntiTheft 照 KB 文档第 9 节的解绑语义直接改营销表。

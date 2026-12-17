@@ -220,7 +220,8 @@ func (s *Server) handlePasswordWS(w http.ResponseWriter, r *http.Request) {
 			s.writePasswordWSError(conn, session, codeBadParameters, "参数格式错误")
 			return
 		}
-		ticket, expiresAt, ttlSeconds, ticketCode, ticketMessage := s.issueLoginTicketCore(ctx, account, payload.LoginPwd, clientIP(r), clientKey, session.Trust(), session.Platform(), session.ClientProofOK(), payload.DebugNonce, payload.DebugProof)
+		// 兼容旧取票入口（28802 pwd-ws）：与 28806 一样走先验密码、再校验 iOS 设备绑定的核心。
+		ticket, expiresAt, ttlSeconds, ticketCode, ticketMessage := s.issueLoginTicketCoreWithDeviceBinding(ctx, account, payload.LoginPwd, clientIP(r), session, payload.DebugNonce, payload.DebugProof)
 		code, message = ticketCode, ticketMessage
 		if code == codePasswordOK {
 			resultData = map[string]any{

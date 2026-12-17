@@ -12,15 +12,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSString *)ack:(NSString *)ackJson account:(NSString *)account;
 + (NSString *)seal:(NSString *)plainJson;
 + (NSString *)open:(NSString *)frameHex;
-+ (NSString *)proof:(NSString *)salt
-              build:(NSString *)build
-           platform:(NSString *)platform
-           deviceId:(NSString *)deviceId
-          devicePub:(NSString *)devicePub
-             cnonce:(NSString *)cnonce
-               cpub:(NSString *)cpub;
 + (void)resetSession;
-+ (NSNumber *)ready;
 
 @end
 

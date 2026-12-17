@@ -126,3 +126,40 @@ func TestLoginTicketDebugProof(t *testing.T) {
 		t.Fatalf("expected integrity rejection, got code=%d ticket=%q", code, ticket)
 	}
 }
+
+func TestLoginTicketIntegrityModeNativeDeviceBinding(t *testing.T) {
+	s := &Server{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	if got := s.loginTicketIntegrityMode("ios", 0, true, "k00000a", "", ""); got != "rejected" {
+		t.Fatalf("static client proof alone must not authorize ios, got %q", got)
+	}
+	if got := s.loginTicketIntegrityModeWithDevice("ios", 0, true, true, "k00000a", "", ""); got != "native_device_bound" {
+		t.Fatalf("ios with bound Secure Enclave device should be allowed, got %q", got)
+	}
+	if got := s.loginTicketIntegrityModeWithDevice("iOS", 0, true, true, "k00000a", "", ""); got != "native_device_bound" {
+		t.Fatalf("ios platform matching should be case-insensitive, got %q", got)
+	}
+	if got := s.loginTicketIntegrityModeWithDevice("ios", 0, false, true, "k00000a", "", ""); got != "native_device_bound" {
+		t.Fatalf("ios device binding should not depend on static client proof, got %q", got)
+	}
+	if got := s.loginTicketIntegrityModeWithDevice("web", 0, false, true, "k00000a", "", ""); got != "web_debug_bound" {
+		t.Fatalf("web debug device binding should not depend on static/debug proof, got %q", got)
+	}
+	for _, tc := range []struct {
+		platform    string
+		trust       int
+		clientProof bool
+		want        string
+	}{
+		{"ios", 0, false, "rejected"},
+		{"android", 0, true, "rejected"},
+		{"android", 0, false, "rejected"},
+		{"web", 0, true, "rejected"},
+		{"worker", 0, true, "rejected"},
+		{"ios", 2, false, "attested"},
+		{"android", 3, false, "attested"},
+	} {
+		if got := s.loginTicketIntegrityMode(tc.platform, tc.trust, tc.clientProof, "k00000a", "", ""); got != tc.want {
+			t.Fatalf("platform=%s trust=%d proof=%v: got %q want %q", tc.platform, tc.trust, tc.clientProof, got, tc.want)
+		}
+	}
+}

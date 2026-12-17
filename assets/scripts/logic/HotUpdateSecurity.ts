@@ -18,6 +18,8 @@ const IOS_HOT_UPDATE_GUARD = "QingHotUpdateGuard";
 export interface HotUpdateSignatures {
     manifestSignature: string;
     versionSignature: string;
+    /** 远端 version.manifest 原始内容（缓存用于引擎清理临时文件后复核签名）。 */
+    versionManifestText: string;
     remoteManifestUrl: string;
     remoteVersionUrl: string;
 }
@@ -125,14 +127,17 @@ export function fetchRemoteSignatures(localManifestPath: string, timeoutMs: numb
         Promise.all([
             fetchText(remoteManifestUrl + ".sig", timeoutMs),
             fetchText(remoteVersionUrl + ".sig", timeoutMs),
+            fetchText(remoteVersionUrl, timeoutMs),
         ]).then((values) => {
             const manifestSig = String(values[0] || "").trim();
             const versionSig = String(values[1] || "").trim();
-            if (!manifestSig || !versionSig) {
+            const versionManifestText = String(values[2] || "");
+            if (!manifestSig || !versionSig || !versionManifestText.trim()) {
                 reject(new Error("empty signature"));
                 return;
             }
-            resolve({ manifestSignature: manifestSig, versionSignature: versionSig, remoteManifestUrl, remoteVersionUrl });
+            resolve({ manifestSignature: manifestSig, versionSignature: versionSig,
+                versionManifestText: versionManifestText, remoteManifestUrl, remoteVersionUrl });
         }).catch((error) => reject(error));
     });
 }

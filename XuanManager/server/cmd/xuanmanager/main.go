@@ -72,9 +72,10 @@ func main() {
 	go api.RunRegistrationJanitor(workerCtx, db, logger)
 	// KBE 登录票据过期行清理（启动先跑一次，之后每 10 分钟检查）。
 	go api.RunLoginTicketJanitor(workerCtx, db, logger)
+	sharedPasswordLimiters := api.NewSharedPasswordLimiters()
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           api.NewWithGameDB(db, gameDB, cfg, logger),
+		Handler:           api.NewWithGameDB(db, gameDB, cfg, logger, sharedPasswordLimiters),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -88,7 +89,7 @@ func main() {
 	if cfg.RegistrationAddr != "" {
 		regServer = &http.Server{
 			Addr:              cfg.RegistrationAddr,
-			Handler:           api.NewRegistrationOnly(db, gameDB, cfg, logger),
+			Handler:           api.NewRegistrationOnly(db, gameDB, cfg, logger, sharedPasswordLimiters),
 			ReadHeaderTimeout: 5 * time.Second,
 			// 注册安全通道是 WebSocket：握手后由 handler 自己设置读写 deadline，
 			// 这里放宽到能覆盖一次 PoW + 落库，避免低端机被服务端超时误杀。
@@ -110,7 +111,7 @@ func main() {
 	if cfg.LoginTicketAddr != "" {
 		ticketServer = &http.Server{
 			Addr:              cfg.LoginTicketAddr,
-			Handler:           api.NewLoginTicketOnly(db, gameDB, cfg, logger),
+			Handler:           api.NewLoginTicketOnly(db, gameDB, cfg, logger, sharedPasswordLimiters),
 			ReadHeaderTimeout: 5 * time.Second,
 			ReadTimeout:       30 * time.Second,
 			WriteTimeout:      60 * time.Second,

@@ -1,8 +1,7 @@
 // qing 注册安全核心实现。
 //
-// 说明：文件里不出现明文算法名/常量；CLIENT_SECRET 由构建脚本注入为
-// QING_CLIENT_SECRET 宏（十六进制）。没有 secret 时 has_secret 返回 0，
-// 服务端会拒绝，避免"编译漏注入"静默上线。
+// 说明：发布构建不再包含静态 CLIENT_SECRET，也不再用它生成 proof；
+// 本文件的旧静态证明入口保留为空实现，真实认证走硬件设备签名。
 #include "qing_reg_core.h"
 
 #include <cstring>
@@ -11,29 +10,16 @@
 
 #include "qing_reg_crypto.h"
 
-#include "qing_reg_secret.h"
 
 namespace {
 // 运行时还原构建密钥。
 // 存储形态：4 个打包整数 + 每字节独立掩码（再异或 0x5A 存）+ 位旋转 + 减基值，
 // 还原后与滚动校验值比对；任何一步不符就返回空，避免「混淆写错但静默上线」。
 std::vector<uint8_t> qing_build_secret() {
-    std::vector<uint8_t> out(QS_SECRET_LEN, 0);
-    unsigned sum = 0;
-    for (int i = 0; i < QS_SECRET_LEN; ++i) {
-        uint8_t packed = uint8_t((QS_WORD[i >> 3] >> ((i & 7) * 8)) & 0xff);
-        // QS_MASK 存的已经是「每字节掩码 ^ 0x5A」，这里直接用，不能再异或一次。
-        uint8_t v = uint8_t(packed ^ QS_MASK[i]);
-        v = uint8_t((v << 3) | (v >> 5));                     // rotl3
-        v = uint8_t(v - uint8_t(QS_SUB_BASE + i));
-        out[i] = v;
-        sum = (sum * 131u + v) & 0xff;
-    }
-    if (sum != QS_CHECK_SUM) {
-        qing_secure_zero(out.data(), out.size());
-        return std::vector<uint8_t>();
-    }
-    return out;
+    // 发布包不再编译或还原任何静态构建密钥。
+    // 旧的原生静态 proof 协议已退役：硬件设备密钥签名 + Key Attestation /
+    // iOS 账号设备绑定由 JS 安全通道调用平台硬件签名接口完成。
+    return std::vector<uint8_t>();
 }
 }  // namespace
 
@@ -99,16 +85,6 @@ int qing_reg_has_secret(void) {
     return ok;
 }
 
-int qing_reg_proof_hmac(const char *transcript, uint8_t out[32]) {
-    if (!transcript || !out) return -1;
-    std::vector<uint8_t> secret = qing_build_secret();
-    if (secret.size() < 32) return -2;
-    qing_hmac_sha256(secret.data(), secret.size(),
-                     reinterpret_cast<const uint8_t *>(transcript),
-                     std::strlen(transcript), out);
-    qing_secure_zero(secret.data(), secret.size());
-    return 0;
-}
 
 void qing_reg_reset(void) {
     if (g_state.key.size() > 0) {

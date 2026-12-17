@@ -295,6 +295,10 @@ export default class panelMain extends UIPanelViewBase {
     // autoBinding 标记当前这次绑定是系统自动发起的，失败/超时都不弹窗打扰玩家。
     private antiTheftAutoBindTried:boolean = false;
     private antiTheftAutoBinding:boolean = false;
+    private antiTheftAutoBindAttempts:number = 0;
+    private antiTheftAutoBindPollHandler = ()=>{
+        this.TryAutoBindAntiTheft();
+    };
     private antiTheftTimeoutHandler = ()=>{
         if(!this.antiTheftBusy)
             return;
@@ -328,13 +332,14 @@ export default class panelMain extends UIPanelViewBase {
         KBEngine.Event.register("set_anti_theft_on", this, "set_anti_theft_on");
         KBEngine.Event.register("set_playcount_count", this, "set_playcount_count");
         KBEngine.Event.register("onAccountCommand", this, "onAccountCommand");
+        KBEngine.Event.register("onLoginSuccessfully", this, "OnMainLoginSuccessfully");
 
         this.antiTheftToggle = Tool.GetChild(this.node,"设置/列表/item/防盗号/防盗号开关").getComponent(cc.Toggle);
         this.antiTheftStatus = Tool.GetChild(this.node,"设置/列表/item/防盗号状态").getComponent(cc.Label);
         DeviceIdentityManager.getInstance().prepare();
         // 登录后自动绑定当前设备。延迟一点，避开进大厅那一刻的批量请求；
-        // 只在本面板加载时跑一次（即一次登录一次），换设备要先在旧设备设置里解绑。
-        this.scheduleOnce(()=>this.TryAutoBindAntiTheft(),1.5);
+        // 账号/设备标识可能比大厅面板晚就绪，未就绪时短间隔重试，避免一次早退后整次登录都不绑定。
+        this.ScheduleAntiTheftAutoBind(1.5);
 
         
         
@@ -2721,31 +2726,103 @@ export default class panelMain extends UIPanelViewBase {
         });
     }
 
+    private ScheduleAntiTheftAutoBind(delay:number)
+    {
+        if(this.antiTheftAutoBindTried || this.antiTheftBusy)
+            return;
+        this.unschedule(this.antiTheftAutoBindPollHandler);
+        this.scheduleOnce(this.antiTheftAutoBindPollHandler,delay);
+    }
+
+    private RetryAntiTheftAutoBind()
+    {
+        // 账号实体、设备标识或面板初始化存在异步时序，最多重试约 15 秒；
+        // 超过上限就放弃本次登录，等下次登录再试，不打扰玩家。
+        if(this.antiTheftAutoBindAttempts >= 30)
+            return;
+        this.antiTheftAutoBindAttempts++;
+        this.ScheduleAntiTheftAutoBind(0.5);
+    }
+
+    public OnMainLoginSuccessfully()
+    {
+        // panelMain 复用/非首次登录时重置本次登录的自动绑定状态。
+        this.unschedule(this.antiTheftTimeoutHandler);
+        this.unschedule(this.antiTheftAutoBindPollHandler);
+        this.antiTheftAutoBindTried = false;
+        this.antiTheftAutoBindAttempts = 0;
+        GameDataManager.getInstance().antiTheftAutoBindDoneThisLogin = false;
+        this.antiTheftBusy = false;
+        this.antiTheftRequestId = "";
+        this.antiTheftAutoBinding = false;
+        this.ScheduleAntiTheftAutoBind(1.5);
+    }
+
     /**
      * 登录后自动把当前设备绑成该账号的防盗号设备（玩家不需要任何操作）。
      *
      * 规则：
      * - 已绑定（anti_theft_on=1）直接跳过，不会覆盖原绑定；
      * - 一次登录只尝试一次，失败不弹窗、不打断玩家，下次登录会重新尝试；
-     * - 设备标识拿不到或不能稳定保存（浏览器隐私模式等）时不绑，避免把自己锁在门外。
+     * - 账号/设备标识晚就绪时短暂重试；浏览器调试只要求设备标识可用（可用 localStorage/IndexedDB 任一持久化）。
      * 换设备要换绑时，先在旧设备的「设置 → 防盗号」里关闭，再在新设备登录即自动绑定。
      */
     private TryAutoBindAntiTheft()
     {
         if(this.antiTheftAutoBindTried || this.antiTheftBusy)
             return;
-        if(GameDataManager.getAccount() == null || this.IsAntiTheftEnabled())
+        if(GameDataManager.getInstance().antiTheftAutoBindDoneThisLogin)
+        {
+            this.antiTheftAutoBindTried = true;
             return;
-        this.antiTheftAutoBindTried = true;
+        }
+        const account:any = GameDataManager.getAccount();
+        if(account == null)
+        {
+            this.RetryAntiTheftAutoBind();
+            return;
+        }
         DeviceIdentityManager.getInstance().prepare().then((identity)=>{
-            if(!cc.isValid(this.node) || this.antiTheftBusy || this.IsAntiTheftEnabled())
+            if(!cc.isValid(this.node) || this.antiTheftBusy)
                 return;
-            if(!identity.available || !identity.persistent)
+            // Android/iOS 必须拿到稳定原生设备 ID；网页调试用浏览器随机持久化设备 ID，两个存储任一个可用即可。
+            if(!identity.available || (identity.platform !== "web" && !identity.persistent))
+            {
+                Debug.Log("[防盗号] 自动绑定等待设备标识就绪: platform=" + identity.platform +
+                    " available=" + identity.available + " persistent=" + identity.persistent);
+                this.RetryAntiTheftAutoBind();
                 return;
+            }
+            const current:any = GameDataManager.getAccount();
+            if(current == null || typeof current.reqAccountCommand !== "function")
+            {
+                this.RetryAntiTheftAutoBind();
+                return;
+            }
+            this.antiTheftAutoBindTried = true;
             this.antiTheftAutoBinding = true;
-            this.SendAntiTheftSetting(true,identity.deviceId,identity.platform,identity.version);
+            GameDataManager.getInstance().antiTheftAutoBindDoneThisLogin = true;
+            Debug.Log("[防盗号] 登录后自动绑定当前设备: platform=" + identity.platform +
+                " clientAntiTheftOn=" + String(current.anti_theft_on));
+            try
+            {
+                // 每次登录只发送一次（由 antiTheftAutoBindDoneThisLogin 跨面板实例保证）：
+                // 已绑定同设备 KBE 幂等成功、不同设备拒绝，不会覆盖已有绑定；进出大厅/牌桌不重复发送。
+                this.SendAntiTheftSetting(true,identity.deviceId,identity.platform,identity.version);
+            }
+            catch(error)
+            {
+                this.antiTheftAutoBindTried = false;
+                this.antiTheftAutoBinding = false;
+                GameDataManager.getInstance().antiTheftAutoBindDoneThisLogin = false;
+                this.RetryAntiTheftAutoBind();
+            }
         }).catch(()=>{
+            this.antiTheftAutoBindTried = false;
+            this.antiTheftAutoBinding = false;
+            GameDataManager.getInstance().antiTheftAutoBindDoneThisLogin = false;
             // 自动绑定失败不做任何提示，设置页保持「未开启」，下次登录再试。
+            this.RetryAntiTheftAutoBind();
         });
     }
 

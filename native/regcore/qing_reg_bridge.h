@@ -27,10 +27,7 @@ void qing_bridge_reset(void);
 // 构建 secret 是否已注入。
 int qing_bridge_ready(void);
 
-// 用构建密钥算客户端证明（HMAC-SHA256），返回 base64；secret 不出原生。
-// 供 JS 路径在 hello 里带 proof，避免把密钥拷进脚本。
-char *qing_bridge_proof(const char *salt, const char *build, const char *platform, const char *device_id,
-                        const char *device_pub_b64, const char *cnonce, const char *cpub_b64);
+// 旧静态 proof 已退役；设备签名由平台桥接直接提供。
 
 void qing_bridge_free(char *value);
 

@@ -38,6 +38,17 @@ IOS_TARGETS = [
 ]
 
 IOS_FILES = ["QingGatewayBridge.h", "QingGatewayBridge.mm"]
+# iOS 工程同样编译 native/gateway 的平台无关源码（不含 Android 的 qing_gateway_jni.cpp）。
+IOS_SHARED_GATEWAY_FILES = [
+    "qing_gateway_curve25519.c",
+    "qing_gateway_curve25519.h",
+    "qing_gateway_table.c",
+    "qing_gateway_table.h",
+    "qing_gateway_noise.cpp",
+    "qing_gateway_noise.h",
+    "qing_gateway_bridge.cpp",
+    "qing_gateway_bridge.h",
+]
 
 
 def copy_dir_files(src_dir, dst_dir, write, patterns=None):
@@ -51,6 +62,25 @@ def copy_dir_files(src_dir, dst_dir, write, patterns=None):
             continue
         src = os.path.join(src_dir, name)
         if not os.path.isfile(src):
+            continue
+        dst = os.path.join(dst_dir, name)
+        if write:
+            shutil.copy2(src, dst)
+        count += 1
+    print(("已同步 " if write else "将同步 ") + dst_dir + " (%d 文件)" % count)
+    return count
+
+
+def copy_named_files(src_dir, dst_dir, names, write):
+    if not os.path.isdir(src_dir):
+        print("SKIP 源目录不存在:", src_dir)
+        return 0
+    os.makedirs(dst_dir, exist_ok=True)
+    count = 0
+    for name in names:
+        src = os.path.join(src_dir, name)
+        if not os.path.isfile(src):
+            print("WARN 源文件不存在:", src)
             continue
         dst = os.path.join(dst_dir, name)
         if write:
@@ -77,7 +107,9 @@ def main():
         total += 1
 
     for rel in IOS_TARGETS:
-        total += copy_dir_files(IOS_SRC_DIR, os.path.join(ROOT, rel), write)
+        dst_dir = os.path.join(ROOT, rel)
+        total += copy_named_files(IOS_SRC_DIR, dst_dir, IOS_FILES, write)
+        total += copy_named_files(GATEWAY_SRC, dst_dir, IOS_SHARED_GATEWAY_FILES, write)
 
     print()
     print("共 %d 项" % total + ("（已写入）" if write else "（未写入；加 --write 生效）"))

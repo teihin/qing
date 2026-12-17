@@ -4,6 +4,7 @@ import { Button, EmptyState, formatDate, LoadingBlock, Modal, PageHeader, submit
 import { useQueryRefresh } from "../queryRefresh";
 import { formatBeijingDateTime } from "../time";
 import type { BannedPlayerItem, BannedPlayersResponse, PlayerBanHistoryResponse } from "../types";
+import LoginRateLimitsPanel from "./LoginRateLimitsPanel";
 
 const defaultReason = "你的账号已被暂停使用！";
 
@@ -95,7 +96,9 @@ export default function BansPage({ can, notify }: {
 
   return (
     <div className="page-stack">
-      <PageHeader eyebrow="ACCOUNT ACCESS CONTROL" title="封号管理" description="按游戏玩家 ID 封禁账号，查看当前封号，并追溯每次封号与解封记录。" actions={<span className="configuration-status is-live"><i />游戏账号实时状态</span>} />
+      <PageHeader eyebrow="ACCOUNT ACCESS CONTROL" title="封号管理" description="按游戏玩家 ID 封禁账号，查看当前封号，并追溯每次封号与解封记录；同时查看临时登录限流封禁。" actions={<span className="configuration-status is-live"><i />游戏账号实时状态</span>} />
+
+      <LoginRateLimitsPanel can={can} notify={notify} />
 
       <section className="panel ban-create-panel">
         <div className="ban-create-intro">

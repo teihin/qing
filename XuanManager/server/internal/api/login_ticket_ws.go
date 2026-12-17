@@ -12,8 +12,8 @@ import (
 )
 
 // handleLoginTicketWS 是登录取票专用安全通道：握手与 pwd-ws 完全一致
-// （设备签名 + 构建密钥 proof + Android Key Attestation / localhost web 调试 proof），
-// 但使用独立的握手令牌桶、并发闸门与更短的握手超时，不挤占改密/客服票据。
+// （设备签名 + Android Key Attestation / iOS Secure Enclave 设备绑定 / localhost web 调试证明），
+// 使用独立的握手令牌桶、并发闸门与更短的握手超时，不挤占改密/客服票据。
 func (s *Server) handleLoginTicketWS(w http.ResponseWriter, r *http.Request) {
 	if s.regSigner == nil {
 		http.NotFound(w, r)
@@ -139,11 +139,12 @@ func (s *Server) handleLoginTicketWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// iOS 不再信任静态 client proof：由 issueLoginTicketCoreWithDeviceBinding 先校验密码，
+	// 密码通过后再校验/首次登记本账号的 Secure Enclave 设备公钥绑定；错误密码不会抢绑设备。
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
-	ticket, expiresAt, ttlSeconds, code, message := s.issueLoginTicketCore(ctx, account, payload.LoginPwd,
-		clientIP(r), clientKey, session.Trust(), session.Platform(), session.ClientProofOK(),
-		payload.DebugNonce, payload.DebugProof)
+	ticket, expiresAt, ttlSeconds, code, message := s.issueLoginTicketCoreWithDeviceBinding(ctx, account, payload.LoginPwd,
+		clientIP(r), session, payload.DebugNonce, payload.DebugProof)
 	if code != codePasswordOK {
 		s.writePasswordWSError(conn, session, code, message)
 		return
@@ -166,6 +167,8 @@ func (s *Server) handleLoginTicketWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = conn.WriteBinary(sealed)
+	// debug 仅指 localhost 网页调试签发；iOS 设备绑定走正常 Secure Enclave 设备证明，不是调试放行。
+	debugMode := session.Trust() < 2 && strings.EqualFold(session.Platform(), "web")
 	s.logger.Info("login ticket ws issued", "remote", clientIP(r), "platform", session.Platform(),
-		"account", shortHash(normalized), "debug", session.Trust() < 2)
+		"account", shortHash(normalized), "debug", debugMode)
 }

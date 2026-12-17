@@ -132,3 +132,200 @@ TS 语法（transpileModule）PasswordSecureClient.ts / GameDataManager.ts  语�
 - 扫描 APK 与 8.0.41 ZIP：`GatewayNoiseNK/GatewayX25519/GatewaySocket:[/RegDebugSecret[/LoginTicketDebugKey[/GATEWAY_*/__REG_DEBUG_SECRET__/xuan-login-ticket-debug-v1/getDebugBuildSecret/getLoginTicketDebugKey/computeLoginTicketDebugProof/debugNonce/debugProof` 均为 0；仅保留中性壳名 `setupGatewaySocket`/`LocalFallback` 等与原生网关/签名桥标识，以及历史 `Tool` 旧链接口令。旧本地 `8.0.39/8.0.40` 目录/ZIP 是修复前产物，仍含旧网页调试代码，不应再上传。
 
 按 AGENTS.md：用户本次未明确要求提交/推送，**未执行 git commit/push**。工作区同时存在别的任务的未提交改动（Android Attestation 等），本次未触碰或回退那些改动；本任务修改/新增的文件为：上文服务端 6 个文件、客户端 2 个 TS 文件、rebuild 产出的 `assets/resources/{project,version}.manifest`（生成器更新）、`.hot-update-config.json`（本机配置）与本交接文档。
+
+## 补充：iOS 客户端证明取票放行（2026-12-17 17:53）
+
+- 线上日志确认 iOS 取票被拒根因：`issue login ticket rejected: attestation not verified`，`platform=ios trust=0 client_proof_ok=true`；登录票据未签发导致 KBE 返回 `SERVER_ERR_OP_FAILED datas(97/101)`。
+- XuanManager `login_ticket.go` 新增 `loginTicketIntegrityMode`：`trust>=2`（Android Key Attestation）保持；`platform=ios && clientProofOK` 允许签发（日志 `issue login ticket accepted via ios client proof`）；localhost web 调试双证明保持原条件；android/web/worker 其他 `trust<2` 仍拒绝。
+- 新增单测覆盖 iOS proof 放行、iOS 缺 proof 拒绝、Android `trust=0` 拒绝、大小写平台；`go test ./...` 通过。
+- 新二进制已部署：备份 `bin/xuanmanager.bak-iosproof-20261217-175257`，pid 30076，8891/28806 health=200。线上日志 17:53:00 与 17:53:26 已出现 `issue login ticket accepted via ios client proof` + `login ticket issued ... platform=ios trust=0 debug=false`（账号 a000001）。KBE 消费状态待客户端继续登录回归确认。
+- 安全边界：iOS 该路径是应用层原生构建密钥证明，不是 App Attest/硬件证明；仍要求正确密码、安全通道握手、设备签名和一次性票据。KBE 未改动。
+
+## 补充：取票失败停止自动重试并弹窗（2026-12-17 18:00）
+
+- 现象：iOS 注册成功但登录密码不一致时，取票返回“账号或登录密码错误”；旧 GameDataManager.loginGame 忽略取票失败继续向 KBE 发无票登录，KBE 返回泛化 SERVER_ERR_OP_FAILED，onLoginFailed 将其当可重试错误每 3 秒重试，直到取票限流。
+- 修复 assets/scripts/GameDataManager.ts：requestLoginTicket 返回 {ok,ticket,code,message}；取票失败不再发 KBE 登录，调用 stopLoginOnTicketFailure 关闭 panelLoading、按错误码弹 panelMsgView，并设置 _loginTicketStopped 阻断 loginDelay/重连；手动重新登录会复位该标记。密码错误沿用本机 5 次/10 分钟锁定与“连接异常了，稍事休息”，限流/设备环境/网络错误显示对应文案。
+- GameDataManager.ts TypeScript 转译检查 0 诊断；需重新生成热更新后客户端生效（本次未构建/上传）。
+
+## 补充：后台临时限流封禁列表与手动解除（2026-12-17 18:06）
+
+- 后台「封号管理」页新增「临时限流封禁」面板（复用 game.ban.view / game.ban.remove 权限）：列出 passwordAccountLimiter/passwordIPLimiter 内存中当前锁定的账号/设备条目，显示来源（登录取票/客服票据/改密等）、对象、失败次数、封禁时间、预计解除时间、实时剩余秒数倒计时；支持确认后手动解除并写审计日志 game.rate_limit.unlock。
+- 后端新增 password_rate_limit_admin.go：GET /api/game/bans/rate-limits、POST /api/game/bans/rate-limits/unlock；仅列出当前已锁定的失败限流，不包含 2 秒恢复的令牌桶瞬时频率限制，也不改变永久游戏封号列表。锁是内存态，重启清空。
+- 已部署：XuanManager 新二进制 PID 31827（备份 bin/xuanmanager.bak-rateadmin-20261217-180612），8891 health=200，未登录访问新接口 401；后台前端新构建已发布 web（旧目录备份 web.prev-rateadmin-20261217-180612），远程 asset index-Ci7SA6Oa.js 含面板。
+- 验证：go test ./... 通过；web tsc -b 与新增页面 eslint 通过。
+
+## 补充：修复后台限流列表看不到取票封禁（2026-12-17 18:14）
+
+- 根因：XuanManager 同进程内同时创建主后台（8891）、注册/改密/过渡路由（28802）、独立取票（28806）三个 Server 实例，各自 newServer 创建独立 passwordAccountLimiter/passwordIPLimiter；列表接口在主实例查询，a000001 的取票锁实际在 28806 实例，所以为空。
+- 修复：新增 SharedPasswordLimiters，main.go 创建一份并传给 NewWithGameDB / NewRegistrationOnly / NewLoginTicketOnly（构造器加可选可变参数，旧调用兼容）；三服务共享账号/设备失败计数器，后台列表和手动解除对 28806/28802 的锁同样生效。补单测：取票实例创建 5 次失败锁，主实例可见并可解除，取票实例观察解除。
+- 已部署新二进制（备份 bin/xuanmanager.bak-sharedlimit-20261217-181417，PID 450，8891 health=200、28806=200、列表未登录 401）；部署重启清空了旧的 a000001 内存锁，之后新产生的锁才会显示在列表。
+
+
+## 补充：iOS Secure Enclave 设备绑定 + 原生静态 proof 退役（2026-12-17 19:25，待构建/部署）
+
+### 背景
+
+iOS 上线使用企业签名 / TestFlight，拿不到 App Attest，无法从密码学上向服务端证明 IPA 未被重签；此前 iOS 取票依赖客户端原生静态构建密钥 HMAC（`ios_client_proof`）。该密钥无论怎样混淆，只要 APK/IPA 发到用户手里就可被逆向提取，进而用脚本批量伪造客户端。本阶段按已确认方案升级为「iOS Secure Enclave 持久设备公钥 + 服务端账号设备绑定」，并让 Android/iOS 原生安全通道不再使用静态构建 proof。
+
+### 已完成代码（未构建、未部署、未提交）
+
+- **iOS 设备密钥**：`QingRegBridge.mm` 的设备密钥改为 Secure Enclave 持久 P-256 私钥（`kSecAttrTokenIDSecureEnclave`，tag `com.fireball.qing.regdevice.se.v2`，AfterFirstUnlockThisDeviceOnly，不导出）；公钥只读 65 字节 X9.63 点，签名用 `kSecKeyAlgorithmECDSASignatureMessageX962SHA256`。旧软件/普通 Keychain tag 不再读取，升级后首次视为新设备。
+- **Android**：`QingRegBridge.SignHex` 失败不再回退软件密钥；删除已禁用的 `softwareKey()` 生成代码；设备持久私钥仍为 AndroidKeyStore `qing_reg_device_v1`，Key Attestation 继续由 `QingDeviceBridge.GenerateAttestation` 生成。
+- **静态 proof 退役**：
+  - 五份 `native/regcore/qing_reg_core.cpp` 移除 `#include "qing_reg_secret.h"` 与密钥还原逻辑（`qing_build_secret()` 恒返回空）；`qing_reg_proof_hmac`、`qing_bridge_proof`、JNI `nativeProof`、Java `Proof()`、iOS `proof:...` 全部删除；`qing_bridge_ready()` 恒返回 0（旧 C++ 静态证明会话退役）。
+  - 各模板/构建目录的 `QingRegBridge.java/.mm/.h`、JNI 与 bridge 头文件已同步。
+- **客户端 TS**：
+  - `RegSecure.ts`：`loadDeviceSigner()` 在原生 Android/iOS 优先调用 `QingRegBridge.EnsureDeviceKey()/SignHex()` 与 `QingRegBridge.devicePublicKey/sign:`；硬件密钥不可用时抛错，不回退 localStorage 软件密钥。删除旧静态 proof 原生注册路径（`runNative`/`nativeRegisterAvailable`/`normalizeNativeHello`）与 `computeClientProof`；注册及 `openSecureChannel` 仅在 `platform=web` 时使用 `computeLocalProofFallback`（localhost 调试），Android/iOS auth 不再发送静态 proof。
+  - `PasswordSecureClient.ts` 删除旧原生 C++ 通道，改密/交易密码/客服票据/取票统一走 `openSecureChannel`（原生内部仍用硬件设备密钥签名）。
+  - `CaptchaSecureClient.ts` 同样迁移到 `openSecureChannel`。
+- **服务端**：
+  - `regsecure/session.go`：静态 proof 校验仅对 `platform=web` 生效；`platform=ios/android` 不接收 proof 盐（v3 `HelloAck.salt` 仅 web 下发）、不校验/不标记静态 proof；设备签名仍按 `CanonicalDeviceSig` 校验，PoW 仍对注册强制。
+  - `registration_ws.go` / `captcha_ws.go`：`registrationSaltGate` 仅对 web hello 生效；iOS 注册成功后在会话内把当前设备公钥写入绑定表。
+  - 新增 `internal/api/ios_device_binding.go`：`mgr_ios_device_binding` 账号→设备公钥绑定（纯函数判定同设备/不同设备；只 INSERT IGNORE + 回读确认，不覆盖已有绑定）；后台 `GET /api/game/ios-device-binding` 查询、`POST /api/game/ios-device-binding/unbind` 解绑（权限 `game.anti_theft.view`/`unbind`，带审计）。
+  - 新增迁移 `XuanManager/server/migrations/084_ios_device_binding.sql`（建表；服务启动自动执行）。
+  - `login_ticket.go` / `login_ticket_ws.go` / `password_ws.go`：iOS 取票不再走静态 client proof；统一在密码校验通过后校验/首次绑定 Secure Enclave 设备公钥（错误密码不会抢绑）；已绑定账号换新设备在后台解绑前拒绝取票。Android 仍要求 Key Attestation `trust>=2`；web localhost 调试双证明保留；KBE 未改。
+- **测试**：新增 `ios_device_binding_test.go`（绑定判定纯函数）及 `regsecure/session_test.go` 用例（原生 Android/iOS 无静态 proof 可通过设备签名握手且不下发盐；web 缺静态 proof 被拒）。
+
+### 已验证（仅本机静态/单测）
+
+- `cd XuanManager/server && go test ./... -count=1` 全绿。
+- TS：用已有 TypeScript 编译器 `transpileModule` 检查 `RegSecure.ts`、`PasswordSecureClient.ts`、`CaptchaSecureClient.ts` 均 0 diagnostics。
+- Android：`javac -source 8 -target 8`（android-35.jar）编译 `QingRegBridge.java` + `QingDeviceBridge.java` 通过；NDK clang 对 `native/regcore/qing_reg_jni.cpp`、`qing_reg_platform_android.cpp` 语法通过。
+- iOS：`clang++ -x objective-c++ -fobjc-arc -fsyntax-only -isysroot iphoneos26.5.sdk -miphoneos-version-min=12.0` 检查 `QingRegBridge.mm` 通过。
+- 原生 core/bridge：host clang++ `-fsyntax-only` 通过。
+
+### 未完成 / 上线前必须做
+
+1. **重新构建客户端**：Creator 重建 `build/jsb-link` + Android Gradle release / iOS Xcode 真机构建；重新上传热更新。注意：当前 `build/jsb-link` 中原生源文件已同步，但尚未实际 Gradle/Xcode 编译新二进制，也未真机验证 Secure Enclave 密钥生成/签名、AndroidKeyStore 持久签名 + Key Attestation 取票全链路。
+2. **服务端部署**：编译 Linux 二进制并部署，启动时自动执行 `084_ios_device_binding.sql`。部署前旧版线上（PID450）仍接受静态 iOS proof；新版部署后旧客户端（仍带静态 proof）取票会被拒，需要同步发布新客户端，过渡期需评估旧包用户。
+3. **首次绑定策略**：目前 iOS 注册成功自动绑定当前设备；已有账号首次正确登录后自动绑定当前设备（旧账号升级/换机需后台解绑）。若希望已绑定账号换设备必须后台解绑或二次验证，可在后续改为后台审批/验证码。
+4. **安全边界**：iOS 第三方签名/TestFlight 无 App Attest，服务端无法从密码学上证明 iOS 设备私钥一定在 Secure Enclave 内，只能依赖账号—设备公钥绑定（新设备无旧绑定不能接管账号）+ 密码 + 一次性票据 + 服务端限流；无法证明 IPA 未被重签。Android 仍靠 Key Attestation `trust>=2` + 设备签名 + 绑定策略（后续如需可再给 Android 加账号设备绑定表）。
+5. `qing_reg_secret.h` 与 `tools/generate_reg_secret.py`/`extract_reg_secret.py` 仍留在本机（未被 git 跟踪 / 旧工具），发布包不再 include 或使用它们；后续清理工具和旧 README 描述。
+6. 未执行 git commit/push（按约定）；工作区保留其他任务未提交修改（限流面板、热更签名、网关同步、GameDef 等）。
+
+## 补充：服务端已部署硬件设备模式（2026-12-17 19:37）
+
+- 现象：新 APK 安装后登录提示「连接已断开，请重试」。服务端日志：login ticket ws auth rejected error="regsecure: client proof invalid"。原因：线上仍是 18:14 旧二进制，仍强制静态 client proof；新 APK 已按硬件设备签名模式不发静态 proof。
+- 处理：本机交叉编译 Linux amd64 新二进制（sha256 16e771c9596a7bf0），备份旧二进制 bin/xuanmanager.bak-hwdevice-20261217-193709 与日志 logs/xuanmanager.log.bak-hwdevice-20261217-193709 后替换 bin/xuanmanager 并 restart。新 PID 9994，8891 health=200，28806=200；迁移 084_ios_device_binding.sql 已应用（mgr_ios_device_binding 表已建）。
+- 验证：真机 MI 9 SE 重启应用后，服务端日志 platform=android device=abd972630b93 auth ok、login ticket issued trust=2 debug=false；KBE 已消费最新 Android 票据（status=1 used_by=kbe-interfaces），客户端 pid 23200 进入大厅正常收到俱乐部/房间消息。Android 硬件证明 + 新硬件签名安全通道端到端通过。iOS 新方案仍未真机验证。
+
+## 补充：安全复核与旧静态/调试信任链关闭（2026-12-17 19:52）
+
+- 用户确认 Android/iOS 均可正常登录。生产日志：iOS a000002 于 19:44:47 首次绑定（newly_bound=true）、19:45:04 复用绑定（newly_bound=false），trust=0、debug=false，mgr_ios_device_binding 已落库；Android a000001 trust=2 debug=false，KBE 已消费最新票据。
+- 复核发现生产仍配置旧静态 client_secrets（指纹 3267ba361659，与本地旧 RegDebugSecret 同一把）与旧 XUAN_LOGIN_TICKET_DEBUG_KEY（指纹 ff978f8dd1ca），虽然原生 Android/iOS 已不使用静态 proof，但旧 web 调试信任链仍可能被利用。已备份 runtime.env（runtime.env.bak-disable-legacy-20261217-194854）后清空 mgr_platform_setting.registration.client_secrets 并移除 runtime.env 中 XUAN_LOGIN_TICKET_DEBUG_KEY；重启后 registration policy client_secrets=0 require_proof=false，8891 health=200，PID 12039。
+- 修正 login_ticket_ws 日志：iOS 设备绑定不再误标 debug=true，仅 platform=web 且 trust<2 的 localhost 调试签发票标 debug。已部署修正版（sha256 7257369f98a868d9acda86f7），PID 12039；go test ./... 全绿。
+- 发布物扫描：当前 APK 的 dex 已无 nativeProof/softwareKey/旧 proof 方法，原生 libcocos2djs.so 已无 qing_bridge_proof/qing_reg_proof/QS_WORD 等符号；APK、8.0.45 热更、main.index.js 备份中旧静态密钥/两个调试密钥（raw/hex/base64）均 0 命中；8.0.45 热更签名校验通过；远端仍为已签名 8.0.44，内容扫描无 debugNonce/debugProof/旧调试密钥字段。
+- 仍需注意：1) Android Key Attestation 目前只验证 challenge/证书链/安全级别/包名签名，没有校验证书 leaf 公钥与 auth.device_pub 是同一把；2) 服务端信任客户端自报 platform=ios，不能密码学证明 iOS 设备私钥一定在 Secure Enclave，只能依赖账号—设备绑定 + 密码 + 设备签名；3) iOS 首次登录自动绑定当前设备，旧账号换机需后台解绑；4) qing_reg_portable.cpp 仍保留旧字符串常量但未导出调用；本地 qing_reg_secret.h 与调试密钥源码仍在（仅本机/未打包），生产 runtime.env 历史备份仍含旧密钥，需按需清理备份权限/轮换。
+
+## 补充：账号—设备公钥绑定扩展到 Android/iOS 统一（2026-12-17 20:05）
+
+- 问题：原 `mgr_ios_device_binding` 只绑定 iOS，同一账号换 iOS 被拒但换 Android 仍可登录，形成跨平台绕过。
+- 代码：新增 `internal/api/account_device_binding.go`（原 `ios_device_binding.go` 重命名）与 `account_device_binding_test.go`；统一绑定表 `mgr_account_device_binding`，Android/iOS 共用同一账号绑定槽位，任一平台已绑定后另一平台必须使用同一设备公钥，否则取票拒绝。Android 还必须先通过 Key Attestation（trust>=2）。首次绑定仍只在注册成功或已有账号密码校验通过后写入；不覆盖已有绑定。Web/localhost 调试不参与。
+- 取票：`login_ticket.go` 对 Android/iOS 均先密码校验再 `ensureAccountDeviceBinding`；`registration_ws.go` 对 Android/iOS 注册成功都写入绑定；`password_ws.go` 与 `login_ticket_ws.go` 两个入口均走同一核心。
+- 后台：新增 `GET /api/game/account-device-binding` 与 `POST /api/game/account-device-binding/unbind`；旧 `/api/game/ios-device-binding` 路径保留兼容，读写统一绑定表。权限仍为 `game.anti_theft.view` / `game.anti_theft.unbind`。
+- 迁移：新增 `migrations/085_account_device_binding.sql`，建 `mgr_account_device_binding` 并从 `mgr_ios_device_binding` 迁移已有 iOS 绑定（旧表保留）。
+- 已部署：Linux amd64 新二进制 sha256 `12bd9da50c5d3c7f8fb88a70`，备份 `bin/xuanmanager.bak-unifiedbind-20261217-200505`，PID 13570，8891 health=200；迁移 085 已执行，旧 iOS 账号 a000002 已迁入统一表。Android 账号 a000001 此前没有绑定记录，部署后首次正确登录会自动绑定其当前 AndroidKeyStore 设备公钥。
+- 验证：`go test ./... -count=1` 全绿；`git diff --check` 通过。未做 Android/iOS 真机跨平台拒绝的实机点击验证（当前手机已离线），但服务端单测与逻辑覆盖已通过。
+
+## 补充：网页调试简化绑定 + 防盗号/公钥联合解绑（2026-12-17 20:36）
+
+- 用户要求：网页版仅调试用，不再维护静态构建密钥/debugProof 复杂链路；网页使用与 deviceId 一样本地随机生成并持久化的设备密钥，Android/iOS/网页三平台共用统一账号—设备绑定。
+- 取代上一节“Web/localhost 调试不参与绑定”的早期表述。
+- 服务端绑定：account_device_binding.go 增加 deviceBindingEligible / deviceBindingPlatformAllowed；Android 需 Key Attestation trust>=2，iOS 依赖 Secure Enclave 设备签名，web 调试依赖浏览器本地持久随机 P-256 设备密钥 + 账号—设备公钥绑定；web 不再要求 ClientProofOK、静态构建 proof 或 debugProof。
+- 取票：login_ticket.go 三平台都走“先密码校验，再 ensureAccountDeviceBinding”；首次正确登录/注册自动绑定，绑定不一致拒绝取票；debugIssued 对 web 调试仅作日志标记。旧无会话 trust>=2 内部兼容分支保留。
+- 客户端：PasswordSecureClient.ts 的 LoginTicketParams/SecureSubmit/openSecureChannel 传递稳定 deviceId；GameDataManager.requestLoginTicket 从 DeviceIdentityManager.prepare() 取设备 ID。RegSecure.ts 网页注册/安全通道中旧静态 proof 仅作可选附带，缺失不再中断。浏览器设备密钥仍为本地随机生成并持久化（WebCrypto JWK localStorage / noble 随机私钥 localStorage）。
+- 联合解绑：anti_theft.go 列表补充 publicKeyBound/publicKeyPlatform/publicKeyHashPrefix；防盗号解绑（含仅公钥绑定、防盗号开关未开启的账号）同时删除 mgr_account_device_binding 对应账号记录并清空 kbedm.third_marketing_info 的 anti_theft_on/device_id/device_platform/device_version/device_bound_at。account_device_binding.go 的 /api/game/account-device-binding/unbind 同样清 KBE 防盗号设备 ID；旧 /api/game/ios-device-binding* 路径保留兼容。
+- 后台前端：AntiTheftPage.tsx / types.ts 展示公钥绑定平台与短哈希、仅公钥绑定时也显示解绑按钮；无玩家 ID 时用登录账号走 account-device-binding 解绑接口；弹窗文案说明同时解除防盗号设备 ID 与公钥绑定。
+- 验证：go test ./... -count=1 全绿（新增 TestDeviceBindingPlatformAllowed、web 绑定 integrity mode 断言）；后台 tsc -b、eslint（AntiTheftPage/types）通过；vite build 通过；Cocos TS 转译检查 PasswordSecureClient/GameDataManager/RegSecure ok；git diff --check 通过。
+- 部署：Linux amd64 二进制 sha256 前缀 58871dbcfca9c7e177444a52，备份 bin/xuanmanager.bak-webdebug-20261217-203642；后台新构建已替换 web/（旧目录备份 web.bak-webdebug-20261217-203642），新 index 引用 assets/index-CpkJiDl4.js；PID 17218，8891 health=200；启动日志 client_secrets=0 require_proof=false。生产二进制/前端已 grep 核实包含 web_debug_bound、公钥已绑定、解除设备绑定、account-device-binding/unbind；新接口未登录返回 401。
+- 未做：未用真实网页浏览器点击走完整注册/登录/解绑链路；未重建 Android/iOS 发布包和热更新（本次客户端 TS 改动为源码；旧原生包仍可正常取票，deviceId 仅用于绑定信息记录/新版本生效）。
+
+## 补充：KBE 关闭防盗号开关同步清理设备公钥绑定（2026-12-17 20:43）
+
+- 新增本机服务间接口 POST /api/service/account-device-binding/unbind，走 serviceAuthorized（仅 127.0.0.1 等回环直连 + Authorization: Bearer XUAN_SERVICE_TOKEN）。
+- 请求体：{"account":"登录账号","reason":"anti_theft_off"}；也兼容只传 {"playerId":"玩家ID"} 时按 kbedm.third_marketing_info.player_guuid 反查 player_wxid。
+- 行为：按账号删除 XuanManager 主库 mgr_account_device_binding 记录；幂等，未绑定返回 200 {publicKeyBindingCleared:false} 且不写审计，成功清除返回 200 {publicKeyBindingCleared:true,account,devicePubHash,platform} 并写审计 game.account_device.kbe_unbind。该接口不修改 KBE 防盗号表，KBE 负责先完成自身的防盗号关闭/设备 ID 清理再调用。
+- 部署：新二进制 sha256 前缀 7bc8b84c6c321fadb44f43c8，PID 17996，8891 health=200；未带令牌返回 401 SERVICE_UNAUTHORIZED。用临时测试账号插入 mgr_account_device_binding 测试行后调用接口，返回 publicKeyBindingCleared:true，查询剩余 0；测试行清理完毕。
+- 密钥位置：服务端只存公钥绑定（mgr_account_device_binding.device_pub / device_pub_hash / device_id / platform / bound_at / last_seen），不存私钥。iOS 私钥在 Secure Enclave tag com.fireball.qing.regdevice.se.v2；Android 私钥在 AndroidKeyStore alias qing_reg_device_v1；网页调试私钥在浏览器 localStorage（qing_reg_device_jwk_v1 或回退 qing_reg_device_hex_v1），设备 ID 为 qing_device_id_v1/IndexedDB qing_device_identity。解绑只删服务端绑定记录，不删除本地系统密钥库私钥。
+
+## 补充：确定保持两张表，由 KBE 双表清理（2026-12-17 20:52）
+
+- 决策：不把公钥字段迁入 kbedm.third_marketing_info；保持 XuanManager 的 webcm.mgr_account_device_binding 与 KBE 的 kbedm.third_marketing_info 两张表分离，两者确认在同一 MySQL 实例 172.22.161.126:3306。
+- KBE 侧责任：设置_防盗号_开关 关闭时在同一事务内更新 kbedm.third_marketing_info（anti_theft_on=0、清空 device_id/device_platform/device_version/device_bound_at、binding_revision+1）并 DELETE FROM webcm.mgr_account_device_binding WHERE account=LOWER(TRIM(player_wxid))。KBE 数据库账号需要 webcm.mgr_account_device_binding 的 SELECT/DELETE（按需 UPDATE/INSERT）权限，由 DBA 授予。
+- KBE 开启/设置时只写 third_marketing_info 的 anti_theft_on/device_id/device_platform 等；公钥只能由 XuanManager 在设备签名验证通过后首次绑定/注册写入，KBE 不直接写入未验证的 device_pub。XuanManager 现有首次绑定/不一致拒绝逻辑无需改动。
+- XuanManager 侧：保持现有两表读写与后台联合解绑；已部署的 POST /api/service/account-device-binding/unbind 保留作 KBE 不方便跨库/无 webcm 表权限时的幂等备选接口（仅回环 + XUAN_SERVICE_TOKEN）。
+- 取票逻辑不变：mgr_account_device_binding 无记录时首次正确登录自动绑定当前设备公钥；已有绑定且公钥不一致拒绝取票；后台解绑/ KBE 双表清理后下一台设备可重新绑定。
+
+## 补充：防盗号后台列表显示完整设备公钥（2026-12-17 20:56）
+
+- 用户要求：防盗号管理列表除了显示设备 ID，也要显示公钥。
+- 后端：XuanManager/server/internal/api/anti_theft.go 的 antiTheftAccountItem 新增 publicKey 完整公钥字段；fillAntiTheftPublicKeyBindings 查询 mgr_account_device_binding 时一并读取 COALESCE(device_pub,'')，保留 publicKeyBound/publicKeyPlatform/publicKeyHashPrefix。
+- 后台前端：XuanManager/web/src/types.ts 增加 publicKey；AntiTheftPage.tsx 在绑定设备列同时显示设备 ID（若开启防盗号）和完整公钥（若有公钥绑定，含平台标签）；styles.css 增加公钥换行样式并加宽该列，避免长 base64 被截断。
+- 验证与部署：go test ./... 全绿；web tsc -b、eslint、vite build 通过；新二进制 sha256 前缀 8e09ec2e848ccc915213c4df，PID 19760，8891 health=200；备份 bin/xuanmanager.bak-pubkey-20261217-205621、web.bak-pubkey-20261217-205621；新前端 assets/index-epb4B1H1.js / index-B6dVYtCx.css 已上线并核实包含 publicKeyBound、公钥缺失、anti-theft-public-key。
+
+## 补充：修复网页/安卓登录后自动绑定防盗号未触发（2026-12-17 21:05）
+
+- 现象：网页版/安卓登录后 KBE 未收到 设置_防盗号_开关，third_marketing_info.anti_theft_on 仍为 0、device_id 为空；虽然 XuanManager 取票会写 mgr_account_device_binding，但客户端自动绑定没有执行。
+- 排查：原 TryAutoBindAntiTheft 只在 panelMain.onLoad 里一次性 scheduleOnce(1.5s)，若当时 GameDataManager.getAccount() 仍为空、账号面板被复用或设备标识尚未就绪就直接 return 且不再重试；网页还会因 identity.persistent 要求 IndexedDB+localStorage 同时健康而跳过；Android 同样可能受账号/面板时序影响。未改服务端取票逻辑。
+- 修复 panelMain.ts：新增 ScheduleAntiTheftAutoBind/RetryAntiTheftAutoBind 轮询重试（最多约15秒，账号/设备标识/命令函数未就绪时0.5s重试）；onLoad 触发、onEnable 补触发、注册 onLoginSuccessfully 并在复用时重置本次自动绑定状态；已开启状态只标记本次跳过不重复覆盖；网页调试允许 identity.available（localStorage/IndexedDB 任一可用）即可自动绑定，Android/iOS 仍要求稳定原生设备ID；增加 [防盗号] 等待设备标识日志。
+- 验证：panelMain.ts TypeScript transpileModule 0 diagnostics；git diff --check 通过。待验证：刷新 localhost:7456 网页预览并重新登录、安装/热更 Android 新脚本后检查 KBE 日志出现 设置_防盗号_开关 且 third_marketing_info 更新；未重建 Android APK/热更包。
+
+## 补充：自动绑定修复二：总是发送幂等开启（2026-12-17 21:12）
+
+- 用户复测：a000001 在 21:08:40 网页登录，仍只写 mgr_account_device_binding(device_id=cd0d59e9-...，platform=web)，third_marketing_info.anti_theft_on 仍 0/device_id 空。Cocos quick-scripts 在 21:08:30 已含第一版修复，说明仅做重试仍不足；怀疑客户端收到的 Account.anti_theft_on 属性残留/与服务端 DB 不一致导致旧逻辑跳过，或命令前异常被吞。
+- 追加修复 panelMain.ts：自动绑定不再因 client IsAntiTheftEnabled()==true 跳过，登录后总是发送一次幂等的 设置_防盗号_开关(anti_theft_on=1)（KBE 设计承诺已绑定同设备幂等成功、不同设备拒绝，不覆盖绑定）；SendAntiTheftSetting 抛异常时重置 tried 并重试；增加日志包含 clientAntiTheftOn。
+- 本地预览已通过 curl http://127.0.0.1:7456/update-db 重新编译，temp/quick-scripts/dst/assets/scripts/UI/panelMain.js 于 21:12:45 更新并包含 clientAntiTheftOn；panelMain.ts transpileModule 0 diagnostics。待用户刷新 localhost:7456 并重新登录验证 KBE 是否收到设置命令及 third_marketing_info 是否更新。Android 仍需新热更/打包。
+
+## 补充：自动绑定收敛为每次登录只执行一次（2026-12-17 21:17）
+
+- 复测确认：a000001 于 21:15:56 网页登录，21:16:04 KBE third_marketing_info 更新为 anti_theft_on=1、device_id=cd0d59e9-...、device_platform=web、binding_revision=35，公钥绑定在同次登录写入，说明登录后自动设置已生效。
+- 用户指出不能每次进大厅都设置。原因：panMain 从牌桌返回重建时 onLoad 再次调度，且上一版为排除客户端旧属性误判改成总是发送幂等开启。
+- 最终调整：GameDataManager 新增 antiTheftAutoBindDoneThisLogin，在 onLoginSuccessfully 重置；panelMain 登录后只处理一次，已开启（IsAntiTheftEnabled=true）直接标记本次完成并跳过，未绑定才发送一次 设置_防盗号_开关；移除 onEnable 的补触发；面板重建/进出牌桌不重复发送，异常重试仅限本次登录且未成功发出时。
+- 本地预览已通过 update-db 重新编译（21:17:37），panelMain.ts / GameDataManager.ts transpile ok；待刷新 localhost:7456 后回归确认不再重复调用。Android 仍需新热更/打包生效。
+
+## 补充：自动绑定最终频率：每次登录发送一次（2026-12-17 21:19）
+
+- 用户反馈“登录之后没有调用”：查线上票据，21:18:39/21:19:11 最新登录账号都是 a000001，而 a000001 已在 21:16:04 成功绑定 anti_theft_on=1/device_id=cd0d59e9-...；上一版已开启就跳过，所以没有再次发送。用户要求登录时仍调用一次。
+- 最终逻辑：移除 IsAntiTheftEnabled 跳过；每次 onLoginSuccessfully 重置 GameDataManager.antiTheftAutoBindDoneThisLogin，登录后只发送一次幂等 设置_防盗号_开关(anti_theft_on=1)；已绑定同设备由 KBE 幂等成功、不同设备拒绝；进出大厅/牌桌面板重建不再发送。
+- 预览于 21:19:44 重新编译（temp/quick-scripts 已更新），panelMain.ts/GameDataManager.ts transpile ok；待刷新 localhost:7456 后重新登录验证 KBE 日志每次登录恰有一次设置命令。Android 仍需新热更/打包。
+
+## 补充：已绑定账号换设备登录提示改为请先解绑（2026-12-17 21:28）
+
+- 用户反馈：账号已绑定公钥后换设备登录提示“当前设备环境异常，请使用官方客户端后重试”，要求改为“设备已被其他设备绑定，请先解绑！”。
+- 修改 XuanManager/server/internal/api/login_ticket.go 的 bindEligible 分支：区分数据库/服务错误（bindErr != nil，保留设备环境异常通用提示）和账号已绑定其他设备（!ok 且无 err），后者返回“设备已被其他设备绑定，请先解绑！”。客户端 GameDataManager.stopLoginOnTicketFailure 会直接展示服务端 message，无需改客户端。
+- 已部署新二进制 sha256 前缀 d31ea244cce5a5dfc52aa061，备份 bin/xuanmanager.bak-bindmsg-20261217-212838，PID 24608，8891 health=200；go test ./... 全绿。
+
+## 补充：Android 包名恢复 com.ngplay.game（2026-12-17 21:36）
+
+- 现象：安装 release/qing-release.apk 后应用包名为 com.fireball.qing，不是正式 Android 包名 com.ngplay.game。
+- 原因：settings/builder.json 的 android.packageName 仍为 com.ngplay.game，但生成工程 build/jsb-link/frameworks/runtime-src/proj.android-studio/app/build.gradle 的 namespace 被写成 com.fireball.qing，且未设置 applicationId，导致 APK 使用 com.fireball.qing。iOS 包名 com.fireball.qing 保持不变。
+- 修复：build.gradle 改为 namespace com.ngplay.game，并在 defaultConfig 增加 applicationId com.ngplay.game；同时把修正后的 build.gradle 放入 build-templates/jsb-link/frameworks/runtime-src/proj.android-studio/app/build.gradle，避免 Creator 重建回退。
+- 重新执行 ./gradlew assembleRelease 成功（37s），新 APK aapt2 badging 确认 package name=com.ngplay.game，产物已复制到 app/release/qing-release.apk（182M，21:35）；MI 9 SE(daf6fdbf) 安装成功，lastUpdateTime=21:35:57。此前误装的 com.fireball.qing 已移除，pm list 只剩 com.ngplay.game。
+
+## 补充：APK 与热更 8.0.46 安全复检（2026-12-17 21:42）
+
+- 检查对象：build/jsb-link/.../app/release/qing-release.apk（21:37:22，包名 com.ngplay.game，sha256 dcd6491b...）与 hot-update-output/ver_8_0_46.zip / 8.0.46。
+- APK：解包后 jsc 均无法命中旧静态构建密钥、LoginTicketDebugKey、native_header 密钥（raw/hex/base64 均 0）；main/index.jsc 的 __STATIC_PROTOCOL_RAW 全部为 null，无 GATEWAY_SERVER_PUBKEY/GATEWAY_ENABLED、debugNonce/debugProof、GatewayNoiseNK/GatewayX25519/网页调试模块残留；dex 无 nativeProof/softwareKey/Proof()，有 EnsureDeviceKey/SignHex/AttestJson/GenerateAttestation/GetDeviceId；两架构 libcocos2djs.so 无 qing_bridge_proof/qing_reg_proof_hmac/qing_build_secret/qing_bridge_ready/QS_WORD/QS_MASK/nativeProof/softwareKey；apksigner 验证 v1/v2 通过，签名证书 SHA-256 3362fb28...。
+- 热更 8.0.46 目录与 zip：assets/main/index.jsc 与 APK 内脚本一致（raw 596516，sha256 58b587d8...），脱敏复检 0 问题，无旧密钥/调试模块残留；hot_update_signing --verify 8.0.46 通过；zip 内含 project.manifest.sig/version.manifest.sig，zip 内 index 与目录哈希一致。
+- 发现并修复：扫描时 build/jsb-link/assets/main/index.jsc 本身曾为未脱敏版本（协议表明文/网关公钥/调试模块/静态密钥），但当前 APK 与 8.0.46 已使用脱敏版本；已执行 strip_build_output.py --write --dir build/jsb-link 将中间构建目录清理，复验 build/jsb-link 与 hot-update-output/8.0.46 均为 0 问题。后续重打 APK 前仍需先脱敏构建目录。
+- 发布状态：本地最新热更为 8.0.46，线上 /www/html/up/version.manifest 仍为 8.0.44（本次未上传），验证时间 21:42。
+
+## 补充：修复安卓热更显示连接异常（清单验签失败）2026-12-17 21:56
+
+- 现象：MI 9 SE logcat 显示本地 8.0.46、远端 8.0.47，随后 热更新清单验签:失败 -> 连接异常 -> resetHotUpdateCache 重启循环；并非网络不通（远端 version.manifest/project.manifest 和 .sig 均可访问，签名文件与本地 8.0.47 完全一致）。
+- 根因：Cocos Creator 2.4.13 AssetsManagerEx::prepareUpdate() 在触发 NEW_VERSION_FOUND 前清理 Remote_temp（_tempManifest 非空走 else 分支），会把刚下载的 Remote_temp/version.manifest 删除；panelUpdate.verifyDownloadedProjectManifest() 此时再校验 tempDir/version.manifest 必然失败。用 Android app_process 复验远端原始 8.0.47 两份清单签名均 verify=true，带 updating/downloadState 的临时 project 也能验过，确定是版本临时文件被引擎提前删掉。
+- 修复：HotUpdateSecurity.fetchRemoteSignatures 额外预取 remoteVersionUrl 原文保存 versionManifestText；panelUpdate.verifyDownloadedProjectManifest 若 tempDir/version.manifest 已不存在，就把预取的远端 version.manifest 原文写回该路径再用内置公钥复核 ECDSA 签名；日志细分为 project/version 结果。project.manifest.temp 仍按原流程验签。
+- 验证：HotUpdateSecurity.ts、panelUpdate.ts transpileModule 0 diagnostics；未重建 APK。旧已安装 APK 内置脚本仍会验签失败，必须重新打包 APK（或安装包含修复的新包）后才能应用 8.0.47 热更；修复未上传热更包。
+
+## 补充：修复安卓增量热更安装后完整性校验失败循环（2026-12-17 22:23）
+
+- 现象：22:05 APK（内置 8.0.48，已含清单验签修复）升级远端 8.0.50 时反复重启：日志为 更新完成！@@@@3 -> QingHotUpdateGuard: hot-update script missing/unsafe path: src/assets/scripts/UI/qrcode.jsc -> 热更新安装后完整性校验:失败 -> 连接异常 -> 重启，再次检测到 8.0.50，循环。
+- 根因：增量热更只下载与内置版本有差异的 3 个资源（src/settings.jsc 和两个 native .manifest），未变化脚本仍在内置 APK。QingHotUpdateGuard.verifyInstalled() 遍历完整清单中所有 .jsc/.js/.json，要求它们都存在于 Remote；Remote 中只有变化文件，未变化 qrcode.jsc 等缺失，导致 finalize 校验失败并清缓存重试。
+- 修复：build-templates/.../QingHotUpdateGuard.java（并同步 build/jsb-link 工程）的 verifyInstalled：Remote 文件存在时按原逻辑校验大小/MD5（不一致直接失败，不回退）；仅当 Remote 不存在该条目时，从 APK 内置 assets/<relative> 读取并继续按同一份签名清单校验大小/MD5，通过才计入 verified。这样未变化内置脚本不会被误判缺失，同时保持清单完整性校验。
+- 重新执行 gradlew assembleRelease 成功（21s），新 APK 内置版本 8.0.50，包名 com.ngplay.game，sha256 前缀 fa44f1207b2c49245ed90c48；已复制到 app/release/qing-release.apk 并安装到 MI 9 SE（daf6fdbf），lastUpdateTime=22:23:13。新 APK 与当前远端同为 8.0.50，不会再触发升级循环；增量升级到后续版本的完整性校验已具备内置资源回退。
+
+## 补充：热更完整性校验改为仅校验 Remote 已有文件（2026-12-17 22:25）
+
+- 用户确认规则：Remote 中实际存在的文件才校验；Remote 没有的文件表示未热更过（由内置资源提供），跳过不再校验。
+- QingHotUpdateGuard.java verifyInstalled()：保留清单签名校验；遍历清单脚本/配置时，目标文件不存在直接 continue，存在才校验大小和 MD5；移除 builtInAssetMatches 内置资源回退及 verified==0 失败条件。下载阶段 setVerifyCallback -> verifyDownloadedFileMd5 的逐文件校验保留。
+- 重新打包 release APK（内置 8.0.50，包名 com.ngplay.game，sha256 前缀 9430bfaa10b22ecbf05bf34e），已复制到 app/release/qing-release.apk 并安装到 MI 9 SE，lastUpdateTime=22:25:37。

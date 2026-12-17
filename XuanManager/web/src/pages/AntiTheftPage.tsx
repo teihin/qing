@@ -67,7 +67,7 @@ export default function AntiTheftPage({ can, notify }: {
 
     <section className="panel anti-theft-overview">
       <div className="anti-theft-overview__mark">盾</div>
-      <div><span>ACCOUNT DEVICE PROTECTION</span><h2>账号与设备绑定</h2><p>开启后，账号只能携带匹配设备标识登录。后台不会展示完整设备 ID，解绑也只通过 KB 服务命令执行。</p></div>
+      <div><span>ACCOUNT DEVICE PROTECTION</span><h2>账号与设备绑定</h2><p>开启防盗号后账号只能携带匹配设备标识登录；账号还会绑定设备公钥（Android/iOS/网页调试共用）。后台不会展示完整设备 ID，解绑会同时清除防盗号设备 ID 与设备公钥。</p></div>
       <div className="anti-theft-overview__warning"><strong>客服操作要求</strong><span>核对玩家身份和账号信息；不要在核验说明中填写密码、验证码等敏感信息。</span></div>
     </section>
 
@@ -92,15 +92,20 @@ export default function AntiTheftPage({ can, notify }: {
 }
 
 function AntiTheftRow({ item, canUnbind, onUnbind }: { item: AntiTheftAccountItem; canUnbind: boolean; onUnbind: (item: AntiTheftAccountItem) => void }) {
-  // playerId 为空的行拼不出解绑地址（会变成 //unbind 被后端当 404「接口不存在」），直接不给按钮。
-  const missingPlayerId = item.enabled && canUnbind && !item.playerId;
+  const hasBinding = item.enabled || item.publicKeyBound;
+  const canUnbindRow = canUnbind && (Boolean(item.playerId) || Boolean(item.loginName));
+  const missingPlayerId = hasBinding && canUnbind && !item.playerId && !item.loginName;
+  const publicKeyPlatform = platformNames[item.publicKeyPlatform] || item.publicKeyPlatform || "未知平台";
   return <tr>
     <td><div className="user-cell"><span>{item.name.slice(0, 1) || "玩"}</span><div><strong>{item.name || "未设置昵称"}</strong><small>ID：{item.playerId || "等待创建"}</small></div></div></td>
     <td><code>{item.loginName}</code><small className="cell-subtitle">注册：{formatDate(item.registrationAt)}</small></td>
-    <td><span className={`anti-theft-state ${item.enabled ? "is-enabled" : "is-disabled"}`}><i />{item.enabled ? "已开启" : "未开启"}</span>{!item.stateHealthy && <small className="cell-subtitle anti-theft-state-error">绑定数据异常</small>}</td>
-    <td>{item.enabled ? <><strong>{platformNames[item.devicePlatform] || "未知平台"}</strong><code className="anti-theft-device-id">{item.deviceMasked || "设备 ID 缺失"}</code></> : <span>—</span>}</td>
-    <td>{item.enabled ? <><strong>{formatDate(item.boundAt)}</strong><small className="cell-subtitle">版本 {item.deviceVersion} · 变更 {item.bindingRevision}</small></> : <><span>未绑定</span><small className="cell-subtitle">最近登录：{formatDate(item.lastLoginAt)}</small></>}</td>
-    <td><div className="row-actions row-actions--right">{item.enabled && canUnbind && item.playerId ? <button className="anti-theft-unbind-button" type="button" onClick={() => onUnbind(item)}>客服解绑</button> : missingPlayerId ? <span className="readonly-badge" title="该账号还没有游戏玩家 ID，无法提交解绑；请先确认玩家已进入游戏创建角色"><i />缺少玩家 ID</span> : <span className="readonly-badge"><i />{item.enabled ? "仅查看" : "无需解绑"}</span>}</div></td>
+    <td><span className={`anti-theft-state ${item.enabled ? "is-enabled" : "is-disabled"}`}><i />{item.enabled ? "已开启" : "未开启"}</span>{item.publicKeyBound && <small className="cell-subtitle">公钥已绑定 · {publicKeyPlatform} · {item.publicKeyHashPrefix}…</small>}{!item.stateHealthy && <small className="cell-subtitle anti-theft-state-error">绑定数据异常</small>}</td>
+    <td>
+      {item.enabled ? <><strong>{platformNames[item.devicePlatform] || "未知平台"}</strong><code className="anti-theft-device-id">{item.deviceMasked || "设备 ID 缺失"}</code></> : !item.publicKeyBound ? <span>—</span> : null}
+      {item.publicKeyBound && <div className="anti-theft-public-key"><span>公钥 · {publicKeyPlatform}</span><code>{item.publicKey || "公钥缺失"}</code></div>}
+    </td>
+    <td>{item.enabled ? <><strong>{formatDate(item.boundAt)}</strong><small className="cell-subtitle">版本 {item.deviceVersion} · 变更 {item.bindingRevision}</small></> : item.publicKeyBound ? <><span>公钥绑定</span><small className="cell-subtitle">最近登录：{formatDate(item.lastLoginAt)}</small></> : <><span>未绑定</span><small className="cell-subtitle">最近登录：{formatDate(item.lastLoginAt)}</small></>}</td>
+    <td><div className="row-actions row-actions--right">{hasBinding && canUnbindRow ? <button className="anti-theft-unbind-button" type="button" onClick={() => onUnbind(item)}>客服解绑</button> : missingPlayerId ? <span className="readonly-badge" title="该账号缺少可用的玩家 ID 和登录账号，无法提交解绑"><i />缺少账号信息</span> : <span className="readonly-badge"><i />{hasBinding ? "仅查看" : "无需解绑"}</span>}</div></td>
   </tr>;
 }
 
@@ -112,11 +117,13 @@ function AntiTheftUnbindModal({ item, notify, onClose, onRefresh, onDone }: { it
   const reasonLength = Array.from(reason.trim()).length;
   const valid = reasonLength >= 2 && reasonLength <= 120;
   const submit = async () => {
-    if (!item.playerId) { notify("该账号缺少游戏玩家 ID，无法提交解绑，请先核对账号注册数据", "error"); return; }
+    if (!item.playerId && !item.loginName) { notify("该账号缺少游戏玩家 ID 和登录账号，无法提交解绑", "error"); return; }
     if (!valid || !confirmed) { notify("请填写身份核验说明并确认解绑影响", "error"); return; }
     setBusy(true);
     try {
-      const result = await api<{ message: string }>(`/api/game/anti-theft/${encodeURIComponent(item.playerId)}/unbind`, { method: "POST", ...jsonBody({ reasonCode, reason: reason.trim(), confirm: true }) });
+      const result = item.playerId
+        ? await api<{ message: string }>(`/api/game/anti-theft/${encodeURIComponent(item.playerId)}/unbind`, { method: "POST", ...jsonBody({ reasonCode, reason: reason.trim(), confirm: true }) })
+        : await api<{ message: string }>("/api/game/account-device-binding/unbind", { method: "POST", ...jsonBody({ account: item.loginName, confirm: true }) });
       notify(result.message);
       await onDone();
     } catch (cause) {
@@ -127,10 +134,10 @@ function AntiTheftUnbindModal({ item, notify, onClose, onRefresh, onDone }: { it
       void onRefresh();
     }
   };
-  return <Modal eyebrow="CUSTOMER SERVICE UNBIND" title="解除防盗号绑定" onClose={busy ? () => undefined : onClose}>
+  return <Modal eyebrow="CUSTOMER SERVICE UNBIND" title="解除设备绑定" onClose={busy ? () => undefined : onClose}>
     <form className="anti-theft-unbind-form" onSubmit={submitGuard(submit)}>
-      <div className="anti-theft-unbind-summary"><span>盾</span><div><strong>{item.name || "玩家"}（{item.playerId}）</strong><small>{platformNames[item.devicePlatform] || "未知平台"} · {item.deviceMasked}</small></div></div>
-      <p className="anti-theft-unbind-notice">解绑成功后，账号可在其他设备登录并重新开启防盗号。此操作不可由 XuanManager 直接改表，会提交 KB 命令并等待状态回读。</p>
+      <div className="anti-theft-unbind-summary"><span>盾</span><div><strong>{item.name || "玩家"}（{item.playerId || item.loginName}）</strong><small>{item.enabled ? `${platformNames[item.devicePlatform] || "未知平台"} · ${item.deviceMasked || "设备 ID 缺失"}` : "未开启防盗号"}{item.publicKeyBound ? ` · 公钥 ${platformNames[item.publicKeyPlatform] || item.publicKeyPlatform || "未知平台"} · ${item.publicKeyHashPrefix}…` : ""}</small></div></div>
+      <p className="anti-theft-unbind-notice">解绑成功后会同时清除防盗号设备 ID（含防盗号开关）以及账号设备公钥绑定；玩家在线时需重新登录，之后可在新设备重新绑定。</p>
       <label className="field"><span className="field__label">解绑原因</span><select value={reasonCode} disabled={busy} onChange={(event) => { setReasonCode(event.target.value as typeof reasonCode); setConfirmed(false); }}>{reasonOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
       <label className="field"><span className="field__label">身份核验说明</span><textarea rows={3} maxLength={120} value={reason} disabled={busy} placeholder="例如：已核对注册信息和历史登录资料" onChange={(event) => { setReason(event.target.value.replace(/[\r\n]/g, " ")); setConfirmed(false); }} /><span className={`field__hint ${reason && !valid ? "is-error" : ""}`}>{reasonLength} / 120 字，至少 2 字；请勿填写密码或验证码</span></label>
       <label className={`ban-confirm ${confirmed ? "is-checked" : ""}`}><input type="checkbox" checked={confirmed} disabled={!valid || busy} onChange={(event) => setConfirmed(event.target.checked)} /><span><strong>确认已完成玩家身份核验</strong><small>我已核对玩家 ID 和绑定信息，确认需要解除当前设备限制。</small></span></label>

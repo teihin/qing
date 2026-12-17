@@ -30,9 +30,9 @@ type Config struct {
 	PowDifficulty int
 	ClockSkew     time.Duration
 	AttestMode    string // off / optional / required
-	// ClientSecrets 是已发布原生构建的密钥（十六进制），用于校验 hello.proof。
+	// ClientSecrets 是 localhost 网页调试用的构建密钥；仅 platform=web 的会话会校验静态 proof。
 	ClientSecrets [][]byte
-	// RequireClientProof 为 true 时，缺少/错误 proof 直接拒绝。
+	// RequireClientProof 为 true 时，web 调试会话缺少/错误静态 proof 直接拒绝；Android/iOS 不使用静态 proof。
 	RequireClientProof bool
 }
 
@@ -196,7 +196,9 @@ func (s *ServerSession) HandleHello(raw []byte) ([]byte, error) {
 		PowDiff:   s.powDiff,
 	}
 	// v3：证明盐必须在下发前生成，且被服务端签名覆盖，否则客户端无法确认盐未被替换。
-	if hello.V >= 3 && len(s.cfg.ClientSecrets) > 0 {
+	// 盐仅用于 localhost 网页调试的静态 proof；原生 Android/iOS 不再计算也不再采信静态 proof。
+	// 非 web 会话不下发盐，减少误导性字段。
+	if hello.V >= 3 && strings.EqualFold(hello.Platform, "web") {
 		salt, err := RandomHex(32)
 		if err != nil {
 			return nil, ErrState
@@ -234,8 +236,9 @@ func (s *ServerSession) HandleHello(raw []byte) ([]byte, error) {
 	s.build = hello.Build
 	s.clientSig = strings.TrimSpace(hello.Sig)
 	s.deviceFP = strings.TrimSpace(hello.FP)
-	// 旧版本（v2）仍按静态 proof 校验，便于还没升级的包过渡。
-	if s.version < 3 && len(s.cfg.ClientSecrets) > 0 {
+	// 静态构建 proof 只保留给 localhost 网页调试（platform=web）。原生 Android/iOS 不再以静态 proof
+	// 作为授权条件：设备公钥签名 + Android Key Attestation / iOS 账号设备绑定才是放行依据。
+	if s.version < 3 && len(s.cfg.ClientSecrets) > 0 && strings.EqualFold(s.platform, "web") {
 		expected := CanonicalClientProof(hello.Build, hello.Platform, hello.DeviceID, hello.DevicePub, hello.Cnonce, hello.Cpub)
 		actual, err := decodeBase64(hello.Proof, 32)
 		if err == nil {
@@ -279,7 +282,9 @@ func (s *ServerSession) HandleAuth(raw []byte) error {
 	}
 
 	// v3：先校验一次性 salt，再校验客户端证明。顺序固定，失败信息不区分细节。
-	if s.version >= 3 && len(s.cfg.ClientSecrets) > 0 {
+	// 静态客户端 proof 只用于 localhost 网页调试（platform=web）；原生 Android/iOS 不校验也不采信
+	// 静态 proof，避免 native proof key 泄露后伪造客户端。
+	if s.version >= 3 && len(s.cfg.ClientSecrets) > 0 && strings.EqualFold(s.platform, "web") {
 		if s.salt == "" || s.saltUsed {
 			return ErrAuthSalt
 		}
@@ -418,6 +423,14 @@ func (s *ServerSession) SetTrust(value int)  { s.trust = value }
 func (s *ServerSession) DevicePubHash() string {
 	sum := sha256.Sum256(s.devicePub)
 	return hex.EncodeToString(sum[:])
+}
+
+// DevicePubBase64 返回握手时提交的未压缩 P-256 设备公钥（ANSI X9.63，base64）。
+func (s *ServerSession) DevicePubBase64() string {
+	if len(s.devicePub) == 0 {
+		return ""
+	}
+	return base64.StdEncoding.EncodeToString(s.devicePub)
 }
 
 // ClientSignature 返回 hello 上报的 APK 签名摘要（安卓），供服务端白名单比对。

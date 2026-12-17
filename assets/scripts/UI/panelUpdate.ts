@@ -585,8 +585,24 @@ export default class panelUpdate extends UIPanelViewBase {
             return false;
         const tempDir = this._storagePath + "_temp";
         const projectOk = verifyDownloadedManifest(tempDir + "/project.manifest.temp", this._updateSignatures.manifestSignature);
-        const versionOk = verifyDownloadedManifest(tempDir + "/version.manifest", this._updateSignatures.versionSignature);
-        Debug.Log("热更新清单验签:" + (projectOk && versionOk ? "通过" : "失败"));
+        let versionOk = verifyDownloadedManifest(tempDir + "/version.manifest", this._updateSignatures.versionSignature);
+        if (!versionOk)
+        {
+            // Cocos 2.4.13 在 NEW_VERSION_FOUND 前会调用 prepareUpdate() 清理 Remote_temp，
+            // 会连同刚下载的 version.manifest 一起删掉，导致引擎回调时临时版本清单已不存在。
+            // 使用 prepareHotUpdateSignatures 时预先取得的远端 version.manifest 原文落盘后复核离线签名。
+            try
+            {
+                const versionText = this._updateSignatures.versionManifestText || "";
+                if (versionText !== "" && jsb.fileUtils.writeStringToFile(versionText, tempDir + "/version.manifest"))
+                    versionOk = verifyDownloadedManifest(tempDir + "/version.manifest", this._updateSignatures.versionSignature);
+            }
+            catch (error)
+            {
+                Debug.Error("热更新临时版本清单恢复失败:" + error);
+            }
+        }
+        Debug.Log("热更新清单验签:" + (projectOk && versionOk ? "通过" : "失败") + " (project=" + projectOk + ",version=" + versionOk + ")");
         if (projectOk && versionOk)
         {
             this._pendingManifestVerified = true;

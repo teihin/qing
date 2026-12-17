@@ -33,7 +33,11 @@ export default class GameDataManager extends cc.Component {
     public bLoginSuccess:boolean = false; //是否已经成功连接到服务器，成功则发送心跳
     private _loginAttempt:number = 0;
     private _antiTheftLoginStopped:boolean = false;
+    /** 本次登录是否已经处理过防盗号自动绑定（登录后只尝试一次，进出牌桌/大厅面板重建不重复发送）。 */
+    public antiTheftAutoBindDoneThisLogin:boolean = false;
     private _automaticReconnectStoppedByKick:boolean = false;
+    // 取票明确失败（密码错误/限流/完整性/网络等）后停止本轮自动重连，避免 KBE 因无票返回泛化错误后每 3 秒无限重试。
+    private _loginTicketStopped:boolean = false;
     private _pendingForcedLogoutMessage:string = "";
     // 踢线原因仍在判定（探测登录服是否在线）时，登录页先挂着等结果，不能先弹中性文案。
     private _forcedLogoutReasonPending:boolean = false;
@@ -327,10 +331,10 @@ export default class GameDataManager extends cc.Component {
         // 必须让玩家更新客户端，因此这里直接放弃重连。
         if(KBEngine.__staticMD5Mismatch)
             return;
-        if(this._antiTheftLoginStopped || this._automaticReconnectStoppedByKick)
+        if(this._antiTheftLoginStopped || this._automaticReconnectStoppedByKick || this._loginTicketStopped)
             return;
         this.scheduleOnce(()=>{
-            if(this._antiTheftLoginStopped || this._automaticReconnectStoppedByKick)
+            if(this._antiTheftLoginStopped || this._automaticReconnectStoppedByKick || this._loginTicketStopped)
                 return;
             this.loginGame(this.strLastUserName,this.strLastPass,"重连");
         },3);
@@ -666,7 +670,9 @@ export default class GameDataManager extends cc.Component {
         // 登录成功即清掉该账号的密码错误计数（锁定中的账号本来也走不到这里）。
         this.clearLoginPasswordFailure(this.strLastUserName);
         this._antiTheftLoginStopped = false;
+        this.antiTheftAutoBindDoneThisLogin = false;
         this._automaticReconnectStoppedByKick = false;
+        this._loginTicketStopped = false;
         // 重新登录成功说明上一次踢线提示已经过期，清掉残留，避免下次进登录页又弹一次。
         this._forcedLogoutReasonPending = false;
         this._pendingForcedLogoutMessage = "";
@@ -827,8 +833,9 @@ export default class GameDataManager extends cc.Component {
         {
             this._antiTheftLoginStopped = false;
             this._automaticReconnectStoppedByKick = false;
+            this._loginTicketStopped = false;
         }
-        if(this._antiTheftLoginStopped || this._automaticReconnectStoppedByKick)
+        if(this._antiTheftLoginStopped || this._automaticReconnectStoppedByKick || this._loginTicketStopped)
             return;
         // 手动登录被锁定时直接拦在本地，不再发包；重连不拦（重连用的是上次成功的密码）。
         if(this._lastLoginManual && this.loginPasswordLockRemainMs(strUserName) > 0)
@@ -842,55 +849,97 @@ export default class GameDataManager extends cc.Component {
         if(attempt !== this._loginAttempt || this._antiTheftLoginStopped || this._automaticReconnectStoppedByKick)
             return;
         // 每次 Loginapp_login（含重连）都申请一张新的一次性登录票据，放进 clientdatas.login_ticket。
-        // 取票失败不拦登录：是否强制校验由 KBE 登录服决定，这里只负责带票。
-        let loginTicket = await this.requestLoginTicket(strUserName, strPass);
-        if(attempt !== this._loginAttempt || this._antiTheftLoginStopped || this._automaticReconnectStoppedByKick)
+        // 取票失败不能再把无票登录发给 KBE：KBE 会返回泛化的 SERVER_ERR_OP_FAILED，客户端旧逻辑会每 3 秒无限重试。
+        let ticketResult = await this.requestLoginTicket(strUserName, strPass);
+        if(attempt !== this._loginAttempt || this._antiTheftLoginStopped || this._automaticReconnectStoppedByKick || this._loginTicketStopped)
             return;
-        if(loginTicket !== "")
-            loginData = this.withLoginTicket(loginData, loginTicket);
+        if(!ticketResult.ok)
+        {
+            this.stopLoginOnTicketFailure(ticketResult.code, ticketResult.message);
+            return;
+        }
+        if(ticketResult.ticket !== "")
+            loginData = this.withLoginTicket(loginData, ticketResult.ticket);
         KBEngine.Event.fire("login", strUserName, strPass, loginData);
     }
 
-    /** 通过 pwd-ws 加密通道向 XuanManager 申请 KBE 登录票据；失败/超时返回空串。 */
-    private async requestLoginTicket(account:string, password:string):Promise<string>
+    /** 取票业务失败：关闭加载、按错误类型弹窗并停止自动重试（账号密码错误仍沿用本机 5 次/10 分钟锁定）。 */
+    private stopLoginOnTicketFailure(code:string, message:string):void
+    {
+        this._loginTicketStopped = true;
+        UIManager.getInstance().closePanelByName("panelLoading",ClosePanelMode.Top);
+        const normalized = String(code || "").toUpperCase();
+        let text = String(message || "").trim();
+        if(normalized === "ACCOUNT_OR_PAY_PASSWORD_WRONG")
+        {
+            const locked = this._lastLoginManual && this.recordLoginPasswordFailure(this.strLastUserName);
+            if(locked)
+                text = GameDataManager.LoginPasswordLockMessage;
+            else if(text === "")
+                text = "账号或登录密码错误，请重新输入";
+        }
+        else if(text === "")
+        {
+            if(normalized === "RATE_LIMITED") text = "请求过于频繁，请稍后再试";
+            else if(normalized === "ATTEST_REQUIRED") text = "当前设备环境异常，请使用官方客户端后重试";
+            else if(normalized === "TIMEOUT") text = "登录请求超时，请检查网络后重试";
+            else text = "登录失败，请检查网络后重试";
+        }
+        Debug.Log("登录失败(" + normalized + "):" + text);
+        UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,text);
+    }
+
+    /** 通过加密安全通道向 XuanManager 申请 KBE 登录票据；返回明确错误码与文案，不再用空串掩盖失败原因。 */
+    private async requestLoginTicket(account:string, password:string):Promise<{ok:boolean;ticket:string;code:string;message:string}>
     {
         // 仅 localhost 预览：由本地回退模块返回额外字段；发布构建该模块被替换为空实现，不携带任何调试字段。
         let extraFields: { [key: string]: string } = {};
         try { extraFields = await buildLocalTicketExtras(account); } catch(error) { extraFields = {}; }
-        return await new Promise<string>((resolve)=>{
+        let deviceId = "";
+        try
+        {
+            const identity = await DeviceIdentityManager.getInstance().prepare();
+            if(identity != null && identity.available === true)
+                deviceId = identity.deviceId;
+        }
+        catch(error) { deviceId = ""; }
+        return await new Promise<{ok:boolean;ticket:string;code:string;message:string}>((resolve)=>{
             let done = false;
             let timer:any = null;
-            const finish = (ticket:string)=>{
+            const finish = (ok:boolean, ticket:string, code:string, message:string)=>{
                 if(done) return;
                 done = true;
                 if(timer != null) clearTimeout(timer);
-                resolve(ticket);
+                resolve({ok:ok,ticket:ticket,code:code,message:message});
             };
-            timer = setTimeout(()=>finish(""), 8000);
+            timer = setTimeout(()=>finish(false,"","TIMEOUT","登录请求超时，请检查网络后重试"), 8000);
             try
             {
                 PasswordSecureClient.issueLoginTicket({
                     account: account,
                     loginPassword: password,
+                    deviceId: deviceId,
                     extraFields: extraFields,
                 }, (result)=>{
                     const data = result != null ? result.data : null;
                     const ticket = data != null && data.ticket != null ? String(data.ticket) : "";
                     if(!result.ok || ticket === "")
                     {
+                        const code = result != null && result.error != null && result.error.code != null
+                            ? String(result.error.code) : "TICKET_FAILED";
                         const message = result != null && result.error != null && result.error.message
-                            ? result.error.message : "登录票据获取失败";
+                            ? String(result.error.message) : "登录票据获取失败";
                         Debug.Log("登录票据获取失败:" + message);
-                        finish("");
+                        finish(false,"",code,message);
                         return;
                     }
-                    finish(ticket);
+                    finish(true,ticket,"","");
                 });
             }
             catch(error)
             {
                 Debug.Log("登录票据请求异常:" + error);
-                finish("");
+                finish(false,"","CLIENT_ERROR","登录请求失败，请重试");
             }
         });
     }

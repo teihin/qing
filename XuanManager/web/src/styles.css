@@ -1543,11 +1543,11 @@ td strong { color: #294149; }
 .anti-theft-toolbar input, .anti-theft-toolbar select { width: 100%; height: 42px; padding: 0 12px; border: 1px solid #d5e3e4; border-radius: 9px; outline: 0; color: #345159; background: #fff; font-size: 14px; }
 .anti-theft-toolbar input:focus, .anti-theft-toolbar select:focus { border-color: #69bdb6; box-shadow: 0 0 0 3px rgba(40,154,145,.08); }
 .anti-theft-toolbar__actions { display: flex; gap: 8px; }
-.anti-theft-table { min-width: 1050px; }
+.anti-theft-table { min-width: 1150px; }
 .anti-theft-table th:nth-child(1) { min-width: 180px; }
 .anti-theft-table th:nth-child(2) { min-width: 150px; }
 .anti-theft-table th:nth-child(3) { min-width: 120px; }
-.anti-theft-table th:nth-child(4) { min-width: 180px; }
+.anti-theft-table th:nth-child(4) { min-width: 280px; }
 .anti-theft-table th:nth-child(5) { min-width: 175px; }
 .anti-theft-state { display: inline-flex; align-items: center; gap: 7px; min-width: 76px; font-size: 13px; font-weight: 800; }
 .anti-theft-state i { width: 8px; height: 8px; border-radius: 50%; }
@@ -1557,6 +1557,9 @@ td strong { color: #294149; }
 .anti-theft-state.is-disabled i { background: #b5c0c3; }
 .anti-theft-state-error { color: #c05663 !important; }
 .anti-theft-device-id { display: block; width: fit-content; margin-top: 5px; color: #71868b; font-size: 12px; }
+.anti-theft-public-key { margin-top: 7px; }
+.anti-theft-public-key span { display: block; color: #61787e; font-size: 11px; font-weight: 700; }
+.anti-theft-public-key code { display: block; margin-top: 3px; max-width: 300px; white-space: normal; word-break: break-all; color: #516a70; font-size: 11px; line-height: 1.45; }
 .row-actions .anti-theft-unbind-button { border-color: #e6c08a; color: #9b6a1a; background: #fff8ea; }
 .anti-theft-unbind-form { display: grid; gap: 16px; }
 .anti-theft-unbind-summary { display: flex; align-items: center; gap: 13px; padding: 15px; border: 1px solid #dceaea; border-radius: 11px; background: #f5fbfa; }

@@ -90,8 +90,8 @@ public final class QingHotUpdateGuard {
                 }
                 File target = new File(remoteDir, relative);
                 String canonicalTarget = target.getCanonicalPath();
-                if (!canonicalTarget.startsWith(prefix) || !target.isFile()) {
-                    Log.w(TAG, "hot-update script missing/unsafe path: " + relative);
+                if (!canonicalTarget.startsWith(prefix)) {
+                    Log.w(TAG, "hot-update script unsafe path: " + relative);
                     cleanupQuietly(remoteDir);
                     return false;
                 }
@@ -107,6 +107,11 @@ public final class QingHotUpdateGuard {
                 }
                 long expectedSize = asset.optLong("size", -1L);
                 boolean compressed = asset.optBoolean("compressed", false);
+                if (!target.isFile()) {
+                    // Remote 里没有该文件：说明该资源没有热更过（或仍在 APK 内置资源中），
+                    // 只校验 Remote 实际落盘的文件；缺失文件由客户端按搜索路径回退内置资源。
+                    continue;
+                }
                 if (!compressed && expectedSize >= 0 && target.length() != expectedSize) {
                     Log.w(TAG, "hot-update script size mismatch: " + relative);
                     cleanupQuietly(remoteDir);
@@ -118,11 +123,6 @@ public final class QingHotUpdateGuard {
                     return false;
                 }
                 verified++;
-            }
-            if (verified == 0) {
-                Log.w(TAG, "hot-update manifest has no verifiable script entries");
-                cleanupQuietly(remoteDir);
-                return false;
             }
             Log.i(TAG, "hot-update cache verified, scripts=" + verified);
             return true;

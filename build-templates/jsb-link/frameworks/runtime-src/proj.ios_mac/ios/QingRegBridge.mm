@@ -4,7 +4,7 @@
 
 #import <Security/Security.h>
 
-static NSString *const QingRegKeyTag = @"com.fireball.qing.regdevice";
+static NSString *const QingRegKeyTag = @"com.fireball.qing.regdevice.se.v2";
 
 @implementation QingRegBridge
 
@@ -13,6 +13,7 @@ static NSString *const QingRegKeyTag = @"com.fireball.qing.regdevice";
         (__bridge id)kSecClass: (__bridge id)kSecClassKey,
         (__bridge id)kSecAttrApplicationTag: [QingRegKeyTag dataUsingEncoding:NSUTF8StringEncoding],
         (__bridge id)kSecAttrKeyType: (__bridge id)kSecAttrKeyTypeECSECPrimeRandom,
+        (__bridge id)kSecAttrTokenID: (__bridge id)kSecAttrTokenIDSecureEnclave,
         (__bridge id)kSecReturnRef: @YES,
     };
     CFTypeRef result = NULL;
@@ -22,6 +23,8 @@ static NSString *const QingRegKeyTag = @"com.fireball.qing.regdevice";
     NSDictionary *attributes = @{
         (__bridge id)kSecAttrKeyType: (__bridge id)kSecAttrKeyTypeECSECPrimeRandom,
         (__bridge id)kSecAttrKeySizeInBits: @256,
+        // 私钥只生成在 Secure Enclave，不可导出；企业签名/TestFlight 不依赖 App Attest。
+        (__bridge id)kSecAttrTokenID: (__bridge id)kSecAttrTokenIDSecureEnclave,
         (__bridge id)kSecPrivateKeyAttrs: @{
             (__bridge id)kSecAttrIsPermanent: @YES,
             (__bridge id)kSecAttrApplicationTag: [QingRegKeyTag dataUsingEncoding:NSUTF8StringEncoding],
@@ -82,23 +85,6 @@ static NSString *const QingRegKeyTag = @"com.fireball.qing.regdevice";
 }
 
 + (void)resetSession { qing_bridge_reset(); }
-
-// JS 路径的 hello.proof：构建密钥只在原生，脚本里没有 secret。
-+ (NSString *)proof:(NSString *)salt
-              build:(NSString *)build
-           platform:(NSString *)platform
-           deviceId:(NSString *)deviceId
-          devicePub:(NSString *)devicePub
-             cnonce:(NSString *)cnonce
-               cpub:(NSString *)cpub {
-    if (!qing_bridge_ready()) return @"";
-    char *value = qing_bridge_proof(salt.UTF8String, build.UTF8String, platform.UTF8String,
-                                    deviceId.UTF8String, devicePub.UTF8String,
-                                    cnonce.UTF8String, cpub.UTF8String);
-    return [self take:value];
-}
-
-+ (NSNumber *)ready { return @(qing_bridge_ready()); }
 
 + (NSString *)take:(char *)value {
     if (!value) return @"";

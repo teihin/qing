@@ -93,9 +93,10 @@ func (s *Server) handleRegistrationWS(w http.ResponseWriter, r *http.Request) {
 	// v3 会在 hello_ack 里下发一次性证明盐：先按设备号限流，避免只建连接刷盐。
 	var helloPeek struct {
 		V        int    `json:"v"`
+		Platform string `json:"platform"`
 		DeviceID string `json:"device_id"`
 	}
-	if json.Unmarshal(hello, &helloPeek) == nil && helloPeek.V >= 3 {
+	if json.Unmarshal(hello, &helloPeek) == nil && helloPeek.V >= 3 && strings.EqualFold(helloPeek.Platform, "web") {
 		if !s.registrationSaltGate.allow(helloPeek.DeviceID, time.Now()) {
 			s.logger.Warn("registration ws salt limited", "remote", clientIP(r))
 			return
@@ -261,6 +262,20 @@ func (s *Server) handleRegistrationWS(w http.ResponseWriter, r *http.Request) {
 		DeviceVersion:    payload.DeviceVersion,
 	}, ip, ipHash, deviceKey, stableKey)
 
+	// Android/iOS/网页调试注册成功时把当前设备公钥绑定到新账号：之后取票只接受同一设备。
+	// 绑定失败不把“已注册成功”伪装成失败（账号已在 KBM 落库），只记录供后续取票时按未绑定处理。
+	if outcome.Code == "" && accountDeviceBindingPlatform(session.Platform()) {
+		if normalized, ok := normalizeLoginTicketAccount(outcomeLoginName(outcome, payload.LoginName)); ok {
+			if bound, newlyBound, bindErr := s.ensureAccountDeviceBinding(ctx, session, normalized); bindErr != nil || !bound {
+				s.logger.Warn("registration account device binding failed", "account", shortHash(normalized),
+					"platform", session.Platform(), "device", shortHash(session.DevicePubHash()), "error", bindErr)
+			} else if newlyBound {
+				s.logger.Info("registration account device bound", "account", shortHash(normalized),
+					"platform", session.Platform(), "device", shortHash(session.DevicePubHash()))
+			}
+		}
+	}
+
 	response := regsecure.ErrorFrame{OK: outcome.Code == "", Data: outcome.Data}
 	if outcome.Code != "" {
 		response.Error = &regsecure.ErrorPayload{Code: outcome.Code, Message: outcome.Message}
@@ -290,4 +305,18 @@ func (s *Server) writeSecureError(conn *realtime.Conn, session *regsecure.Server
 		return
 	}
 	_ = conn.WriteBinary(sealed)
+}
+
+// outcomeLoginName 优先用注册核心返回的规范化登录名，没有时回退到请求里的 loginName。
+func outcomeLoginName(outcome registrationOutcome, fallback string) string {
+	if outcome.Data != nil {
+		for _, key := range []string{"loginName", "playerWxid", "account"} {
+			if value, ok := outcome.Data[key]; ok {
+				if text, ok := value.(string); ok && strings.TrimSpace(text) != "" {
+					return text
+				}
+			}
+		}
+	}
+	return fallback
 }

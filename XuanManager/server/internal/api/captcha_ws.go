@@ -71,9 +71,10 @@ func (s *Server) handleCaptchaWS(w http.ResponseWriter, r *http.Request) {
 	}
 	var helloPeek struct {
 		V        int    `json:"v"`
+		Platform string `json:"platform"`
 		DeviceID string `json:"device_id"`
 	}
-	if json.Unmarshal(hello, &helloPeek) == nil && helloPeek.V >= 3 {
+	if json.Unmarshal(hello, &helloPeek) == nil && helloPeek.V >= 3 && strings.EqualFold(helloPeek.Platform, "web") {
 		if !s.registrationSaltGate.allow(helloPeek.DeviceID, time.Now()) {
 			s.logger.Warn("captcha ws salt limited", "remote", clientIP(r))
 			return

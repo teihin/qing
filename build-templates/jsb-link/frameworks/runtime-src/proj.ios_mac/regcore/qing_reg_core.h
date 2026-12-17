@@ -37,9 +37,7 @@ typedef struct {
     qing_attest_fn attest;
 } qing_reg_identity;
 
-// 用构建密钥对任意原文做 HMAC-SHA256，供 JS 路径生成 hello.proof。
-// 密钥不离开原生；transcript 必须与服务端 CanonicalClientProof 一致。
-int qing_reg_proof_hmac(const char *transcript, uint8_t out[32]);
+// 旧静态构建证明已退役：发布构建不再包含 CLIENT_SECRET，也不提供静态 proof 生成接口。
 
 typedef struct {
     // 服务端长期公钥（未压缩点 base64），用于验证 hello_ack。
