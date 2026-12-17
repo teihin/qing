@@ -1731,7 +1731,22 @@ function refineDecision(input) {
       }
       // ③ 余额与芒果差 >1/3（对不上），且前面已经有人去过 → 歪牌，99% 弃
       // （客服 2026-12-13：歪牌跟注/发招率过高，这种局面几乎必输）
-      if (!hand.hasMain && calledAlready && gapRatio > 1 / 3
+      // 但「两张已经是 9 点档成型牌」（板五九 9.68 / 和五九 / 特殊九点）不算歪牌——
+      // 它本身就有压制力，不该被这条按"没主"弃掉。
+      // （客服 2026-12-17 第20局：归鹤鸣 5♣+4♠ 板五九 9.68，余额 1380、芒果 480，
+      //   面对 720 的敲，被「余额与芒果对不上，歪牌弃」判死，该继续跟注）
+      const formed9Two = (function () {
+        const l = (Array.isArray(ctx.hand) ? ctx.hand : []).filter((c) => Array.isArray(c));
+        if (l.length < 2) return false;
+        let b = 0;
+        for (let i = 0; i < l.length; i += 1) {
+          for (let j = i + 1; j < l.length; j += 1) {
+            b = Math.max(b, strategy.pairFen(l[i], l[j], ctx.opts || {}));
+          }
+        }
+        return Math.floor(b) >= 9;
+      })();
+      if (!hand.hasMain && !formed9Two && calledAlready && gapRatio > 1 / 3
         && legal.diu && Math.random() < 0.99) {
         return { chosen: 'diu', target: null, note: '余额与芒果对不上，歪牌弃' };
       }
@@ -3225,7 +3240,21 @@ function refineDecision(input) {
     }
 
     // 无主弱牌：贵注不跟；便宜跟注交还模型。
-    if (config.callGate && expensive && (baseAction === 'gen' || baseAction === 'da' || baseAction === 'qiao')) {
+    // 但两张已经是 9 点档成型牌（板五九/和五九/特殊九点，级表里 grade 仍=3 烂牌）时不适用——
+    // 它本身有压制力，不该被当"弱牌"。
+    // （客服 2026-12-17 第20局：归鹤鸣 5♣+4♠ 板五九 9.68 面对 720 被这条判休）
+    const formed9Exp = (function () {
+      if (Number(ctx.handCount) > 2) return false;
+      const lE = (Array.isArray(ctx.hand) ? ctx.hand : []).filter((c) => Array.isArray(c));
+      let bE = 0;
+      for (let i = 0; i < lE.length; i += 1) {
+        for (let j = i + 1; j < lE.length; j += 1) {
+          bE = Math.max(bE, strategy.pairFen(lE[i], lE[j], ctx.opts || {}));
+        }
+      }
+      return Math.floor(bE) >= 9;
+    })();
+    if (config.callGate && expensive && !formed9Exp && (baseAction === 'gen' || baseAction === 'da' || baseAction === 'qiao')) {
       const p = passive();
       if (p) return Object.assign(p, { note: '弱牌贵注不跟' });
     }
