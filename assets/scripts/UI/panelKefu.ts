@@ -3,7 +3,7 @@ import UIManager from "../common/UIManager";
 import Tool from "../common/Tool";
 import GameDataManager from "../GameDataManager";
 import ConfigManager from "../logic/ConfigManager";
-import { ClosePanelMode, ShowPanelMode, WEB_CUSTOMER_SERVICE_URL } from "../common/GameDef";
+import { ClosePanelMode, ShowPanelMode, WEB_CUSTOMER_SERVICE_URL, clientPlatform } from "../common/GameDef";
 
 const {ccclass} = cc._decorator;
 
@@ -63,7 +63,7 @@ export default class panelKefu extends UIPanelViewBase {
             playerId: account.guuid,
             nickname: account.name,
             level: account.level,
-            platform: cc.sys.os === cc.sys.OS_IOS ? "ios" : (cc.sys.os === cc.sys.OS_ANDROID ? "android" : "web"),
+            platform: clientPlatform(),
             channel: channel,
             metadata: {
                 "角色": account.role || "",

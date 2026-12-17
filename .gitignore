@@ -63,3 +63,7 @@ dist/
 # strip_web_gateway.py 的临时备份
 .web-gateway-backup/
 
+
+# 未签名 IPA 交付目录（体积大，不入库）
+dist-ios/
+*.ipa

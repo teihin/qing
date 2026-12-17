@@ -1,6 +1,6 @@
 import UIPanelViewBase from "../common/UIPanelViewBase";
 import UIManager from "../common/UIManager";
-import { ShowPanelMode, CardInfo } from "../common/GameDef";
+import { ShowPanelMode, CardInfo, isBrowserRuntime } from "../common/GameDef";
 import GameDataManager from "../GameDataManager";
 import MobileManager from "../mobile/MobileManager";
 import Debug from "../common/Debug";
@@ -636,7 +636,7 @@ export default class panelLogin extends UIPanelViewBase {
                     return;
                 this.beginRegister(data,attempt);
             };
-            if(data.antiTheftEnabled && identity.platform === "web")
+            if(data.antiTheftEnabled && isBrowserRuntime())
             {
                 let warning = "开启防盗号后，账号将绑定当前浏览器。清除网站数据、更换浏览器或更换访问地址后将无法直接登录，需要联系客服解绑。确认继续注册吗？";
                 UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,warning,[(confirmed:boolean)=>{

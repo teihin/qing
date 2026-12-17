@@ -65,3 +65,35 @@
 - 新 APK 首次启动遇到旧的未签名 Remote 缓存会被原生守卫清除并回退内置资源，这是预期行为。
 - 新 APK 必须在签名热更新/更新后的基线清单条件下发布：建议顺序 **Creator 构建 → `sanitize_build_output.py --write` → `generate_hot_update.py`（生成签名的新版本，如 8.0.42）→ 上传 → Gradle 编译 APK**。不要把旧的未签名 8.0.41 目录/ZIP 再上传。
 - `.hot-update-signing-key.pem` 已随个人私有 Git 仓库备份；能访问该仓库的人即可签发热更新，需保持仓库私有并保护账号。丢失后可从仓库克隆恢复，不能重新生成替代密钥。
+
+## 热更上传失败：服务器 /dev/null 被破坏（2026-12-18 01:30）
+
+- 现象：`upload_latest_hot_update.py` 上传 8.0.54 时 sftp 报 “Connection closed”，退出码 255，工具提示“正式服热更新上传失败”。
+- 根因：服务器上 `/dev/null` 被替换成普通文件（`-rw-r--r-- root decision_service`，时间 2026-12-18 01:27）。sshd 的 sftp-server 启动即失败，所以 sftp 连接被立刻关闭；ssh 命令本身正常，因此之前部署二进制都没受影响。
+- 影响面：所有依赖 `/dev/null` 可写的程序（cron、部分守护进程、bash 重定向）在非 root 下都会报 “Permission denied”，需要尽快恢复。
+- 恢复命令（需 root）：`rm -f /dev/null && mknod /dev/null c 1 3 && chmod 666 /dev/null && ls -l /dev/null`。
+- 应急通道：ssh 流式上传可用（`cat file | ssh ... "cat > path"` / tar over ssh），已用它把 8.0.54 上传并解压替换 /up。
+- 工具改进：`tools/upload_latest_hot_update.py` 在 sftp 失败时自动回退到 `upload_via_ssh_stream`（ssh + cat），不再整单失败。
+- 线上结果：`/up/version.manifest` 已为 8.0.54，project.manifest 200/882239，两个 .sig 200/97，签名校验通过。
+
+## ssh 兜底上传也带进度（2026-12-18 01:33）
+
+- `upload_via_ssh_stream` 改为 Popen 流式写入（256KB/块），本地按已发送字节统计：百分比、已传/总量、实时速率、剩余时间；交互终端用 `\r` 原地刷新，非交互每 5% 输出一行。
+- 传完对比远端 `md5sum` 与本地 MD5，不一致直接报错，不会静默部署坏包。
+- 实测 8MB：进度 6.25%→100%、单位 MB/s、MD5 一致；小文件 3MB 也正常。
+
+## iOS 循环热更：守卫要求清单内全部文件存在（2026-12-18 01:35）
+
+- 现象：iOS 更新到 8.0.54 后重启又提示更新，和之前安卓的循环一模一样。
+- 根因：`QingHotUpdateGuard.mm` 的 `verifyInstalled` 遍历清单里所有 .jsc/.js/.json，要求每个都在 Remote 里存在且 MD5/大小一致；增量热更只下载变化文件，未变化脚本仍在 App 内，于是判失败 → 清 Remote → 重启 → 再下 → 循环。还带 `verifiedCount == 0` 直接失败。
+- 修复（与 Android 版对齐）：Remote 里不存在的条目直接 `continue`（未热更过的文件回退内置资源）；只有存在但大小/MD5 不一致才清缓存；移除 verifiedCount==0 的失败条件。build-templates 与 build/jsb-link 两份都已改。
+- 重新编译：`xcodebuild -project 8L.xcodeproj -target 8L-mobile -configuration Release -sdk iphoneos -arch arm64 CODE_SIGNING_ALLOWED=NO ...` BUILD SUCCEEDED。
+- 新未签名包：`dist-ios/qing-unsigned-1.0.0-hotfix.ipa`（168MB，bundle id com.fireball.qing，1.0.0/1.0）。
+- 注意：已装在用户手机上的旧 TestFlight 包仍有该 bug，会持续循环；只能等新包签名上架。应急可把 /up 回滚到与该包内置版本一致的版本（线上现为 8.0.54，历史包 8.0.51/8.0.50 在 _processed）。
+
+## 打包分工：我只做 xcodebuild + 打包（2026-12-18 01:45）
+
+- 约定：Creator 构建、图片加密、脱敏由使用者自己执行；助手只做 `xcodebuild` 与 IPA 打包，不再触发 Creator 重建。
+- 原因：这次重建（01:36）没有调用加密/脱敏步骤；build 目录当时之所以合规，是随后（01:37:31，晚于 Creator 的 Built successfully 01:36:07）另有脱敏/加密动作写入，顺序不可依赖。
+- 实测现状：build/jsb-link 下 2256 张 PNG 全部为加密格式（0x71717171），主包脚本无调试密钥/`qing-reg-proof-v3`；`.app` 内 index.jsc 与 build 一致，仅有 3 张明文图标（AppIcon），属正常。
+- 新增 `tools/check_ios_package_ready.py`：打包前只读自检（主包是否脱敏、PNG 是否加密），不通过直接退出 1，避免把明文资源打进 IPA。

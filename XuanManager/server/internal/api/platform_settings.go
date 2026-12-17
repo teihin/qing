@@ -43,7 +43,12 @@ const (
 	settingRegistrationHardenedDeviceLimit = "registration.hardened_device_limit"
 	settingRegistrationHardenedDeviceHours = "registration.hardened_device_window_hours"
 	settingRegistrationHardenedFingerprint = "registration.hardened_fingerprint_limit"
-	platformSettingCacheTTL                = 10 * time.Second
+	// iOS App Attest 允许的 App ID（teamID.bundleID，逗号分隔）。留空表示不校验 iOS 证明，
+	// 与现在行为一致（iOS 走 harden 放行）。填了并且把 ios 加进 attest_platforms 才强制。
+	settingRegistrationIOSReceiptBundles = "registration.ios_receipt_bundles"
+	// iOS 收据强制执行开关：true 时收据缺失/不匹配直接拒绝注册与取票（不再放行）。
+	settingRegistrationIOSReceiptEnforce = "registration.ios_receipt_enforce"
+	platformSettingCacheTTL              = 10 * time.Second
 	// 全服日注册上限的默认值与取值范围：后台没配置或配置非法时按默认 300 生效。
 	defaultRegistrationDailyLimit = 300
 	maxRegistrationDailyLimit     = 100000
@@ -119,6 +124,10 @@ type platformSecuritySettings struct {
 	HardenedDeviceLimit       int `json:"hardenedDeviceLimit"`
 	HardenedDeviceWindowHours int `json:"hardenedDeviceWindowHours"`
 	HardenedFingerprintLimit  int `json:"hardenedFingerprintLimit"`
+	// IOSReceiptBundles 是 iOS 收据校验允许的 bundle id（可带结尾 * 通配），与后台同名字段一致。
+	IOSReceiptBundles string `json:"iosReceiptBundles"`
+	// IOSReceiptEnforce 为 true 时，iOS 收据缺失/不匹配直接拒绝注册与取票。
+	IOSReceiptEnforce bool `json:"iosReceiptEnforce"`
 	// 已配置的构建密钥数量，便于运营核对是否轮换过多把。
 	ClientSecretCount int `json:"clientSecretCount"`
 	// 热更限速网关（hotupd）的实时参数。
@@ -395,6 +404,8 @@ func (s *Server) handleGetPlatformSecurity(w http.ResponseWriter, r *http.Reques
 		HardenedDeviceLimit:       s.platformSettingInt(r.Context(), settingRegistrationHardenedDeviceLimit, 0),
 		HardenedDeviceWindowHours: s.platformSettingInt(r.Context(), settingRegistrationHardenedDeviceHours, 24),
 		HardenedFingerprintLimit:  s.platformSettingInt(r.Context(), settingRegistrationHardenedFingerprint, 0),
+		IOSReceiptBundles:         s.iosReceiptBundles(r.Context()),
+		IOSReceiptEnforce:         s.iosReceiptEnforced(r.Context()),
 		AndroidPackageNames:       androidPackages,
 		AndroidSignatureSHA256:    androidSignatures,
 		ClientSecretsConfigured:   s.clientSecretsConfigured(r.Context()),
@@ -441,11 +452,15 @@ type updatePlatformSecurityRequest struct {
 	AttestFallback                     *string  `json:"attestFallback"`
 	AttestRollout                      *int     `json:"attestRollout"`
 	// 无证明平台（iOS/网页）的硬化配额；传 0 表示不收紧。
-	HardenedDeviceLimit       *int    `json:"hardenedDeviceLimit"`
-	HardenedDeviceWindowHours *int    `json:"hardenedDeviceWindowHours"`
-	HardenedFingerprintLimit  *int    `json:"hardenedFingerprintLimit"`
-	AndroidPackageNames       *string `json:"androidPackageNames"`
-	AndroidSignatureSHA256    *string `json:"androidSignatureSha256"`
+	HardenedDeviceLimit       *int `json:"hardenedDeviceLimit"`
+	HardenedDeviceWindowHours *int `json:"hardenedDeviceWindowHours"`
+	HardenedFingerprintLimit  *int `json:"hardenedFingerprintLimit"`
+	// IOSReceiptBundles 传值表示整体覆盖；空串表示清空（禁用收据校验）。
+	IOSReceiptBundles *string `json:"iosReceiptBundles"`
+	// IOSReceiptEnforce 传值表示修改「iOS 收据强制认证」开关。
+	IOSReceiptEnforce      *bool   `json:"iosReceiptEnforce"`
+	AndroidPackageNames    *string `json:"androidPackageNames"`
+	AndroidSignatureSHA256 *string `json:"androidSignatureSha256"`
 	// ClientSecrets 传空表示不改；传值表示整体覆盖（64 位十六进制，逗号分隔）。
 	ClientSecrets *string `json:"clientSecrets"`
 	// 热更限速参数：0 表示不限制，具体含义见 hotupd 的 flag 说明。
@@ -481,7 +496,8 @@ func (s *Server) handleUpdatePlatformSecurity(w http.ResponseWriter, r *http.Req
 		req.RegistrationStableDeviceLimit == nil && req.RegistrationStableDeviceWindowHours == nil &&
 		req.AttestMode == nil && req.AttestPlatforms == nil && req.AttestFallback == nil && req.AttestRollout == nil &&
 		req.AndroidPackageNames == nil && req.AndroidSignatureSHA256 == nil &&
-		req.HardenedDeviceLimit == nil && req.HardenedDeviceWindowHours == nil && req.HardenedFingerprintLimit == nil {
+		req.HardenedDeviceLimit == nil && req.HardenedDeviceWindowHours == nil && req.HardenedFingerprintLimit == nil &&
+		req.IOSReceiptBundles == nil && req.IOSReceiptEnforce == nil {
 		writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "缺少需要修改的配置项")
 		return
 	}
@@ -567,6 +583,12 @@ func (s *Server) handleUpdatePlatformSecurity(w http.ResponseWriter, r *http.Req
 	if req.HardenedFingerprintLimit != nil && (*req.HardenedFingerprintLimit < 0 || *req.HardenedFingerprintLimit > maxRegistrationDeviceLimit) {
 		writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "无证明平台指纹注册数必须是 0 到 1000 之间的整数，0 表示不额外收紧")
 		return
+	}
+	if req.IOSReceiptBundles != nil {
+		if _, err := normalizeIOSReceiptBundles(*req.IOSReceiptBundles); err != nil {
+			writeError(w, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+			return
+		}
 	}
 
 	previousLimit, previousWindow := s.registrationDeviceLimit(r.Context())
@@ -757,6 +779,29 @@ func (s *Server) handleUpdatePlatformSecurity(w http.ResponseWriter, r *http.Req
 			return
 		}
 		changes["hardenedFingerprintLimit"] = *req.HardenedFingerprintLimit
+	}
+	if req.IOSReceiptBundles != nil {
+		value, err := normalizeIOSReceiptBundles(*req.IOSReceiptBundles)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+			return
+		}
+		if err := s.savePlatformSetting(r.Context(), settingRegistrationIOSReceiptBundles, value, p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes["iosReceiptBundles"] = value
+	}
+	if req.IOSReceiptEnforce != nil {
+		value := "false"
+		if *req.IOSReceiptEnforce {
+			value = "true"
+		}
+		if err := s.savePlatformSetting(r.Context(), settingRegistrationIOSReceiptEnforce, value, p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes["iosReceiptEnforce"] = *req.IOSReceiptEnforce
 	}
 	s.invalidatePlatformSettings()
 

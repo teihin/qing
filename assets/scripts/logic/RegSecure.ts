@@ -10,7 +10,7 @@
  *   Web 端 localStorage JWK 仅用于本地预览调试。
  * - 服务端公钥必须内置（GameDef.REG_SERVER_PUBKEY）；为空时开发期 TOFU 拉取并缓存。
  */
-import { REG_WS_URL, REG_SERVER_PUBKEY } from "../common/GameDef";
+import { REG_WS_URL, REG_SERVER_PUBKEY, clientPlatform, isBrowserRuntime } from "../common/GameDef";
 import { computeLocalProofFallback } from "./LocalFallback";
 
 export interface RegSecureForm {
@@ -540,6 +540,37 @@ async function loadAndroidAttestation(challenge: string): Promise<string> {
     }
 }
 
+/** 读取 App Store / TestFlight 收据；非商店安装或读取失败时返回空串。 */
+function loadAppStoreReceipt(): string {
+    if (clientPlatform() !== "ios") {
+        return "";
+    }
+    if (typeof jsb === "undefined" || jsb.reflection == null) {
+        return "";
+    }
+    try {
+        const raw = (jsb.reflection.callStaticMethod as any)(
+            "QingRegBridge",
+            "appStoreReceipt",
+            "()NSString");
+        return raw == null ? "" : String(raw);
+    } catch (error) {
+        return "";
+    }
+}
+
+/**
+ * 统一入口：Android 取 Key Attestation，iOS 取 App Store / TestFlight 收据。
+ * 取不到就返回空串，服务端按现有放行策略处理（不行就退回现在）。
+ */
+async function loadNativeAttestation(challenge: string): Promise<string> {
+    if (clientPlatform() === "ios") {
+        const receipt = loadAppStoreReceipt();
+        return receipt === "" ? "" : JSON.stringify({ platform: "ios", receipt: receipt });
+    }
+    return loadAndroidAttestation(challenge);
+}
+
 /**
  * 读取 APK 签名证书摘要（安卓）。改包必然重签，摘要必然变化，
  * 因此服务端可以用白名单把它变成硬约束，而不是仅靠客户端自检。
@@ -737,14 +768,14 @@ export default class RegSecureClient {
                     powDiff = message.pow_diff;
                     const account = form.loginName;
                     const t = Math.floor(Date.now() / 1000) + clockOffset;
-                    const attest = await loadAndroidAttestation(challenge);
+                    const attest = await loadNativeAttestation(challenge);
                     const mac = await hmacWithKey(keyBytes,
                         utf8("qing-reg-auth|" + PROTOCOL_VERSION + "|" + sid + "|" + cnonce + "|" + snonce + "|" + account + "|" + t));
                     const deviceSig = await device.sign("qing-reg-dev|" + PROTOCOL_VERSION + "|" + sid + "|" + challenge + "|" + account + "|" + t);
                     // 原生 Android/iOS/网页调试均以设备持久密钥签名 + 账号—设备公钥绑定为授权依据。
                     // 旧的静态构建 proof 仅作为本地历史兼容可选附带，缺失时不再阻止网页调试握手。
                     let proof = "";
-                    if (platform === "web") {
+                    if (isBrowserRuntime()) {
                         const saltValue = message.salt == null ? "" : String(message.salt);
                         try {
                             proof = await computeLocalProofFallback(saltValue, "8.0.0", platform,
@@ -809,7 +840,7 @@ export default class RegSecureClient {
                 cpubB64 = ecdh.publicB64;
                 ecdhPrivate = ecdh.privateKey;
                 device = await loadDeviceSigner();
-                platform = cc.sys.isNative ? (cc.sys.os === cc.sys.OS_IOS ? "ios" : "android") : "web";
+                platform = clientPlatform();
                 cnonce = randomHex(16);
                 const url = REG_WS_URL;
                 socket = new WebSocket(url);
@@ -952,8 +983,7 @@ export async function openSecureChannel(options: SecureChannelOptions): Promise<
 
     const cnonce = randomHex(16);
     const cpubB64 = ecdh.publicB64;
-    const platform = (typeof cc !== "undefined" && cc.sys != null && cc.sys.isNative)
-        ? (cc.sys.os === cc.sys.OS_IOS ? "ios" : "android") : "web";
+    const platform = clientPlatform();
 
     return await new Promise<SecureChannelResult>((resolve) => {
         let socket: WebSocket = null;
@@ -1034,14 +1064,14 @@ export async function openSecureChannel(options: SecureChannelOptions): Promise<
                     const snonceValue = String(message.snonce || "");
                     const challenge = String(message.challenge || "");
                     const t = Math.floor(Date.now() / 1000) + clockOffset;
-                    const attest = await loadAndroidAttestation(challenge);
+                    const attest = await loadNativeAttestation(challenge);
                     const mac = await hmacWithKey(keyBytes,
                         utf8("qing-reg-auth|" + PROTOCOL_VERSION + "|" + sidValue + "|" + cnonce + "|" +
                             snonceValue + "|" + options.account + "|" + t));
                     const deviceSig = await device.sign("qing-reg-dev|" + PROTOCOL_VERSION + "|" +
                         sidValue + "|" + challenge + "|" + options.account + "|" + t);
                     let proof = "";
-                    if (platform === "web") {
+                    if (isBrowserRuntime()) {
                         const saltValue = message.salt == null ? "" : String(message.salt);
                         try {
                             proof = await computeLocalProofFallback(saltValue, BUILD_VERSION, platform,

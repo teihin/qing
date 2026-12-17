@@ -5,7 +5,7 @@ import Debug from "../common/Debug";
 import Tool from "../common/Tool";
 import GameDataManager from "../GameDataManager";
 import ScrollViewEx from "../common/ScrollViewEx";
-import { ScrollEvent, ShowPanelMode, RoomType, ClosePanelMode, WEB_TX_IP } from "../common/GameDef";
+import { ScrollEvent, ShowPanelMode, RoomType, ClosePanelMode, WEB_TX_IP, isBrowserRuntime } from "../common/GameDef";
 import UIManager from "../common/UIManager";
 import ImageManager from "../logic/ImageManager";
 import MobileManager from "../mobile/MobileManager";
@@ -2715,7 +2715,7 @@ export default class panelMain extends UIPanelViewBase {
                 return;
             }
             let message = desired ?
-                (identity.platform === "web" ? "开启后账号将绑定当前浏览器。清除网站数据、更换浏览器或更换访问地址后将无法直接登录，需要联系客服解绑。确认开启吗？" : "开启后只有当前设备可以登录。设备丢失或更换手机前，请先关闭防盗号；否则需要联系客服解绑。确认开启吗？") :
+                (isBrowserRuntime() ? "开启后账号将绑定当前浏览器。清除网站数据、更换浏览器或更换访问地址后将无法直接登录，需要联系客服解绑。确认开启吗？" : "开启后只有当前设备可以登录。设备丢失或更换手机前，请先关闭防盗号；否则需要联系客服解绑。确认开启吗？") :
                 "关闭后，其他设备可直接使用账号密码登录。确认关闭防盗号吗？";
             UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,message,[(confirmed:boolean)=>{
                 if(confirmed)

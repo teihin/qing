@@ -86,6 +86,20 @@ static NSString *const QingRegKeyTag = @"com.fireball.qing.regdevice.se.v2";
 
 + (void)resetSession { qing_bridge_reset(); }
 
+/**
+ * App Store / TestFlight 收据（base64）。
+ * 只有从 App Store 或 TestFlight 安装的包才有收据；企业签名、自签、模拟器一律为空。
+ * 返回空串表示这一端拿不到可验证材料，服务端按现有放行策略处理。
+ */
++ (NSString *)appStoreReceipt {
+    NSURL *url = [[NSBundle mainBundle] appStoreReceiptURL];
+    if (url == nil) return @"";
+    NSData *data = [NSData dataWithContentsOfURL:url];
+    if (data.length == 0) return @"";
+    return [data base64EncodedStringWithOptions:0];
+}
+
+
 + (NSString *)take:(char *)value {
     if (!value) return @"";
     NSString *text = [NSString stringWithUTF8String:value];

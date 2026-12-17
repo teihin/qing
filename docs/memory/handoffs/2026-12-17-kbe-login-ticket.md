@@ -406,3 +406,99 @@ iOS 上线使用企业签名 / TestFlight，拿不到 App Attest，无法从密�
 - 处理：线上 `XUAN_REG_POW_DIFFICULTY` 16 → 12（4096 次哈希，JS 里约几十毫秒），已重启生效，实测 iOS 下发 pow_diff=12。备份 `runtime.env.bak-pow12-*`，PID 10969。
 - 判断依据：PoW 对能复刻协议的对手只有 0.03–0.05 秒成本（渗透文档 F-04），继续维持高难度只惩罚真实玩家，因此按「只当路障」的思路压到 12。
 - 如仍需更快：可把 solvePow 改成分片异步（不阻塞渲染）或服务端对原生平台直接 pow_required=false；两者都需要客户端改版。
+
+### 10. 收敛可读性：统一环境判定与拒绝码（2026-12-18 00:16）
+- 客户端：GameDef 新增 `isBrowserRuntime()` / `isNativeRuntime()` / `clientPlatform()`，运行环境判定集中一处；RegSecure 的两处 `cc.sys.isNative ? (OS_IOS ? …)` 三元与两处 `platform === "web"` 分支改为能力判定；panelLogin / panelMain / panelKefu 的 `identity.platform === "web"` 与平台三元同样改为能力判定。协议字段未改，平台字符串仍只在握手时上报一次。
+- 服务端：注册与改密的环境校验拒绝码由 `ATTEST_REQUIRED` 统一改为 `ENV_REJECTED`（常量 codeClientEnvironmentRejected），不再从错误码名字直接暴露使用哪种证明策略。
+- 客户端 GameDataManager 增加 ENV_REJECTED 文案映射，同时保留 ATTEST_REQUIRED 兼容旧服务端。
+- 部署：二进制 sha256 前缀 2e9256b8de71e0aa324aa6af，备份 `bin/xuanmanager.bak-codes-*`，PID 12693，8891 health 200。
+- 注意：客户端属源码改动，需重新打 APK / iOS 包或走热更才生效；服务端已先行生效，对老客户端无破坏（协议未变）。
+- 未做：未把 platform 字段从协议里移除（成本高、收益低，需全链路兼容期）；未改动 DeviceIdentityManager 的 android/ios 桥分发（功能性分发，不是安全分支）。
+
+### 11. iOS App Attest 方案落地（默认不校验，签名不对自动降级）（2026-12-18 00:38）
+- 服务端：新增 `internal/regattest/appattest.go`（内嵌 Apple App Attest 根证书 `roots/appattest.pem`，CBOR/COSE 解析、证书链、nonce=sha256(authData||clientDataHash)、rpIdHash=sha256(AppID)、counter=0、aaguid=appattest/appattestdevelop、credId=sha256(pubkey)）；`verifyRegistrationAttestation` 增加 ios 分支。
+- 依赖：新增 github.com/fxamacker/cbor/v2；go 指令被 go get 提到 1.24（本机 1.25 编译正常）。
+- 配置：后台 `registration.ios_app_ids`（teamID.bundleID，逗号分隔）或环境变量 `XUAN_REG_IOS_APP_IDS`。**留空=完全不校验 iOS 证明**，iOS 继续走 harden 放行，行为与之前一致；填了并且把 ios 加进 attest_platforms 才会强制。
+- iOS 客户端：`QingRegBridge.mm` 新增 `appAttest:`——iOS14+、`DCAppAttestService.isSupported`、Keychain 复用 keyId、attestKey(clientDataHash=sha256(challenge))，返回 {platform,appId,keyId,attestation}；任何一步不满足直接返回空串。appId 用内置 team id `7Q54T2MBWP` + 运行时 bundleIdentifier 拼出。
+- 注册 JS：新增 `loadIosAttestation` / `loadNativeAttestation`，注册与安全通道两处 attest 取值统一走它；取不到就传空，服务端按当前策略处理。
+- 降级语义（用户要求）：TestFlight 签名/能力没配好 → 原生返回空 → 服务端当没有证明 → 与现在完全一致，不会挡注册。
+- 部署：二进制 sha256 前缀 78004522967def767277be7b，备份 `bin/xuanmanager.bak-appattest-*`，PID 14028，8891 health 200；实测 iOS 仍 pow_diff=12 且日志 `registration hardened without device proof`，说明默认路径未变。
+- 待验证（需 TestFlight 包）：真机 App Attest 证明生成、服务端校验通过（trust=3）、把 ios 加入 attest_platforms 后切 enforce 的拦截效果。
+- 注意：iOS 工程仍需 entitlements `com.apple.developer.devicecheck.appattest-environment`（TestFlight 用 production）与 iOS 14+ 部署目标，否则原生会一直返回空串（即降级）。
+
+### 12. iOS 三级降级：App Attest → App Store 收据 → 现状（2026-12-18 00:52）
+- 服务端 `verifyIOSRegistrationProof`：解析客户端上报的证明 JSON；有 attestation 先验 App Attest（trust=3），失败或无则验 receipt（trust=2），两者都不可用返回 errAttestationUnsupported，由上层按 harden 放行——即“不行就保持现状”。
+- 收据校验 `internal/regattest/appstore_receipt.go`：fullsailor/pkcs7 解 SignedData、验签名、链到内嵌 Apple 根（Apple Root CA / G2 / G3，来自系统钥匙串），取载荷里的 bundle id(2) 与版本(3) 并校验在 `registration.ios_app_ids` 允许列表内；返回收据 SHA-256。
+- 收据绑定：迁移 `086_ios_receipt_binding.sql` 新建 `mgr_ios_receipt_binding`（receipt_hash 主键、device_key_hash、account、bundle_id），一份收据只能绑一台设备，重复使用直接拒绝，防止收据导出共享。
+- 客户端：`QingRegBridge` 新增 `appStoreReceipt`（appStoreReceiptURL → base64），`RegSecure.ts` 新增 `loadAppStoreReceipt` 与 `loadNativeAttestation` 三级降级；App Attest 拿不到就带 receipt，receipt 也没有就传空串。
+- 依赖：新增 github.com/fullsailor/pkcs7。
+- 部署：二进制 sha256 前缀 465c64aceefe2115a880a700，备份 `bin/xuanmanager.bak-receipt-*`，PID 14631，8891 health 200；启动时已自动建表（mgr_ios_receipt_binding 存在）。
+- 当前线上：`registration.ios_app_ids` 未配置、ios 不在 attest_platforms → 三级都跳过，行为与之前完全一致（harden 放行）。
+- 待验证（需 TestFlight 真机）：App Attest 证明通过、收据校验通过、收据复用被拒、配置 ios_app_ids 后切强制的拦截效果。
+- 注意：客户端改动需重新打包；iOS 工程仍需 entitlements 与 iOS 14+ 部署目标，否则 App Attest 恒返回空、只剩收据路径。
+
+### 13. 老版本 Xcode 兼容：App Attest 加编译期保护（2026-12-18 01:00）
+- 现场约束：出包用的是老 Xcode，没有 Signing & Capabilities 面板，也编不了 iOS 14 SDK 的 App Attest API。
+- 处理：`QingRegBridge.mm` 的 DeviceCheck 头与 `appAttest:` 方法体都用 `#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 140000` 保护；老 SDK 编译时该方法直接返回空串，客户端自动降级到 App Store 收据。
+- 结论：老 Xcode 也能正常出包，只是 App Attest 不生效；收据校验不依赖任何 Xcode 能力，可立即使用。
+- DeviceCheck 两位不需要 entitlement，只需后台 App ID 勾能力 + 重新生成描述文件；老 Xcode 里只要重新选一次 profile 即可。
+- 注意：在老 Xcode / 未开 App Attest 的情况下**不要**加 `appattest-environment` 的 entitlements，否则 codesign 会因描述文件不含该能力而失败。
+
+### 14. 收敛为「只保留 App Store 收据」（2026-12-18 01:15）
+
+- 决定：第三方签名 + TestFlight 的流程下，只有收据能稳定用；App Attest 与 DeviceCheck 全部撤回。
+- 删除：`internal/regattest/appattest.go`、其测试、`roots/appattest.pem`、Server 里的 iosAttest 字段与 iosVerifier、客户端 `loadIosAttestation`/`appAttest:` OC 方法与 DeviceCheck 引用；`github.com/fxamacker/cbor/v2` 依赖已 tidy 移除。
+- 保留：`internal/regattest/appstore_receipt.go`（PKCS#7 + Apple 根链 + bundle id + 收据 SHA-256）、迁移 `086_ios_receipt_binding.sql`、`bindIOSReceipt` 一收据一设备绑定、客户端 `appStoreReceipt` 与 `loadNativeAttestation`。
+- 配置改名：`registration.ios_app_ids` → `registration.ios_receipt_bundles`（env `XUAN_REG_IOS_RECEIPT_BUNDLES`），语义是收据允许的 bundle id，可带 team 前缀（校验时自动剥离）。线上旧键已删除，当前未配置。
+- 语义：可验证收据 → trust=2；没有收据/验签失败/收据被别的设备占用 → 按 harden 放行（不行就退回现在）。
+- 部署：二进制 sha256 前缀 3bebd3b6c7383fc84d9d8540，备份 `bin/xuanmanager.bak-receiptonly-*`，PID 16267，8891 health 200。
+- 待办：后台填入 bundle id（如 `com.fireball.qing`）并观察日志 `ios receipt verified` / `ios receipt rejected`，确认通过率后再考虑切强制。
+
+### 15. iOS 收据优先、缺失即绕过（2026-12-18 01:30）
+
+- 语义修正：iOS 不再依赖 attest_platforms 是否包含 ios。applyRegistrationAttestation 里对 ios 单独处理（mode != off 时）：先验收据，验过记为正常注册（trust=2，不标受限）；验不过/没配置/没上报，一律按硬化放行并标 restricted=1。即「有收据就走，没有就绕过」。
+- 日志：通过 `registration accepted via ios receipt`；降级 `ios receipt unavailable, fallback to hardened registration`。
+- 测试：原来断言 ios 强制拒绝的两条用例改为断言「无收据仍放行」（含配置了 bundle 但收据损坏的情况）。
+- 部署：二进制 sha256 前缀 4f2b24b61866800a23447dcb，备份 `bin/xuanmanager.bak-rc2-*`，PID 16692，8891 health 200；线上实测伪造 ios 注册仍进入 CAPTCHA_REQUIRED，日志出现降级记录。
+- 说明：收据只与「安装来源」有关（TestFlight/App Store 才有），与机型、iOS 版本、是否越狱无关；企业签名/自签/模拟器没有收据，必然走降级放行。
+
+### 16. 跟随签名商 bundle id：收据白名单支持前缀通配（2026-12-18 01:05）
+
+- 背景：第三方签名会把 bundle id 改成他们的（实测手机上 BF 包为 `WoodGrainCarver.com.app.JyHMPKIH`，原包 `com.fireball.qing` 是 NG Poker），且签名商不接受改回。
+- 改动：`NewReceiptVerifier` 支持尾部 `*` 前缀通配（如 `WoodGrainCarver.com.app.*`），精确值优先；新增 `bundleAllowed` 与单测。
+- 线上配置：`registration.ios_receipt_bundles = com.fireball.qing,WoodGrainCarver.com.app.*`。
+- 实测：带坏收据的请求返回 `ios receipt rejected: bad format: base64` → 说明校验器已按新配置加载；无收据仍按 `ios receipt unavailable, fallback to hardened registration` 放行。
+- 部署：二进制 sha256 前缀 5476b971ae635e90a3187d1e，备份 `bin/xuanmanager.bak-wild-*`，PID 17580，8891 health 200。
+- 风险提示：通配会把“同一签名商账号下任意 App”的收据都认作有效，比精确匹配弱；签名商若每版换前缀，需要同步改配置。优先争取签名商固定 `WoodGrainCarver.com.app.*` 这一段。
+
+### 17. iOS 收据 bundle 白名单进后台（2026-12-18 01:20）
+
+- 后台「注册防护 → 设备证明」区块新增「iOS 收据 bundle id（App Store / TestFlight）」文本框，保存即生效，无需重启。
+- 后端：platformSecuritySettings/updatePlatformSecurityRequest 增加 `iosReceiptBundles`；新增 `normalizeIOSReceiptBundles` 校验（字母数字点横线下划线，结尾可 `*` 通配）；GET/PUT `/api/configuration/security` 全链路接入。
+- 前端：SecurityConfigurationPage 增加输入框、脏检查、格式校验、放弃修改回填。
+- 当前线上值：`com.fireball.qing,WoodGrainCarver.com.app.*`。
+- 部署：二进制 sha256 前缀 ca0f094a845f53857a336577，备份 `bin/xuanmanager.bak-uibundles-*`，后台 web 备份 `web.bak-uibundles-*`，PID 18603，8891 health 200、后台首页 200。
+
+### 18. iOS 收据强制认证开关（2026-12-18 01:10）
+
+- 新增 `registration.ios_receipt_enforce`（后台「注册防护 → iOS 收据 bundle id」下方复选框，中文名「强制认证」）。
+- 关闭（默认 false）：收据验不过按硬化放行（现状）。开启：注册侧与所有 iOS 安全通道（取票/改密/客服票据）收据缺失或不匹配一律返回 `ENV_REJECTED`，即「不匹配就不允许后续注册或登录」。
+- 实现：`iosReceiptEnforced(ctx)` 读开关；applyRegistrationAttestation 的 ios 分支按开关拒绝；applySessionAttestation 入口对 ios 会话先验收据再放行，通过时 SetTrust。
+- 后端 GET/PUT `/api/configuration/security` 增加 `iosReceiptEnforce`；前端增加复选框与红色警示文案（企业签名/自签/模拟器无收据会全部被拒）。
+- 实测：开启后伪造 ios 注册返回 ENV_REJECTED、日志 `ios receipt unavailable ... enforced=true`；关闭后恢复 CAPTCHA_REQUIRED 放行。当前线上为 false。
+- 部署：二进制 sha256 前缀 77258693b4ae4fe151810e30，备份 `bin/xuanmanager.bak-enforce-*`、`web.bak-enforce-*`，PID 19414，8891 health 200。
+- 注意：开启前必须确认线上 iOS 只通过 TestFlight/App Store 分发；老客户端（没上报收据）也会被拒。
+
+### 19. 后台界面按设计系统重排（2026-12-18 01:22）
+
+- 问题：硬化配额与 iOS 收据两段是内联样式拼的，输入框宽度与页面其它表单不一致、长说明文字溢出、勾选框与文字挤在一起，看起来“全乱”。
+- 修复：改用现成设计系统类——`activity-step`（区块）、`two-column-fields`（两列/三列栅格）、`field` + `field__label` + `field__hint`（表单与说明）、`switch-row`（带说明的开关行）。数字输入改为整宽一致，说明文字自动换行；“强制认证”改为标准 switch-row，开启后红色提示用 `field__hint is-error`。
+- 前端已重建并部署，旧目录备份 `web.bak-uifix-*`；首页 200，产物含 `switch-row`/`two-column-fields`。
+
+### 20. iOS 未签名 IPA 构建（2026-12-18 01:25）
+
+- Creator 命令行构建（platform=ios）需用 `open -a ... --args --path ... --build "platform=ios;debug=false"`，直接执行二进制会把参数当 node 参数报 bad option。
+- xcodebuild：target 名是 `8L-mobile`（不是 8L），命令 `xcodebuild -project 8L.xcodeproj -target 8L-mobile -configuration Release -sdk iphoneos -arch arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build`，Xcode 26.5 下 BUILD SUCCEEDED。
+- 产物：`build/jsb-link/.../build/Release-iphoneos/8L-mobile.app`（210MB），打包为 `dist-ios/qing-unsigned-1.0.0.ipa`（168MB，arm64，bundle id com.fireball.qing，1.0.0/1.0，内置资源 8.0.54，无签名无 entitlements）。
+- 已校验：二进制含 appStoreReceipt 符号；JS bundle 内含 `QingRegBridge appStoreReceipt ()NSString` 调用与 `{platform:"ios",receipt:...}` 上报逻辑。
+- 注意：服务端当前 `ios_receipt_enforce=true`，未上报收据的旧 iOS 包会被拒；这份新包带收据上报。

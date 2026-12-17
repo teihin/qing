@@ -188,6 +188,96 @@ def build_default_unzip_command(remote_dir: str, version: str) -> str:
     )
 
 
+
+def upload_via_ssh_stream(host: str, port: int, user: str, identity_file: Path,
+                         archive_path: Path, remote_path: str) -> None:
+    """SFTP 不可用时的兜底：用 ssh 把 ZIP 流式写到远端，并显示进度。
+
+    服务器 /dev/null 被破坏时 sftp-server 起不来（Connection closed / 255），
+    这条通道只走 ssh + cat，不受影响；进度在本地按已发送字节统计。
+    """
+    remote_part = remote_path + ".part"
+    script = (f"cat > {remote_part} && mv {remote_part} {remote_path}"
+              f" && md5sum {remote_path}")
+    total_bytes = archive_path.stat().st_size
+    local_md5 = hashlib.md5(archive_path.read_bytes()).hexdigest()
+    print("SFTP 通道不可用，改用 ssh 流式上传（显示进度）……", flush=True)
+    command = [
+        "ssh", "-p", str(port), "-i", str(identity_file),
+        "-o", "ServerAliveInterval=15",
+        f"{user}@{host}", script,
+    ]
+    process = subprocess.Popen(
+        command,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    interactive = sys.stderr.isatty()
+    started = time.monotonic()
+    sent = 0
+    last_render = 0.0
+    last_hint = 0.0
+    chunk_size = 256 * 1024
+    try:
+        with archive_path.open("rb") as stream:
+            while True:
+                chunk = stream.read(chunk_size)
+                if not chunk:
+                    break
+                process.stdin.write(chunk)
+                process.stdin.flush()
+                sent += len(chunk)
+                now = time.monotonic()
+                percent_hint = sent * 100.0 / total_bytes if total_bytes else 100.0
+                if interactive:
+                    if now - last_render < 0.15 and sent < total_bytes:
+                        continue
+                else:
+                    step_ok = sent >= total_bytes or (percent_hint - last_hint) >= 5
+                    if not step_ok:
+                        continue
+                last_render = now
+                elapsed = max(now - started, 0.001)
+                speed = sent / elapsed
+                percent = sent * 100.0 / total_bytes if total_bytes else 100.0
+                remain = (total_bytes - sent) / speed if speed > 0 else 0
+                line = (
+                    f"[上传 {percent:6.2f}%] {sent / 1024 / 1024:8.2f}/"
+                    f"{total_bytes / 1024 / 1024:.2f} MB  "
+                    f"{format_speed(sent, elapsed)}  剩余 {format_duration(remain)}"
+                )
+                last_hint = percent_hint
+                if interactive:
+                    sys.stdout.write("\r" + line)
+                else:
+                    sys.stdout.write(line + "\n")
+                sys.stdout.flush()
+    finally:
+        try:
+            process.stdin.close()
+        except Exception:
+            pass
+    stdout, stderr = process.communicate()
+    if interactive:
+        sys.stdout.write("\n")
+    if process.returncode != 0:
+        detail = stderr.decode("utf-8", "ignore").strip()[:300]
+        raise RuntimeError(f"ssh 流式上传失败，退出码: {process.returncode} {detail}")
+    remote_md5 = ""
+    for token in stdout.decode("utf-8", "ignore").split():
+        if len(token) == 32 and all(c in "0123456789abcdefABCDEF" for c in token):
+            remote_md5 = token.lower()
+            break
+    if remote_md5 and remote_md5 != local_md5:
+        raise RuntimeError(f"上传后 MD5 不一致：本地 {local_md5}，远端 {remote_md5}")
+    elapsed = max(time.monotonic() - started, 0.001)
+    print(f"ZIP 传输完成：{total_bytes / 1024 / 1024:.2f} MB"
+          f"，耗时 {format_duration(elapsed)}，平均 {format_speed(total_bytes, elapsed)}"
+          f"{ '，MD5 校验一致' if remote_md5 else '' }",
+          flush=True)
+
+
 def run_remote_ssh(host: str, port: int, user: str, identity_file: Path, command_text: str, purpose: str) -> None:
     """在服务器上执行一条命令（不依赖服务器端的定时任务）。"""
     command = [
@@ -399,7 +489,11 @@ def main() -> int:
         result = subprocess.run(command, check=False)
         upload_elapsed = max(time.monotonic() - upload_started, 0.001)
         if result.returncode != 0:
-            raise RuntimeError(f"SFTP 上传失败，退出码: {result.returncode}")
+            # 常见于服务器 /dev/null 被破坏：sftp-server 无法启动，连接直接被关。
+            # 退回到 ssh 流式写入，功能等价，只是没有进度条。
+            print(f"\nSFTP 失败（退出码 {result.returncode}），尝试 ssh 兜底上传……", flush=True)
+            upload_via_ssh_stream(host, port, user, identity_file, archive_path,
+                                  f"{remote_dir.rstrip('/')}/ver_{version.replace('.', '_')}.zip")
         print(
             f"\n[上传 1/1  100.00%] ZIP 传输完成：{archive_bytes / 1024 / 1024:.2f} MB"
             f"，耗时 {format_duration(upload_elapsed)}，平均 {format_speed(archive_bytes, upload_elapsed)}"

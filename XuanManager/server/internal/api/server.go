@@ -67,6 +67,10 @@ type Server struct {
 	androidAttest        *regattest.AndroidVerifier
 	androidAttestMu      sync.Mutex
 	androidAttestKey     string
+	// iOS App Store / TestFlight 收据校验器（App Attest 不可用时的降级路径）。
+	iosReceipt    *regattest.ReceiptVerifier
+	iosReceiptMu  sync.Mutex
+	iosReceiptKey string
 	// 仅测试用：替换注册落库，验证 WS 全链路。
 	regCreateOverride func(context.Context, gameRegistrationRequest, string, string, string) registrationOutcome
 

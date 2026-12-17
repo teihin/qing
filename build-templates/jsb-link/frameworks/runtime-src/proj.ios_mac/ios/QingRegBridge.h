@@ -13,6 +13,8 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSString *)seal:(NSString *)plainJson;
 + (NSString *)open:(NSString *)frameHex;
 + (void)resetSession;
+/** App Store / TestFlight 收据 base64；没有收据（非商店安装）时返回空串。 */
++ (NSString *)appStoreReceipt;
 
 @end
 

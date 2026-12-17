@@ -65,25 +65,35 @@ func newAttestationPolicyTestServer(mode, platforms, fallback, rollout string) *
 }
 
 func TestRegistrationAttestationRejectsUnlistedPlatformWhenEnforced(t *testing.T) {
+	// 网页端没有收据可验，强制模式下仍然拒绝；iOS 走另一条「收据优先、缺失即放行」的路径。
 	for _, mode := range []string{"enforce", "high_risk"} {
-		for _, platform := range []string{"ios", "web"} {
-			s := newAttestationPolicyTestServer(mode, "android", "reject", "100")
-			session := attestationPolicyTestSession(t, platform)
-			allowed, code, message := s.applyRegistrationAttestation(context.Background(), session, "device-hash")
-			if allowed || code != "ATTEST_REQUIRED" || message == "" {
-				t.Fatalf("mode=%s platform=%s: allowed=%v code=%q message=%q; want rejected with ATTEST_REQUIRED", mode, platform, allowed, code, message)
-			}
+		s := newAttestationPolicyTestServer(mode, "android", "reject", "100")
+		session := attestationPolicyTestSession(t, "web")
+		allowed, code, message := s.applyRegistrationAttestation(context.Background(), session, "device-hash")
+		if allowed || code != codeClientEnvironmentRejected || message == "" {
+			t.Fatalf("mode=%s web: allowed=%v code=%q message=%q; want rejected", mode, allowed, code, message)
 		}
 	}
 }
 
-func TestRegistrationAttestationDoesNotTreatUnlistedPlatformAsTrusted(t *testing.T) {
-	// 列为生效端不等于该端已支持证明：iOS 在 App Attest 未接入前仍必须拒绝，不能擅自放行。
+func TestRegistrationAttestationIOSFallsBackToHardenedWithoutReceipt(t *testing.T) {
+	// 没有收据（未配置 bundle、非商店安装、伪造客户端）都不挡人：按硬化放行并标受限。
+	for _, platforms := range []string{"android", "android,ios"} {
+		s := newAttestationPolicyTestServer("enforce", platforms, "reject", "100")
+		session := attestationPolicyTestSession(t, "ios")
+		allowed, code, message := s.applyRegistrationAttestation(context.Background(), session, "device-hash")
+		if !allowed || code != "" || message != "" {
+			t.Fatalf("platforms=%s: allowed=%v code=%q message=%q; want hardened allow", platforms, allowed, code, message)
+		}
+	}
+	// 配了 bundle 但收到的收据是坏的：同样退回放行。
 	s := newAttestationPolicyTestServer("enforce", "android,ios", "reject", "100")
+	s.settingValues[settingRegistrationIOSReceiptBundles] = "com.fireball.qing"
+	s.settingLoadedAt = time.Now()
 	session := attestationPolicyTestSession(t, "ios")
 	allowed, code, _ := s.applyRegistrationAttestation(context.Background(), session, "device-hash")
-	if allowed || code != "ATTEST_REQUIRED" {
-		t.Fatalf("unlisted/unsupported iOS should still be rejected: allowed=%v code=%q", allowed, code)
+	if !allowed || code != "" {
+		t.Fatalf("bad receipt must fall back to allow: allowed=%v code=%q", allowed, code)
 	}
 }
 
@@ -118,7 +128,7 @@ func TestRegistrationAttestationStillRejectsAndroidWithoutProofWhenEnforced(t *t
 	s := newAttestationPolicyTestServer("enforce", "android", "reject", "100")
 	session := attestationPolicyTestSession(t, "android")
 	allowed, code, _ := s.applyRegistrationAttestation(context.Background(), session, "device-hash")
-	if allowed || code != "ATTEST_REQUIRED" {
+	if allowed || code != codeClientEnvironmentRejected {
 		t.Fatalf("android without proof should be rejected in enforce mode: allowed=%v code=%q", allowed, code)
 	}
 }
@@ -133,7 +143,7 @@ func TestRegistrationAttestationHardenAllowsUnattestedPlatformButMarksRestricted
 func TestRegistrationAttestationHardenDoesNotRelaxAttestedPlatform(t *testing.T) {
 	s := newAttestationPolicyTestServer("enforce", "android", "harden", "100")
 	allowed, code, _ := s.applyRegistrationAttestation(context.Background(), attestationPolicyTestSession(t, "android"), "device-hash")
-	if allowed || code != "ATTEST_REQUIRED" {
+	if allowed || code != codeClientEnvironmentRejected {
 		t.Fatalf("android without proof must still be rejected: allowed=%v code=%q", allowed, code)
 	}
 }

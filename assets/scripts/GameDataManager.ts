@@ -882,6 +882,7 @@ export default class GameDataManager extends cc.Component {
         {
             if(normalized === "RATE_LIMITED") text = "请求过于频繁，请稍后再试";
             else if(normalized === "ATTEST_REQUIRED") text = "当前设备环境异常，请使用官方客户端后重试";
+            else if(normalized === "ENV_REJECTED") text = "当前设备环境异常，请使用官方客户端后重试";
             else if(normalized === "TIMEOUT") text = "登录请求超时，请检查网络后重试";
             else text = "登录失败，请检查网络后重试";
         }

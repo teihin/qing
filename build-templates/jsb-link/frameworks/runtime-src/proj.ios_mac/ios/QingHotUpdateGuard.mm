@@ -377,7 +377,13 @@ static NSString * _Nullable QingHUGRemoteDirectory(void) {
                 return NO;
             }
             BOOL targetIsDirectory = NO;
-            if (![fileManager fileExistsAtPath:targetPath isDirectory:&targetIsDirectory] || targetIsDirectory) {
+            BOOL targetExists = [fileManager fileExistsAtPath:targetPath isDirectory:&targetIsDirectory];
+            if (!targetExists) {
+                // 增量热更只下载变化的文件，未变化的脚本仍在 App 内置资源里，
+                // 这里不能当作“文件缺失”处理，否则每次更新完都会被判失败并清缓存重下（循环热更）。
+                continue;
+            }
+            if (targetIsDirectory) {
                 QingHUGRemoveCache(remoteDir);
                 return NO;
             }
@@ -396,10 +402,6 @@ static NSString * _Nullable QingHUGRemoteDirectory(void) {
                 return NO;
             }
             verifiedCount++;
-        }
-        if (verifiedCount == 0) {
-            QingHUGRemoveCache(remoteDir);
-            return NO;
         }
         NSLog(@"[QingHotUpdateGuard] hot-update cache verified, scripts=%lu", (unsigned long)verifiedCount);
         return YES;

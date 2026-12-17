@@ -20,6 +20,8 @@ type SecuritySettings = {
   hardenedDeviceLimit: number;
   hardenedDeviceWindowHours: number;
   hardenedFingerprintLimit: number;
+  iosReceiptBundles: string;
+  iosReceiptEnforce: boolean;
   androidPackageNames: string;
   androidSignatureSha256: string;
   clientSecretsConfigured: boolean;
@@ -66,6 +68,8 @@ export default function SecurityConfigurationPage({ can, notify }: {
     hardenedDeviceLimit: 0,
     hardenedDeviceWindowHours: 24,
     hardenedFingerprintLimit: 0,
+    iosReceiptBundles: "",
+    iosReceiptEnforce: false,
     androidPackageNames: "",
     androidSignatureSha256: "",
     clientSecretsConfigured: false,
@@ -94,6 +98,8 @@ export default function SecurityConfigurationPage({ can, notify }: {
   const [hardenedDeviceInput, setHardenedDeviceInput] = useState("0");
   const [hardenedWindowInput, setHardenedWindowInput] = useState("24");
   const [hardenedFpInput, setHardenedFpInput] = useState("0");
+  const [iosBundlesInput, setIosBundlesInput] = useState("");
+  const [iosEnforce, setIosEnforce] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const applyResult = useCallback((result: SecuritySettings) => {
@@ -119,6 +125,8 @@ export default function SecurityConfigurationPage({ can, notify }: {
     setHardenedDeviceInput(String(result.hardenedDeviceLimit ?? 0));
     setHardenedWindowInput(String(result.hardenedDeviceWindowHours ?? 24));
     setHardenedFpInput(String(result.hardenedFingerprintLimit ?? 0));
+    setIosBundlesInput(result.iosReceiptBundles || "");
+    setIosEnforce(Boolean(result.iosReceiptEnforce));
   }, []);
 
   const load = useCallback(async () => {
@@ -167,6 +175,8 @@ export default function SecurityConfigurationPage({ can, notify }: {
   const hardenedWindowValid = Number.isInteger(parsedHardenedWindow) && parsedHardenedWindow >= 1 && parsedHardenedWindow <= 168;
   const parsedHardenedFp = Number(hardenedFpInput);
   const hardenedFpValid = Number.isInteger(parsedHardenedFp) && parsedHardenedFp >= 0 && parsedHardenedFp <= 1000;
+  const iosBundlesValid = iosBundlesInput.split(",").map((value) => value.trim()).filter((value) => value !== "")
+    .every((value) => /^[A-Za-z0-9._-]+\*?$/.test(value));
   const verifierReady = draft.attestVerifierReady || androidCredentialsValid;
   const dirty = original !== null && (
     original.captchaEnabled !== draft.captchaEnabled ||
@@ -189,6 +199,8 @@ export default function SecurityConfigurationPage({ can, notify }: {
     String(original.hardenedDeviceLimit) !== hardenedDeviceInput.trim() ||
     String(original.hardenedDeviceWindowHours) !== hardenedWindowInput.trim() ||
     String(original.hardenedFingerprintLimit) !== hardenedFpInput.trim()
+    || original.iosReceiptBundles !== iosBundlesInput.trim()
+    || original.iosReceiptEnforce !== iosEnforce
   );
 
   const save = async () => {
@@ -249,6 +261,10 @@ export default function SecurityConfigurationPage({ can, notify }: {
       notify("无证明平台指纹上限必须是 0 到 1000 之间的整数（0 表示不额外收紧）", "error");
       return;
     }
+    if (!iosBundlesValid) {
+      notify("iOS 收据 bundle id 只能包含字母、数字、点、横线、下划线，结尾可用 * 通配", "error");
+      return;
+    }
     setBusy(true);
     try {
       const result = await api<SecuritySettings>("/api/configuration/security", {
@@ -274,6 +290,8 @@ export default function SecurityConfigurationPage({ can, notify }: {
           hardenedDeviceLimit: parsedHardenedDevice,
           hardenedDeviceWindowHours: parsedHardenedWindow,
           hardenedFingerprintLimit: parsedHardenedFp,
+          iosReceiptBundles: iosBundlesInput.trim(),
+          iosReceiptEnforce: iosEnforce,
         }),
       });
       applyResult(result);
@@ -592,7 +610,7 @@ export default function SecurityConfigurationPage({ can, notify }: {
           </label>
         </div>
 
-        <div className="activity-step" style={{ marginTop: 16 }}>
+        <div className="activity-step">
           <header>
             <span>i</span>
             <div>
@@ -605,47 +623,90 @@ export default function SecurityConfigurationPage({ can, notify }: {
               </p>
             </div>
           </header>
+          <div className="two-column-fields" style={{ marginTop: 0 }}>
+            <label className="field">
+              <span className="field__label">同一设备最多（个）</span>
+              <input
+                type="number"
+                min={0}
+                max={1000}
+                step={1}
+                value={hardenedDeviceInput}
+                disabled={!can("configuration.security.update") || busy}
+                onChange={(event) => setHardenedDeviceInput(event.target.value)}
+              />
+              <small className="field__hint">0 表示不额外收紧，沿用上面的普通配额。</small>
+            </label>
+            <label className="field">
+              <span className="field__label">统计窗口（小时）</span>
+              <input
+                type="number"
+                min={1}
+                max={168}
+                step={1}
+                value={hardenedWindowInput}
+                disabled={!can("configuration.security.update") || busy}
+                onChange={(event) => setHardenedWindowInput(event.target.value)}
+              />
+              <small className="field__hint">建议 24 小时。</small>
+            </label>
+            <label className="field">
+              <span className="field__label">同一指纹最多（个 / 24 小时）</span>
+              <input
+                type="number"
+                min={0}
+                max={1000}
+                step={1}
+                value={hardenedFpInput}
+                disabled={!can("configuration.security.update") || busy}
+                onChange={(event) => setHardenedFpInput(event.target.value)}
+              />
+              <small className="field__hint">0 表示不额外收紧；仅安卓上报指纹，iOS 不参与。</small>
+            </label>
+          </div>
         </div>
-        <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "center" }}>
-          <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span>同一设备最多</span>
-            <input
-              type="number"
-              min={0}
-              max={1000}
-              step={1}
-              value={hardenedDeviceInput}
+
+        <div className="activity-step">
+          <header>
+            <span>i</span>
+            <div>
+              <h3>iOS 收据 bundle id（App Store / TestFlight）</h3>
+              <p>
+                填这里之后，iOS 注册会先验 App Store / TestFlight 收据：验过按正常账号处理；
+                没收到或验不过就按上面的硬化策略放行（不挡人）。第三方签名会改包名，
+                支持在结尾写 <code>*</code> 做前缀通配，例如 <code>WoodGrainCarver.com.app.*</code>。
+                留空表示完全不校验收据。
+              </p>
+            </div>
+          </header>
+          <label className="field">
+            <span className="field__label">允许的 bundle id（逗号分隔，结尾 * 表示前缀通配）</span>
+            <textarea
+              rows={2}
+              value={iosBundlesInput}
               disabled={!can("configuration.security.update") || busy}
-              onChange={(event) => setHardenedDeviceInput(event.target.value)}
-              style={{ width: 90, padding: "8px 10px", borderRadius: 10, border: "1px solid #cfe0e2", textAlign: "right" }}
+              placeholder="com.fireball.qing,WoodGrainCarver.com.app.*"
+              onChange={(event) => setIosBundlesInput(event.target.value)}
             />
-            <span>个 /</span>
-            <input
-              type="number"
-              min={1}
-              max={168}
-              step={1}
-              value={hardenedWindowInput}
-              disabled={!can("configuration.security.update") || busy}
-              onChange={(event) => setHardenedWindowInput(event.target.value)}
-              style={{ width: 80, padding: "8px 10px", borderRadius: 10, border: "1px solid #cfe0e2", textAlign: "right" }}
-            />
-            <span>小时</span>
+            <small className="field__hint">能写死就写死具体的 bundle id；通配会把同一签名商账号下任意 App 的收据都算数。</small>
           </label>
-          <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span>同一指纹最多</span>
+          <label className="switch-row">
+            <div>
+              <strong>强制认证</strong>
+              <small>打开后，iOS 没有有效收据就拒绝注册和登录；关闭时维持「验不过就按硬化策略放行」。</small>
+            </div>
             <input
-              type="number"
-              min={0}
-              max={1000}
-              step={1}
-              value={hardenedFpInput}
+              type="checkbox"
+              checked={iosEnforce}
               disabled={!can("configuration.security.update") || busy}
-              onChange={(event) => setHardenedFpInput(event.target.value)}
-              style={{ width: 90, padding: "8px 10px", borderRadius: 10, border: "1px solid #cfe0e2", textAlign: "right" }}
+              onChange={(event) => setIosEnforce(event.target.checked)}
             />
-            <span>个 / 24 小时（仅安卓上报指纹，iOS 不参与）</span>
           </label>
+          {iosEnforce ? (
+            <p className="field__hint is-error" style={{ marginTop: 10 }}>
+              已开启强制：企业签名包、自签包、模拟器都没有收据，这些渠道的 iOS 用户将无法注册和登录，请确认线上只走 TestFlight / App Store。
+            </p>
+          ) : null}
         </div>
 
         <div className="activity-step" style={{ marginTop: 12 }}>
@@ -831,6 +892,8 @@ export default function SecurityConfigurationPage({ can, notify }: {
             setHardenedDeviceInput(String(original.hardenedDeviceLimit ?? 0));
             setHardenedWindowInput(String(original.hardenedDeviceWindowHours ?? 24));
             setHardenedFpInput(String(original.hardenedFingerprintLimit ?? 0));
+            setIosBundlesInput(original.iosReceiptBundles || "");
+            setIosEnforce(Boolean(original.iosReceiptEnforce));
           }}
         >
           放弃修改

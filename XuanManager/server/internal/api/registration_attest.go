@@ -5,7 +5,9 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -13,7 +15,13 @@ import (
 	"xuanmanager/internal/regsecure"
 )
 
+// codeClientEnvironmentRejected 是「会话没能通过环境校验」的统一拒绝码。
+// 不再用 ATTEST_REQUIRED 这类名字直接告诉调用方我们用的是哪种证明策略。
+const codeClientEnvironmentRejected = "ENV_REJECTED"
+
 var (
+	// ErrReceiptBinding 表示这份 App Store 收据已经绑定到别的设备。
+	ErrReceiptBinding = errors.New("ios receipt already bound to another device")
 	// errAttestationRequired 表示服务端配置为强制，但客户端没有提供证明。
 	errAttestationRequired = errors.New("registration attestation required")
 	// errAttestationUnsupported 表示证明格式/平台暂不支持校验。
@@ -25,9 +33,31 @@ var (
 // 返回 allowed=false 时调用方直接回业务错误；allowed=true 时继续注册。
 func (s *Server) applyRegistrationAttestation(ctx context.Context, session *regsecure.ServerSession, deviceKey string) (bool, string, string) {
 	if session == nil {
-		return false, "ATTEST_REQUIRED", "当前设备环境异常，请使用官方客户端后重试"
+		return false, codeClientEnvironmentRejected, "当前设备环境异常，请使用官方客户端后重试"
 	}
 	cfg := s.registrationAttestConfig(ctx)
+	// iOS 单独处理：只认 App Store / TestFlight 收据（拿不到就对设备无要求地放行）。
+	// 无论 ios 有没有登记在 attest_platforms 里，都先尝试验收据：
+	//   验过 → 正常注册（不标受限）；没验过/没配置 → 按硬化的现状放行并标受限。
+	// 这样「有收据就走，没有就绕过」，不会因为收据缺失挡住真实用户。
+	if strings.EqualFold(strings.TrimSpace(session.Platform()), "ios") && cfg.Mode != "off" {
+		if trust, err := s.verifyIOSRegistrationProof(ctx, deviceKey, session.Attestation(), session.Challenge()); err == nil {
+			if s.logger != nil {
+				s.logger.Info("registration accepted via ios receipt", "device", shortHash(deviceKey), "trust", trust)
+			}
+			return true, "", ""
+		} else {
+			if s.logger != nil {
+				s.logger.Info("ios receipt unavailable", "device", shortHash(deviceKey), "error", err,
+					"enforced", s.iosReceiptEnforced(ctx))
+			}
+			if s.iosReceiptEnforced(ctx) {
+				return false, codeClientEnvironmentRejected, "当前设备环境异常，请使用官方客户端后重试"
+			}
+		}
+		s.markRegistrationDeviceRestricted(ctx, deviceKey)
+		return true, "", ""
+	}
 	// 强制模式只允许登记在 attest_platforms 内、且具备证明能力的平台注册。
 	// 未列入的 ios/web 不能因为“不需要校验”绕过，否则攻击者自报平台即可批量注册。
 	// 观察/关闭模式保留记录与灰度能力；只拦高风险模式仍只针对新设备。
@@ -61,7 +91,7 @@ func (s *Server) applyRegistrationAttestation(ctx context.Context, session *regs
 				"mode", cfg.Mode, "fallback", cfg.Fallback)
 		}
 		if cfg.Fallback == "reject" {
-			return false, "ATTEST_REQUIRED", "当前设备环境异常，请使用官方客户端后重试"
+			return false, codeClientEnvironmentRejected, "当前设备环境异常，请使用官方客户端后重试"
 		}
 		// 配了「允许但受限」时保留注册，但标出未通过设备证明，不能当正常设备放行。
 		s.markRegistrationDeviceRestricted(ctx, deviceKey)
@@ -98,6 +128,19 @@ func (s *Server) registrationPowDifficulty(ctx context.Context, platform string)
 // 设备证明校验的是：官方包名 + 官方签名证书 + 硬件密钥 + Verified Boot + 本次挑战；
 // iOS / Web 不在此策略内（后台 attest_platforms 默认仅 android）。
 func (s *Server) applySessionAttestation(ctx context.Context, session *regsecure.ServerSession, deviceKey, action string) (bool, string, string) {
+	// 强制认证打开时，iOS 的所有安全通道（取票、改密、客服票据）都要先过收据。
+	if session != nil && strings.EqualFold(strings.TrimSpace(session.Platform()), "ios") && s.iosReceiptEnforced(ctx) {
+		trust, err := s.verifyIOSRegistrationProof(ctx, deviceKey, session.Attestation(), session.Challenge())
+		if err != nil {
+			if s.logger != nil {
+				s.logger.Warn("ios receipt enforced rejection", "action", action,
+					"device", shortHash(deviceKey), "error", err)
+			}
+			return false, codeClientEnvironmentRejected, "当前设备环境异常，请使用官方客户端后重试"
+		}
+		session.SetTrust(trust)
+		return true, "", ""
+	}
 	cfg := s.registrationAttestConfig(ctx)
 	if cfg.Mode == "off" || !cfg.applies(session.Platform()) {
 		return true, "", ""
@@ -144,7 +187,7 @@ func (s *Server) applySessionAttestation(ctx context.Context, session *regsecure
 	// harden 只用来放行「本来就无法证明」的平台（iOS/网页）；对已列入 attest_platforms
 	// 的平台（Android）证明失败仍按拒绝处理，否则改一处配置就把安卓的硬证明放开了。
 	if cfg.Fallback == "reject" || cfg.Fallback == "harden" {
-		return false, "ATTEST_REQUIRED", "当前设备环境异常，请使用官方客户端后重试"
+		return false, codeClientEnvironmentRejected, "当前设备环境异常，请使用官方客户端后重试"
 	}
 	s.markRegistrationDeviceRestricted(ctx, deviceKey)
 	return true, "", ""
@@ -204,6 +247,9 @@ func (s *Server) verifyRegistrationAttestation(ctx context.Context, platform, de
 		return 0, errAttestationRequired
 	}
 	if !strings.EqualFold(platform, "android") {
+		if strings.EqualFold(platform, "ios") {
+			return s.verifyIOSRegistrationProof(ctx, deviceKey, attest, challenge)
+		}
 		return 0, errAttestationUnsupported
 	}
 	verifier := s.androidVerifier(ctx)
@@ -333,4 +379,135 @@ func (s *Server) hardenedRegistrationQuotas(ctx context.Context, platform string
 		}
 	}
 	return stableLimit, stableWindow, fpLimit, fpWindow
+}
+
+// iosReceiptBundles 读取后台配置的 iOS bundle id 列表（收据校验用，可带 team 前缀）。
+func (s *Server) iosReceiptBundles(ctx context.Context) string {
+	if raw := strings.TrimSpace(s.platformSetting(ctx, settingRegistrationIOSReceiptBundles)); raw != "" {
+		return raw
+	}
+	return strings.TrimSpace(s.cfg.RegIOSReceiptBundles)
+}
+
+// iosReceiptVerifier 按 bundle 列表缓存收据校验器；没配置时返回 nil。
+func (s *Server) iosReceiptVerifier(ctx context.Context) *regattest.ReceiptVerifier {
+	bundles := s.iosReceiptBundles(ctx)
+	if bundles == "" {
+		return nil
+	}
+	s.iosReceiptMu.Lock()
+	defer s.iosReceiptMu.Unlock()
+	if bundles == s.iosReceiptKey {
+		return s.iosReceipt
+	}
+	verifier, err := regattest.NewReceiptVerifier(bundles)
+	s.iosReceiptKey = bundles
+	if err != nil {
+		s.iosReceipt = nil
+		return nil
+	}
+	s.iosReceipt = verifier
+	return verifier
+}
+
+// bindIOSReceipt 把收据哈希绑定到设备公钥：一份收据只允许一台设备使用。
+// 返回 false 表示这份收据已经绑到别的设备上（可视为被导出共享）。
+func (s *Server) bindIOSReceipt(ctx context.Context, receiptHash, deviceKey, account, bundleID string) (bool, error) {
+	if s.db == nil || receiptHash == "" || deviceKey == "" {
+		return true, nil
+	}
+	if _, err := s.db.ExecContext(ctx, `INSERT INTO mgr_ios_receipt_binding
+(receipt_hash, device_key_hash, account, bundle_id) VALUES (?, ?, ?, ?)
+ON DUPLICATE KEY UPDATE account = IF(device_key_hash = VALUES(device_key_hash), VALUES(account), account)`,
+		receiptHash, deviceKey, account, bundleID); err != nil {
+		return false, err
+	}
+	var bound string
+	if err := s.db.QueryRowContext(ctx,
+		`SELECT device_key_hash FROM mgr_ios_receipt_binding WHERE receipt_hash = ? LIMIT 1`, receiptHash).Scan(&bound); err != nil {
+		return false, err
+	}
+	return strings.TrimSpace(bound) == strings.TrimSpace(deviceKey), nil
+}
+
+// iosProofPayload 是 iOS 客户端上报的证明：目前只承接 App Store / TestFlight 收据。
+type iosProofPayload struct {
+	Platform string `json:"platform"`
+	Receipt  string `json:"receipt"`
+}
+
+// verifyIOSRegistrationProof 只校验 App Store / TestFlight 收据。
+// 拿不到收据（非商店安装）、收据无效或收据已被别的设备占用时返回 errAttestationUnsupported/err，
+// 由上层按当前 harden 策略处理，保证“不行就退回现在”。
+func (s *Server) verifyIOSRegistrationProof(ctx context.Context, deviceKey, attest, challenge string) (int, error) {
+	var payload iosProofPayload
+	if err := json.Unmarshal([]byte(strings.TrimSpace(attest)), &payload); err != nil {
+		return 0, errAttestationUnsupported
+	}
+	if strings.TrimSpace(payload.Receipt) == "" {
+		return 0, errAttestationUnsupported
+	}
+	verifier := s.iosReceiptVerifier(ctx)
+	if verifier == nil {
+		return 0, errAttestationUnsupported
+	}
+	trust, result, err := verifier.Verify(payload.Receipt)
+	if err != nil {
+		if s.logger != nil {
+			s.logger.Warn("ios receipt rejected", "device", shortHash(deviceKey), "error", err)
+		}
+		return 0, err
+	}
+	ok, bindErr := s.bindIOSReceipt(ctx, result.Hash, deviceKey, "", result.BundleID)
+	if bindErr != nil {
+		if s.logger != nil {
+			s.logger.Warn("ios receipt binding failed", "device", shortHash(deviceKey), "error", bindErr)
+		}
+		return 0, bindErr
+	}
+	if !ok {
+		if s.logger != nil {
+			s.logger.Warn("ios receipt reused by another device", "device", shortHash(deviceKey), "receipt", result.Hash[:12])
+		}
+		return 0, fmt.Errorf("%w: receipt already bound", ErrReceiptBinding)
+	}
+	if s.logger != nil {
+		s.logger.Info("ios receipt verified", "device", shortHash(deviceKey), "bundle", result.BundleID, "receipt", result.Hash[:12])
+	}
+	return trust, nil
+}
+
+// normalizeIOSReceiptBundles 校验并规范化 iOS 收据白名单：
+// 逗号分隔，每项是 bundle id（允许字母数字点横线）或带结尾 * 的前缀通配。
+func normalizeIOSReceiptBundles(raw string) (string, error) {
+	parts := strings.Split(raw, ",")
+	kept := make([]string, 0, len(parts))
+	for _, part := range parts {
+		item := strings.TrimSpace(part)
+		if item == "" {
+			continue
+		}
+		body := strings.TrimSuffix(item, "*")
+		if body == "" || len(body) > 128 {
+			return "", errors.New("iOS 收据 bundle id 格式不正确")
+		}
+		for _, char := range body {
+			switch {
+			case char >= 'a' && char <= 'z':
+			case char >= 'A' && char <= 'Z':
+			case char >= '0' && char <= '9':
+			case char == '.' || char == '-' || char == '_':
+			default:
+				return "", errors.New("iOS 收据 bundle id 只能包含字母、数字、点、横线、下划线，结尾可用 * 通配")
+			}
+		}
+		kept = append(kept, item)
+	}
+	return strings.Join(kept, ","), nil
+}
+
+// iosReceiptEnforced 判断是否开启「iOS 收据强制认证」：开启后收据缺失/不匹配一律拒绝，
+// 关闭时保持「验不过就按现状放行」。开关在后台注册防护页，改完立即生效。
+func (s *Server) iosReceiptEnforced(ctx context.Context) bool {
+	return strings.EqualFold(strings.TrimSpace(s.platformSetting(ctx, settingRegistrationIOSReceiptEnforce)), "true")
 }

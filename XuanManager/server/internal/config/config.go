@@ -71,6 +71,9 @@ type Config struct {
 	RegAndroidPackage         string
 	RegClientSecrets          string
 	RegAndroidSignatureSHA256 string
+	// RegIOSReceiptBundles 是 App Store 收据允许的 bundle id（可带 team 前缀，逗号分隔）。
+	// 留空表示不校验 iOS 证明，iOS 注册继续走 harden 放行。
+	RegIOSReceiptBundles string
 	// 人工确认校验器已在真机验证通过后才置 true；避免配置了包名/证书就自动解锁“强制”。
 	RegAttestVerifierReady bool
 	// 设备公钥配额：window 小时内最多 limit 个成功注册。
@@ -187,6 +190,7 @@ func Load() (Config, error) {
 	cfg.RegAndroidPackage = strings.TrimSpace(os.Getenv("XUAN_REG_ANDROID_PACKAGE"))
 	cfg.RegClientSecrets = strings.TrimSpace(os.Getenv("XUAN_REG_CLIENT_SECRETS"))
 	cfg.RegAndroidSignatureSHA256 = strings.TrimSpace(os.Getenv("XUAN_REG_ANDROID_SIGNATURE_SHA256"))
+	cfg.RegIOSReceiptBundles = strings.TrimSpace(os.Getenv("XUAN_REG_IOS_RECEIPT_BUNDLES"))
 	verifierReady, err := envBool("XUAN_REG_ATTEST_VERIFIER_READY", false)
 	if err != nil {
 		return Config{}, err

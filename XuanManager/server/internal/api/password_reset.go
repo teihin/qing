@@ -138,7 +138,7 @@ func playerErrorCode(code int) string {
 	case codeRateLimited:
 		return "RATE_LIMITED"
 	case codeAppIntegrityRequired:
-		return "ATTEST_REQUIRED"
+		return codeClientEnvironmentRejected
 	default:
 		return "INVALID_PARAMETERS"
 	}
