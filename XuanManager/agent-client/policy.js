@@ -1720,7 +1720,16 @@ function refineDecision(input) {
       // 前面已经有人跟注（发招 + 至少一人跟）= 至少两个动作落在这个池子上
       const calledAlready = Number(ctx.roundActs || 0) >= 2;
       // ① 余额与芒果差 ≤1/3，且已经有人跟注 → 跟抢芒果（带不带主都抢）
-      if (calledAlready && gapRatio <= 1 / 3) {
+      // 但「烂牌两张」（6♦+10♥=6 点这种散牌、grade<=3）不抢：抢芒果要能赢牌，
+      // 烂牌拿 980 去抢只是把钱送掉（客服 2026-12-17 第41局：陆野竹红6+红10 不该去 980）。
+      const lowTrash2 = (function () {
+        const l = (Array.isArray(ctx.hand) ? ctx.hand : []).filter((c) => Array.isArray(c));
+        if (l.length !== 2) return false;
+        const f = Math.floor(strategy.pairFen(l[0], l[1], ctx.opts || {}));
+        const g = strategy.handGrade(l).grade;
+        return f <= 7 && g <= 3;
+      })();
+      if (calledAlready && gapRatio <= 1 / 3 && !lowTrash2) {
         if (legal.qiao) return { chosen: 'qiao', target: allIn, note: '余额贴近芒果且已有人跟，全下抢' };
         if (legal.gen) return { chosen: 'gen', target: tableMaxOf(ctx), note: '余额贴近芒果且已有人跟，跟抢' };
       }
