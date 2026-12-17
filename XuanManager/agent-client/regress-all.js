@@ -92,6 +92,28 @@ report('拆牌',p2,f2,d2);
   report('第63局抢芒果拆8/7', ok63?1:0, ok63?0:1, ok63?[]:[(r63.reason||'')+' got '+a63+'/'+b63]);
 }
 
+// 第36局（客服 2026-12-17）：陆青雪 2♦8♥J♠10♠ 对归鹤鸣可见 Q♣+6♥（8.20，配牌 Q 提示 11），
+// 上一手 大 2580（打鸡 bluff=true）时不能把地杠拆成 8/3，应保 10+J / 2+8 → 地杠10 / 1点
+{
+  const h36=[[0,2],[2,8],[3,11],[3,10]];
+  const v36=[{cards:[[1,12],[2,6]]}];
+  const r36=strategy.chooseSplit(h36,{},v36,0,true,false);
+  const c36=r36.cards;
+  const a36=Math.floor(strategy.pairFen(c36[0],c36[1],{})), b36=Math.floor(strategy.pairFen(c36[2],c36[3],{}));
+  const ok36=(Math.max(a36,b36)===10 && Math.min(a36,b36)===1
+    && new Set(c36.map(x=>x.join(':'))).size===4
+    && c36.some(x=>x[1]===2)&&c36.some(x=>x[1]===8)&&c36.some(x=>x[1]===11)&&c36.some(x=>x[1]===10));
+  report('第36局陆青雪打鸡仍保地杠10/1', ok36?1:0, ok36?0:1, ok36?[]:[(r36.reason||'')+' got '+a36+'/'+b36]);
+  // 同一分支的历史案例不能误伤：豆豆 5♣J♠6♥Q♥ 对天关九 打鸡 仍应 7/7
+  const dd=[[2,6],[2,12],[1,5],[3,11]];
+  const tdd=[{cards:[[2,7],[2,12]]},{cards:[[2,8],[3,9]]}];
+  const rd=strategy.chooseSplit(dd,{},tdd,0,true,false);
+  const cd=rd.cards;
+  const ad=Math.floor(strategy.pairFen(cd[0],cd[1],{})), bd=Math.floor(strategy.pairFen(cd[2],cd[3],{}));
+  const okd=(Math.max(ad,bd)===7 && Math.min(ad,bd)===7);
+  report('豆豆打鸡对天关九仍7/7', okd?1:0, okd?0:1, okd?[]:[(rd.reason||'')+' got '+ad+'/'+bd]);
+}
+
 // ── ③ 117 个历史案例 × 4 情境一致性
 section('③ 历史案例内部一致性（117 例 × 4 情境）');
 let HIST=[]; try{HIST=require('./regress-cases.json');}catch(e){}

@@ -666,7 +666,12 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
     // （客服 2026-12-12 第3局：豆豆 5♣J♠6♥Q♥ 对深沉 7♥Q♥（天关九9.95），
     //   打成 8/6 两门都不够厚，该扯 7/7 —— 小门 7 > 6，还能卡住他对面 6 点的头门）
     const oppMaxBluff = Math.max(maxVisibleOpponentDoor(table, opts), opponentBigHint(table));
-    if (headBluff && oppMaxBluff > 0 && oppMaxBluff >= Number(headBluff.hi)) {
+    // 但如果我们的头门本身就是**成型大牌（≥10：地杠/天杠/九王/对子）**，不能改扯尾——
+    // 拆成 8/3 这种两门都不够厚，可能双输；保地杠 10/1 至少稳赢一门。
+    // （客服 2026-12-17 第36局：陆青雪 2♦8♥J♠10♠ 对归鹤鸣 2♥6♣Q♣6♥（可见 Q♣6♥=8.20，配牌Q提示天杠11），
+    //   她上一手 大 2580（打鸡），被这条加「配牌提示 11 ≥ 10」误改成 8/3 双输；
+    //   应扯 10+J / 2+8 → 地杠10 / 1点）
+    if (headBluff && Number(headBluff.hi) < 10 && oppMaxBluff > 0 && oppMaxBluff >= Number(headBluff.hi)) {
       const tailBluff = candsBluff
         .slice()
         .sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi))[0];
