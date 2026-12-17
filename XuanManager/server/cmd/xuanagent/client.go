@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 )
@@ -42,9 +43,10 @@ type envelope struct {
 }
 
 type apiClient struct {
-	base  string
-	http  *http.Client
-	token string
+	base      string
+	http      *http.Client
+	token     string
+	tokenFile string
 }
 
 func newAPIClient(base string) *apiClient {
@@ -138,6 +140,9 @@ func (c *apiClient) register(ctx context.Context, request registerRequest) (regi
 	err := c.call(ctx, http.MethodPost, "/agent/v1/register", request, &result)
 	if err == nil {
 		c.token = result.LeaseToken
+		if c.tokenFile != "" && c.token != "" {
+			_ = os.WriteFile(c.tokenFile, []byte(c.token+"\n"), 0600)
+		}
 	}
 	return result, err
 }

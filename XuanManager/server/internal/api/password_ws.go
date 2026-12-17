@@ -27,12 +27,17 @@ type wsChangePwdPayload struct {
 	LoginPwd  string `json:"loginPwd"`
 	NewPayPwd string `json:"newPayPwd"`
 	PowNonce  string `json:"powNonce"`
+	// DebugNonce / DebugProof 仅 localhost 调试版申请登录票据时附带（HMAC 调试密钥）。
+	DebugNonce string `json:"debugNonce"`
+	DebugProof string `json:"debugProof"`
 }
 
 const (
 	passwordWSActionLogin      = "changeLoginPassword"
 	passwordWSActionPay        = "changePayPassword"
 	passwordWSActionChatTicket = "issueChatTicket"
+	// passwordWSActionLoginTicket 签发 KBE 登录票据（lt1.*），由客户端放进 Loginapp_login 的 clientdatas。
+	passwordWSActionLoginTicket = "issueLoginTicket"
 )
 
 // handlePasswordWS 是改密的安全通道，复用注册那套握手与加密。
@@ -119,6 +124,15 @@ func (s *Server) handlePasswordWS(w http.ResponseWriter, r *http.Request) {
 	s.logger.Info("password ws auth ok",
 		"remote", clientIP(r), "device", shortHash(session.DevicePubHash()))
 
+	// Android 改密/取客服票据必须携带有效的应用完整性证明：换签名重新打包的 APK
+	// 无法生成与官方包名+证书摘要匹配的硬件证明，在进入 Ready 之前直接拒绝。
+	if allowed, code, message := s.applySessionAttestation(r.Context(), session, session.DevicePubHash(), "password"); !allowed {
+		s.logger.Warn("password ws attestation rejected", "remote", clientIP(r),
+			"platform", session.Platform(), "device", shortHash(session.DevicePubHash()), "code", code)
+		s.writePasswordWSError(conn, session, codeAppIntegrityRequired, message)
+		return
+	}
+
 	if err := conn.WriteJSON(regsecure.Ready{
 		Type:  "ready",
 		V:     regsecure.Version,
@@ -198,6 +212,21 @@ func (s *Server) handlePasswordWS(w http.ResponseWriter, r *http.Request) {
 				"ticket":    ticket,
 				"expiresAt": expiresAt,
 				"expiresIn": int(chatTicketTTL / time.Second),
+			}
+			successMessage = "ok"
+		}
+	case passwordWSActionLoginTicket:
+		if strings.TrimSpace(payload.LoginPwd) == "" {
+			s.writePasswordWSError(conn, session, codeBadParameters, "参数格式错误")
+			return
+		}
+		ticket, expiresAt, ttlSeconds, ticketCode, ticketMessage := s.issueLoginTicketCore(ctx, account, payload.LoginPwd, clientIP(r), clientKey, session.Trust(), session.Platform(), session.ClientProofOK(), payload.DebugNonce, payload.DebugProof)
+		code, message = ticketCode, ticketMessage
+		if code == codePasswordOK {
+			resultData = map[string]any{
+				"ticket":    ticket,
+				"expiresAt": expiresAt,
+				"expiresIn": ttlSeconds,
 			}
 			successMessage = "ok"
 		}

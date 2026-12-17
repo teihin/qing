@@ -100,6 +100,8 @@ func (s *Server) registerAutomationAgentRoutes() {
 	s.mux.Handle("GET /agent/v1/commands", s.agentAuthorized(s.handleAgentPullCommands))
 	s.mux.Handle("POST /agent/v1/commands/{commandNo}/ack", s.agentAuthorized(s.handleAgentAckCommand))
 	s.mux.Handle("POST /agent/v1/events/batch", s.agentAuthorized(s.handleAgentReportEvents))
+	// 自动化 worker 登录 KBE 前凭节点租约获取一次性登录票据（仅限分配给该节点的机器人账号）。
+	s.mux.Handle("POST /agent/v1/login-ticket", s.agentAuthorized(s.handleAgentLoginTicket))
 	// 实时通道：节点 WS 长连接 + 后台页面 SSE，见 automation_stream.go。
 	s.registerAutomationStreamRoutes()
 }

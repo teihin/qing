@@ -52,6 +52,9 @@ type Config struct {
 	// 配了就在这个端口上只开放注册接口并关闭 keep-alive，便于四层代理按连接数限速；
 	// 留空表示不单独开端口，注册仍走主服务。
 	RegistrationAddr string
+	// LoginTicketAddr 是登录取票 WS 的独立监听地址（默认 ":28806"）。
+	// 只挂 /api/game/login-ticket-ws，与注册/改密的 28802 完全隔离。
+	LoginTicketAddr string
 	// 注册安全通道（WS）与旧 HTTP 接口开关。新版本只走 WS；HTTP 默认关闭，
 	// 避免攻击者绕过通道直接 POST。
 	RegWSEnabled   bool
@@ -89,6 +92,11 @@ type Config struct {
 	PayPath string
 	// ChatTicketKey 与 ChatTool 的 CHAT_DIRECT_TICKET_KEY 相同，用于签发短时 dc1 客服/语音票据。
 	ChatTicketKey string
+	// LoginTicketTTLSeconds 是 KBE 登录票据（lt1.*）的有效期秒数，默认 120。
+	LoginTicketTTLSeconds int
+	// LoginTicketDebugKey 是可选的 localhost 调试签发密钥（64 位 hex / 32 字节）。
+	// 仅本地调试版（带 WEB_ONLY 调试密钥、构建后裁剪）能算 proof；留空=关闭调试签发。
+	LoginTicketDebugKey string
 }
 
 func Load() (Config, error) {
@@ -152,6 +160,7 @@ func Load() (Config, error) {
 		RegFingerprintWindowHours: envInt("XUAN_REG_FINGERPRINT_HOURS", 24),
 		RegHoneypotBanHours:       envInt("XUAN_REG_HONEYPOT_BAN_HOURS", 24),
 		RegistrationAddr:          strings.TrimSpace(env("XUAN_REGISTRATION_ADDR", "")),
+		LoginTicketAddr:           strings.TrimSpace(env("XUAN_LOGIN_TICKET_ADDR", ":28806")),
 	}
 	regWS, err := envBool("XUAN_REG_WS_ENABLED", true)
 	if err != nil {
@@ -183,6 +192,21 @@ func Load() (Config, error) {
 	cfg.RegDevicePubLimit = envInt("XUAN_REG_DEVICE_PUB_LIMIT", 2)
 	cfg.RegDevicePubWindowHours = envInt("XUAN_REG_DEVICE_PUB_WINDOW_HOURS", 1)
 	cfg.RegPowDifficulty = envInt("XUAN_REG_POW_DIFFICULTY", 16)
+	cfg.LoginTicketTTLSeconds = envInt("XUAN_LOGIN_TICKET_TTL_SECONDS", 120)
+	if cfg.LoginTicketTTLSeconds < 30 || cfg.LoginTicketTTLSeconds > 600 {
+		return Config{}, fmt.Errorf("XUAN_LOGIN_TICKET_TTL_SECONDS 必须在 30 到 600 秒之间")
+	}
+	cfg.LoginTicketDebugKey = strings.ToLower(strings.TrimSpace(os.Getenv("XUAN_LOGIN_TICKET_DEBUG_KEY")))
+	if cfg.LoginTicketDebugKey != "" {
+		if len(cfg.LoginTicketDebugKey) != 64 {
+			return Config{}, fmt.Errorf("XUAN_LOGIN_TICKET_DEBUG_KEY 必须是 64 位十六进制")
+		}
+		for _, ch := range cfg.LoginTicketDebugKey {
+			if !((ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f')) {
+				return Config{}, fmt.Errorf("XUAN_LOGIN_TICKET_DEBUG_KEY 必须是 64 位十六进制")
+			}
+		}
+	}
 	switch cfg.RegAttestMode {
 	case "off", "optional", "required":
 	default:

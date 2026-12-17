@@ -70,6 +70,8 @@ func main() {
 	go api.RunAutomationWorkerJanitor(workerCtx, db, logger)
 	// 注册事件与 IP 封禁表的每日清理（事件留 7 天）。
 	go api.RunRegistrationJanitor(workerCtx, db, logger)
+	// KBE 登录票据过期行清理（启动先跑一次，之后每 10 分钟检查）。
+	go api.RunLoginTicketJanitor(workerCtx, db, logger)
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
 		Handler:           api.NewWithGameDB(db, gameDB, cfg, logger),
@@ -102,6 +104,25 @@ func main() {
 		}()
 	}
 
+	// 登录取票独立端口（默认 :28806）：只挂 /api/game/login-ticket-ws，
+	// 与注册/改密/客服票据的 28802 隔离，登录高峰不影响正常业务。
+	var ticketServer *http.Server
+	if cfg.LoginTicketAddr != "" {
+		ticketServer = &http.Server{
+			Addr:              cfg.LoginTicketAddr,
+			Handler:           api.NewLoginTicketOnly(db, gameDB, cfg, logger),
+			ReadHeaderTimeout: 5 * time.Second,
+			ReadTimeout:       30 * time.Second,
+			WriteTimeout:      60 * time.Second,
+		}
+		go func() {
+			logger.Info("login ticket endpoint started", "address", cfg.LoginTicketAddr)
+			if err := ticketServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+				logger.Error("login ticket endpoint stopped unexpectedly", "error", err)
+			}
+		}()
+	}
+
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
 	go func() {
@@ -119,6 +140,9 @@ func main() {
 	_ = server.Shutdown(shutdownCtx)
 	if regServer != nil {
 		_ = regServer.Shutdown(shutdownCtx)
+	}
+	if ticketServer != nil {
+		_ = ticketServer.Shutdown(shutdownCtx)
 	}
 	logger.Info("XuanManager stopped")
 }

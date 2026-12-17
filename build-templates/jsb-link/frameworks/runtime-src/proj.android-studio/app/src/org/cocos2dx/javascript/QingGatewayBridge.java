@@ -70,6 +70,11 @@ public final class QingGatewayBridge {
     /** 打开会话，返回槽位索引；失败 -1。 */
     public static int SessionOpen(int component, String environment) {
         if (!libraryLoaded) return -1;
+        // 非官方签名（测试签名/改包重签名）禁止建立原生安全网关会话：登录在传输层前被拒。
+        if (!QingGuard.isOfficialSignature()) {
+            android.util.Log.w("QingGatewayBridge", "official signature required, session refused");
+            return -1;
+        }
         try {
             return nativeSessionOpen(component, environment);
         } catch (Throwable error) {

@@ -45,8 +45,8 @@ func TestAndroidVerifierSyntheticChain(t *testing.T) {
 		Packages []struct {
 			Name    []byte
 			Version int
-		}
-		Digests [][]byte
+		} `asn1:"set"`
+		Digests [][]byte `asn1:"set"`
 	}{
 		Packages: []struct {
 			Name    []byte

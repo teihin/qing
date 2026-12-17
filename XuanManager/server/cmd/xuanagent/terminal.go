@@ -306,6 +306,19 @@ func (a *agent) runRealTerminal(t *terminal) {
 	if a.cfg.gameWss != "" {
 		env = append(env, "XUAN_GAME_WSS="+a.cfg.gameWss)
 	}
+	// 自动化 worker 登录前凭节点租约向后台申请一次性 KBE 登录票据；令牌写入文件，
+	// xuanagent 重注册换租约后子进程也能读到最新值（不把令牌打印到日志）。
+	if a.client != nil {
+		if base := strings.TrimSpace(a.client.base); base != "" {
+			env = append(env, "XUAN_AGENT_SERVER="+base)
+		}
+		if file := strings.TrimSpace(a.client.tokenFile); file != "" {
+			env = append(env, "XUAN_AGENT_TOKEN_FILE="+file)
+		}
+		if token := strings.TrimSpace(a.client.token); token != "" {
+			env = append(env, "XUAN_AGENT_TOKEN="+token)
+		}
+	}
 
 	cmd := exec.Command(a.cfg.nodePath, script)
 	cmd.Env = env

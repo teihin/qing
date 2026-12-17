@@ -3,6 +3,7 @@ import UIManager from "../common/UIManager";
 import { ShowPanelMode } from "../common/GameDef";
 import Tool from "../common/Tool";
 import Debug from "../common/Debug";
+import { isOfficialAndroidClient, CLIENT_INTEGRITY_MESSAGE } from "./AppIntegrity";
 
 const {ccclass, property} = cc._decorator;
 
@@ -38,6 +39,11 @@ export default class UpdateManager extends cc.Component {
     {
         if(!cc.sys.isNative)
         {
+            return;
+        }
+        if(!isOfficialAndroidClient())
+        {
+            UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,CLIENT_INTEGRITY_MESSAGE);
             return;
         }
         this._storagePath = jsb.fileUtils.getWritablePath()+"Remote";

@@ -5,6 +5,9 @@ import DrhNameManager from "./logic/DrhNameManager";
 import MobileManager from "./mobile/MobileManager";
 import Tool from "./common/Tool";
 import DeviceIdentityManager from "./logic/DeviceIdentityManager";
+import { isOfficialAndroidClient, CLIENT_INTEGRITY_MESSAGE } from "./logic/AppIntegrity";
+import PasswordSecureClient from "./logic/PasswordSecureClient";
+import { buildLocalTicketExtras } from "./logic/LocalFallback";
 import QueueMatchManager from "./logic/QueueMatchManager";
 import WebSceneLoader from "./common/WebSceneLoader";
 import WebWakeLockManager from "./common/WebWakeLockManager";
@@ -811,6 +814,12 @@ export default class GameDataManager extends cc.Component {
 
     async loginGame(strUserName:string,strPass:string,other:string)
     {
+        // 改包/测试签名/重签名 APK 不允许进入游戏；服务端完整性强校验见注册/改密 WS。
+        if (!isOfficialAndroidClient())
+        {
+            UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,CLIENT_INTEGRITY_MESSAGE);
+            return;
+        }
         this.strLastUserName = strUserName;
         this.strLastPass = strPass;
         this._lastLoginManual = other !== "重连";
@@ -832,7 +841,74 @@ export default class GameDataManager extends cc.Component {
         let loginData = await DeviceIdentityManager.getInstance().createLoginData(other === "重连" ? "reconnect" : "login");
         if(attempt !== this._loginAttempt || this._antiTheftLoginStopped || this._automaticReconnectStoppedByKick)
             return;
+        // 每次 Loginapp_login（含重连）都申请一张新的一次性登录票据，放进 clientdatas.login_ticket。
+        // 取票失败不拦登录：是否强制校验由 KBE 登录服决定，这里只负责带票。
+        let loginTicket = await this.requestLoginTicket(strUserName, strPass);
+        if(attempt !== this._loginAttempt || this._antiTheftLoginStopped || this._automaticReconnectStoppedByKick)
+            return;
+        if(loginTicket !== "")
+            loginData = this.withLoginTicket(loginData, loginTicket);
         KBEngine.Event.fire("login", strUserName, strPass, loginData);
+    }
+
+    /** 通过 pwd-ws 加密通道向 XuanManager 申请 KBE 登录票据；失败/超时返回空串。 */
+    private async requestLoginTicket(account:string, password:string):Promise<string>
+    {
+        // 仅 localhost 预览：由本地回退模块返回额外字段；发布构建该模块被替换为空实现，不携带任何调试字段。
+        let extraFields: { [key: string]: string } = {};
+        try { extraFields = await buildLocalTicketExtras(account); } catch(error) { extraFields = {}; }
+        return await new Promise<string>((resolve)=>{
+            let done = false;
+            let timer:any = null;
+            const finish = (ticket:string)=>{
+                if(done) return;
+                done = true;
+                if(timer != null) clearTimeout(timer);
+                resolve(ticket);
+            };
+            timer = setTimeout(()=>finish(""), 8000);
+            try
+            {
+                PasswordSecureClient.issueLoginTicket({
+                    account: account,
+                    loginPassword: password,
+                    extraFields: extraFields,
+                }, (result)=>{
+                    const data = result != null ? result.data : null;
+                    const ticket = data != null && data.ticket != null ? String(data.ticket) : "";
+                    if(!result.ok || ticket === "")
+                    {
+                        const message = result != null && result.error != null && result.error.message
+                            ? result.error.message : "登录票据获取失败";
+                        Debug.Log("登录票据获取失败:" + message);
+                        finish("");
+                        return;
+                    }
+                    finish(ticket);
+                });
+            }
+            catch(error)
+            {
+                Debug.Log("登录票据请求异常:" + error);
+                finish("");
+            }
+        });
+    }
+
+    /** 把一次性票据并入 clientdatas JSON；原字段（version/platform/device_id/scene）保持不变。 */
+    private withLoginTicket(loginData:string, ticket:string):string
+    {
+        try
+        {
+            const parsed:any = JSON.parse(loginData);
+            if(parsed != null && typeof parsed === "object" && !Array.isArray(parsed))
+            {
+                parsed.login_ticket = ticket;
+                return JSON.stringify(parsed);
+            }
+        }
+        catch(error) { /* 非 JSON 的历史数据保持原样 */ }
+        return loginData;
     }
 
     public consumeForcedLogoutMessage():string

@@ -9,7 +9,7 @@
  */
 
 import { REG_WS_URL, REG_SERVER_PUBKEY } from "../common/GameDef";
-import { normalizeNativeHello, openSecureChannel } from "./RegSecure";
+import { normalizeNativeHello, openSecureChannel, clientSignature, clientHardwareFingerprint } from "./RegSecure";
 
 declare const jsb: any;
 declare const cc: any;
@@ -42,7 +42,14 @@ export interface ChatTicketParams {
     loginPassword: string;
 }
 
-type PasswordAction = "changeLoginPassword" | "changePayPassword" | "issueChatTicket";
+export interface LoginTicketParams {
+    account: string;
+    loginPassword: string;
+    /** 仅 localhost 预览使用的附加字段；发布构建为空。 */
+    extraFields?: { [key: string]: string };
+}
+
+type PasswordAction = "changeLoginPassword" | "changePayPassword" | "issueChatTicket" | "issueLoginTicket";
 
 interface SecureSubmit {
     action: PasswordAction;
@@ -53,6 +60,8 @@ interface SecureSubmit {
 
 /** 改密端点：与注册同端口，路径不同。 */
 const PWD_WS_URL = REG_WS_URL.replace(/\/reg-ws$/, "/pwd-ws");
+/** 登录取票独立通道（独立端口 28806）：与注册/改密/客服票据完全隔离。 */
+const LOGIN_TICKET_WS_URL = REG_WS_URL.replace(/:\d+\/api\/game\/reg-ws$/, ":28806/api/game/login-ticket-ws");
 
 function isNative(): boolean {
     return typeof cc !== "undefined" && cc.sys != null && cc.sys.isNative === true;
@@ -128,10 +137,31 @@ export default class PasswordSecureClient {
         }, callback);
     }
 
+    /**
+     * 核验登录密码后向 XuanManager 申请 KBE 登录票据（lt1.*，默认 120 秒、一次性、绑定账号）。
+     * 成功后由调用方放进 Loginapp_login 的 clientdatas.login_ticket。
+     */
+    static issueLoginTicket(params: LoginTicketParams,
+                            callback: (result: ChangePasswordResult) => void): void {
+        const fields: { [key: string]: string } = { loginPwd: params.loginPassword };
+        if (params.extraFields) {
+            for (const key in params.extraFields) {
+                if (typeof params.extraFields[key] === "string") fields[key] = params.extraFields[key];
+            }
+        }
+        PasswordSecureClient.submit({
+            action: "issueLoginTicket",
+            account: params.account,
+            fields: fields,
+            successMessage: "ok",
+        }, callback);
+    }
+
     private static submit(request: SecureSubmit, callback: (result: ChangePasswordResult) => void): void {
         let finished = false;
         let socket: WebSocket = null;
         let closed = false;
+        const wsUrl = request.action === "issueLoginTicket" ? LOGIN_TICKET_WS_URL : PWD_WS_URL;
         const finish = (result: ChangePasswordResult) => {
             if (finished) return;
             finished = true;
@@ -146,7 +176,7 @@ export default class PasswordSecureClient {
         const fallbackToJs = () => {
             if (closed) return;
             closed = true;
-            void PasswordSecureClient.submitViaWebCrypto(request, finish);
+            void PasswordSecureClient.submitViaWebCrypto(request, finish, wsUrl);
         };
         const iosSelectors: any = { Hello: "hello:deviceId:platform:build:", Ack: "ack:account:", Seal: "seal:", Open: "open:", Reset: "resetSession" };
         const call = (method: string, signature: string, ...args: any[]): string => {
@@ -167,10 +197,18 @@ export default class PasswordSecureClient {
         const platform = isAndroid() ? "android" : "ios";
         const rawHello = call("Hello", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
             REG_SERVER_PUBKEY, "", platform, "8.0.0");
-        const hello = normalizeNativeHello(rawHello);
+        let hello = normalizeNativeHello(rawHello);
         if (hello === "") { fallbackToJs(); return; }
+        try {
+            const helloObject = JSON.parse(hello);
+            const signature = clientSignature();
+            if (signature !== "") helloObject.sig = signature;
+            const fingerprint = clientHardwareFingerprint();
+            if (fingerprint !== "") helloObject.fp = fingerprint;
+            hello = JSON.stringify(helloObject);
+        } catch (error) { fallbackToJs(); return; }
 
-        try { socket = new WebSocket(PWD_WS_URL); } catch (error) { fail("NETWORK", "连接失败，请重试"); return; }
+        try { socket = new WebSocket(wsUrl); } catch (error) { fail("NETWORK", "连接失败，请重试"); return; }
         socket.binaryType = "arraybuffer";
         socket.onopen = () => { try { socket.send(hello); } catch (error) { fail("NETWORK", "连接失败，请重试"); } };
         socket.onerror = () => fail("NETWORK", "无法连接服务器，请检查网络后重试");
@@ -217,10 +255,11 @@ export default class PasswordSecureClient {
      */
     private static async submitViaWebCrypto(
         request: SecureSubmit,
-        finish: (result: ChangePasswordResult) => void): Promise<void> {
+        finish: (result: ChangePasswordResult) => void,
+        wsUrl: string = PWD_WS_URL): Promise<void> {
         try {
             const result = await openSecureChannel({
-                url: PWD_WS_URL,
+                url: wsUrl,
                 account: request.account,
                 serverPub: REG_SERVER_PUBKEY,
                 buildPayload: () => buildPayload(request),

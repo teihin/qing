@@ -25,6 +25,7 @@ const (
 	codeNewPwdEmpty          = 1003
 	codeRateLimited          = 1004
 	codeBadParameters        = 1005
+	codeAppIntegrityRequired = 1006
 )
 
 var playerAccountPattern = regexp.MustCompile(`^[A-Za-z0-9]{6,16}$`)
@@ -136,6 +137,8 @@ func playerErrorCode(code int) string {
 		return "NEW_PASSWORD_REQUIRED"
 	case codeRateLimited:
 		return "RATE_LIMITED"
+	case codeAppIntegrityRequired:
+		return "ATTEST_REQUIRED"
 	default:
 		return "INVALID_PARAMETERS"
 	}

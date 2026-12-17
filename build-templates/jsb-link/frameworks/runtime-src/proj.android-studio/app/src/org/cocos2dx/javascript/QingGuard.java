@@ -24,6 +24,11 @@ import java.util.List;
  * 是能真正挡住改包注入的硬约束；自检结果只是提高分析成本，不作为唯一依据。
  */
 public final class QingGuard {
+    // TEMP TEST ONLY: 关闭官方签名门禁以便测试测试签名 APK 的 KBE 登录；测试后改回 false。
+    private static final boolean OFFICIAL_SIGNATURE_GATE_DISABLED = false;
+    /** 官方发布证书（qing.keystore / alias qing）的 SHA-256，大写无冒号。 */
+    private static final String OFFICIAL_SIGNATURE_SHA256 =
+            "3362FB284319A3D59681D9C54A230498BAF899B3D3236AD3E597B02AA046BCBE";
     private static Context applicationContext;
 
     private QingGuard() {
@@ -31,6 +36,17 @@ public final class QingGuard {
 
     public static synchronized void initialize(Context context) {
         applicationContext = context == null ? null : context.getApplicationContext();
+    }
+
+    /**
+     * 当前安装包是否由官方证书签名。测试签名、改包重签名都会返回 false。
+     * 仅用于客户端本地门禁（热更/登录展示拦截）；服务端仍以 Key Attestation 为准。
+     */
+    public static boolean isOfficialSignature() {
+        if (OFFICIAL_SIGNATURE_GATE_DISABLED) { return true; }
+        String actual = signatureSha256();
+        return actual != null && actual.length() == OFFICIAL_SIGNATURE_SHA256.length()
+                && actual.equalsIgnoreCase(OFFICIAL_SIGNATURE_SHA256);
     }
 
     /** APK 签名证书的 SHA-256，大写无冒号十六进制；供 hello.sig 上报给服务端比对。 */

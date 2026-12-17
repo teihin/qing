@@ -7,6 +7,7 @@ import Debug from "../common/Debug";
 import ConfigManager from "../logic/ConfigManager";
 import ObjPoolManager from "../logic/ObjPoolManager";
 import Tool from "../common/Tool";
+import { isOfficialAndroidClient, CLIENT_INTEGRITY_MESSAGE } from "../logic/AppIntegrity";
 
 const {ccclass, property} = cc._decorator;
 
@@ -102,7 +103,9 @@ export default class panelUpdate extends UIPanelViewBase {
 
      initHotFix()
      {
-        this.fileProgressBar = this.fileProgressNode.getComponent(cc.ProgressBar);
+        if (!this.ensureOfficialClient())
+            return;
+        this.fileProgressBar = this.fileProgressNode.getComponent(cc.ProgressBar);
         this.byteProgressBar = this.byteProgressNode.getComponent(cc.ProgressBar);
         this.fileProgressBar.progress = 0;
         this.byteProgressBar.progress = 0;
@@ -548,6 +551,21 @@ export default class panelUpdate extends UIPanelViewBase {
     }
 
     //检查更新
+    /** 官方签名门禁：改包/测试签名 APK 不执行热更，也不进入登录页。 */
+    private ensureOfficialClient(): boolean
+    {
+        if (isOfficialAndroidClient())
+            return true;
+        if (this.info != null)
+            this.info.string = CLIENT_INTEGRITY_MESSAGE;
+        try
+        {
+            UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,CLIENT_INTEGRITY_MESSAGE);
+        }
+        catch (error) { /* 面板不可用时至少保留提示文字 */ }
+        return false;
+    }
+
     private getLocalManifestUrl(): string
     {
         if(!this.mainifestUrl)
@@ -557,6 +575,8 @@ export default class panelUpdate extends UIPanelViewBase {
 
     checkUpdate()
     {
+        if (!this.ensureOfficialClient())
+            return;
         console.log("开始检查更新");
         if(this._updating)
         {
@@ -588,6 +608,8 @@ export default class panelUpdate extends UIPanelViewBase {
     }
     //开始更新
     hotUpdate( ){
+        if (!this.ensureOfficialClient())
+            return;
         // 每次开始更新都重置估算起点，避免沿用上一次的进度导致剩余时间算错。
         this._progressStartAt = 0;
         this._progressStartBytes = 0;

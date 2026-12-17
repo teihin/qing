@@ -23,6 +23,13 @@ var (
 // applyRegistrationAttestation 根据后台配置决定是否校验、是否拦截。
 // 返回 allowed=false 时调用方直接回业务错误；allowed=true 时继续注册。
 func (s *Server) applyRegistrationAttestation(ctx context.Context, session *regsecure.ServerSession, deviceKey string) (bool, string, string) {
+	return s.applySessionAttestation(ctx, session, deviceKey, "registration")
+}
+
+// applySessionAttestation 是注册、改密、取客服票据共用的 Android 应用完整性策略。
+// 设备证明校验的是：官方包名 + 官方签名证书 + 硬件密钥 + Verified Boot + 本次挑战；
+// iOS / Web 不在此策略内（后台 attest_platforms 默认仅 android）。
+func (s *Server) applySessionAttestation(ctx context.Context, session *regsecure.ServerSession, deviceKey, action string) (bool, string, string) {
 	cfg := s.registrationAttestConfig(ctx)
 	if cfg.Mode == "off" || !cfg.applies(session.Platform()) {
 		return true, "", ""
@@ -38,8 +45,8 @@ func (s *Server) applyRegistrationAttestation(ctx context.Context, session *regs
 		}
 		if trust, err := s.verifyRegistrationAttestation(ctx, session.Platform(), deviceKey, session.Attestation(), session.Challenge(), session.DeviceID()); err != nil {
 			// 只记长度和头部片段：够判断是空、被截断还是格式错，又不落完整证书链。
-			s.logger.Warn("registration attestation observe failed",
-				"error", err, "platform", session.Platform(),
+			s.logger.Warn("attestation observe failed",
+				"action", action, "error", err, "platform", session.Platform(),
 				"attest_len", len(strings.TrimSpace(session.Attestation())))
 		} else {
 			session.SetTrust(trust)
@@ -49,7 +56,7 @@ func (s *Server) applyRegistrationAttestation(ctx context.Context, session *regs
 
 	// 校验器未就绪时绝不强制拦截，避免把全服注册关掉。
 	if !cfg.VerifierReady {
-		s.logger.Warn("registration attestation enforce skipped: verifier not ready", "platform", session.Platform())
+		s.logger.Warn("attestation enforce skipped: verifier not ready", "action", action, "platform", session.Platform())
 		return true, "", ""
 	}
 	if cfg.Mode == "high_risk" && !s.registrationDeviceIsNew(ctx, deviceKey) {
@@ -61,6 +68,11 @@ func (s *Server) applyRegistrationAttestation(ctx context.Context, session *regs
 		session.SetTrust(trust)
 		return true, "", ""
 	}
+	// 只记录错误类型与长度，不落证书链/设备公钥，避免把敏感运行材料写进日志。
+	s.logger.Warn("attestation verify failed",
+		"action", action, "error", err, "platform", session.Platform(),
+		"device", shortHash(deviceKey), "attest_len", len(strings.TrimSpace(session.Attestation())),
+		"fallback", cfg.Fallback)
 	if cfg.Fallback == "reject" {
 		return false, "ATTEST_REQUIRED", "当前设备环境异常，请使用官方客户端后重试"
 	}

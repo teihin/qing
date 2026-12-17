@@ -30,6 +30,7 @@ REWRITE_FILES = [
     # 本地调试用的注册构建密钥：移除 WEB_ONLY 段，函数壳保留，
     # 这样静态 import 在发布包里依然成立（返回空串），不会构建失败。
     "assets/scripts/logic/RegDebugSecret.ts",
+    "assets/scripts/logic/LoginTicketDebugKey.ts",
     "assets/scripts/logic/GatewayBootstrap.ts",
     "assets/scripts/common/GameDef.ts",
     "assets/scripts/kbe_scripts/kbengine.js",

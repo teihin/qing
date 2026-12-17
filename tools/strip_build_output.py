@@ -179,6 +179,9 @@ def replace_inline_parse(text):
 # 编译后是  n.getDebugBuildSecret = function() { return "98d1..."; };
 # 只在 getDebugBuildSecret 附近替换，避免误伤其他普通字符串。
 DEBUG_SECRET = re.compile(r'(getDebugBuildSecret[^;]{0,120}?return\s*)"([0-9a-fA-F]{64})"')
+# localhost 调试签发 KBE 登录票据用的 debugProof 密钥：同样只在函数附近清空，
+# 发布热更新 / APK / 网页发布包都不得带明文密钥。
+LOGIN_TICKET_DEBUG_KEY = re.compile(r'(getLoginTicketDebugKey[^;]{0,180}?return\s*)"([0-9a-fA-F]{64})"')
 
 
 def replace_debug_secret(text):
@@ -193,8 +196,59 @@ def replace_debug_secret(text):
     return DEBUG_SECRET.subn(_sub, text)
 
 
+
+
+# ---------------------------------------------------------------------------
+# 发布构建后的网页专用代码清理（编译后的 __require 模块表）
+# ---------------------------------------------------------------------------
+
+_WEB_MODULE_START = re.compile(r"(?<![A-Za-z0-9_$])([A-Za-z0-9_$]+): \[ function\(e, t, n\) \{")
+_WEB_MODULE_REMOVE = ("GatewaySocket", "GatewayNoiseNK", "GatewayX25519", "RegDebugSecret", "LoginTicketDebugKey")
+_WEB_MODULE_REPLACE = {
+    "GatewayBootstrap": 'GatewayBootstrap: [ function(e, t, n) { "use strict"; Object.defineProperty(n, "__esModule", { value: !0 }); n.getLastGatewayFailReason = function() { return null; }; n.setupGatewaySocket = function() {}; }, {} ], ',
+    "LocalFallback": 'LocalFallback: [ function(e, t, n) { "use strict"; Object.defineProperty(n, "__esModule", { value: !0 }); n.computeLocalProofFallback = function() { return Promise.resolve(""); }; n.buildLocalTicketExtras = function() { return Promise.resolve({}); }; }, {} ], ',
+}
+
+
+def remove_web_only_modules(text):
+    """删除编译后 bundle 的网页网关/本地调试/调试密钥模块，并清理 GameDef 的 GATEWAY_* 导出。"""
+    matches = list(_WEB_MODULE_START.finditer(text))
+    if not matches:
+        return text, 0
+    by_key = {}
+    for i, m in enumerate(matches):
+        by_key.setdefault(m.group(1), (i, m))
+    edits = []
+    for key in _WEB_MODULE_REMOVE:
+        item = by_key.get(key)
+        if not item:
+            continue
+        i, m = item
+        if i + 1 >= len(matches):
+            continue
+        edits.append((m.start(), matches[i + 1].start(), ""))
+    for key, replacement in _WEB_MODULE_REPLACE.items():
+        item = by_key.get(key)
+        if not item:
+            continue
+        i, m = item
+        if i + 1 >= len(matches):
+            continue
+        edits.append((m.start(), matches[i + 1].start(), replacement))
+    edits.sort(key=lambda x: x[0], reverse=True)
+    for start, end, value in edits:
+        text = text[:start] + value + text[end:]
+    text = re.sub(r"n\.GATEWAY_ENVIRONMENT = n\.GATEWAY_SERVER_PUBKEY = n\.GATEWAY_ENABLED = ", "", text)
+    text = re.sub(r"n\.GATEWAY_(?:ENABLED|SERVER_PUBKEY|ENVIRONMENT) = [^;]+;\s*", "", text)
+    # Cocos bundle 尾部还有一份脚本名清单；被删除的模块也要从这里去掉。
+    for key in _WEB_MODULE_REMOVE:
+        text = text.replace('"' + key + '", ', '')
+        text = text.replace(', "' + key + '"', '')
+    return text, len(edits)
+
+
 def sanitize(text):
-    hits = {"table": 0, "pubkey": 0, "enabled": 0, "inline": 0, "debug_secret": 0}
+    hits = {"table": 0, "pubkey": 0, "enabled": 0, "inline": 0, "debug_secret": 0, "ticket_debug_key": 0}
     text, n = STATIC_VAR.subn(lambda m: m.group(1) + "null", text)
     hits["table"] = n
     empty = chr(34) + chr(34)
@@ -209,6 +263,10 @@ def sanitize(text):
     # 这里必须清掉——热更新包与 APK 都不能带明文密钥。
     text, n = replace_debug_secret(text)
     hits["debug_secret"] = n
+    text, n = LOGIN_TICKET_DEBUG_KEY.subn(lambda m: m.group(1) + chr(34) + chr(34), text)
+    hits["ticket_debug_key"] = n
+    text, n = remove_web_only_modules(text)
+    hits["web_modules_removed"] = n
     return text, hits
 
 
@@ -380,6 +438,12 @@ def verify_targets(targets):
         # 调试密钥：只允许 return ""，任何 64 位 hex 都算残留。
         if re.search(r'return\s*"[0-9a-fA-F]{64}"', text):
             problems.append(rel + ": 本地调试构建密钥")
+        for forbidden in ("GatewayNoiseNK", "GatewayX25519", '"GatewaySocket"', "GatewaySocket: [",
+                          "__REG_DEBUG_SECRET__", "xuan-login-ticket-debug-v1", "getDebugBuildSecret",
+                          "getLoginTicketDebugKey", "computeLoginTicketDebugProof", "computeClientProofDebug",
+                          "GATEWAY_SERVER_PUBKEY", "GATEWAY_ENABLED", "debugNonce", "debugProof"):
+            if forbidden in text:
+                problems.append(rel + ": 网页/调试残留 " + forbidden)
     return problems
 
 

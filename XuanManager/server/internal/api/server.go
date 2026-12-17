@@ -54,6 +54,10 @@ type Server struct {
 	regConnSem   chan struct{}
 	// 改密通道独立配额：与注册分开，互不挤占。
 	pwdConnSem chan struct{}
+	// 登录取票独立配额：与改密/客服票据分开，支持全服集中登录且互不挤占。
+	loginTicketConnSem       chan struct{}
+	loginTicketHandshakeGate *tokenBucket
+	loginTicketUserRate      *keyedTokenBucket
 	// 验证码 WS 独立配额：短连接取码，容量按开服峰值设置。
 	captchaConnSem chan struct{}
 	// WS 握手尝试限速：高防后无法取得真实客户端 IP，只用全局限速桶。
@@ -128,12 +132,26 @@ func NewRegistrationOnly(db, gameDB *sql.DB, cfg config.Config, logger *slog.Log
 			mux.HandleFunc("GET "+prefix+"/api/game/captcha-ws", s.handleCaptchaWS)
 			// 改密安全通道：与注册共用握手与加密，避免交易密码走明文 HTTP。
 			mux.HandleFunc("GET "+prefix+"/api/game/pwd-ws", s.handlePasswordWS)
+			// 过渡兼容：仍发布在 28802 的旧客户端（8.0.37 及以前）继续可取票；
+			// 新客户端走独立 28806 端口，待旧包淘汰后可删除本行。
+			mux.HandleFunc("GET "+prefix+"/api/game/login-ticket-ws", s.handleLoginTicketWS)
 		}
 	}
 	// 验证码清理：进程退出即结束，无需外部生命周期管理。
 	go s.captchaJanitor()
 	// 启动时输出一次注册策略，便于运维核对后台配置是否与预期一致。
 	s.registrationPolicySnapshot()
+	return s.securityHeaders(mux)
+}
+
+// NewLoginTicketOnly 只开放登录取票 WS，监听独立端口（默认 :28806）。
+// 与注册/改密的注册端口分开：登录高峰不会挤占改密/客服票据，也便于单独做高防与容量扩展。
+func NewLoginTicketOnly(db, gameDB *sql.DB, cfg config.Config, logger *slog.Logger) http.Handler {
+	s := newServer(db, gameDB, cfg, logger)
+	mux := http.NewServeMux()
+	for _, prefix := range []string{"", "/xuanmanager"} {
+		mux.HandleFunc("GET "+prefix+"/api/game/login-ticket-ws", s.handleLoginTicketWS)
+	}
 	return s.securityHeaders(mux)
 }
 
@@ -172,6 +190,12 @@ func newServer(db, gameDB *sql.DB, cfg config.Config, logger *slog.Logger) *Serv
 	// 真正的洪水由握手令牌桶、验证码令牌桶和并发渲染闸门共同压住。
 	s.regConnSem = make(chan struct{}, 512)
 	s.pwdConnSem = make(chan struct{}, 64)
+	// 登录取票：容量按 2000+ 同时在线与集中重连设计；与改密/客服票据隔离。
+	// 令牌桶只限制匿名握手速率，真正防刷在认证后按设备/账号限流（loginTicketUserRate）。
+	s.loginTicketConnSem = make(chan struct{}, 4096)
+	// 2000 人同时重登可一次性入桶（burst 2000），之后稳态 800 次/秒；并发闸门 4096。
+	s.loginTicketHandshakeGate = newTokenBucket(800, 2000)
+	s.loginTicketUserRate = newKeyedTokenBucket(0.5, 6, 10*time.Minute)
 	s.captchaConnSem = make(chan struct{}, 512)
 	// WS 取码：握手全服 300 次/秒（突发 600）。高防后无真实 IP，按全局计数。
 	s.captchaHandshakeGate = newTokenBucket(300, 600)

@@ -10,7 +10,7 @@
  * - 服务端公钥必须内置（GameDef.REG_SERVER_PUBKEY）；为空时开发期 TOFU 拉取并缓存。
  */
 import { REG_WS_URL, REG_SERVER_PUBKEY } from "../common/GameDef";
-import { getDebugBuildSecret } from "./RegDebugSecret";
+import { computeLocalProofFallback } from "./LocalFallback";
 
 export interface RegSecureForm {
     nickname: string;
@@ -520,81 +520,6 @@ function nativeBridge(): any {
  * 原文与服务端 CanonicalClientProof 一致：build|platform|deviceId|devicePub|cnonce|cpub。
  */
 
-// ---------------------------------------------------------------- 本地调试证明
-//
-// 网页版（localhost）拿不到原生构建密钥，服务端 v3 会拒绝 hello.proof。
-// 为了让本地能跑完整注册/改密，这里允许通过两种途径注入调试密钥：
-//   1. window.__REG_DEBUG_SECRET__（运行时手动注入，最轻）；
-//   2. RegDebugSecret.ts（tools/extract_reg_secret.py 生成，构建时会被删除）。
-//
-// 三重保护：
-//   - 仅 localhost / 127.0.0.1 / file: 生效，任何线上域名一律失效；
-//   - tools/strip_web_gateway.py 在发布构建时删除 RegDebugSecret.ts 并清空本段；
-//   - .gitignore 忽略该文件，密钥不进仓库。
-//
-// 这样即使代码被误打进发布包，线上域名下这条路径也不会启用。
-
-/** 当前是否本地调试环境（只认本机地址）。 */
-function isLocalDebugHost(): boolean {
-    try {
-        if (typeof window === "undefined" || window.location == null) {
-            // Cocos 预览器跑在 localhost 的 iframe 里，location 一定存在；
-            // 原生环境没有 window.location，不进入调试分支。
-            return false;
-        }
-        const host = String(window.location.hostname || "").toLowerCase();
-        const proto = String(window.location.protocol || "").toLowerCase();
-        if (proto === "file:") return true;
-        return host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host === "";
-    } catch (error) {
-        return false;
-    }
-}
-
-/** 取本地调试用的构建密钥（hex）；不可用时返回空串。 */
-function debugBuildSecretHex(): string {
-    if (!isLocalDebugHost()) {
-        return "";
-    }
-    try {
-        const injected = typeof window !== "undefined" ? (window as any).__REG_DEBUG_SECRET__ : null;
-        if (injected != null && String(injected).length === 64) {
-            return String(injected).toLowerCase();
-        }
-    } catch (error) {
-        return "";
-    }
-    // 本地生成的文件：strip 之后函数仍存在，只是返回空串，
-    // 因此静态 import 在发布包里也是安全的。
-    try {
-        const value = String(getDebugBuildSecret() || "");
-        if (value.length === 64) return value.toLowerCase();
-    } catch (error) {
-        return "";
-    }
-    return "";
-}
-
-/**
- * 用调试密钥算 v3 客户端证明（HMAC-SHA256）。
- * 原文必须与服务端 CanonicalClientProofV3 逐字节一致：
- *   qing-reg-proof-v3|salt|build|platform|deviceId|devicePub|cnonce|cpub
- */
-async function computeClientProofDebug(salt: string, build: string, platform: string,
-                                       deviceId: string, devicePub: string,
-                                       cnonce: string, cpub: string): Promise<string> {
-    const secretHex = debugBuildSecretHex();
-    if (secretHex === "") return "";
-    const canonical = "qing-reg-proof-v3|" + salt + "|" + build + "|" + platform + "|" +
-        deviceId + "|" + devicePub + "|" + cnonce + "|" + cpub;
-    try {
-        const mac = await hmacWithKey(hexToBytes(secretHex), utf8(canonical));
-        return b64encode(new Uint8Array(mac));
-    } catch (error) {
-        return "";
-    }
-}
-
 function computeClientProof(salt: string, build: string, platform: string, deviceId: string,
                             devicePub: string, cnonce: string, cpub: string): string {
     if (typeof jsb === "undefined" || jsb.reflection == null || typeof cc === "undefined") {
@@ -629,7 +554,7 @@ function clientProofAvailable(): boolean {
  * 读取 APK 签名证书摘要（安卓）。改包必然重签，摘要必然变化，
  * 因此服务端可以用白名单把它变成硬约束，而不是仅靠客户端自检。
  */
-function clientSignature(): string {
+export function clientSignature(): string {
     if (typeof jsb === "undefined" || jsb.reflection == null || typeof cc === "undefined") {
         return "";
     }
@@ -666,7 +591,7 @@ function clientRuntimeRisk(): string {
  * 多因子设备指纹（安卓）。只作服务端风控信号，不用作配额主键：
  * 系统升级会改变部分字段，拿来当主键会让配额被意外重置。
  */
-function clientHardwareFingerprint(): string {
+export function clientHardwareFingerprint(): string {
     if (typeof jsb === "undefined" || jsb.reflection == null || typeof cc === "undefined") {
         return "";
     }
@@ -800,9 +725,21 @@ export default class RegSecureClient {
 
         const rawHello = call("Hello", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
             serverPub, form.deviceId == null ? "" : form.deviceId, platform, "8.0.0");
-        const hello = normalizeNativeHello(rawHello);
+        let hello = normalizeNativeHello(rawHello);
         if (hello === "") {
             // 原生未注入 client_secret、设备密钥不可用或返回值非法：退回 JS 路径，保证玩家能注册。
+            this.run(form, captcha, serverPub, finish);
+            return;
+        }
+        // 原生 hello 不含 sig/fp：在 JS 侧补上官方证书摘要与硬件指纹，供服务端白名单/风控使用。
+        try {
+            const helloObject = JSON.parse(hello);
+            const signature = clientSignature();
+            if (signature !== "") helloObject.sig = signature;
+            const fingerprint = clientHardwareFingerprint();
+            if (fingerprint !== "") helloObject.fp = fingerprint;
+            hello = JSON.stringify(helloObject);
+        } catch (error) {
             this.run(form, captcha, serverPub, finish);
             return;
         }
@@ -1000,7 +937,7 @@ export default class RegSecureClient {
                         form.deviceId == null ? "" : form.deviceId, device.publicKeyB64, cnonce, cpubB64);
                     if (proof === "") {
                         // 网页版没有原生桥：本地调试时用调试密钥算证明（仅 localhost 生效）。
-                        proof = await computeClientProofDebug(saltValue, "8.0.0", platform,
+                        proof = await computeLocalProofFallback(saltValue, "8.0.0", platform,
                             form.deviceId == null ? "" : form.deviceId, device.publicKeyB64, cnonce, cpubB64);
                     }
                     if (proof === "") {
@@ -1302,7 +1239,7 @@ export async function openSecureChannel(options: SecureChannelOptions): Promise<
                         device.publicKeyB64, cnonce, cpubB64);
                     if (proof === "") {
                         // 本地调试兜底：只有 localhost 才可能拿到调试密钥。
-                        proof = await computeClientProofDebug(saltValue, BUILD_VERSION, platform,
+                        proof = await computeLocalProofFallback(saltValue, BUILD_VERSION, platform,
                             options.deviceId == null ? "" : options.deviceId,
                             device.publicKeyB64, cnonce, cpubB64);
                     }

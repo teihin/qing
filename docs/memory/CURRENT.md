@@ -1,6 +1,6 @@
 # qing 当前状态
 
-更新时间：2026-12-16
+更新时间：2026-12-17
 
 规则见 `AGENTS.md`；版本/UI 见[决策](DECISIONS.md)、[专题](topics/v7-ui.md)。未验证汇总见[剩余问题清单](handoffs/2026-10-28-open-issues-backlog.md)。
 

@@ -37,6 +37,8 @@ APPDELEGATE_CANDIDATES = [
 ]
 
 DEBUGGER_CALL = re.compile(r"^([ \t]*)(jsb_enable_debugger\s*\([^;]*\)\s*;)", re.M)
+PLAIN_JS_BACKUP_DIR = os.path.join(
+    ROOT, "build/jsb-link/js backups (useful for debugging)")
 
 DEBUGGER_COMMENT = (
     "    // 远程 JS 调试端口：0.0.0.0:9527 会让同网段任何人接管 JS 运行时，\n"
@@ -61,6 +63,40 @@ def patch_debugger(write):
             io.open(path, "w", encoding="utf-8").write(
                 DEBUGGER_CALL.sub(DEBUGGER_COMMENT, src, count=1))
         print("  %s jsb_enable_debugger" % ("已注释" if write else "将注释"))
+
+
+def sanitize_plain_js_backups(write):
+    """Creator 还会在 build/jsb-link/js backups 留明文 JS（不进 APK/热更，
+    但本地可能被误打包/转发）。这里同样清掉调试密钥、协议表与公钥；
+    返回复检问题列表。"""
+    print()
+    print("=== 1b/4 明文 JS 备份脱敏 ===")
+    problems = []
+    if not os.path.isdir(PLAIN_JS_BACKUP_DIR):
+        print("  SKIP 无 js backups 目录")
+        return problems
+    changed = 0
+    for dirpath, _dirs, files in os.walk(PLAIN_JS_BACKUP_DIR):
+        for name in sorted(files):
+            if not name.endswith(".js"):
+                continue
+            path = os.path.join(dirpath, name)
+            try:
+                src = io.open(path, encoding="utf-8", errors="ignore").read()
+            except Exception as error:
+                problems.append("%s 读取失败: %s" % (path, error))
+                continue
+            cleaned, hits = core.sanitize(src)
+            if sum(hits.values()) > 0:
+                changed += 1
+                if write:
+                    io.open(path, "w", encoding="utf-8").write(cleaned)
+                print("  %s %s  命中=%s" % ("已处理" if write else "待处理", os.path.relpath(path, ROOT), hits))
+            check = cleaned if write else src
+            if core.DEBUG_SECRET.search(check) or core.LOGIN_TICKET_DEBUG_KEY.search(check):
+                problems.append(os.path.relpath(path, ROOT) + ": 调试密钥明文")
+    print("  备份 JS 共处理 %d 个" % changed)
+    return problems
 
 
 def patch_manifest(write):
@@ -102,6 +138,7 @@ def main():
     print()
     print("=== 1/4 产物脱敏 ===")
     scanned, changed = core.run(targets, write)
+    backup_problems = sanitize_plain_js_backups(write)
 
     patch_debugger(write)
     patch_manifest(write)
@@ -115,6 +152,7 @@ def main():
     print()
     print("=== 4/4 校验 ===")
     problems = core.verify_targets(targets)
+    problems.extend(backup_problems)
     for rel in APPDELEGATE_CANDIDATES:
         path = os.path.join(ROOT, rel)
         if os.path.isfile(path) and DEBUGGER_CALL.search(io.open(path, encoding="utf-8").read()):

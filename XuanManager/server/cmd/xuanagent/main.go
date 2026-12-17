@@ -119,6 +119,7 @@ func main() {
 		handled:       map[string]struct{}{},
 		runID:         newRunID(),
 	}
+	a.client.tokenFile = a.loginTicketTokenFile()
 	a.ctx, a.cancel = context.WithCancel(ctx)
 
 	// 直接关窗口发的是 SIGHUP：先抢在进程被杀之前上报下线，再走正常退出。
@@ -411,6 +412,17 @@ func (a *agent) run() error {
 			a.pullCommands()
 		}
 	}
+}
+
+// loginTicketTokenFile 是当前节点租约令牌的临时文件路径，供子进程 worker 读取最新令牌。
+func (a *agent) loginTicketTokenFile() string {
+	safe := strings.Map(func(r rune) rune {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_' {
+			return r
+		}
+		return '_'
+	}, a.cfg.code)
+	return filepath.Join(os.TempDir(), fmt.Sprintf("xuanagent-lease-%s-%d.token", safe, os.Getpid()))
 }
 
 // enroll 用接入令牌换租约；返回心跳间隔。

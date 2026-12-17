@@ -10,6 +10,8 @@
 
 const fs = require('fs');
 const path = require('path');
+const http = require('http');
+const https = require('https');
 const readline = require('readline');
 const vm = require('vm');
 
@@ -537,8 +539,83 @@ function errorText(code) {
 // ---- 连接与登录 ----
 
 let engineCreated = false;
-function fireLogin(scene) {
+let loginPending = false;
+
+// 自动化 worker 凭 xuanagent 租约向 XuanManager 申请一次性 KBE 登录票据。
+// 返回：null=未配置（本地独立运行，无请求）；''=请求失败；非空=票据。
+function fetchLoginTicket() {
+  const base = String(env('XUAN_AGENT_SERVER', '')).trim();
+  let token = String(env('XUAN_AGENT_TOKEN', '')).trim();
+  const tokenFile = String(env('XUAN_AGENT_TOKEN_FILE', '')).trim();
+  if (tokenFile) {
+    try {
+      const fromFile = fs.readFileSync(tokenFile, 'utf8').trim();
+      if (fromFile) token = fromFile;
+    } catch (error) { /* 文件还没写入时用环境变量里的令牌 */ }
+  }
+  if (!base || !token) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    let target;
+    try {
+      target = new URL(base.replace(/\/+$/, '') + '/agent/v1/login-ticket');
+    } catch (error) {
+      resolve('');
+      return;
+    }
+    const body = JSON.stringify({ account: cfg.account });
+    const client = target.protocol === 'https:' ? https : http;
+    const req = client.request({
+      protocol: target.protocol,
+      hostname: target.hostname,
+      port: target.port || (target.protocol === 'https:' ? 443 : 80),
+      path: target.pathname + target.search,
+      method: 'POST',
+      timeout: 5000,
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(body),
+        'X-Agent-Token': token,
+      },
+    }, (res) => {
+      const chunks = [];
+      let size = 0;
+      res.on('data', (chunk) => {
+        size += chunk.length;
+        if (size > 65536) { req.destroy(); return; }
+        chunks.push(chunk);
+      });
+      res.on('end', () => {
+        if (res.statusCode < 200 || res.statusCode >= 300) { resolve(''); return; }
+        try {
+          const payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+          const ticket = payload && payload.ok && payload.data ? payload.data.ticket : '';
+          resolve(typeof ticket === 'string' ? ticket : '');
+        } catch (error) { resolve(''); }
+      });
+    });
+    req.on('timeout', () => req.destroy());
+    req.on('error', () => resolve(''));
+    req.end(body);
+  });
+}
+
+async function fireLogin(scene) {
+  if (state.stopping || loginPending) return;
+  loginPending = true;
+  let ticket = null;
+  try {
+    ticket = await fetchLoginTicket();
+  } catch (error) {
+    ticket = '';
+  } finally {
+    loginPending = false;
+  }
   if (state.stopping) return;
+  if (ticket === '') {
+    log('warn', '登录票据获取失败，稍后重试');
+    scheduleRelogin('登录票据获取失败');
+    return;
+  }
   if (!engineCreated) {
     const args = new KBEngine.KBEngineArgs();
     args.ip = cfg.host;
@@ -557,12 +634,14 @@ function fireLogin(scene) {
   }
   emit('LoginStarted', { account: cfg.account, scene });
   // 与客户端 DeviceIdentityManager.createLoginData 同结构：{version,platform,device_id,scene}。
-  const loginData = JSON.stringify({
+  const loginPayload = {
     version: cfg.clientVersion,
     platform: cfg.devicePlatform,
     device_id: cfg.deviceId,
     scene: scene === 'reconnect' ? 'reconnect' : 'login',
-  });
+  };
+  if (ticket) loginPayload.login_ticket = ticket;
+  const loginData = JSON.stringify(loginPayload);
   KBEngine.Event.fire('login', cfg.account, cfg.password, loginData);
 }
 

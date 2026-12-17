@@ -104,8 +104,11 @@ type packageInfo struct {
 }
 
 type attestationApplicationID struct {
-	PackageInfos     []packageInfo
-	SignatureDigests [][]byte
+	// Android Key Attestation 的 AttestationApplicationId 定义里两个字段都是 SET OF
+	// （0x31），不是默认的 SEQUENCE（0x30）。真机证书链如果按默认反序列化会报
+	// "tags don't match (16 vs {class:0 tag:17 ...})"，导致所有设备都验证失败。
+	PackageInfos     []packageInfo `asn1:"set"`
+	SignatureDigests [][]byte      `asn1:"set"`
 }
 
 // Verify 校验 Android 证明，返回 trust：2=TEE，3=StrongBox。
