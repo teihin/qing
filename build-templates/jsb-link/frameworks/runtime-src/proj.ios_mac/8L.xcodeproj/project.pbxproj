@@ -64,6 +64,7 @@
 		71C0A00171C0A00171C0A001 /* QingVoiceBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = 71C0A00371C0A00371C0A003 /* QingVoiceBridge.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		71C0B00171C0B00171C0B001 /* QingChatWebViewBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = 71C0B00371C0B00371C0B003 /* QingChatWebViewBridge.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		72D0A00172D0A00172D0A001 /* QingDeviceBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = 72D0A00372D0A00372D0A003 /* QingDeviceBridge.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
+		75D0A00175D0A00175D0A001 /* QingHotUpdateGuard.mm in Sources */ = {isa = PBXBuildFile; fileRef = 75D0A00375D0A00375D0A003 /* QingHotUpdateGuard.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		73D0A00173D0A00173D0A001 /* DirectChatImageBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = 73D0A00373D0A00373D0A003 /* DirectChatImageBridge.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		73D0A00573D0A00573D0A005 /* ImageIO.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 73D0A00473D0A00473D0A004 /* ImageIO.framework */; };
 		74D0A00174D0A00174D0A001 /* QingAppServices.mm in Sources */ = {isa = PBXBuildFile; fileRef = 74D0A00374D0A00374D0A003 /* QingAppServices.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
@@ -198,7 +199,9 @@
 		71C0B00271C0B00271C0B002 /* QingChatWebViewBridge.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = QingChatWebViewBridge.h; path = ios/QingChatWebViewBridge.h; sourceTree = "<group>"; };
 		71C0B00371C0B00371C0B003 /* QingChatWebViewBridge.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; name = QingChatWebViewBridge.mm; path = ios/QingChatWebViewBridge.mm; sourceTree = "<group>"; };
 		72D0A00272D0A00272D0A002 /* QingDeviceBridge.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = QingDeviceBridge.h; path = ios/QingDeviceBridge.h; sourceTree = "<group>"; };
+		75D0A00275D0A00275D0A002 /* QingHotUpdateGuard.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = QingHotUpdateGuard.h; path = ios/QingHotUpdateGuard.h; sourceTree = "<group>"; };
 		72D0A00372D0A00372D0A003 /* QingDeviceBridge.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; name = QingDeviceBridge.mm; path = ios/QingDeviceBridge.mm; sourceTree = "<group>"; };
+		75D0A00375D0A00375D0A003 /* QingHotUpdateGuard.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; name = QingHotUpdateGuard.mm; path = ios/QingHotUpdateGuard.mm; sourceTree = "<group>"; };
 		73D0A00273D0A00273D0A002 /* DirectChatImageBridge.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = DirectChatImageBridge.h; path = ios/DirectChatImageBridge.h; sourceTree = "<group>"; };
 		73D0A00373D0A00373D0A003 /* DirectChatImageBridge.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; name = DirectChatImageBridge.mm; path = ios/DirectChatImageBridge.mm; sourceTree = "<group>"; };
 		73D0A00473D0A00473D0A004 /* ImageIO.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ImageIO.framework; path = System/Library/Frameworks/ImageIO.framework; sourceTree = SDKROOT; };
@@ -445,6 +448,8 @@
 				71C0A00371C0A00371C0A003 /* QingVoiceBridge.mm */,
 				72D0A00272D0A00272D0A002 /* QingDeviceBridge.h */,
 				72D0A00372D0A00372D0A003 /* QingDeviceBridge.mm */,
+				75D0A00275D0A00275D0A002 /* QingHotUpdateGuard.h */,
+				75D0A00375D0A00375D0A003 /* QingHotUpdateGuard.mm */,
 				401D60876E19312AD4041C5D /* QingRegBridge.h */,
 				FAFE110371A7BD27A9F1CD1A /* QingRegBridge.mm */,
 				473257D67C6173FE9A81C6B8 /* qing_reg_core.cpp */,
@@ -639,6 +644,7 @@
 				73D0A00173D0A00173D0A001 /* DirectChatImageBridge.mm in Sources */,
 				71C0A00171C0A00171C0A001 /* QingVoiceBridge.mm in Sources */,
 				72D0A00172D0A00172D0A001 /* QingDeviceBridge.mm in Sources */,
+				75D0A00175D0A00175D0A001 /* QingHotUpdateGuard.mm in Sources */,
 				E54D2FD89F7DFFCB98EEA93A /* QingRegBridge.mm in Sources */,
 				B9744C3D7C21C3AAF25B7EDD /* qing_reg_core.cpp in Sources */,
 				CBB8A181C9E9828666A58772 /* qing_reg_portable.cpp in Sources */,

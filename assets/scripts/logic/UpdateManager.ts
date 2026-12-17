@@ -4,6 +4,7 @@ import { ShowPanelMode } from "../common/GameDef";
 import Tool from "../common/Tool";
 import Debug from "../common/Debug";
 import { isOfficialAndroidClient, CLIENT_INTEGRITY_MESSAGE } from "./AppIntegrity";
+import { verifyDownloadedFileMd5 } from "./HotUpdateSecurity";
 
 const {ccclass, property} = cc._decorator;
 
@@ -51,12 +52,10 @@ export default class UpdateManager extends cc.Component {
 
 
         this._am = new jsb.AssetsManager('', this._storagePath, this.versionCompareHanle.bind(this));
-        // 说明：这里不做 md5 比对。热更资源被篡改只能影响改动者自己的客户端，
-        // 服务端才是权威，所以当前策略是「不防篡改」；带宽压力由 OSS 承载，
-        // 源站不再直接对外提供热更文件。
-        // 保留回调是为了将来需要做完整性校验时接原生实现。
-        this._am.setVerifyCallback(function(path , asset) {
-            return true;
+        // 每个下载完成的资源按已签名清单里的 md5 校验（与 panelUpdate 主热更流程一致）。
+        this._am.setVerifyCallback(function(path, asset) {
+            const expected = asset != null && asset.md5 != null ? String(asset.md5) : "";
+            return verifyDownloadedFileMd5(String(path || ""), expected);
         });
     }
  //版本比较

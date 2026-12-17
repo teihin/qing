@@ -4,11 +4,15 @@
 
 规则见 `AGENTS.md`；版本/UI 见[决策](DECISIONS.md)、[专题](topics/v7-ui.md)。未验证汇总见[剩余问题清单](handoffs/2026-10-28-open-issues-backlog.md)。
 
-- 12-16 已实施：[聊天](handoffs/2026-12-16-chat-v10-design.md)、[牌局菜单](handoffs/2026-12-16-menu-v10.md)、[牌型提示](handoffs/2026-12-16-handrank-v10.md)、[牌局设置 V10](handoffs/2026-12-16-game-table-settings-v10.md)；[桌面元素](handoffs/2026-12-16-table-elements-v10.md)已实施；[实时战绩](handoffs/2026-12-16-realtime-record-v10.md)已实施。
+## 2026-12-17 热更新签名
+
+- 签名+MD5校验，失败回退内置。见[交接](handoffs/2026-12-17-hot-update-signing.md)。
+
+- 12-16 V10：[聊天](handoffs/2026-12-16-chat-v10-design.md)、[牌局菜单](handoffs/2026-12-16-menu-v10.md)、[牌型提示](handoffs/2026-12-16-handrank-v10.md)、[牌局设置](handoffs/2026-12-16-game-table-settings-v10.md)、[桌面元素](handoffs/2026-12-16-table-elements-v10.md)、[实时战绩](handoffs/2026-12-16-realtime-record-v10.md)已实施。
 
 ## 2026-12-15 俱乐部「我的」V10 换皮
 
-- 弹窗、我的红利、上下分、钻石池、赠送/金币/钻石记录、兑换弹窗、战绩、设置已按 V10 落地，[我的红利等](handoffs/2026-12-15-club-myhongli-v10.md)；战绩/设置 [系统设置](handoffs/2026-12-16-settings-v10.md)；[密码页](handoffs/2026-12-16-pwd-v10.md)；[游戏设置三页](handoffs/2026-12-16-game-settings-v10.md)；[排行榜](handoffs/2026-12-16-rank-v10.md)。仅静态校验。
+- 弹窗、红利、上下分、钻石池、赠送/金币/钻石记录、兑换、战绩、设置已按 V10 落地，见[我的红利等](handoffs/2026-12-15-club-myhongli-v10.md)、[设置](handoffs/2026-12-16-settings-v10.md)、[密码页](handoffs/2026-12-16-pwd-v10.md)、[排行榜](handoffs/2026-12-16-rank-v10.md)。仅静态校验。
 
 ## 2026-12-15 安装图标换 NGPoker 品牌图标
 

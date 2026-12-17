@@ -1,0 +1,66 @@
+# 2026-12-17 热更新离线签名与完整性校验
+
+## 状态
+
+- 分支：`codex/club-ui`，工作目录 `/Volumes/SSD/qing`。
+- 本次只改代码并做离线自测；按用户约定，Creator 构建、APK 编译、热更新生成/上传由用户操作。**尚未重新生成或上传热更新，也未重打 APK。**
+- 线上仍是未签名的 8.0.41；旧 APK 没有内置本守卫，安装新 APK 前仍不受此保护。
+
+## 原问题
+
+- `panelUpdate` 的 `setVerifyCallback` 无条件 `return true`，引擎也不校验 manifest 签名；
+- HTTP 链路（用户明确不用 HTTPS）被中间人/链路劫持时可返回伪造 manifest 与任意 `.jsc`，客户端会执行任意脚本并读取本地登录态；
+- 原有 `RepairIncompleteDownloads` 会改写本地 manifest 再让引擎重新下载，无法与签名共存。
+
+## 改动
+
+### 签名工具 `tools/hot_update_signing.py`
+
+- ECDSA P-256 + SHA-256，私钥 `.hot-update-signing-key.pem`（0600、已加入 `.gitignore`，不打印、不入库）；客户端固定公钥，签名工具同时校验私钥推导出的公钥必须等于 `EXPECTED_PUBLIC_KEY_DER_BASE64`，不一致或缺钥直接失败。
+- 签发 `project.manifest.sig` / `version.manifest.sig`（Base64 DER 签名）。
+- 签名对象是 **规范化文本**（固定头 `QING-HOT-MANIFEST-V1`，按固定顺序包含 version/packageUrl/remoteManifestUrl/remoteVersionUrl/searchPaths，及排序后的全部 assets 的 key/size/md5小写/compressed）；兼容 Cocos 运行时回写的 `updating` / `downloadState`。
+- 严格字段白名单：根只允许生成器字段 + `updating`，资产只允许 `size/md5/compressed` + `downloadState`；出现 `path`、`group` 等未知字段直接拒绝，防止往已签名 JSON 注入未被摘要覆盖的可控路径。
+- 私钥丢失只能从备份恢复，不能重新生成替换；更换密钥必须同时更新客户端内置公钥并重发 APK。
+
+### 生成/上传脚本
+
+- `tools/generate_hot_update.py`：清单写入阶段目录后签名并自检，失败则不产出可发布目录/ZIP；`main.js` 启动补丁改为：有 `HotUpdateSearchPaths` 时先调用 `QingHotUpdateGuard.verifyInstalled()`，返回 true/1 才 `setSearchPaths`，否则清除本地路径与 tempver 回退 APK 内置资源。
+- `tools/upload_latest_hot_update.py`：ZIP 必须包含两份 `.sig`；上传前用固定公钥验签，失败拒绝上传。
+
+### Android 原生守卫 `QingHotUpdateGuard.java`
+
+- 在 `build-templates/.../javascript/` 新增并同步到当前 `build/jsb-link/...`；`AppActivity.onCreate` 初始化。
+- `verifyInstalled()`：读取 `files/Remote/project.manifest` 与 `.sig`，按与 Python 逐字节一致的规范化摘要验 ECDSA；通过后校验清单里所有 `.jsc/.js/.json` 的存在、路径不越界、大小（非压缩项）与 MD5（当前清单 4764 项、约 4.8MB）；任何失败删除 Remote 缓存并返回 false。
+- `verifyManifestSignature(path, sigBase64)`：JS 层下载完清单后调用；`verifyFileMd5(path, expectedMd5)`：AssetsManager 每个资源下载完成回调调用。
+- 本机 JVM 交叉测试：Java 规范化输出与 Python 对真实 8.0.41 清单逐字节一致（762169 字节），ECDSA 验签通过；`path` 注入拒绝；运行时 `updating/downloadState` 仍通过；MD5 正确/错误判定正确；`javac` 编译通过。
+
+### 客户端 TS
+
+- 新增 `assets/scripts/logic/HotUpdateSecurity.ts`（+meta）：反射调用原生守卫、XHR 拉取两份 `.sig`。
+- `panelUpdate.ts`：
+  - 检查更新前先取远端签名；`NEW_VERSION_FOUND` 时用原生验签 `_temp/project.manifest.temp` 与 `_temp/version.manifest`，通过才置 `_pendingManifestVerified=true`；
+  - `hotUpdate()` 与更新完成收尾都要求该标记，验签失败会清空状态并重启回退内置资源，堵住先拒绝后再点“开始更新”的绕过；
+  - 更新完成先写入两份 `.sig` 到 Remote 并调用 `verifyInstalled()`，通过后才写 `HotUpdateSearchPaths`；
+  - 资源下载校验回调改为调用 `verifyFileMd5()` 并按清单 MD5 返回 true/false；
+  - `RepairIncompleteDownloads` 发现残缺/大小不符不再改写清单或降版本，直接清缓存、清路径并重启回退内置资源。
+- `UpdateManager.ts` 旧回调也改为原生 MD5 校验（该组件当前无调用路径）。
+- TypeScript transpile 检查 0 diagnostics；`main.js` 补丁在 Node VM 中测过 true/1 恢复路径、false/0/null/异常回退清理；Python 侧正常签发/验签、篡改拒绝、运行时回写兼容、缺钥报错均通过。
+
+## iOS 原生守卫（2026-12-17 补）
+
+- 新增 `build-templates/jsb-link/frameworks/runtime-src/proj.ios_mac/ios/QingHotUpdateGuard.h/.mm`，并同步到 `build/jsb-link/.../proj.ios_mac/ios/`；两处 Xcode 工程 `8L.xcodeproj/project.pbxproj` 已注册编译（-fobjc-arc），`plutil -lint` 通过。
+- 实现 `+verifyInstalled`、`+verifyManifestSignature:signatureBase64:`、`+verifyFileMd5:expectedMd5:`；使用 Security.framework 的 `SecKeyCreateWithData` + `SecKeyVerifySignature`（`kSecKeyAlgorithmECDSASignatureMessageX962SHA256`，iOS 12+，ECDSA P-256），固定公钥为同一把 P-256 公钥的 ANSI X9.63 点格式（SPKI DER 去 26 字节头）。不依赖 App Attest/DeviceCheck，不需要服务器改动。
+- 规范化摘要严格字段白名单与 Python/Java 一致；`Documents/Remote/project.manifest` 验签 + 清单内 `.jsc/.js/.json` 大小/MD5 校验，失败清理 Remote 缓存。`verifyFileMd5` 供引擎下载回调逐资源校验。
+- `HotUpdateSecurity.ts` 按平台分支调用 Android 类名或 iOS `QingHotUpdateGuard` 选择器；`generate_hot_update.py` 的 `main.js` 启动守卫按 `cc.sys.os === cc.sys.OS_IOS` 调 iOS 方法，其他平台回退内置资源。
+- 交叉测试（macOS 上编译同一份 ObjC++ 源码）：Python 签名的 project/version 清单 iOS 验签通过；带运行时 `updating/downloadState` 回写仍通过；注入 `path` 拒绝；`verifyInstalled` 对临时 `~/Documents/Remote` 有效缓存返回 1 并保留，同长度篡改 `.jsc` 返回 0 并删除 Remote；MD5 正确/错误/非法长度判定正确。iPhoneOS SDK arm64 实际编译目标文件成功（exit 0）；TS 转译 0 诊断；Node VM 验证 iOS/Android 分支各走对应原生方法。
+- iOS 上线形态：TestFlight/第三方重签只要不修改二进制，内置公钥与守卫仍在，热更新验签链路可用；第三方改包/注入原生补丁后无法仅靠客户端阻止（见下）。
+
+## 已知边界/未完成
+
+- iOS 已实现离线签名热更新守卫（见上）；它不证明 IPA 自身未被改包，也不替代设备证明/服务端风控。
+- App Attest 依赖 iOS 14+ 真机与 Apple 团队/App ID 绑定及服务端验证；iOS 12/13 老设备不支持，第三方重签也可能破坏其绑定。DeviceCheck 只有每设备 2 bit 且需要服务端 Apple API，不适合作为代码完整性证明。当前方案不采用二者，不改 KBE/服务器。
+- 若攻击者能重新签名一个**修改过原生守卫/公钥**的 IPA，纯客户端无法区分；要阻止这类改包需要服务端参与（当前用户明确禁止改 KBE/服务器），因此现在只承诺防网络/缓存热更新注入，不承诺防重签改包登录。不要添加任何隐藏密钥/绕过后门。
+- 未做防回滚版本下限：持有旧版合法签名清单且其版本高于本地的攻击者可诱导升级到旧合法版本，但不能注入任意代码。后续需要时可加原生 version floor。
+- 新 APK 首次启动遇到旧的未签名 Remote 缓存会被原生守卫清除并回退内置资源，这是预期行为。
+- 新 APK 必须在签名热更新/更新后的基线清单条件下发布：建议顺序 **Creator 构建 → `sanitize_build_output.py --write` → `generate_hot_update.py`（生成签名的新版本，如 8.0.42）→ 上传 → Gradle 编译 APK**。不要把旧的未签名 8.0.41 目录/ZIP 再上传。
+- **务必备份 `.hot-update-signing-key.pem`**；丢失后无法再给已固定公钥的客户端签发更新。

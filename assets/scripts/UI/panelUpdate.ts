@@ -8,6 +8,7 @@ import ConfigManager from "../logic/ConfigManager";
 import ObjPoolManager from "../logic/ObjPoolManager";
 import Tool from "../common/Tool";
 import { isOfficialAndroidClient, CLIENT_INTEGRITY_MESSAGE } from "../logic/AppIntegrity";
+import { HotUpdateSignatures, fetchRemoteSignatures, verifyDownloadedManifest, verifyDownloadedFileMd5, verifyInstalledHotUpdate } from "../logic/HotUpdateSecurity";
 
 const {ccclass, property} = cc._decorator;
 
@@ -43,6 +44,10 @@ export default class panelUpdate extends UIPanelViewBase {
     private _storagePath = "";
     private _am = null;
     private _updating = false;
+    private _preparingUpdate = false;
+    private _updateSignatures: HotUpdateSignatures = null;
+    private _pendingManifestVerified = false;
+    private _cacheResetScheduled = false;
 
     private nWebLoadCount = 1;
     private isWebLoginLoading = false;
@@ -105,6 +110,8 @@ export default class panelUpdate extends UIPanelViewBase {
      {
         if (!this.ensureOfficialClient())
             return;
+        if (this._cacheResetScheduled)
+            return;
         this.fileProgressBar = this.fileProgressNode.getComponent(cc.ProgressBar);
         this.byteProgressBar = this.byteProgressNode.getComponent(cc.ProgressBar);
         this.fileProgressBar.progress = 0;
@@ -149,22 +156,19 @@ export default class panelUpdate extends UIPanelViewBase {
             Debug.Log("设置热更并发失败（忽略）:" + error);
         }
         let self = this;
-        this._am.setVerifyCallback( function(path , asset) {
-                let compressed = asset.compressed;
-                let expectedMD5 = asset.md5;
-                let relativePath = asset.path;
-                let size = asset.size;
-                if( compressed ){
-                    self.info.string = "Verification passed : " + relativePath;
-                    console.log(self.info.string);
-                    return true;
-                }
-                else{
-                    self.info.string = "Verification passed : " + relativePath + "(" + expectedMD5 + ")";
-                    console.log(self.info.string);
-                    return true;
-                }
-            });
+		let self = this;
+		// 每个下载完成的资源都按「已离线签名清单」里的 md5 校验；不一致返回 false 让引擎判失败，不应用该文件。
+		this._am.setVerifyCallback(function(path, asset) {
+			const expectedMD5 = asset != null && asset.md5 != null ? String(asset.md5) : "";
+			const ok = verifyDownloadedFileMd5(String(path || ""), expectedMD5);
+			const relativePath = asset != null && asset.path != null ? String(asset.path) : "";
+			if (!ok) {
+				self.info.string = "资源校验失败";
+				console.error("[热更新] 资源 MD5 校验失败:" + relativePath);
+				return false;
+			}
+			return true;
+		});
         
 
         // Debug.Log("进入测试！~~~~~~~~~~~~");
@@ -492,56 +496,8 @@ export default class panelUpdate extends UIPanelViewBase {
         if(broken.length === 0)
             return false;
 
-        for(let relative of broken)
-        {
-            for(let one of manifests)
-            {
-                let asset = one.data.assets[relative];
-                if(asset !== null && asset !== undefined)
-                    delete one.data.assets[relative];
-            }
-            jsb.fileUtils.removeFile(storagePath+"/"+relative);
-            jsb.fileUtils.removeFile(storagePath+"/"+relative+".tmp");
-            Debug.Error("热更文件不完整，已从清单移除并安排重新下载:"+relative);
-        }
-        //本地清单版本降一位：引擎在"已最新"状态下 update() 不会执行任何下载
-        //（AssetsManagerEx 的 UP_TO_DATE 不在 update() 的状态分支里），
-        //只有让本地版本低于服务器，下次启动才会走 NEW_VERSION_FOUND ->
-        //hotUpdate() 的正常路径，把上面被剔除的文件补回来。
-        //只降最后一位、不动主/次版本，避免触发强制换包流程。
-        for(let one of manifests)
-        {
-            let oldVersion:string = one.data.version;
-            if(typeof oldVersion === "string" && oldVersion.length > 0)
-            {
-                let parts:string[] = oldVersion.split(".");
-                let lastPart:number = parseInt(parts[parts.length-1]);
-                if(isNaN(lastPart) === false && lastPart > 0)
-                {
-                    parts[parts.length-1] = String(lastPart - 1);
-                    one.data.version = parts.join(".");
-                    Debug.Error("热更自检：本地清单版本 "+oldVersion+" -> "+one.data.version);
-                }
-            }
-            jsb.fileUtils.writeStringToFile(JSON.stringify(one.data),one.path);
-        }
-        //同步复位 tempver：它与本地清单版本不一致时，checkCb 会走"缓存版本过旧"
-        //分支调用 DeleteAllFiles 清空整个热更目录（那是基础包升级时的复位逻辑），
-        //这里必须避免误触发。以写盘后的实际内容为准。
-        let appliedVersion:string = null;
-        try{
-            let check:any = JSON.parse(jsb.fileUtils.getStringFromFile(storagePath+"/project.manifest"));
-            if(check !== null && check !== undefined && typeof check.version === "string")
-                appliedVersion = check.version;
-        }
-        catch(e2){ }
-        if(appliedVersion === null && manifests[0] !== undefined && manifests[0].data !== undefined &&
-           typeof manifests[0].data.version === "string")
-        {
-            appliedVersion = manifests[0].data.version;
-        }
-        if(appliedVersion !== null)
-            cc.sys.localStorage.setItem("tempver",appliedVersion);
+        Debug.Error("热更文件不完整或校验失败，清理缓存并回退内置资源:" + JSON.stringify(broken));
+        this.resetHotUpdateCache(storagePath);
         return true;
         }
         catch(e){
@@ -577,39 +533,148 @@ export default class panelUpdate extends UIPanelViewBase {
     {
         if (!this.ensureOfficialClient())
             return;
+        if (this._cacheResetScheduled)
+            return;
         console.log("开始检查更新");
-        if(this._updating)
+        if(this._updating || this._preparingUpdate)
         {
-            this.info.string = "检查更新中"
+            this.info.string = "检查更新中";
             console.log(this.info.string);
             return;
         }
+        if (!this._updateSignatures)
+        {
+            this._preparingUpdate = true;
+            this.info.string = "开始检查更新";
+            this.prepareHotUpdateSignatures().then((ok) => {
+                this._preparingUpdate = false;
+                if (!ok) {
+                    this.info.string = "连接异常";
+                    console.log(this.info.string);
+                    const net = this.node.getChildByName("网络异常");
+                    if (net) net.active = true;
+                    return;
+                }
+                this.beginEngineCheckUpdate();
+            });
+            return;
+        }
+        this.beginEngineCheckUpdate();
+    }
+
+    /** 先下载远端两份 manifest 的离线签名；清单内容稍后由原生层用内置公钥验签。 */
+    private prepareHotUpdateSignatures(): Promise<boolean>
+    {
+        this._pendingManifestVerified = false;
+        return new Promise<boolean>((resolve) => {
+            fetchRemoteSignatures(this._storagePath + "/project.manifest", 8000).then((signatures) => {
+                this._updateSignatures = signatures;
+                resolve(true);
+            }).catch((error) => {
+                Debug.Error("热更新签名获取失败:" + error);
+                resolve(false);
+            });
+        });
+    }
+
+    /** 下载完成后用原生层验证 project 清单与 version 清单的离线签名；未通过不得开始下载或应用更新。 */
+    private verifyDownloadedProjectManifest(): boolean
+    {
+        this._pendingManifestVerified = false;
+        if (!this._updateSignatures)
+            return false;
+        const tempDir = this._storagePath + "_temp";
+        const projectOk = verifyDownloadedManifest(tempDir + "/project.manifest.temp", this._updateSignatures.manifestSignature);
+        const versionOk = verifyDownloadedManifest(tempDir + "/version.manifest", this._updateSignatures.versionSignature);
+        Debug.Log("热更新清单验签:" + (projectOk && versionOk ? "通过" : "失败"));
+        if (projectOk && versionOk)
+        {
+            this._pendingManifestVerified = true;
+            return true;
+        }
+        return false;
+    }
+
+    /** 更新完成、写入搜索路径之前：保存签名并用原生层复核已安装的清单+脚本。 */
+    private finalizeVerifiedHotUpdate(): boolean
+    {
+        if (!this._updateSignatures || !this._pendingManifestVerified)
+            return false;
+        try
+        {
+            const storage = this._storagePath;
+            const okSig = jsb.fileUtils.writeStringToFile(this._updateSignatures.manifestSignature + "\n", storage + "/project.manifest.sig");
+            const okVer = jsb.fileUtils.writeStringToFile(this._updateSignatures.versionSignature + "\n", storage + "/version.manifest.sig");
+            if (!okSig || !okVer)
+            {
+                Debug.Error("保存热更新清单签名失败");
+                return false;
+            }
+        }
+        catch(error)
+        {
+            Debug.Error("保存热更新清单签名异常:" + error);
+            return false;
+        }
+        const ok = verifyInstalledHotUpdate();
+        Debug.Log("热更新安装后完整性校验:" + (ok ? "通过" : "失败"));
+        return ok;
+    }
+
+    /** 缓存损坏/被篡改/基础包升级：清空 Remote 缓存与路径记录，重启使用 APK 内置资源。 */
+    private resetHotUpdateCache(storagePath: string)
+    {
+        this._cacheResetScheduled = true;
+        try { this.DeleteAllFiles(storagePath); } catch(error) { Debug.Error("清理热更缓存失败:" + error); }
+        try { if (jsb.fileUtils.isDirectoryExist(storagePath + "_temp")) this.DeleteAllFiles(storagePath + "_temp"); } catch(error) { }
+        try { cc.sys.localStorage.removeItem("HotUpdateSearchPaths"); } catch(error) { }
+        try { cc.sys.localStorage.removeItem("tempver"); } catch(error) { }
+        try
+        {
+            this.scheduleOnce(() => {
+                console.log("热更新缓存已失效，重启使用内置资源");
+                cc.game.restart();
+            }, 0.3);
+        }
+        catch(error) { cc.game.restart(); }
+    }
+
+    private beginEngineCheckUpdate()
+    {
+        if (this._cacheResetScheduled || !this._am)
+            return;
         this.info.string = "开始检查更新";
         //读取本地配置
-        if ( this._am.getState() == jsb.AssetsManager.State.UNINITED){
-                let url = this.getLocalManifestUrl();
-                cc.log(`mainifestUrl : ${url}`);
-                this._am.loadLocalManifest(url);    
-        }
+        if ( this._am.getState() == jsb.AssetsManager.State.UNINITED){
+            let url = this.getLocalManifestUrl();
+            cc.log("mainifestUrl : " + url);
+            this._am.loadLocalManifest(url);
+        }
 
-        if ( !this._am.getLocalManifest() || !this._am.getLocalManifest().isLoaded()){    
-            this.info.string = "解析本地 manifest 文件失败!";    
+        if ( !this._am.getLocalManifest() || !this._am.getLocalManifest().isLoaded()){
+            this.info.string = "解析本地 manifest 文件失败!";
             console.log(this.info.string);
-            return;    
-        }
+            return;
+        }
 
         //缓存本地版本号
-        GameDataManager.getInstance().strLocalVertion = this._am.getLocalManifest().getVersion()
+        GameDataManager.getInstance().strLocalVertion = this._am.getLocalManifest().getVersion();
         this.node.getChildByName("ver").getComponent(cc.Label).string = GameDataManager.getInstance().strLocalVertion;
 
-        this._updating = true;    
-        this._am.setEventCallback(this.checkCb.bind(this));    
-        this._am.checkUpdate();
+        this._updating = true;
+        this._am.setEventCallback(this.checkCb.bind(this));
+        this._am.checkUpdate();
     }
+
     //开始更新
     hotUpdate( ){
         if (!this.ensureOfficialClient())
             return;
+        if (!this._updateSignatures || !this._pendingManifestVerified)
+        {
+            this.info.string = "连接异常";
+            return;
+        }
         // 每次开始更新都重置估算起点，避免沿用上一次的进度导致剩余时间算错。
         this._progressStartAt = 0;
         this._progressStartBytes = 0;
@@ -686,6 +751,16 @@ export default class panelUpdate extends UIPanelViewBase {
             this._updating = false;
         }
         if (needRestart) {
+            if (!this.finalizeVerifiedHotUpdate()) {
+                this._am.setEventCallback(null);
+                this._updating = false;
+                this.info.string = "连接异常";
+                console.log(this.info.string);
+                this._updateSignatures = null;
+                this._pendingManifestVerified = false;
+                this.resetHotUpdateCache(this._storagePath);
+                return;
+            }
             this._am.setEventCallback(null);
             // Prepend the manifest's search path
             var searchPaths = jsb.fileUtils.getSearchPaths();
@@ -776,7 +851,20 @@ export default class panelUpdate extends UIPanelViewBase {
         let failed = false;    
         let bNeedReUpdate = false;
         cc.log(`checkCb event code : ${event.getEventCode()}`);    
-        switch (event.getEventCode())    
+                if (event.getEventCode() === jsb.EventAssetsManager.NEW_VERSION_FOUND) {
+            if (!this.verifyDownloadedProjectManifest()) {
+                this.info.string = "连接异常";
+                console.log(this.info.string);
+                this._am.setEventCallback(null);
+                this._updating = false;
+                this._updateSignatures = null;
+                this._pendingManifestVerified = false;
+                // 引擎内存里仍是未通过验签的远端清单，直接清缓存并重启回退内置资源，避免后续“开始更新”复用该清单。
+                this.resetHotUpdateCache(this._storagePath);
+                return;
+            }
+        }
+switch (event.getEventCode())    
         {    
             case jsb.EventAssetsManager.ERROR_NO_LOCAL_MANIFEST:    
                 this.info.string = "未找到本地mainfest配置文件!";    

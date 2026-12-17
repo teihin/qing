@@ -62,3 +62,6 @@ dist/
 
 # strip_web_gateway.py 的临时备份
 .web-gateway-backup/
+
+# 热更新清单离线签名私钥（仅本地，绝不入库）
+.hot-update-signing-key.pem

@@ -16,6 +16,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
+
+import hot_update_signing
 from pathlib import Path, PurePosixPath
 
 
@@ -123,7 +125,7 @@ def find_and_validate_archive(output_dir: Path, version: str) -> tuple[Path, int
                 raise RuntimeError(
                     f"版本 ZIP 含有 {len(unwanted)} 个 macOS 隐藏文件，请重新生成: {archive_path}"
                 )
-            required = {"project.manifest", "version.manifest"}
+            required = {"project.manifest", "version.manifest", "project.manifest.sig", "version.manifest.sig"}
             if not required.issubset(names) or not any(name.startswith("src/") for name in names) or not any(
                 name.startswith("assets/") for name in names
             ):
@@ -334,6 +336,11 @@ def main() -> int:
         raise RuntimeError(f"SSH 密钥不存在: {identity_file}")
 
     version, version_dir, manifest = find_latest_version(args.output_dir.resolve())
+    # 未签名/签名损坏的热更新禁止上传（客户端只信任离线签名清单）。
+    try:
+        hot_update_signing.verify_directory(version_dir, hot_update_signing.load_private_key().public_key())
+    except Exception as exc:
+        raise RuntimeError(f"热更新清单签名校验失败，拒绝上传: {exc}") from exc
     package_url = manifest.get("packageUrl", "")
 
     raw_config = load_config(config_path)

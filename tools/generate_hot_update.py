@@ -18,6 +18,7 @@ from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import strip_build_output as jsc_tool
+import hot_update_signing
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -48,14 +49,40 @@ MAIN_JS_PATCH = f"""{MAIN_JS_PATCH_BEGIN}
         return;
     }}
 
+    function fallbackToBuiltin(reason) {{
+        console.error('[hot-update] ' + reason + '，回退到安装包内置资源');
+        try {{ localStorage.removeItem('HotUpdateSearchPaths'); }} catch (e) {{}}
+        try {{ localStorage.removeItem('tempver'); }} catch (e) {{}}
+    }}
+
     try {{
         var paths = JSON.parse(value);
-        if (Array.isArray(paths) && paths.length > 0) {{
-            jsb.fileUtils.setSearchPaths(paths);
-            console.log('[main.js] 恢复热更新搜索路径:', paths);
+        if (!Array.isArray(paths) || paths.length === 0) {{
+            return;
         }}
+        var verified = false;
+        try {{
+            // Android / iOS 均由各自的原生 QingHotUpdateGuard 验缓存清单签名与脚本 md5；其他平台失败回退内置资源。
+            var guardResult;
+            if (window.cc && cc.sys && cc.sys.os === cc.sys.OS_IOS) {{
+                guardResult = jsb.reflection.callStaticMethod("QingHotUpdateGuard", "verifyInstalled");
+            }} else {{
+                guardResult = jsb.reflection.callStaticMethod(
+                    "org/cocos2dx/javascript/QingHotUpdateGuard", "verifyInstalled", "()Z");
+            }}
+            verified = guardResult === true || Number(guardResult) === 1;
+        }} catch (guardError) {{
+            console.error('[hot-update] 完整性校验异常: ' + guardError);
+            verified = false;
+        }}
+        if (verified !== true) {{
+            fallbackToBuiltin('热更新完整性校验失败');
+            return;
+        }}
+        jsb.fileUtils.setSearchPaths(paths);
+        console.log('[main.js] 恢复热更新搜索路径:', paths);
     }} catch (error) {{
-        console.error('[main.js] 搜索路径解析失败:', error);
+        fallbackToBuiltin('搜索路径解析失败: ' + error);
     }}
 }})();
 {MAIN_JS_PATCH_END}
@@ -509,6 +536,10 @@ def main() -> int:
         project_manifest, version_manifest = make_manifests(version, server_url, stage)
         write_json(stage / "project.manifest", project_manifest, compact=True)
         write_json(stage / "version.manifest", version_manifest, compact=True)
+        # 热更新清单离线签名（ECDSA P-256/SHA-256）：没有签名或密钥缺失时直接失败，不生成可发布包。
+        signing_key = hot_update_signing.load_private_key()
+        hot_update_signing.sign_directory(stage, signing_key)
+        hot_update_signing.verify_directory(stage, signing_key.public_key())
         os.replace(stage, final_version_dir)
     finally:
         if stage.exists():
@@ -556,6 +587,7 @@ def main() -> int:
     print(f"  ZIP: {zip_path}")
     print(f"  解压目录: {final_version_dir}")
     print(f"  main.js 搜索路径恢复: {main_js_patch_status}")
+    print("  清单离线签名: project.manifest.sig / version.manifest.sig 已生成并自检")
     print("  注意: main.js 不进入热更新 ZIP，只对之后打出的基础原生包生效")
     print("  Native jsc 脱敏: %d/%d 个" % (native_jsc_stats["changed"], native_jsc_stats["scanned"]))
     if encrypt_images:
