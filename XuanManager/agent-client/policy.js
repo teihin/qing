@@ -1017,6 +1017,26 @@ function decideAmount(ctx, ruleDecision) {
     }
     const visFinal = maxVisibleOpponentFen(ctx);
     if (visFinal >= 10 && visFinal > Number(hand.tier)) keepFold = true;
+    // 对面买出的 9 点档强牌（地关九 9.93 等）压过我们最好组合，且我们两门都薄：
+    // 认亏后不要再被「带主不弃」改成跟/敲（客服 2026-12-17 第63局 沈子川）。
+    if (!keepFold && Number(ctx.handCount) >= 4 && visFinal >= 9) {
+      let mKeep = 0;
+      const lK = (Array.isArray(ctx.hand) ? ctx.hand : []);
+      for (let a = 0; a < lK.length; a += 1) {
+        for (let b = a + 1; b < lK.length; b += 1) {
+          mKeep = Math.max(mKeep, strategy.pairFen(lK[a], lK[b], ctx.opts || {}));
+        }
+      }
+      if (mKeep > 0 && mKeep < 10 && mKeep < visFinal) {
+        const spK = strategy.chooseSplit(ctx.hand, ctx.opts || {}, ctx.table || []);
+        const csK = (spK && spK.cards) || [];
+        if (csK.length >= 4) {
+          const k1 = strategy.pairFen(csK[0], csK[1], ctx.opts || {});
+          const k2 = strategy.pairFen(csK[2], csK[3], ctx.opts || {});
+          if (Math.floor(Math.min(k1, k2)) < 8) keepFold = true;
+        }
+      }
+    }
     if (!keepFold) {
       if (money >= call && legal.gen) {
         chosen = 'gen';
@@ -2129,6 +2149,25 @@ function refineDecision(input) {
     const bD = strategy.pairFen(csD[2], csD[3], ctx.opts || {});
     return Math.min(aD, bD) <= 2 && Math.max(aD, bD) < 13;
   })();
+  // 【对面明牌压过我们最好组合，且我们两门都不厚】四张牌阶段直接认亏。
+  // 客服 2026-12-17 第63局：沈子川 7♠9♣J♣8♣ 最好 9.09，对面买出 地关九 9.93，
+  // 第三轮还要多跟 800（余额 1020，跟完剩 220）—— 不该去。
+  // 只在「我们自己也没有成型大牌（最好 <10）」时启用：天杠 11 对地九王 12
+  // 这种差 1 档的成型牌仍按原规则可以博（#212b）。
+  const visBeatHard = maxVisibleOpponentFen(ctx);
+  if (call > 0 && Number(ctx.handCount) >= 4 && visBeatHard >= 9 && !potCommittedIn(input)) {
+    let myMaxBeat = 0;
+    const lB = (Array.isArray(ctx.hand) ? ctx.hand : []);
+    for (let a = 0; a < lB.length; a += 1) {
+      for (let b = a + 1; b < lB.length; b += 1) {
+        myMaxBeat = Math.max(myMaxBeat, strategy.pairFen(lB[a], lB[b], ctx.opts || {}));
+      }
+    }
+    if (myMaxBeat > 0 && myMaxBeat < 10 && myMaxBeat < visBeatHard && twoDoorHopeless()) {
+      const pBeat = passive();
+      if (pBeat) return Object.assign(pBeat, { note: '对面明牌压过我们最好组合，认亏' });
+    }
+  }
   if (call > 0 && money > 0 && myBet > 0 && call <= 6 * (money + myBet) && !sixDead
     && !pureScatter && !weak4six && !flat2six && !weak3six && !dead4six && !potCommittedIn({ ctx })) {
     const visSix = maxVisibleOpponentFen(ctx);

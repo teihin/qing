@@ -577,7 +577,20 @@ function chooseSplit(cards, opts, table, threat, bluff, wantBoth) {
       if (bothWin) {
         return { cards: bothWin.cards.slice(0, 4), reason: '抢芒果，两门都赢（' + fmtFen(bothWin.hi) + '/' + fmtFen(bothWin.lo) + '）' };
       }
-      // 不存在“两门都赢”的拆法：退回保最大门，别把成型大牌拆散
+      // 不存在“两门都赢”的拆法：退回保最大门，别把成型大牌拆散。
+      // 但如果没有成型牌（最大门 <10），保最大门只会选到一门强一门弱的 9/6，
+      // 应该选「两门都厚」的拆法（客服 2026-12-17 第63局：沈子川 7♠9♣J♣8♣
+      // 对洛子霜买出的地关九 9.93，抢芒果时该扯 8/7（7+J 8点 / 8+9 7点），不是 9/6）。
+      const hasFormedBoth = cand.some((item) => Math.max(item.hi, item.lo) >= 10);
+      if (!hasFormedBoth) {
+        const thickBoth = cand.slice().sort((a, b) => (b.lo - a.lo) || (b.hi - a.hi) || (b.tailScore - a.tailScore))[0];
+        if (thickBoth) {
+          return {
+            cards: thickBoth.cards.slice(0, 4),
+            reason: '抢芒果两门赢不了，选两门都厚（' + fmtFen(thickBoth.hi) + '/' + fmtFen(thickBoth.lo) + '）',
+          };
+        }
+      }
       const byHead = cand.slice().sort((a, b) => (b.hi - a.hi) || (b.lo - a.lo) || (b.tailScore - a.tailScore))[0];
       if (byHead) {
         return {
