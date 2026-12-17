@@ -329,3 +329,80 @@ iOS 上线使用企业签名 / TestFlight，拿不到 App Attest，无法从密�
 - 用户确认规则：Remote 中实际存在的文件才校验；Remote 没有的文件表示未热更过（由内置资源提供），跳过不再校验。
 - QingHotUpdateGuard.java verifyInstalled()：保留清单签名校验；遍历清单脚本/配置时，目标文件不存在直接 continue，存在才校验大小和 MD5；移除 builtInAssetMatches 内置资源回退及 verified==0 失败条件。下载阶段 setVerifyCallback -> verifyDownloadedFileMd5 的逐文件校验保留。
 - 重新打包 release APK（内置 8.0.50，包名 com.ngplay.game，sha256 前缀 9430bfaa10b22ecbf05bf34e），已复制到 app/release/qing-release.apk 并安装到 MI 9 SE，lastUpdateTime=22:25:37。
+
+## 补充：注册链路两处修复（2026-12-17 23:25）
+
+### 1. 新账号首次取票被 player_guuid 挡住（已上线）
+- 现象：新注册账号用正确密码 issueLoginTicket 恒返回 1001 ACCOUNT_OR_PAY_PASSWORD_WRONG（渗透文档 F-05）。
+- 根因：login_ticket.go 用 `SELECT t.player_guuid, t.player_wxpwd` 且把 `TrimSpace(guuid)==""` 当密码错误条件；而 player_guuid 要等 KBE 首次创建角色才回写，取票又是创建角色的前置，形成死锁。线上核对 qav2test01 的 player_wxpwd 确为 MD5(V2Pass2345)，guuid 为空。
+- 修复：取票只查 `player_wxpwd` 并只比对哈希；账号不存在/密码不符仍统一返回 1001。新增 `login_ticket_password_test.go`：guuid 为空正确密码可取票、错误密码与不存在账号不签发。
+- 实测：部署后 qav2test01 取票返回 lt1.* 票据并写入 mgr_login_ticket（platform=ios, status=0）。
+
+### 2. 强制设备证明模式下 ios/web 可绕过（已上线）
+- 现象：渗透文档 F-03 用自生成 P-256 软件密钥、自报 platform=ios 就注册成功（qav2test01 / registrationId 10038）。
+- 根因：registration.attest_mode=enforce 但 attest_platforms=android，`applySessionAttestation` 对不在平台列表的会话直接 `return true` 放行；平台只是客户端自报字符串。
+- 修复：registration_attest.go 的 applyRegistrationAttestation 先判断强制生效（enforce，或 high_risk 且新设备）且 verifierReady、且该设备命中灰度；此时平台不在 attest_platforms 内即按 attest_fallback 处理：reject → ATTEST_REQUIRED，restricted → 允许注册但写 restricted=1。off/observe/灰度外行为不变。
+- 新增 registration_attest_test.go 覆盖：ios/web 强制拒绝、ios 列入平台但无 App Attest 仍拒绝、off/observe/灰度外/restricted 放行、android 无证明仍拒绝。
+- 实测：部署后伪造 ios 注册返回 ATTEST_REQUIRED，日志 `registration attestation platform rejected platform=ios mode=enforce fallback=reject`；android 在 attest_platforms 内，路径未改动。
+- **业务影响（重要）**：现网 iOS 客户端没有 App Attest，此改动后 iOS 无法新注册。如需恢复 iOS 注册，三条路：接入 App Attest 并把 ios 加入 attest_platforms；把 attest_fallback 改 restricted（可注册但受限）；或改为邀请码/后台审批。后台下拉框可直接切换，无需重启。
+- 部署：二进制 sha256 前缀 fb27fb9de7b2e937eaf6d8a1，备份 `bin/xuanmanager.bak-registerfix-20261217-232304`，PID 5799，8891 health 200。
+- 未验证：真机 Android 官方包完整注册（attestation 链路未变，未实测）；iOS App Attest 尚未实现。
+
+### 3. 放行 localhost 网页注册（2026-12-17 23:28）
+- 现象：上线「强制模式拒绝未列明平台」后，本地 localhost 预览网页注册返回「当前设备环境异常，请使用官方客户端后重试」。
+- 原因：网页无硬件证明，attest_platforms 只有 android，被新策略统一拒绝；这同时也挡住了本地调试。
+- 方案：网页端走一次性调试证明（服务端 registration.client_secrets 校验，session.ClientProofOK）。registration_attest.go 在拒绝分支前增加：platform=web 且 ClientProofOK 时放行并记 `registration accepted via local debug proof`。公网伪造端拿不到密钥，仍被拒。
+- 密钥轮换：旧值 98d1722acb27… 已出现在外部 PoC 里，作废；生成新 32 字节密钥写入 `assets/scripts/logic/RegDebugSecret.ts`（<WEB_ONLY> 段，发布脱敏会清空）并写入线上 `registration.client_secrets`（64 字符，updated_by=web-debug-rotate）。
+- 客户端前提：浏览器必须跑新版 TS（Creator 预览热编译即可），否则仍用旧密钥会被 auth 拒绝（日志 `regsecure: client proof invalid`）。
+- 线上实测（23:26）：web + 有效 proof → 通过设备证明关卡并进入验证码流程（CAPTCHA_REQUIRED）；web 无 proof → auth 直接拒绝；伪造 ios → ATTEST_REQUIRED。
+- 部署：二进制 sha256 前缀 ea0bc51e9405407c82c274a1，备份 `bin/xuanmanager.bak-webdebug-*`，PID 6243，8891 health 200。
+- 风险：调试密钥随源码仓库跟踪；一旦有人拿到仓库或误把 LocalFallback/RegDebugSecret 打进发布包，web 通道即可被复刻。发布构建必须保持脱敏（tools/strip_build_output.py）。
+
+### 4. iOS 测试机白名单（2026-12-17 23:36）
+- 背景：iOS 没有 App Attest，服务端无法证明 device_pub 来自 Secure Enclave；强制模式下所有 iOS 注册都被拒，现网 iOS 用户无法注册。
+- 方案：新增 `registration.debug_device_allowlist`（设备公钥哈希，允许 12–64 位十六进制前缀，逗号/分号/空白分隔）。registration_attest.go 在拒绝分支前检查白名单，命中记 `registration accepted via device allowlist`。清单外 iOS 仍 ATTEST_REQUIRED；配置写坏（过短/非十六进制）一律不匹配。
+- 设备哈希来源：服务端日志 `registration ws auth ok device=<前12位>`。iOS 首次尝试注册（被拒）后从日志取该前缀加入白名单即可。
+- 新增测试 `TestRegistrationAttestationAllowlistAllowsSpecificDeviceOnly`：命中放行、非命中拒绝、脏配置不放行。
+- 线上实测（23:36）：ios + 白名单设备 → 通过关卡进入 CAPTCHA_REQUIRED；未登记设备 → ATTEST_REQUIRED。当前白名单仅含 595adb716a8b（PoC 测试设备，验证后应删除）。
+- 部署：二进制 sha256 前缀 792eded6da39f9c26fd2bc6e，备份 `bin/xuanmanager.bak-allowlist-*`，PID 7361，8891 health 200。
+- 仍需：真正 iOS 用户放行要么接 App Attest，要么临时把其设备哈希加入白名单（运维手工）。
+
+### 5. iOS 无证明平台的硬化放行（2026-12-17 23:43，替代白名单）
+- 背景：App Attest 用不了、不接受白名单和邀请码。iOS 服务端拿不到任何硬件证据，无法「认证」客户端，只能「抬高成本 + 压低权限」。
+- 新增 attest_fallback=harden：未列入 attest_platforms 的平台（ios/web）放行注册，但 1) PoW 难度按平台提高（XUAN_REG_UNATTESTED_POW_DIFFICULTY，默认 20，实测 iOS 下发 pow_diff=20，Android 仍 16）；2) 设备维度配额收紧到 1 个/24 小时、指纹 3 个/24 小时；3) 设备记录写 restricted=1；4) 打日志 `registration hardened without device proof`。
+- 已列入 attest_platforms 的平台（Android）证明失败仍按 reject 处理，harden 不会放宽安卓硬证明；off/observe/灰度外行为不变。
+- 持有本地调试证明（ClientProofOK）的网页会话不受硬化配额限制，避免本机反复测试被 1/24h 卡住。
+- 同时删除先前加的 registration.debug_device_allowlist 实现与配置（用户明确不要白名单），线上该键已 DELETE。
+- 后台「注册防护 → 证明失败时」下拉新增「放行但硬化」选项；线上 registration.attest_fallback 已置 harden。
+- 线上实测：iOS 新设备 → 通过关卡、pow_diff=20、进入 CAPTCHA_REQUIRED，mgr_registration_device 记录 restricted=1；重复注册同设备 → STABLE_DEVICE_RATE_LIMIT(1/24h)。
+- 部署：二进制 sha256 前缀 686c24179d984812b7028523，备份 `bin/xuanmanager.bak-harden2-*`，PID 8291，8891 health 200；后台前端已重新构建。
+- 遗留风险：restricted 目前只是标记，提现/大额赠送等资金接口还没有按它拦截，需要在 KBE 侧或对应接口里消费该标记才真正止血。
+
+### 6. 硬化配额改为后台可配、开服默认不收紧（2026-12-17 23:47）
+- 起因：固定「iOS 设备 1 个/24 小时 + 指纹 3 个/24 小时」在开服高峰会误伤同机玩家与家庭共用设备。
+- 改动：硬化配额从硬编码改为后台配置 `registration.hardened_device_limit`、`registration.hardened_device_window_hours`、`registration.hardened_fingerprint_limit`；**留空或 0 表示不额外收紧**，沿用普通配额。线上三项均未配置，即当前只保留硬化中的 PoW 难度与 restricted 标记。
+- 补充事实：`clientHardwareFingerprint` 只在 Android 生效，iOS 返回空串，因此 iOS 从来不走指纹配额；iOS 硬化实际只涉及设备维度与 PoW。
+- 线上实测：iOS 新设备 → pow_diff=20、`registration hardened without device proof`、进入 CAPTCHA_REQUIRED，无 STABLE_DEVICE_RATE_LIMIT。
+- 部署：二进制 sha256 前缀 3759b604cf04a851ca7a789a，备份 `bin/xuanmanager.bak-harden3-*`，PID 8827，8891 health 200。
+- 运营开关：确认出现批量注册后再填 hardened_device_limit=1/24h、hardened_fingerprint_limit=3；开服期保持留空。
+
+### 7. 硬化配额进后台可配（2026-12-17 23:52）
+- 新增后台「注册防护 → 无证明平台硬化配额（iOS / 公网网页）」三项：同一设备最多 N 个 / X 小时（`registration.hardened_device_limit`、`registration.hardened_device_window_hours`）、同一指纹最多 N 个（`registration.hardened_fingerprint_limit`）。0 表示不额外收紧，沿用普通配额。
+- 后端：platformSecuritySettings / updatePlatformSecurityRequest / 校验 / 保存 / 审计快照 全部接入；GET/PUT `/api/configuration/security` 字段 hardenedDeviceLimit、hardenedDeviceWindowHours、hardenedFingerprintLimit。
+- 前端：SecurityConfigurationPage 新增中文说明与三个输入框、脏检查、校验、放弃修改回填。构建产物已部署到 `/www/.xuanmanager/web`（旧目录备份 web.bak-hardcfg-*）。
+- 线上当前值：1 个 / 24 小时、指纹 3 个（按用户要求写入）。开服压力大时把「同一设备最多」改 0 即可立即放开，无需重启。
+- iOS 不参与指纹维度（clientHardwareFingerprint 仅 Android 有实现），所以对 iOS 实际生效的只有设备维度与 PoW 20。
+- 部署：二进制 sha256 前缀 6d7efa797d707cf0ed65ce08，备份 `bin/xuanmanager.bak-hardcfg-*`，PID 9359，8891 health 200；后台首页 200。
+
+### 8. iOS 注册卡在「正在建立安全连接」（2026-12-18 00:05）
+- 现象：iOS 点注册停在「正在建立安全连接…」不动。
+- 根因：前一版给无证明平台把 PoW 难度拉到 20。客户端 `solvePow` 是同步纯 JS 循环（RegSecure.ts），20 位约 100 万次 SHA-256，在 JavaScriptCore 上把主线程冻住几十秒，界面既不报错也不前进。
+- 修复：`XUAN_REG_UNATTESTED_POW_DIFFICULTY` 默认改为 0（= 与常规难度一致），并在 registrationPowDifficulty 里把该值上限压到 18（约 26 万次哈希）。线上 iOS 实测 pow_diff 回到 16。
+- 教训：PoW 难度是给机器算的，客户端在 JS 里同步算，任何上调都要按「每加 1 位耗时翻倍」评估；硬化优先用配额而不是难度。
+- 部署：二进制 sha256 前缀 34baccc483a4b36dbb71e4a7，备份 `bin/xuanmanager.bak-powfix-*`，PID 10336，8891 health 200。
+
+### 9. PoW 难度降到 12，注册提速（2026-12-18 00:04）
+- 实测服务端不慢：用 PoC 走完整注册（含验证码、PoW 16、落库）端到端 real 0.60s，说明「拖完滑块到成功弹窗」的等待主要来自客户端 JS，PoW 是主要项（solvePow 为同步纯 JS 循环）。
+- 处理：线上 `XUAN_REG_POW_DIFFICULTY` 16 → 12（4096 次哈希，JS 里约几十毫秒），已重启生效，实测 iOS 下发 pow_diff=12。备份 `runtime.env.bak-pow12-*`，PID 10969。
+- 判断依据：PoW 对能复刻协议的对手只有 0.03–0.05 秒成本（渗透文档 F-04），继续维持高难度只惩罚真实玩家，因此按「只当路障」的思路压到 12。
+- 如仍需更快：可把 solvePow 改成分片异步（不阻塞渲染）或服务端对原生平台直接 pow_required=false；两者都需要客户端改版。

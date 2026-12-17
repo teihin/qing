@@ -83,6 +83,9 @@ type Config struct {
 	RegFingerprintWindowHours int
 	// PoW 难度（前导 0 位数），默认 16。
 	RegPowDifficulty int
+	// RegUnattestedPowDifficulty 是无法做硬件设备证明的平台（iOS/网页等）使用的 PoW 难度。
+	// 这类平台服务端拿不到可验证的硬件证据，只能靠提高单位账号成本压住批量注册。
+	RegUnattestedPowDifficulty int
 
 	// PayBaseURL 是玩家付款链接的对外域名（只到域名/端口，不含路径），
 	// 留空则用后台自己所在的域名；后台在「网页支付 → 付款链接域名」里改的值优先。
@@ -192,6 +195,9 @@ func Load() (Config, error) {
 	cfg.RegDevicePubLimit = envInt("XUAN_REG_DEVICE_PUB_LIMIT", 2)
 	cfg.RegDevicePubWindowHours = envInt("XUAN_REG_DEVICE_PUB_WINDOW_HOURS", 1)
 	cfg.RegPowDifficulty = envInt("XUAN_REG_POW_DIFFICULTY", 16)
+	// 默认 0 表示与常规难度一致：客户端 PoW 是同步纯 JS 实现，难度每加 1 位耗时翻倍，
+	// 20 位在 iOS(JSC) 上会把主线程卡死几十秒，表现为「正在建立安全连接」不动。
+	cfg.RegUnattestedPowDifficulty = envInt("XUAN_REG_UNATTESTED_POW_DIFFICULTY", 0)
 	cfg.LoginTicketTTLSeconds = envInt("XUAN_LOGIN_TICKET_TTL_SECONDS", 120)
 	if cfg.LoginTicketTTLSeconds < 30 || cfg.LoginTicketTTLSeconds > 600 {
 		return Config{}, fmt.Errorf("XUAN_LOGIN_TICKET_TTL_SECONDS 必须在 30 到 600 秒之间")
@@ -214,6 +220,9 @@ func Load() (Config, error) {
 	}
 	if cfg.RegPowDifficulty < 0 || cfg.RegPowDifficulty > 28 {
 		return Config{}, fmt.Errorf("XUAN_REG_POW_DIFFICULTY 必须在 0 到 28 之间")
+	}
+	if cfg.RegUnattestedPowDifficulty < 0 || cfg.RegUnattestedPowDifficulty > 28 {
+		return Config{}, fmt.Errorf("XUAN_REG_UNATTESTED_POW_DIFFICULTY 必须在 0 到 28 之间")
 	}
 	if cfg.RegDevicePubLimit < 0 || cfg.RegDevicePubWindowHours < 0 {
 		return Config{}, fmt.Errorf("XUAN_REG_DEVICE_PUB_LIMIT / XUAN_REG_DEVICE_PUB_WINDOW_HOURS 不能为负数")

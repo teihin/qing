@@ -38,7 +38,12 @@ const (
 	settingHotupdateMaxGlobal        = "hotupdate.max_global"
 	settingHotupdateMaxConn          = "hotupdate.max_conn"
 	settingRegistrationClientSecrets = "registration.client_secrets"
-	platformSettingCacheTTL          = 10 * time.Second
+	// 无证明平台（iOS/网页）的硬化配额：留空或 0 表示不额外收紧，沿用普通配额。
+	// 开服期间保持留空，确认有批量注册再收紧，避免误伤同机玩家。
+	settingRegistrationHardenedDeviceLimit = "registration.hardened_device_limit"
+	settingRegistrationHardenedDeviceHours = "registration.hardened_device_window_hours"
+	settingRegistrationHardenedFingerprint = "registration.hardened_fingerprint_limit"
+	platformSettingCacheTTL                = 10 * time.Second
 	// 全服日注册上限的默认值与取值范围：后台没配置或配置非法时按默认 300 生效。
 	defaultRegistrationDailyLimit = 300
 	maxRegistrationDailyLimit     = 100000
@@ -110,6 +115,10 @@ type platformSecuritySettings struct {
 	AndroidSignatureSHA256 string `json:"androidSignatureSha256"`
 	// 原生构建密钥是否已配置（不在页面展示明文）。
 	ClientSecretsConfigured bool `json:"clientSecretsConfigured"`
+	// 无证明平台（iOS/网页）的硬化配额：0 表示不额外收紧。
+	HardenedDeviceLimit       int `json:"hardenedDeviceLimit"`
+	HardenedDeviceWindowHours int `json:"hardenedDeviceWindowHours"`
+	HardenedFingerprintLimit  int `json:"hardenedFingerprintLimit"`
 	// 已配置的构建密钥数量，便于运营核对是否轮换过多把。
 	ClientSecretCount int `json:"clientSecretCount"`
 	// 热更限速网关（hotupd）的实时参数。
@@ -293,7 +302,7 @@ func (s *Server) registrationAttestConfig(ctx context.Context) attestationConfig
 	}
 
 	fallback := strings.ToLower(strings.TrimSpace(s.platformSetting(ctx, settingRegistrationAttestFallback)))
-	if fallback != "reject" && fallback != "restricted" {
+	if fallback != "reject" && fallback != "restricted" && fallback != "harden" {
 		fallback = "restricted"
 	}
 
@@ -369,28 +378,31 @@ func (s *Server) handleGetPlatformSecurity(w http.ResponseWriter, r *http.Reques
 		}
 	}
 	writeData(w, http.StatusOK, platformSecuritySettings{
-		CaptchaEnabled:          strings.EqualFold(settings[settingRegistrationCaptcha], "true"),
-		DailyLimit:              s.registrationGlobalDailyLimit(r.Context()),
-		TodayCount:              s.registrationTodayCount(r.Context()),
-		DeviceLimit:             deviceLimit,
-		DeviceWindowHours:       int(deviceWindow / time.Hour),
-		StableDeviceLimit:       stableLimit,
-		StableDeviceWindowHours: int(stableWindow / time.Hour),
-		FingerprintLimit:        fpLimit,
-		FingerprintWindowHours:  int(fpWindow / time.Hour),
-		AttestMode:              attest.Mode,
-		AttestPlatforms:         platforms,
-		AttestFallback:          attest.Fallback,
-		AttestRollout:           attest.Rollout,
-		AttestVerifierReady:     attest.VerifierReady,
-		AndroidPackageNames:     androidPackages,
-		AndroidSignatureSHA256:  androidSignatures,
-		ClientSecretsConfigured: s.clientSecretsConfigured(r.Context()),
-		ClientSecretCount:       len(s.clientSecretsList(r.Context())),
-		HotupdateBandwidthMB:    s.platformSettingInt(r.Context(), settingHotupdateBandwidthMB, defaultHotupdateBandwidthMB),
-		HotupdateBigFileKB:      s.platformSettingInt(r.Context(), settingHotupdateBigFileKB, defaultHotupdateBigFileKB),
-		HotupdateMaxGlobal:      s.platformSettingInt(r.Context(), settingHotupdateMaxGlobal, defaultHotupdateMaxGlobal),
-		HotupdateMaxConn:        s.platformSettingInt(r.Context(), settingHotupdateMaxConn, defaultHotupdateMaxConn),
+		CaptchaEnabled:            strings.EqualFold(settings[settingRegistrationCaptcha], "true"),
+		DailyLimit:                s.registrationGlobalDailyLimit(r.Context()),
+		TodayCount:                s.registrationTodayCount(r.Context()),
+		DeviceLimit:               deviceLimit,
+		DeviceWindowHours:         int(deviceWindow / time.Hour),
+		StableDeviceLimit:         stableLimit,
+		StableDeviceWindowHours:   int(stableWindow / time.Hour),
+		FingerprintLimit:          fpLimit,
+		FingerprintWindowHours:    int(fpWindow / time.Hour),
+		AttestMode:                attest.Mode,
+		AttestPlatforms:           platforms,
+		AttestFallback:            attest.Fallback,
+		AttestRollout:             attest.Rollout,
+		AttestVerifierReady:       attest.VerifierReady,
+		HardenedDeviceLimit:       s.platformSettingInt(r.Context(), settingRegistrationHardenedDeviceLimit, 0),
+		HardenedDeviceWindowHours: s.platformSettingInt(r.Context(), settingRegistrationHardenedDeviceHours, 24),
+		HardenedFingerprintLimit:  s.platformSettingInt(r.Context(), settingRegistrationHardenedFingerprint, 0),
+		AndroidPackageNames:       androidPackages,
+		AndroidSignatureSHA256:    androidSignatures,
+		ClientSecretsConfigured:   s.clientSecretsConfigured(r.Context()),
+		ClientSecretCount:         len(s.clientSecretsList(r.Context())),
+		HotupdateBandwidthMB:      s.platformSettingInt(r.Context(), settingHotupdateBandwidthMB, defaultHotupdateBandwidthMB),
+		HotupdateBigFileKB:        s.platformSettingInt(r.Context(), settingHotupdateBigFileKB, defaultHotupdateBigFileKB),
+		HotupdateMaxGlobal:        s.platformSettingInt(r.Context(), settingHotupdateMaxGlobal, defaultHotupdateMaxGlobal),
+		HotupdateMaxConn:          s.platformSettingInt(r.Context(), settingHotupdateMaxConn, defaultHotupdateMaxConn),
 	})
 }
 
@@ -428,8 +440,12 @@ type updatePlatformSecurityRequest struct {
 	AttestPlatforms                    []string `json:"attestPlatforms"`
 	AttestFallback                     *string  `json:"attestFallback"`
 	AttestRollout                      *int     `json:"attestRollout"`
-	AndroidPackageNames                *string  `json:"androidPackageNames"`
-	AndroidSignatureSHA256             *string  `json:"androidSignatureSha256"`
+	// 无证明平台（iOS/网页）的硬化配额；传 0 表示不收紧。
+	HardenedDeviceLimit       *int    `json:"hardenedDeviceLimit"`
+	HardenedDeviceWindowHours *int    `json:"hardenedDeviceWindowHours"`
+	HardenedFingerprintLimit  *int    `json:"hardenedFingerprintLimit"`
+	AndroidPackageNames       *string `json:"androidPackageNames"`
+	AndroidSignatureSHA256    *string `json:"androidSignatureSha256"`
 	// ClientSecrets 传空表示不改；传值表示整体覆盖（64 位十六进制，逗号分隔）。
 	ClientSecrets *string `json:"clientSecrets"`
 	// 热更限速参数：0 表示不限制，具体含义见 hotupd 的 flag 说明。
@@ -464,7 +480,8 @@ func (s *Server) handleUpdatePlatformSecurity(w http.ResponseWriter, r *http.Req
 		req.RegistrationDeviceLimit == nil && req.RegistrationDeviceWindowHours == nil &&
 		req.RegistrationStableDeviceLimit == nil && req.RegistrationStableDeviceWindowHours == nil &&
 		req.AttestMode == nil && req.AttestPlatforms == nil && req.AttestFallback == nil && req.AttestRollout == nil &&
-		req.AndroidPackageNames == nil && req.AndroidSignatureSHA256 == nil {
+		req.AndroidPackageNames == nil && req.AndroidSignatureSHA256 == nil &&
+		req.HardenedDeviceLimit == nil && req.HardenedDeviceWindowHours == nil && req.HardenedFingerprintLimit == nil {
 		writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "缺少需要修改的配置项")
 		return
 	}
@@ -527,7 +544,7 @@ func (s *Server) handleUpdatePlatformSecurity(w http.ResponseWriter, r *http.Req
 	}
 	if req.AttestFallback != nil {
 		switch strings.ToLower(strings.TrimSpace(*req.AttestFallback)) {
-		case "reject", "restricted":
+		case "reject", "restricted", "harden":
 		default:
 			writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "失败处理方式不正确")
 			return
@@ -539,20 +556,35 @@ func (s *Server) handleUpdatePlatformSecurity(w http.ResponseWriter, r *http.Req
 			return
 		}
 	}
+	if req.HardenedDeviceLimit != nil && (*req.HardenedDeviceLimit < 0 || *req.HardenedDeviceLimit > maxRegistrationDeviceLimit) {
+		writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "无证明平台设备注册数必须是 0 到 1000 之间的整数，0 表示不额外收紧")
+		return
+	}
+	if req.HardenedDeviceWindowHours != nil && (*req.HardenedDeviceWindowHours < 1 || *req.HardenedDeviceWindowHours > maxRegistrationDeviceWindowHours) {
+		writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "无证明平台统计窗口必须是 1 到 168 小时之间的整数")
+		return
+	}
+	if req.HardenedFingerprintLimit != nil && (*req.HardenedFingerprintLimit < 0 || *req.HardenedFingerprintLimit > maxRegistrationDeviceLimit) {
+		writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "无证明平台指纹注册数必须是 0 到 1000 之间的整数，0 表示不额外收紧")
+		return
+	}
 
 	previousLimit, previousWindow := s.registrationDeviceLimit(r.Context())
 	previousStableLimit, previousStableWindow := s.registrationStableDeviceLimit(r.Context())
 	previousAttest := s.registrationAttestConfig(r.Context())
 	previous := platformSecuritySettings{
-		CaptchaEnabled:          s.registrationCaptchaEnabled(r.Context()),
-		DailyLimit:              s.registrationGlobalDailyLimit(r.Context()),
-		DeviceLimit:             previousLimit,
-		DeviceWindowHours:       int(previousWindow / time.Hour),
-		StableDeviceLimit:       previousStableLimit,
-		StableDeviceWindowHours: int(previousStableWindow / time.Hour),
-		AttestMode:              previousAttest.Mode,
-		AttestFallback:          previousAttest.Fallback,
-		AttestRollout:           previousAttest.Rollout,
+		CaptchaEnabled:            s.registrationCaptchaEnabled(r.Context()),
+		DailyLimit:                s.registrationGlobalDailyLimit(r.Context()),
+		DeviceLimit:               previousLimit,
+		DeviceWindowHours:         int(previousWindow / time.Hour),
+		StableDeviceLimit:         previousStableLimit,
+		StableDeviceWindowHours:   int(previousStableWindow / time.Hour),
+		AttestMode:                previousAttest.Mode,
+		AttestFallback:            previousAttest.Fallback,
+		AttestRollout:             previousAttest.Rollout,
+		HardenedDeviceLimit:       s.platformSettingInt(r.Context(), settingRegistrationHardenedDeviceLimit, 0),
+		HardenedDeviceWindowHours: s.platformSettingInt(r.Context(), settingRegistrationHardenedDeviceHours, 24),
+		HardenedFingerprintLimit:  s.platformSettingInt(r.Context(), settingRegistrationHardenedFingerprint, 0),
 	}
 	changes := map[string]any{}
 	if req.CaptchaEnabled != nil {
@@ -705,6 +737,27 @@ func (s *Server) handleUpdatePlatformSecurity(w http.ResponseWriter, r *http.Req
 		}
 		changes["androidSignatureSha256"] = value
 	}
+	if req.HardenedDeviceLimit != nil {
+		if err := s.savePlatformSetting(r.Context(), settingRegistrationHardenedDeviceLimit, strconv.Itoa(*req.HardenedDeviceLimit), p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes["hardenedDeviceLimit"] = *req.HardenedDeviceLimit
+	}
+	if req.HardenedDeviceWindowHours != nil {
+		if err := s.savePlatformSetting(r.Context(), settingRegistrationHardenedDeviceHours, strconv.Itoa(*req.HardenedDeviceWindowHours), p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes["hardenedDeviceWindowHours"] = *req.HardenedDeviceWindowHours
+	}
+	if req.HardenedFingerprintLimit != nil {
+		if err := s.savePlatformSetting(r.Context(), settingRegistrationHardenedFingerprint, strconv.Itoa(*req.HardenedFingerprintLimit), p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes["hardenedFingerprintLimit"] = *req.HardenedFingerprintLimit
+	}
 	s.invalidatePlatformSettings()
 
 	currentLimit, currentWindow := s.registrationDeviceLimit(r.Context())
@@ -755,6 +808,15 @@ func (s *Server) handleUpdatePlatformSecurity(w http.ResponseWriter, r *http.Req
 	}
 	if req.RegistrationFingerprintWindowHours != nil {
 		current.FingerprintWindowHours = *req.RegistrationFingerprintWindowHours
+	}
+	if req.HardenedDeviceLimit != nil {
+		current.HardenedDeviceLimit = *req.HardenedDeviceLimit
+	}
+	if req.HardenedDeviceWindowHours != nil {
+		current.HardenedDeviceWindowHours = *req.HardenedDeviceWindowHours
+	}
+	if req.HardenedFingerprintLimit != nil {
+		current.HardenedFingerprintLimit = *req.HardenedFingerprintLimit
 	}
 	if req.AttestMode != nil {
 		current.AttestMode = strings.ToLower(strings.TrimSpace(*req.AttestMode))

@@ -14,7 +14,7 @@
 
 export function getDebugBuildSecret(): string {
     //<WEB_ONLY_BEGIN>
-    return "98d1722acb27058657c8e126c91c58e4b40b9892e7b85fcd5d17f4df589167f6";
+    return "c4aa504e77e04e534b3577a5e69891ee1fde601840c35d47c9c14b22fb1eadb5";
     //<WEB_ONLY_END>
     return "";
 }

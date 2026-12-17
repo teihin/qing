@@ -75,16 +75,6 @@ func (s *Server) handleRegistrationWS(w http.ResponseWriter, r *http.Request) {
 
 	_ = conn.SetReadDeadline(time.Now().Add(15 * time.Second))
 	secrets, requireProof := s.registrationClientSecrets(r.Context())
-	session, err := regsecure.NewServerSession(s.regSigner, regsecure.Config{
-		PowDifficulty:      s.cfg.RegPowDifficulty,
-		ClockSkew:          time.Minute,
-		AttestMode:         s.cfg.RegAttestMode,
-		ClientSecrets:      secrets,
-		RequireClientProof: requireProof,
-	})
-	if err != nil {
-		return
-	}
 
 	hello, err := conn.ReadMessage()
 	if err != nil {
@@ -102,6 +92,20 @@ func (s *Server) handleRegistrationWS(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	// 难度按平台区分：能做硬件证明的平台用常规难度；iOS/网页等无法证明硬件的平台
+	// 提高 PoW 成本，让批量注册从"几乎免费"变成"每个账号都要付算力"。
+	powDifficulty := s.registrationPowDifficulty(r.Context(), helloPeek.Platform)
+	session, err := regsecure.NewServerSession(s.regSigner, regsecure.Config{
+		PowDifficulty:      powDifficulty,
+		ClockSkew:          time.Minute,
+		AttestMode:         s.cfg.RegAttestMode,
+		ClientSecrets:      secrets,
+		RequireClientProof: requireProof,
+	})
+	if err != nil {
+		return
+	}
+
 	ack, err := session.HandleHello(hello)
 	if err != nil {
 		s.logger.Warn("registration ws hello rejected", "error", err, "remote", clientIP(r))
@@ -205,6 +209,10 @@ func (s *Server) handleRegistrationWS(w http.ResponseWriter, r *http.Request) {
 	stableLimit, stableWindow := s.registrationStableDeviceLimit(ctx)
 	// 多因子指纹聚合：同一台机器换密钥对反复注册会在这里被计数。
 	fpLimit, fpWindow := s.registrationFingerprintLimit(ctx)
+	// 没有硬件证明的平台（iOS）额外收紧：设备 1 个 / 24 小时、指纹 3 个 / 24 小时。
+	// 持有本地调试证明的网页会话（localhost 预览）不受这条限制，否则本机反复测试会被卡住。
+	stableLimit, stableWindow, fpLimit, fpWindow = s.hardenedRegistrationQuotas(
+		ctx, session.Platform(), session.ClientProofOK(), stableLimit, stableWindow, fpLimit, fpWindow)
 	if allowed, code := s.registrationFingerprintAllowed(ctx, session.DeviceFingerprint(), fpLimit, fpWindow); !allowed {
 		s.logger.Warn("registration ws fingerprint limited",
 			"remote", clientIP(r), "fp", shortHash(session.DeviceFingerprint()), "limit", fpLimit)

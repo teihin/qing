@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"strings"
+	"time"
 
 	"xuanmanager/internal/regattest"
 	"xuanmanager/internal/regsecure"
@@ -23,7 +24,74 @@ var (
 // applyRegistrationAttestation 根据后台配置决定是否校验、是否拦截。
 // 返回 allowed=false 时调用方直接回业务错误；allowed=true 时继续注册。
 func (s *Server) applyRegistrationAttestation(ctx context.Context, session *regsecure.ServerSession, deviceKey string) (bool, string, string) {
+	if session == nil {
+		return false, "ATTEST_REQUIRED", "当前设备环境异常，请使用官方客户端后重试"
+	}
+	cfg := s.registrationAttestConfig(ctx)
+	// 强制模式只允许登记在 attest_platforms 内、且具备证明能力的平台注册。
+	// 未列入的 ios/web 不能因为“不需要校验”绕过，否则攻击者自报平台即可批量注册。
+	// 观察/关闭模式保留记录与灰度能力；只拦高风险模式仍只针对新设备。
+	forceProof := cfg.VerifierReady &&
+		(cfg.Mode == "enforce" || (cfg.Mode == "high_risk" && s.registrationDeviceIsNew(ctx, deviceKey)))
+	if forceProof && !cfg.applies(session.Platform()) && attestationRolloutHit(deviceKey, cfg.Rollout) {
+		// 网页端没有硬件证明，但本地调试（localhost 预览）会用内置调试密钥做一次性证明；
+		// 证明由服务端 registration.client_secrets 校验过（session.ClientProofOK），
+		// 只有持有该密钥的开发构建才算通过。公网伪造客户端拿不到密钥，仍然被拒。
+		if strings.EqualFold(strings.TrimSpace(session.Platform()), "web") && session.ClientProofOK() {
+			if s.logger != nil {
+				s.logger.Info("registration accepted via local debug proof",
+					"platform", session.Platform(), "device", shortHash(deviceKey))
+			}
+			return true, "", ""
+		}
+		// harden：这类平台（iOS）拿不到任何可验证的硬件证明，做不到"证明客户端是真的"。
+		// 与其把用户挡在门外，不如放行并把成本与权限压到最低：
+		// 更高的 PoW 难度（registrationPowDifficulty）+ 更严的设备配额 + 账号标记受限。
+		if cfg.Fallback == "harden" {
+			if s.logger != nil {
+				s.logger.Info("registration hardened without device proof",
+					"platform", session.Platform(), "device", shortHash(deviceKey), "mode", cfg.Mode)
+			}
+			s.markRegistrationDeviceRestricted(ctx, deviceKey)
+			return true, "", ""
+		}
+		if s.logger != nil {
+			s.logger.Warn("registration attestation platform rejected",
+				"platform", session.Platform(), "device", shortHash(deviceKey),
+				"mode", cfg.Mode, "fallback", cfg.Fallback)
+		}
+		if cfg.Fallback == "reject" {
+			return false, "ATTEST_REQUIRED", "当前设备环境异常，请使用官方客户端后重试"
+		}
+		// 配了「允许但受限」时保留注册，但标出未通过设备证明，不能当正常设备放行。
+		s.markRegistrationDeviceRestricted(ctx, deviceKey)
+		return true, "", ""
+	}
 	return s.applySessionAttestation(ctx, session, deviceKey, "registration")
+}
+
+// registrationPowDifficulty 返回该平台注册要解的 PoW 难度。
+// 已列入 attest_platforms 的平台（当前是 Android）有硬件证明，用常规难度；
+// 其余平台（iOS/网页）服务端拿不到硬件证据，改用更高的固定难度抬高单账号成本。
+func (s *Server) registrationPowDifficulty(ctx context.Context, platform string) int {
+	base := s.cfg.RegPowDifficulty
+	if base <= 0 {
+		base = 16
+	}
+	if base > 28 {
+		base = 28
+	}
+	if !s.registrationAttestConfig(ctx).applies(platform) {
+		harder := s.cfg.RegUnattestedPowDifficulty
+		// 客户端是同步 JS 求解，太高会直接冻住界面：上限压到 18 位（约 26 万次哈希）。
+		if harder > 18 {
+			harder = 18
+		}
+		if harder > base {
+			return harder
+		}
+	}
+	return base
 }
 
 // applySessionAttestation 是注册、改密、取客服票据共用的 Android 应用完整性策略。
@@ -73,7 +141,9 @@ func (s *Server) applySessionAttestation(ctx context.Context, session *regsecure
 		"action", action, "error", err, "platform", session.Platform(),
 		"device", shortHash(deviceKey), "attest_len", len(strings.TrimSpace(session.Attestation())),
 		"fallback", cfg.Fallback)
-	if cfg.Fallback == "reject" {
+	// harden 只用来放行「本来就无法证明」的平台（iOS/网页）；对已列入 attest_platforms
+	// 的平台（Android）证明失败仍按拒绝处理，否则改一处配置就把安卓的硬证明放开了。
+	if cfg.Fallback == "reject" || cfg.Fallback == "harden" {
 		return false, "ATTEST_REQUIRED", "当前设备环境异常，请使用官方客户端后重试"
 	}
 	s.markRegistrationDeviceRestricted(ctx, deviceKey)
@@ -238,4 +308,29 @@ func (s *Server) clientSignatureAllowed(ctx context.Context, platform, signature
 		}
 	}
 	return false, true
+}
+
+// hardenedRegistrationQuotas 按后台配置给「没有硬件证明」的平台收紧配额。
+// 后台留空或 0 表示不收紧（开服期默认），只有运营确认存在批量注册时才填值；
+// 生效时取配置值与后台硬化值的较小者、窗口的较大者。
+func (s *Server) hardenedRegistrationQuotas(ctx context.Context, platform string, exempt bool,
+	stableLimit int, stableWindow time.Duration, fpLimit int, fpWindow time.Duration) (int, time.Duration, int, time.Duration) {
+	if exempt || s.registrationAttestConfig(ctx).applies(platform) {
+		return stableLimit, stableWindow, fpLimit, fpWindow
+	}
+	if hardened := s.platformSettingInt(ctx, settingRegistrationHardenedDeviceLimit, 0); hardened > 0 {
+		if stableLimit <= 0 || hardened < stableLimit {
+			stableLimit = hardened
+		}
+		hours := s.platformSettingInt(ctx, settingRegistrationHardenedDeviceHours, 24)
+		if hours > 0 && stableWindow < time.Duration(hours)*time.Hour {
+			stableWindow = time.Duration(hours) * time.Hour
+		}
+	}
+	if hardened := s.platformSettingInt(ctx, settingRegistrationHardenedFingerprint, 0); hardened > 0 {
+		if fpLimit <= 0 || hardened < fpLimit {
+			fpLimit = hardened
+		}
+	}
+	return stableLimit, stableWindow, fpLimit, fpWindow
 }

@@ -17,6 +17,9 @@ type SecuritySettings = {
   attestFallback: string;
   attestRollout: number;
   attestVerifierReady: boolean;
+  hardenedDeviceLimit: number;
+  hardenedDeviceWindowHours: number;
+  hardenedFingerprintLimit: number;
   androidPackageNames: string;
   androidSignatureSha256: string;
   clientSecretsConfigured: boolean;
@@ -60,6 +63,9 @@ export default function SecurityConfigurationPage({ can, notify }: {
     attestFallback: "restricted",
     attestRollout: 100,
     attestVerifierReady: false,
+    hardenedDeviceLimit: 0,
+    hardenedDeviceWindowHours: 24,
+    hardenedFingerprintLimit: 0,
     androidPackageNames: "",
     androidSignatureSha256: "",
     clientSecretsConfigured: false,
@@ -85,6 +91,9 @@ export default function SecurityConfigurationPage({ can, notify }: {
   const [attestRolloutInput, setAttestRolloutInput] = useState("100");
   const [androidPackageInput, setAndroidPackageInput] = useState("");
   const [androidSignatureInput, setAndroidSignatureInput] = useState("");
+  const [hardenedDeviceInput, setHardenedDeviceInput] = useState("0");
+  const [hardenedWindowInput, setHardenedWindowInput] = useState("24");
+  const [hardenedFpInput, setHardenedFpInput] = useState("0");
   const [busy, setBusy] = useState(false);
 
   const applyResult = useCallback((result: SecuritySettings) => {
@@ -107,6 +116,9 @@ export default function SecurityConfigurationPage({ can, notify }: {
     setAttestRolloutInput(String(result.attestRollout));
     setAndroidPackageInput(result.androidPackageNames || "");
     setAndroidSignatureInput(result.androidSignatureSha256 || "");
+    setHardenedDeviceInput(String(result.hardenedDeviceLimit ?? 0));
+    setHardenedWindowInput(String(result.hardenedDeviceWindowHours ?? 24));
+    setHardenedFpInput(String(result.hardenedFingerprintLimit ?? 0));
   }, []);
 
   const load = useCallback(async () => {
@@ -149,6 +161,12 @@ export default function SecurityConfigurationPage({ can, notify }: {
   const androidSignaturesValid = androidSignatureList.length > 0 &&
     androidSignatureList.every((value) => /^[0-9a-fA-F]{64}$/.test(value));
   const androidCredentialsValid = androidPackagesValid && androidSignaturesValid;
+  const parsedHardenedDevice = Number(hardenedDeviceInput);
+  const hardenedDeviceValid = Number.isInteger(parsedHardenedDevice) && parsedHardenedDevice >= 0 && parsedHardenedDevice <= 1000;
+  const parsedHardenedWindow = Number(hardenedWindowInput);
+  const hardenedWindowValid = Number.isInteger(parsedHardenedWindow) && parsedHardenedWindow >= 1 && parsedHardenedWindow <= 168;
+  const parsedHardenedFp = Number(hardenedFpInput);
+  const hardenedFpValid = Number.isInteger(parsedHardenedFp) && parsedHardenedFp >= 0 && parsedHardenedFp <= 1000;
   const verifierReady = draft.attestVerifierReady || androidCredentialsValid;
   const dirty = original !== null && (
     original.captchaEnabled !== draft.captchaEnabled ||
@@ -167,7 +185,10 @@ export default function SecurityConfigurationPage({ can, notify }: {
     original.attestFallback !== attestFallback ||
     String(original.attestRollout) !== attestRolloutInput.trim() ||
     original.androidPackageNames !== androidPackageInput.trim() ||
-    original.androidSignatureSha256 !== androidSignatureInput.trim()
+    original.androidSignatureSha256 !== androidSignatureInput.trim() ||
+    String(original.hardenedDeviceLimit) !== hardenedDeviceInput.trim() ||
+    String(original.hardenedDeviceWindowHours) !== hardenedWindowInput.trim() ||
+    String(original.hardenedFingerprintLimit) !== hardenedFpInput.trim()
   );
 
   const save = async () => {
@@ -216,6 +237,18 @@ export default function SecurityConfigurationPage({ can, notify }: {
       notify("安卓包名或签名证书格式不正确", "error");
       return;
     }
+    if (!hardenedDeviceValid) {
+      notify("无证明平台单设备注册数必须是 0 到 1000 之间的整数（0 表示不额外收紧）", "error");
+      return;
+    }
+    if (!hardenedWindowValid) {
+      notify("无证明平台统计窗口必须是 1 到 168 小时之间的整数", "error");
+      return;
+    }
+    if (!hardenedFpValid) {
+      notify("无证明平台指纹上限必须是 0 到 1000 之间的整数（0 表示不额外收紧）", "error");
+      return;
+    }
     setBusy(true);
     try {
       const result = await api<SecuritySettings>("/api/configuration/security", {
@@ -238,6 +271,9 @@ export default function SecurityConfigurationPage({ can, notify }: {
           attestRollout: parsedAttestRollout,
           androidPackageNames: androidPackageInput.trim(),
           androidSignatureSha256: androidSignatureInput.trim(),
+          hardenedDeviceLimit: parsedHardenedDevice,
+          hardenedDeviceWindowHours: parsedHardenedWindow,
+          hardenedFingerprintLimit: parsedHardenedFp,
         }),
       });
       applyResult(result);
@@ -537,6 +573,7 @@ export default function SecurityConfigurationPage({ can, notify }: {
             >
               <option value="reject">拒绝注册</option>
               <option value="restricted">允许注册但受限（不能提现/大额赠送）</option>
+              <option value="harden">放行但硬化（更高 PoW + 每设备 1 个/24 小时）</option>
             </select>
           </label>
           <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -552,6 +589,62 @@ export default function SecurityConfigurationPage({ can, notify }: {
               style={{ width: 90, padding: "8px 10px", borderRadius: 10, border: "1px solid #cfe0e2", textAlign: "right" }}
             />
             <span>%</span>
+          </label>
+        </div>
+
+        <div className="activity-step" style={{ marginTop: 16 }}>
+          <header>
+            <span>i</span>
+            <div>
+              <h3>无证明平台硬化配额（iOS / 公网网页）</h3>
+              <p>
+                苹果和公网网页拿不到硬件证明，服务端无法判断客户端真假。选择「放行但硬化」后，
+                这里限制的是这些平台的注册频率：填 0 表示不额外收紧、沿用上面的普通配额（开服期建议留 0）；
+                出现批量注册时再收紧，例如设备 1 个 / 24 小时、指纹 3 个。
+                安卓有 Key Attestation 硬证明，不受这三项影响。
+              </p>
+            </div>
+          </header>
+        </div>
+        <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "center" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span>同一设备最多</span>
+            <input
+              type="number"
+              min={0}
+              max={1000}
+              step={1}
+              value={hardenedDeviceInput}
+              disabled={!can("configuration.security.update") || busy}
+              onChange={(event) => setHardenedDeviceInput(event.target.value)}
+              style={{ width: 90, padding: "8px 10px", borderRadius: 10, border: "1px solid #cfe0e2", textAlign: "right" }}
+            />
+            <span>个 /</span>
+            <input
+              type="number"
+              min={1}
+              max={168}
+              step={1}
+              value={hardenedWindowInput}
+              disabled={!can("configuration.security.update") || busy}
+              onChange={(event) => setHardenedWindowInput(event.target.value)}
+              style={{ width: 80, padding: "8px 10px", borderRadius: 10, border: "1px solid #cfe0e2", textAlign: "right" }}
+            />
+            <span>小时</span>
+          </label>
+          <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span>同一指纹最多</span>
+            <input
+              type="number"
+              min={0}
+              max={1000}
+              step={1}
+              value={hardenedFpInput}
+              disabled={!can("configuration.security.update") || busy}
+              onChange={(event) => setHardenedFpInput(event.target.value)}
+              style={{ width: 90, padding: "8px 10px", borderRadius: 10, border: "1px solid #cfe0e2", textAlign: "right" }}
+            />
+            <span>个 / 24 小时（仅安卓上报指纹，iOS 不参与）</span>
           </label>
         </div>
 
@@ -735,6 +828,9 @@ export default function SecurityConfigurationPage({ can, notify }: {
             setAttestRolloutInput(String(original.attestRollout));
             setAndroidPackageInput(original.androidPackageNames || "");
             setAndroidSignatureInput(original.androidSignatureSha256 || "");
+            setHardenedDeviceInput(String(original.hardenedDeviceLimit ?? 0));
+            setHardenedWindowInput(String(original.hardenedDeviceWindowHours ?? 24));
+            setHardenedFpInput(String(original.hardenedFingerprintLimit ?? 0));
           }}
         >
           放弃修改

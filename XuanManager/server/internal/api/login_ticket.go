@@ -230,11 +230,13 @@ func (s *Server) issueLoginTicketCoreInternal(ctx context.Context, rawAccount, l
 	queryCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	// KBE 原有密码查询仍使用原登录名（这里用去首尾空白后的原始账号，不做小写化）。
-	var guuid string
 	var storedPwd sql.NullString
-	err := s.db.QueryRowContext(queryCtx, `SELECT t.player_guuid, t.player_wxpwd
+	// 首次登录前 third_marketing_info.player_guuid 还是空的（要等 KBE 创建角色才回写），
+	// 取票是 KBE 创建角色的前置步骤，不能把 player_guuid 非空当作密码校验条件，否则新账号
+	// 正确密码也会被当作“账号或登录密码错误”，永远拿不到首张票据。
+	err := s.db.QueryRowContext(queryCtx, `SELECT t.player_wxpwd
 FROM kbedm.third_marketing_info t
-WHERE t.player_wxid = ? LIMIT 1`, account).Scan(&guuid, &storedPwd)
+WHERE t.player_wxid = ? LIMIT 1`, account).Scan(&storedPwd)
 	if errors.Is(err, sql.ErrNoRows) {
 		s.passwordAccountLimiter.fail(accountKey, now)
 		s.passwordIPLimiter.fail(clientFailKey, now)
@@ -244,7 +246,7 @@ WHERE t.player_wxid = ? LIMIT 1`, account).Scan(&guuid, &storedPwd)
 		s.logger.Error("issue login ticket lookup failed", "error", err)
 		return "", 0, 0, codeBadParameters, "服务暂时不可用，请稍后再试"
 	}
-	if strings.TrimSpace(guuid) == "" || !storedPwd.Valid || strings.TrimSpace(storedPwd.String) == "" ||
+	if !storedPwd.Valid || strings.TrimSpace(storedPwd.String) == "" ||
 		!strings.EqualFold(md5Hex(loginPwd), strings.TrimSpace(storedPwd.String)) {
 		s.passwordAccountLimiter.fail(accountKey, now)
 		s.passwordIPLimiter.fail(clientFailKey, now)
