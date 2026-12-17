@@ -16,7 +16,7 @@
 
 ### 签名工具 `tools/hot_update_signing.py`
 
-- ECDSA P-256 + SHA-256，私钥 `.hot-update-signing-key.pem`（0600、已加入 `.gitignore`，不打印、不入库）；客户端固定公钥，签名工具同时校验私钥推导出的公钥必须等于 `EXPECTED_PUBLIC_KEY_DER_BASE64`，不一致或缺钥直接失败。
+- ECDSA P-256 + SHA-256，私钥 `.hot-update-signing-key.pem`（0600、按用户确认随个人私有 Git 仓库保存备份，不打印、不进入热更新 ZIP/上传部署包）；客户端固定公钥，签名工具同时校验私钥推导出的公钥必须等于 `EXPECTED_PUBLIC_KEY_DER_BASE64`，不一致或缺钥直接失败。
 - 签发 `project.manifest.sig` / `version.manifest.sig`（Base64 DER 签名）。
 - 签名对象是 **规范化文本**（固定头 `QING-HOT-MANIFEST-V1`，按固定顺序包含 version/packageUrl/remoteManifestUrl/remoteVersionUrl/searchPaths，及排序后的全部 assets 的 key/size/md5小写/compressed）；兼容 Cocos 运行时回写的 `updating` / `downloadState`。
 - 严格字段白名单：根只允许生成器字段 + `updating`，资产只允许 `size/md5/compressed` + `downloadState`；出现 `path`、`group` 等未知字段直接拒绝，防止往已签名 JSON 注入未被摘要覆盖的可控路径。
@@ -63,4 +63,4 @@
 - 未做防回滚版本下限：持有旧版合法签名清单且其版本高于本地的攻击者可诱导升级到旧合法版本，但不能注入任意代码。后续需要时可加原生 version floor。
 - 新 APK 首次启动遇到旧的未签名 Remote 缓存会被原生守卫清除并回退内置资源，这是预期行为。
 - 新 APK 必须在签名热更新/更新后的基线清单条件下发布：建议顺序 **Creator 构建 → `sanitize_build_output.py --write` → `generate_hot_update.py`（生成签名的新版本，如 8.0.42）→ 上传 → Gradle 编译 APK**。不要把旧的未签名 8.0.41 目录/ZIP 再上传。
-- **务必备份 `.hot-update-signing-key.pem`**；丢失后无法再给已固定公钥的客户端签发更新。
+- `.hot-update-signing-key.pem` 已随个人私有 Git 仓库备份；能访问该仓库的人即可签发热更新，需保持仓库私有并保护账号。丢失后可从仓库克隆恢复，不能重新生成替代密钥。

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """热更新清单离线签名工具（ECDSA P-256 + SHA-256）。
 
-- 私钥只保存在本地 .hot-update-signing-key.pem，不进仓库、不随上传包发送；
+- 私钥 .hot-update-signing-key.pem 随个人私有 Git 仓库保存备份，不进入热更新 ZIP 或上传部署包；
 - 生成脚本会为 project.manifest / version.manifest 各写一个同名 .sig 文件；
 - 客户端（QingHotUpdateGuard）内置公钥，启动/更新前验证签名，再按签名清单校验文件。
 
