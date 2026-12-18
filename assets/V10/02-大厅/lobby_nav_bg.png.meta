@@ -9,7 +9,7 @@
   "genMipmaps": false,
   "packable": true,
   "width": 1500,
-  "height": 320,
+  "height": 360,
   "platformSettings": {},
   "subMetas": {
     "lobby_nav_bg": {
@@ -25,9 +25,9 @@
       "trimX": 0,
       "trimY": 0,
       "width": 1500,
-      "height": 320,
+      "height": 360,
       "rawWidth": 1500,
-      "rawHeight": 320,
+      "rawHeight": 360,
       "borderTop": 0,
       "borderBottom": 0,
       "borderLeft": 0,

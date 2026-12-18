@@ -99,9 +99,16 @@ export default class ScrollItem extends ScrollItemBase {
 
         // 房间号只显示 room_id；服务端 room_name 的俱乐部/底皮前缀留给后台核对。
         setText("房间号",room_id);
-        setText("底皮",String(game_pi).replace("底皮","").replace("局数","") || "--");
+        // 中间胶囊只显示“1皮 / 2皮”这类皮数，不显示“1/3”比例。
+        const rawPi = String(game_pi == null ? "" : game_pi).replace("底皮","").replace("局数","").trim();
+        const piPart = rawPi.split("/")[0].trim();
+        setText("底皮",piPart === "" ? "--" : (piPart.charAt(piPart.length - 1) === "皮" ? piPart : piPart + "皮"));
         setText("时长人数",(game_time || "--") + " · " + plays + "/" + max_plays + "人");
         setText("玩法",isDiJiuWang ? "标准局\n可休\n地九王" : "标准局\n可休");
+        // 三行玩法收紧行高，避免“地九王”与下方“剩余 …”文字压叠。
+        const playNode = this.node.getChildByName("玩法");
+        const playLabel = playNode == null ? null : playNode.getComponent(cc.Label);
+        if(playLabel != null) playLabel.lineHeight = isDiJiuWang ? 27 : 35.5;
         setText("剩余","剩余 " + (remark === "" ? "--" : remark));
 
         const privateNode = this.node.getChildByName("私密");
@@ -145,8 +152,29 @@ export default class ScrollItem extends ScrollItemBase {
             const slotNode = this.node.getChildByName("玩家" + (slot + 1));
             if(slotNode == null) continue;
             const player = playerBySeat[ScrollItem.SEAT_BY_SLOT[slot]];
-            slotNode.active = player != null;
-            if(player == null) continue;
+            // 空位也保留槽位：显示空位占位图标，有人时再切回头像环 + 头像 + 名字。
+            slotNode.active = true;
+            const maskNode = slotNode.getChildByName("mask");
+            const ringNode = slotNode.getChildByName("头像环");
+            const emptyNode = slotNode.getChildByName("空位图标");
+            const nameNode = slotNode.getChildByName("名字");
+            if(player == null)
+            {
+                if(maskNode != null) maskNode.active = false;
+                if(ringNode != null) ringNode.active = false;
+                if(emptyNode != null) emptyNode.active = true;
+                if(nameNode != null)
+                {
+                    const label = nameNode.getComponent(cc.Label);
+                    if(label != null) label.string = "";
+                    nameNode.active = false;
+                }
+                continue;
+            }
+            if(maskNode != null) maskNode.active = true;
+            if(ringNode != null) ringNode.active = true;
+            if(emptyNode != null) emptyNode.active = false;
+            if(nameNode != null) nameNode.active = true;
 
             const imgNode = Tool.GetChild(slotNode,"mask/img");
             const img = imgNode == null ? null : imgNode.getComponent(cc.Sprite);
@@ -156,7 +184,6 @@ export default class ScrollItem extends ScrollItemBase {
                 // 文档：photo 为空串时回退默认头像。
                 ImageManager.getInstance().SetLocalAvatar(img,photo === "" ? "1" : photo);
             }
-            const nameNode = slotNode.getChildByName("名字");
             if(nameNode != null)
             {
                 const label = nameNode.getComponent(cc.Label);

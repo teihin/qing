@@ -440,8 +440,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 200,
-      "height": 280
+      "width": 480,
+      "height": 169
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -504,8 +504,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 200,
-      "height": 280
+      "width": 480,
+      "height": 169
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -557,7 +557,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "1119ea96-fce3-48a2-a856-057115d168bf"
+      "__uuid__": "c8ce0878-962d-42a5-91bf-45997daabf38"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -693,7 +693,7 @@
     "_alignFlags": 17,
     "_left": 0,
     "_right": 0,
-    "_top": 280,
+    "_top": 336,
     "_bottom": 0,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
@@ -703,8 +703,8 @@
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 200,
-    "_originalHeight": 280,
+    "_originalWidth": 480,
+    "_originalHeight": 169,
     "_id": ""
   },
   {

@@ -1457,10 +1457,15 @@ export default class panelMain extends UIPanelViewBase {
                 return;
             }
 
-            //私密房并且没有进入过则需要输入房号
-            if(button.node.getChildByName("私密房").active && GameDataManager.getAccount().role !="老板")
+            //私密房并且没有进入过则需要输入房号（兼容 V10 卡片的「私密」与旧模板的「私密房」）
+            const privateNode = button.node.getChildByName("私密房") || button.node.getChildByName("私密");
+            if(privateNode != null && privateNode.active && GameDataManager.getAccount().role !="老板")
             {
-                let strState = button.node.getChildByName("状态").getComponent(cc.Sprite).spriteFrame.name
+                let strState = "";
+                const stateNode = button.node.getChildByName("状态");
+                const stateSprite = stateNode == null ? null : stateNode.getComponent(cc.Sprite);
+                if(stateSprite != null && stateSprite.spriteFrame != null)
+                    strState = stateSprite.spriteFrame.name;
                 if(strState != "状态_参与过")
                 {
                     Tool.GetChild(this.node,"加入房间/bk/房号").getComponent(cc.Label).string = "";

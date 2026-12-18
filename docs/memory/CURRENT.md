@@ -4,14 +4,19 @@
 
 - 助手只改代码/配置/脚本/文档并做只读检查与单测；Creator 构建、xcodebuild、热更、服务端部署由用户执行。
 
+## 2026-12-18 大厅重设计 V10 落地
+
+- 发现页、房间卡片、底部导航已按确认效果图重写进 `panelMain.prefab` 并覆盖/新增 `assets/V10/02-大厅/` 切图（脚本未改），见[交接](handoffs/2026-12-18-lobby-redesign-v10.md)。仅静态校验，待 Creator 导入与真机验证。
+
 ## 2026-12-18 安全卫士 V10
 
 - 安全卫士已入 Prefab/Scene/脚本并部署后端与公开接口，见[交接](handoffs/2026-12-18-security-guard-v10.md)。
 
 ## 2026-12-18 NG 标识统一
 - 界面 NG 标识统一为应用图标风格，见[交接](handoffs/2026-12-18-ng-brand-unified.md)。
+- 12-19 牌匾复用更新/设置/密码/排行榜/注册重置；修 panelMain Toggle target 与房间点击空引用报错，待 Creator 验证，见[NG标识](handoffs/2026-12-18-ng-brand-unified.md)。
 
-更新时间：2026-12-17
+更新时间：2026-12-18
 
 规则见 `AGENTS.md`；版本/UI 见[决策](DECISIONS.md)、[专题](topics/v7-ui.md)。未验证汇总见[剩余问题清单](handoffs/2026-10-28-open-issues-backlog.md)。
 
@@ -23,7 +28,7 @@
 
 ## 2026-12-15 俱乐部「我的」V10 换皮
 
-- 弹窗、红利、上下分、钻石池、赠送/金币/钻石记录、兑换、战绩、设置已按 V10 落地，见[我的红利等](handoffs/2026-12-15-club-myhongli-v10.md)、[设置](handoffs/2026-12-16-settings-v10.md)、[密码页](handoffs/2026-12-16-pwd-v10.md)、[排行榜](handoffs/2026-12-16-rank-v10.md)。仅静态校验。
+- 弹窗/红利/上下分/钻石池/记录/兑换/战绩/设置已 V10 落地，仅静态校验。见[我的](handoffs/2026-12-15-club-myhongli-v10.md)、[设置](handoffs/2026-12-16-settings-v10.md)、[密码](handoffs/2026-12-16-pwd-v10.md)、[排行](handoffs/2026-12-16-rank-v10.md)。
 
 ## 2026-12-15 安装图标换 NGPoker 品牌图标
 - 已铺进 `build-templates`/`build/jsb-link`，见[交接](handoffs/2026-12-15-club-myhongli-v10.md)。
@@ -39,7 +44,7 @@
 
 ## 12-08 节点撞号 / 改承载无效
 
-- 三因：编号只看内存 map 不查库、agent 不消费 WS 命令、注册/心跳覆盖 max_robots；已修上正式服。见[交接](handoffs/2026-12-08-worker-code-duplicate.md)。
+- 编号只查内存/agent 不消费 WS/注册覆盖 max_robots；已修上正式服。见[交接](handoffs/2026-12-08-worker-code-duplicate.md)。
 
 ## 12-07 机器人 v6
 
@@ -150,9 +155,7 @@ agent `gameHost` 空 → 连了测试服（已改 127.0.0.1:20013）；正式服
 
 ## 2026-11-26 对齐客户端坐站流程（含带入区间）
 
-- 首次坐下 = `预坐_事件{site}` → `坐下_事件{money,ready:1,type:"直接",club_id}`；已坐过（留座/回座）=
-  `坐下_事件{site}`（不带 money），桌面没钱再发 `{money,type:"申请"}`。
-- 带入金额必须落在服务端下发的 `buy_in_min ~ buy_in_max`（结算态常见 0~17），超了回 769；已按区间夹取并对齐步长。
+- 首次坐下=预坐→坐下_事件（带 money/club_id）；带入夹取到 `buy_in_min~buy_in_max`，超了回 769。见[`归档`](archive/2026-11-26/current-seat-0based.md)。
 
 ## 2026-11-26 看牌卡死：动画中间态占掉正式窗口
 
@@ -184,7 +187,7 @@ agent `gameHost` 空 → 连了测试服（已改 127.0.0.1:20013）；正式服
 
 ## 2026-11-26 看牌阶段整桌卡住：确认看牌后直接下注
 
-见 [`归档`](archive/2026-11-26/current-kanpai-stall2.md)。要点：搓牌事件只作确认，400ms 后直接按策略下注；1.5 秒未推进补过牌。
+见 [`归档`](archive/2026-11-26/current-kanpai-stall2.md)。
 
 ## 2026-11-26 切换/重启节点后回原房继续打
 
@@ -224,7 +227,7 @@ agent `gameHost` 空 → 连了测试服（已改 127.0.0.1:20013）；正式服
 
 ## 2026-11-26 对照真实客户端复核打牌链路（修小额房加注 ×10）
 
-原文见 [`archive/2026-11-26/current-playflow-audit.md`](archive/2026-11-26/current-playflow-audit.md)。要点：判窗口/出牌命令/扯牌报文/capture/带入报文/手牌来源六项一致；小额房（0.1/0.3、0.2/0.5）加注需 ×10。
+原文见 [`archive/2026-11-26/current-playflow-audit.md`](archive/2026-11-26/current-playflow-audit.md)。
 
 ## 2026-11-26 「坐不上 / 不出牌」修复：座位表未到不判无座 + 带入时序
 
