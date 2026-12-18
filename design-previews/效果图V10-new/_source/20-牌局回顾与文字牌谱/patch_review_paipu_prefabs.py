@@ -414,7 +414,7 @@ set_widget(d, rl_view, flags=45, left=0, right=0, top=0, bottom=0, ow=742, oh=10
 rl_content = find_node(d, rl_view, "content")
 set_size(d, rl_content, 710, 110)
 set_pos(d, rl_content, 0, 515)
-set_widget(d, rl_content, flags=41, left=16, right=16, top=0, bottom=0, ow=710, oh=110)
+set_widget(d, rl_content, flags=41, left=16, right=16, top=0, bottom=0, ow=710, oh=110, align_mode=1)
 set_layout(d, rl_content, layout_type=2, resize=1, pad_l=0, pad_r=0, pad_t=0, pad_b=0, space_y=10, w=710, h=110)
 
 set_size(d, wp_i, 742, 1050)
@@ -424,7 +424,7 @@ set_size(d, wp_view, 742, 1050)
 set_widget(d, wp_view, flags=45, left=0, right=0, top=0, bottom=0, ow=742, oh=1050)
 set_size(d, content_i, 710, 0)
 set_pos(d, content_i, 0, 525)
-set_widget(d, content_i, flags=41, left=16, right=16, top=0, bottom=0, ow=710, oh=400)
+set_widget(d, content_i, flags=41, left=16, right=16, top=0, bottom=0, ow=710, oh=400, align_mode=1)
 set_layout(d, content_i, layout_type=2, resize=1, pad_l=0, pad_r=0, pad_t=4, pad_b=0, space_y=12, w=710, h=400)
 
 # 轮次分组 1/2/3

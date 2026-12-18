@@ -39,3 +39,9 @@
 - 改动：`panelGameView.ts` 的 `ApplyReviewHandLayout` 将仅有 2 张牌时的 `牌组1.x` 由居中 `19` 改为 `-85`，与 4 张牌组左起点一致；3 张牌保持 `牌组1=-85 / 牌组2=123`（第三张仍落在第二组首位），4 张不变。
 - 验证：网页预览运行态检查 `牌组1/牌组2` 位置：2 张 `-132/-38`、3 张 `-132/-38/76`、4 张 `-132/-38/76/170`（均为相对行中心的牌中心 X），2/3/4 张首张牌左边界一致。
 - 未验证：Creator 构建与真机；本轮未提交。
+
+## 2026-12-18 追加修复（牌局回顾列表无法滚动）
+- 现象：牌局回顾只能看到前 4 人，超过 4 行无法拖动滚动。
+- 原因：`回顾列表/view/content`（以及同样结构的 `文字牌谱/view/content`）的 `cc.Widget` 被设为 `alignMode=2`（ALWAYS），每帧强制把 content 拉回顶部，抵消 ScrollView 拖动位移。
+- 修复：将两处 content 的 `cc.Widget.alignMode` 改为 `1`（ON_WINDOW_RESIZE），保留 `top+left+right` 对齐；同步 `panelGameView.prefab`、`drh8.fire`，并更新 `_source/20-牌局回顾与文字牌谱/patch_review_paipu_prefabs.py` 防止重跑回退。
+- 验证：网页预览运行态注入 5 行 `回顾对象`（`content.height=1260`，列表高 1012，最大滚动 248），鼠标拖动后 `scroll.y` 由 0 → 248、第 5 行可见；确认拖动可滚动。

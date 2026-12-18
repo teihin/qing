@@ -154507,7 +154507,7 @@
       "__id__": 4251
     },
     "_enabled": true,
-    "alignMode": 2,
+    "alignMode": 1,
     "_target": null,
     "_alignFlags": 41,
     "_left": 16,
@@ -157552,7 +157552,7 @@
       "__id__": 4264
     },
     "_enabled": true,
-    "alignMode": 2,
+    "alignMode": 1,
     "_target": null,
     "_alignFlags": 41,
     "_left": 16,
