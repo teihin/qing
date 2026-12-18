@@ -247,6 +247,8 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/health", s.handleHealth)
 	// 推广落地页的公开只读接口：玩家浏览器直接请求，不登录、不带 Cookie。
 	s.mux.HandleFunc("GET /api/public/promotion-links", s.handlePublicPromotionSiteLinks)
+	// 游戏内「安全卫士」弹窗的公开只读配置：不登录、不带 Cookie。
+	s.mux.HandleFunc("GET /api/game/security-guard", s.handlePublicSecurityGuard)
 	s.mux.HandleFunc("POST /api/auth/login", s.handleLogin)
 	s.mux.HandleFunc("POST /api/auth/login/totp", s.handleTOTPLogin)
 	s.mux.Handle("GET /api/auth/totp/status", s.authorized("", false, s.handleTOTPStatus))
@@ -412,6 +414,8 @@ func (s *Server) routes() {
 	s.mux.Handle("GET /api/game/room-records", s.authorized("game.room_record.view", false, s.handleRoomRecord))
 	s.mux.Handle("GET /api/game/room-records/{roomId}/rounds/{round}", s.authorized("game.room_record.view", false, s.handleRoomRecordRound))
 	s.mux.Handle("GET /api/game/bans", s.authorized("game.ban.view", false, s.handleListBannedPlayers))
+	s.mux.Handle("GET /api/game/bans/public-config", s.authorized("game.ban.view", false, s.handleGetSecurityGuardConfig))
+	s.mux.Handle("PUT /api/game/bans/public-config", s.authorized("game.ban.create", true, s.handleUpdateSecurityGuardConfig))
 	s.mux.Handle("GET /api/game/bans/history", s.authorized("game.ban.view", false, s.handleListPlayerBanHistory))
 	s.mux.Handle("GET /api/game/bans/rate-limits", s.authorized("game.ban.view", false, s.handleListPasswordRateLimits))
 	s.mux.Handle("POST /api/game/bans/rate-limits/unlock", s.authorized("game.ban.remove", true, s.handleUnlockPasswordRateLimit))

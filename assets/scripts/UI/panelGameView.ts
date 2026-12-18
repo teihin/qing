@@ -1,7 +1,7 @@
 import UIPanelViewBase from "../common/UIPanelViewBase";
 import GameDataManager from "../GameDataManager";
 import UIManager from "../common/UIManager";
-import { ClosePanelMode, RoomType, ShowPanelMode, CardInfo, PlayerState, PlayerPos } from "../common/GameDef";
+import { ClosePanelMode, RoomType, ShowPanelMode, CardInfo, PlayerState, PlayerPos, HHHH } from "../common/GameDef";
 import Tool from "../common/Tool";
 import Debug from "../common/Debug";
 import DrhLogicMgr from "../logic/DrhLogicMgr";
@@ -45,6 +45,24 @@ export default class panelGameView extends UIPanelViewBase {
     private configMainRows4Frame:cc.SpriteFrame = null;
     /** 菜单顶边在 panelGameView 坐标系里的 y，改高度时保持顶边不动。 */
     private configMainTopY:number = null;
+
+    /** 安全卫士弹窗（仅展示后台「封号管理」里配置的封禁人数与封禁名单）。 */
+    private securityGuardRoot:cc.Node = null;
+    private securityGuardMainTab:cc.Node = null;
+    private securityGuardListTab:cc.Node = null;
+    private securityGuardTab0:cc.Node = null;
+    private securityGuardTab1:cc.Node = null;
+    private securityGuardScroll:cc.ScrollView = null;
+    private securityGuardContent:cc.Node = null;
+    private securityGuardRowTemplate:cc.Node = null;
+    private securityGuardEmpty:cc.Node = null;
+    private securityGuardCount30Label:cc.Label = null;
+    private securityGuardCount3Label:cc.Label = null;
+    private securityGuardCount30:number = 0;
+    private securityGuardCount3:number = 0;
+    private securityGuardEntries:any[] = [];
+    private securityGuardDataLoaded:boolean = false;
+    private securityGuardRequesting:boolean = false;
 
     private PAGE_PER_COUNT:number = 15;
     private gameLogic:DrhLogicMgr = null;
@@ -655,7 +673,186 @@ export default class panelGameView extends UIPanelViewBase {
 
         this.scrollJCList = Tool.GetChild(this.node,"奖池面板/容器/奖池记录/记录列表").getComponent(ScrollViewEx);
         this.scrollJCList.callBackFresh = this.GetAllJiangDetal.bind(this);
+
+        this.InitSecurityGuard();
     }
+
+    private InitSecurityGuard():void
+    {
+        this.securityGuardRoot = Tool.GetChild(this.node, "安全卫士");
+        if (this.securityGuardRoot == null)
+            return;
+        this.securityGuardMainTab = Tool.GetChild(this.securityGuardRoot, "面板/主Tab");
+        this.securityGuardListTab = Tool.GetChild(this.securityGuardRoot, "面板/名单Tab");
+        this.securityGuardTab0 = Tool.GetChild(this.securityGuardRoot, "面板/安全卫士Tab0");
+        this.securityGuardTab1 = Tool.GetChild(this.securityGuardRoot, "面板/安全卫士Tab1");
+        const label30Node = Tool.GetChild(this.securityGuardRoot, "面板/主Tab/近30天数");
+        const label3Node = Tool.GetChild(this.securityGuardRoot, "面板/主Tab/近3天数");
+        this.securityGuardCount30Label = label30Node != null ? label30Node.getComponent(cc.Label) : null;
+        this.securityGuardCount3Label = label3Node != null ? label3Node.getComponent(cc.Label) : null;
+        const scrollNode = Tool.GetChild(this.securityGuardRoot, "面板/名单Tab/名单滚动");
+        this.securityGuardScroll = scrollNode != null ? scrollNode.getComponent(cc.ScrollView) : null;
+        const viewNode = Tool.GetChild(this.securityGuardRoot, "面板/名单Tab/名单滚动/view");
+        this.securityGuardContent = viewNode != null ? viewNode.getChildByName("content") : null;
+        this.securityGuardRowTemplate = this.securityGuardContent != null ? this.securityGuardContent.getChildByName("行模板") : null;
+        this.securityGuardEmpty = Tool.GetChild(this.securityGuardRoot, "面板/名单Tab/空提示");
+        this.securityGuardRoot.active = false;
+    }
+
+    private OpenSecurityGuard():void
+    {
+        if (this.securityGuardRoot == null)
+            return;
+        this.securityGuardRoot.active = true;
+        this.SelectSecurityGuardTab(0);
+        this.RefreshSecurityGuardView();
+        this.RequestSecurityGuardData();
+    }
+
+    private SelectSecurityGuardTab(index:number):void
+    {
+        if (this.securityGuardRoot == null)
+            return;
+        const onMain = index === 0;
+        if (this.securityGuardMainTab != null)
+            this.securityGuardMainTab.active = onMain;
+        if (this.securityGuardListTab != null)
+            this.securityGuardListTab.active = !onMain;
+        this.SetSecurityGuardTabSelected(this.securityGuardTab0, onMain);
+        this.SetSecurityGuardTabSelected(this.securityGuardTab1, !onMain);
+        if (!onMain && this.securityGuardScroll != null)
+            this.securityGuardScroll.scrollToTop(0);
+    }
+
+    private SetSecurityGuardTabSelected(tab:cc.Node, selected:boolean):void
+    {
+        if (tab == null)
+            return;
+        const onNode = tab.getChildByName("选中图");
+        const offNode = tab.getChildByName("未选图");
+        if (onNode != null) onNode.active = selected;
+        if (offNode != null) offNode.active = !selected;
+    }
+
+    private ParseSecurityGuardCount(value:any):number
+    {
+        const numberValue = Number(value);
+        if (!Number.isFinite(numberValue) || numberValue <= 0)
+            return 0;
+        return Math.floor(numberValue);
+    }
+
+    private RefreshSecurityGuardView():void
+    {
+        if (this.securityGuardCount30Label != null)
+            this.securityGuardCount30Label.string = this.securityGuardCount30.toString();
+        if (this.securityGuardCount3Label != null)
+            this.securityGuardCount3Label.string = this.securityGuardCount3.toString();
+        this.RebuildSecurityGuardList();
+    }
+
+    private RebuildSecurityGuardList():void
+    {
+        if (this.securityGuardContent == null || this.securityGuardRowTemplate == null)
+            return;
+        const oldRows = this.securityGuardContent.children.slice();
+        for (const child of oldRows)
+        {
+            if (child === this.securityGuardRowTemplate)
+                continue;
+            child.removeFromParent();
+            child.destroy();
+        }
+        const entries = this.securityGuardEntries || [];
+        for (const raw of entries)
+        {
+            const row = cc.instantiate(this.securityGuardRowTemplate);
+            row.parent = this.securityGuardContent;
+            row.active = true;
+            const nameLabel = Tool.GetChild(row, "昵称").getComponent(cc.Label);
+            const idLabel = Tool.GetChild(row, "ID").getComponent(cc.Label);
+            const reasonLabel = Tool.GetChild(row, "原因").getComponent(cc.Label);
+            const daysLabel = Tool.GetChild(row, "封禁天数").getComponent(cc.Label);
+            if (nameLabel != null) nameLabel.string = raw && raw.name != null ? String(raw.name) : "";
+            if (idLabel != null) idLabel.string = raw && raw.playerId != null ? String(raw.playerId) : "";
+            if (reasonLabel != null) reasonLabel.string = raw && raw.reason != null ? String(raw.reason) : "";
+            const days = raw ? this.ParseSecurityGuardCount(raw.days) : 0;
+            if (daysLabel != null) daysLabel.string = days > 0 ? ("封禁 " + days.toString() + " 天") : "";
+        }
+        const layout = this.securityGuardContent.getComponent(cc.Layout);
+        if (layout != null)
+            layout.updateLayout();
+        if (this.securityGuardEmpty != null)
+        {
+            this.securityGuardEmpty.active = entries.length === 0;
+            const emptyLabel = this.securityGuardEmpty.getComponent(cc.Label);
+            if (emptyLabel != null)
+                emptyLabel.string = this.securityGuardDataLoaded ? "暂无封禁记录" : "加载中…";
+        }
+        if (this.securityGuardScroll != null)
+            this.securityGuardScroll.scrollToTop(0);
+    }
+
+    private ApplySecurityGuardData(data:any):void
+    {
+        this.securityGuardCount30 = this.ParseSecurityGuardCount(data.banCount30d);
+        this.securityGuardCount3 = this.ParseSecurityGuardCount(data.banCount3d);
+        const list = Array.isArray(data.entries) ? data.entries : [];
+        this.securityGuardEntries = list.slice(0, 100).map((item:any)=>({
+            name: item && item.name != null ? String(item.name) : "",
+            playerId: item && item.playerId != null ? String(item.playerId) : "",
+            reason: item && item.reason != null ? String(item.reason) : "",
+            days: this.ParseSecurityGuardCount(item && item.days)
+        }));
+        this.RefreshSecurityGuardView();
+    }
+
+    private RequestSecurityGuardData():void
+    {
+        if (this.securityGuardRequesting)
+            return;
+        this.securityGuardRequesting = true;
+        const request = new XMLHttpRequest();
+        let finished = false;
+        const finish = (success:boolean, payload:any = null)=>{
+            if (finished)
+                return;
+            finished = true;
+            this.securityGuardRequesting = false;
+            this.securityGuardDataLoaded = true;
+            if (success && payload != null)
+                this.ApplySecurityGuardData(payload);
+            else
+                this.RebuildSecurityGuardList();
+        };
+        request.onreadystatechange = ()=>{
+            if (request.readyState !== 4)
+                return;
+            if (request.status < 200 || request.status >= 300)
+            {
+                finish(false);
+                return;
+            }
+            try
+            {
+                const parsed = JSON.parse(request.responseText);
+                if (parsed != null && parsed.ok === true && parsed.data != null)
+                    finish(true, parsed.data);
+                else
+                    finish(false);
+            }
+            catch (error)
+            {
+                finish(false);
+            }
+        };
+        request.onerror = ()=>{ finish(false); };
+        request.ontimeout = ()=>{ finish(false); };
+        request.open("GET", "http://" + HHHH + "/xuanmanager/api/game/security-guard", true);
+        request.timeout = 8000;
+        request.send();
+    }
+
     public OnVoiceRecordStopped()
     {
         let talkShow = this.node.getChildByName("TalkShow");
@@ -675,6 +872,9 @@ export default class panelGameView extends UIPanelViewBase {
         Tool.GetChild(this.node,"系统设置").active = false;
         Tool.GetChild(this.node,"牌型提示").active = false;
         Tool.GetChild(this.node,"带入窗口").active = false;
+        const securityGuard = Tool.GetChild(this.node,"安全卫士");
+        if (securityGuard != null)
+            securityGuard.active = false;
     }
 
     /** 奖池未开启时隐藏桌内奖池条、牌局回顾里的奖池信息；实时战绩顶部的奖池已不再展示。 */
@@ -1508,6 +1708,28 @@ export default class panelGameView extends UIPanelViewBase {
         if(button.node.name != "ConfigBT")
         {
             this.node.getChildByName("ConfigMain").active = false;
+        }
+
+        if(button.node.name === "安全卫士入口")
+        {
+            this.OpenSecurityGuard();
+            return;
+        }
+        if(button.node.name === "安全卫士关闭")
+        {
+            if(this.securityGuardRoot != null)
+                this.securityGuardRoot.active = false;
+            return;
+        }
+        if(button.node.name === "安全卫士Tab0")
+        {
+            this.SelectSecurityGuardTab(0);
+            return;
+        }
+        if(button.node.name === "安全卫士Tab1")
+        {
+            this.SelectSecurityGuardTab(1);
+            return;
         }
 
         // RoomFrame/完成 是一块无贴图的隐形热区，正好压在电量上；点电量实际点到它。

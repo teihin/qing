@@ -3473,3 +3473,23 @@ input.totp-code-input:focus { border-color: #55bdb5; background: #fff; box-shado
 .automation-cards__round b { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
 .automation-cards__round b.is-plus { color: #0f766e; }
 .automation-cards__round b.is-minus { color: #b42318; }
+
+/* 封号管理 → 安全卫士公开展示配置 */
+.sg-config-panel { border-color: #dbe8e8; }
+.sg-config-form { display: grid; gap: 18px; padding: 22px 24px 24px; }
+.sg-config-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 240px)); gap: 16px; }
+.sg-config-field { display: grid; gap: 7px; color: #476269; font-size: 14px; font-weight: 800; }
+.sg-config-field input, .sg-config-row input, .sg-config-row select { height: 42px; min-width: 0; padding: 0 12px; border: 1px solid #d5e3e4; border-radius: 9px; outline: 0; color: #28474f; background: #fbfdfd; font-size: 14px; transition: .18s; }
+.sg-config-field input:focus, .sg-config-row input:focus, .sg-config-row select:focus { border-color: #65bcb5; background: #fff; box-shadow: 0 0 0 3px rgba(40,154,145,.09); }
+.sg-config-field input:disabled, .sg-config-row input:disabled, .sg-config-row select:disabled { opacity: .65; background: #f3f7f7; }
+.sg-config-list-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 4px; }
+.sg-config-list-head strong { display: block; color: #29474e; font-size: 15px; }
+.sg-config-list-head small { display: block; margin-top: 4px; color: #7b8f94; font-size: 12px; }
+.sg-config-empty { margin: 0; padding: 18px; border: 1px dashed #cfe0e0; border-radius: 12px; color: #7b8f94; background: #fbfdfd; font-size: 13px; text-align: center; }
+.sg-config-rows { display: grid; gap: 8px; overflow-x: auto; }
+.sg-config-row { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(150px, 1.1fr) minmax(140px, 1fr) 96px 72px; gap: 10px; align-items: center; min-width: 640px; }
+.sg-config-row--head { color: #647d83; font-size: 12px; font-weight: 800; }
+.sg-config-row .button { height: 42px; justify-content: center; padding: 0 12px; }
+@media (max-width: 720px) {
+  .sg-config-counts { grid-template-columns: 1fr; }
+}

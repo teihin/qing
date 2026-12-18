@@ -1,0 +1,82 @@
+{
+  "ids": {
+    "sg_panel_bg": {
+      "uuid": "2e385250-2e85-4fe8-be17-9ca383e9dc90",
+      "sf": "34388729-0d34-4b42-8380-bae19a12148d",
+      "w": 672,
+      "h": 786
+    },
+    "sg_tabs_bg": {
+      "uuid": "f37501dc-4e1b-4530-b2b4-77ecdd46deff",
+      "sf": "2df72631-501f-423e-a094-abc41612108d",
+      "w": 568,
+      "h": 82
+    },
+    "sg_tab0_on": {
+      "uuid": "542bcfc0-32a8-4fa2-ae2e-99a2f2f5defd",
+      "sf": "eacb2df4-fb61-4cca-8cf0-4f69f4dee786",
+      "w": 282,
+      "h": 70
+    },
+    "sg_tab0_off": {
+      "uuid": "83ee47d1-966c-4319-9652-7dd199bb7d00",
+      "sf": "8d5e55aa-a0b6-4bc4-a7ee-e59c2a12c5bf",
+      "w": 282,
+      "h": 70
+    },
+    "sg_tab1_on": {
+      "uuid": "00365eb4-4906-4916-9966-d0f33cbf730e",
+      "sf": "02e0ccaa-6a18-4be2-8ecb-9e47a58aa86f",
+      "w": 270,
+      "h": 70
+    },
+    "sg_tab1_off": {
+      "uuid": "cc7e9a05-cd24-4ec9-bbe9-9b435b1275aa",
+      "sf": "3ea48572-b6dd-4bcc-88ee-fe8e1e8b8b1e",
+      "w": 270,
+      "h": 70
+    },
+    "sg_close": {
+      "uuid": "f48d6331-7850-4cdf-8ac1-f5ed5e3a8e1a",
+      "sf": "313a0d05-36e9-4ec3-b0b1-d1ca5fb37bbb",
+      "w": 72,
+      "h": 72
+    },
+    "sg_main_static": {
+      "uuid": "158de03d-0f68-481c-880f-f5a659f5cf82",
+      "sf": "3ca3793f-4402-4cba-a9c5-30d18e4ae092",
+      "w": 624,
+      "h": 738
+    },
+    "sg_list_static": {
+      "uuid": "204c92ce-ca27-4f2d-a782-6fe8d05503dd",
+      "sf": "cdbb6fe6-f141-4bde-b4eb-5b8d4789a6a9",
+      "w": 624,
+      "h": 738
+    },
+    "sg_row_bg": {
+      "uuid": "eaa86f6d-1153-487d-ac92-8430b634f5b8",
+      "sf": "24c5afe4-9d66-4ecf-ad51-2a6b488c5910",
+      "w": 560,
+      "h": 80
+    },
+    "sg_avatar": {
+      "uuid": "7f4c1806-94eb-49dd-8640-78d1c312bf6d",
+      "sf": "60c6c474-02d0-4ee9-9a43-49633d7c3ae8",
+      "w": 56,
+      "h": 56
+    },
+    "sg_reason_pill": {
+      "uuid": "e75e7ce5-2859-4a67-89c9-09efcc4e5510",
+      "sf": "dad51e9d-9793-4f4f-b027-7ab7da0e49b8",
+      "w": 148,
+      "h": 34
+    },
+    "sg_entry_shield": {
+      "uuid": "81b93af1-7b52-4acf-af09-d8d1c47e2712",
+      "sf": "ee25460d-46ce-4741-bd65-7ec34a15955f",
+      "w": 104,
+      "h": 104
+    }
+  }
+}

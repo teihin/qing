@@ -4,6 +4,10 @@
 
 - 助手只改代码与功能（含配置、脚本、文档）并做只读检查/单测；Creator 构建、xcodebuild 编译、热更生成与上传、服务端部署由用户执行。
 
+## 2026-12-18 安全卫士 V10
+
+- 绿盾入口+双Tab弹窗已入 Prefab/Scene/脚本；后台封号管理可配人数与名单，后端与 `GET /api/game/security-guard` 已部署。见[交接](handoffs/2026-12-18-security-guard-v10.md)。
+
 更新时间：2026-12-17
 
 规则见 `AGENTS.md`；版本/UI 见[决策](DECISIONS.md)、[专题](topics/v7-ui.md)。未验证汇总见[剩余问题清单](handoffs/2026-10-28-open-issues-backlog.md)。
