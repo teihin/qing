@@ -2,11 +2,14 @@
 
 ## 2026-12-18 分工约定
 
-- 助手只改代码与功能（含配置、脚本、文档）并做只读检查/单测；Creator 构建、xcodebuild 编译、热更生成与上传、服务端部署由用户执行。
+- 助手只改代码/配置/脚本/文档并做只读检查与单测；Creator 构建、xcodebuild、热更、服务端部署由用户执行。
 
 ## 2026-12-18 安全卫士 V10
 
-- 绿盾入口+双Tab弹窗已入 Prefab/Scene/脚本；后台封号管理可配人数与名单，后端与 `GET /api/game/security-guard` 已部署。见[交接](handoffs/2026-12-18-security-guard-v10.md)。
+- 安全卫士已入 Prefab/Scene/脚本并部署后端与公开接口，见[交接](handoffs/2026-12-18-security-guard-v10.md)。
+
+## 2026-12-18 NG 标识统一
+- 界面 NG 标识统一为应用图标风格，见[交接](handoffs/2026-12-18-ng-brand-unified.md)。
 
 更新时间：2026-12-17
 
@@ -23,8 +26,7 @@
 - 弹窗、红利、上下分、钻石池、赠送/金币/钻石记录、兑换、战绩、设置已按 V10 落地，见[我的红利等](handoffs/2026-12-15-club-myhongli-v10.md)、[设置](handoffs/2026-12-16-settings-v10.md)、[密码页](handoffs/2026-12-16-pwd-v10.md)、[排行榜](handoffs/2026-12-16-rank-v10.md)。仅静态校验。
 
 ## 2026-12-15 安装图标换 NGPoker 品牌图标
-
-- 图标已铺进 `build-templates`/`build/jsb-link`，见[交接](handoffs/2026-12-15-club-myhongli-v10.md)。
+- 已铺进 `build-templates`/`build/jsb-link`，见[交接](handoffs/2026-12-15-club-myhongli-v10.md)。
 
 ## 2026-12-15 大厅房间列表人员显示
 

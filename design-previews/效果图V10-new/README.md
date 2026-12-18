@@ -313,3 +313,11 @@ V10 没有「我的成员」子页设计稿，本页按 `03-俱乐部` 的视觉
 - 产出（v4 覆盖）：`01-安全卫士-弹窗效果.png`（主 Tab，750×1624 实机合成）、`02-封禁名单-弹窗效果.png`（名单 Tab，5 行示例）、`03-盾牌图标-规格.png`（3D 祖母绿盾牌多尺寸与配色）、`04-实机落位-右下角盾牌.png`（麦克风上方落位）、`05-盾牌图标-透明底@2x.png`（512×512）；绿盾素材见 `_source/24-安全卫士/art/shield_green_raw.png`、`shield_green_nobg.png`、`shield_green_cut.png`（红盾 v2 素材保留）。
 - 生成脚本：`_source/24-安全卫士/build_security_v4.py`（真实牌桌截图 + PIL 2x 排版合成 + 生成的绿盾图）；v1–v3 脚本保留为历史。
 - 落地：正式切图见 `assets/V10/25-安全卫士/sg_*.png`（`_source/24-安全卫士/gen_security_assets.py` + `security_ids.json`）；`panelGameView.prefab` 与 `drh8.fire` 已通过 `patch_security_prefab.py`、`sync_scene_security.py` 写入入口与弹窗子树；后台配置见封号管理与 `GET /api/game/security-guard`。运行态/Creator 构建与部署待验证，详见 `docs/memory/handoffs/2026-12-18-security-guard-v10.md`。
+
+### 25-NG品牌统一：全界面 NG 标识统一为应用图标风格（2026-12-18，已实施到游戏）
+
+- 需求：登录界面、更新界面、大厅顶部/底部 BAR 等所有 NG Logo 位置统一为 Android / iOS 应用图标样式。
+- 视觉：以 `build-templates/.../AppIcon.appiconset/Icon-1024.png` 为母版，黑圆角底 + 红色 NG 徽标 + 白色 POKER 字体；大厅顶部也改为完整应用图标（放大为 92×92 显示），不再用「小 NG 图标 + 大 POKER 字」分离组合；注册/重置为黑圆角图标 + POKER + PRIVATE CLUB。
+- 产出：`01-NG品牌-应用图标风格统一.png`（全位置总览，1500×1080）、`02-登录界面-新标识效果.png`（登录界面落位示意）、`03-大厅顶部-新标识效果.png`（大厅顶部 92×92 落位）。
+- 落地：覆盖 `assets/V10/01-登录界面/login_logo.png`、`register_brand.png`，`assets/V10/02-大厅/lobby_brand.png`（184×184，meta 尺寸同步更新）、`lobby_nav_center.png`，`assets/V10/07-弹窗/settings/st_logo.png`（其余原尺寸/meta/UUID 不变）；`panelMain.prefab` 的 `大厅品牌` 节点放大为 92×92（左 30 / 上 30，Widget hc=-299、top=30）；`panelLogin.prefab` / `panelUpdate.prefab` 隐藏旧 POKER 字节点；`WebLoadingManager.ts` 内联图标同步替换。
+- 脚本：`_source/25-NG品牌统一/gen_ng_brand_assets.py`、`build_ng_brand_preview.py`。详见 `docs/memory/handoffs/2026-12-18-ng-brand-unified.md`。
