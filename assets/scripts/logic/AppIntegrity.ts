@@ -12,9 +12,14 @@
 declare const jsb: any;
 declare const cc: any;
 
-/** 官方 Android 发布证书 SHA-256，大写无冒号；与服务端签名白名单一致。 */
-export const ANDROID_OFFICIAL_SIGNATURE_SHA256 =
-    "3362FB284319A3D59681D9C54A230498BAF899B3D3236AD3E597B02AA046BCBE";
+/**
+ * 官方 Android 发布证书 SHA-256，大写无冒号；与服务端签名白名单保持一致。
+ * 换签名时必须新旧并存，否则旧包会被这里判成非官方包而停止热更。
+ */
+export const ANDROID_OFFICIAL_SIGNATURE_SHA256 = [
+    "3362FB284319A3D59681D9C54A230498BAF899B3D3236AD3E597B02AA046BCBE",
+    "BBAAA7F2BEB1B94297E0A5B4C7DFD3F83E8E6C1731CA5F10148CEF3B0DF0D196",
+];
 
 export const CLIENT_INTEGRITY_MESSAGE = "连接异常";
 

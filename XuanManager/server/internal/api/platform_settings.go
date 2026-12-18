@@ -126,6 +126,8 @@ type platformSecuritySettings struct {
 	AndroidMinTrust            int  `json:"androidMinTrust"`
 	// 原生构建密钥是否已配置（不在页面展示明文）。
 	ClientSecretsConfigured bool `json:"clientSecretsConfigured"`
+	// ClientSecrets 回显已配置的构建密钥明文，便于后台核对；仅拥有配置权限的账号可见。
+	ClientSecrets string `json:"clientSecrets"`
 	// 无证明平台（iOS/网页）的硬化配额：0 表示不额外收紧。
 	HardenedDeviceLimit       int `json:"hardenedDeviceLimit"`
 	HardenedDeviceWindowHours int `json:"hardenedDeviceWindowHours"`
@@ -418,6 +420,7 @@ func (s *Server) handleGetPlatformSecurity(w http.ResponseWriter, r *http.Reques
 		AndroidMinTrust:            s.androidMinTrust(r.Context()),
 		ClientSecretsConfigured:    s.clientSecretsConfigured(r.Context()),
 		ClientSecretCount:          len(s.clientSecretsList(r.Context())),
+		ClientSecrets:              clientSecretsToHex(s.clientSecretsList(r.Context())),
 		HotupdateBandwidthMB:       s.platformSettingInt(r.Context(), settingHotupdateBandwidthMB, defaultHotupdateBandwidthMB),
 		HotupdateBigFileKB:         s.platformSettingInt(r.Context(), settingHotupdateBigFileKB, defaultHotupdateBigFileKB),
 		HotupdateMaxGlobal:         s.platformSettingInt(r.Context(), settingHotupdateMaxGlobal, defaultHotupdateMaxGlobal),
@@ -939,6 +942,18 @@ func (s *Server) handleUpdatePlatformSecurity(w http.ResponseWriter, r *http.Req
 func (s *Server) clientSecretsList(ctx context.Context) [][]byte {
 	secrets, _ := s.registrationClientSecrets(ctx)
 	return secrets
+}
+
+// clientSecretsToHex 把构建密钥列表转成后台可读的十六进制串，方便核对。
+func clientSecretsToHex(secrets [][]byte) string {
+	if len(secrets) == 0 {
+		return ""
+	}
+	values := make([]string, 0, len(secrets))
+	for _, secret := range secrets {
+		values = append(values, hex.EncodeToString(secret))
+	}
+	return strings.Join(values, ",")
 }
 
 // normalizeClientSecrets 校验后台输入的构建密钥：64 位十六进制，逗号分隔，去重保序。

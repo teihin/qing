@@ -24,6 +24,7 @@ type SecuritySettings = {
   iosReceiptEnforce: boolean;
   androidPackageNames: string;
   androidSignatureSha256: string;
+  clientSecrets: string;
   androidRequireTrustedChain: boolean;
   androidMinTrust: number;
   clientSecretsConfigured: boolean;
@@ -74,6 +75,7 @@ export default function SecurityConfigurationPage({ can, notify }: {
     iosReceiptEnforce: false,
     androidPackageNames: "",
     androidSignatureSha256: "",
+    clientSecrets: "",
     androidRequireTrustedChain: true,
     androidMinTrust: 2,
     clientSecretsConfigured: false,
@@ -128,6 +130,7 @@ export default function SecurityConfigurationPage({ can, notify }: {
     setAttestRolloutInput(String(result.attestRollout));
     setAndroidPackageInput(result.androidPackageNames || "");
     setAndroidSignatureInput(result.androidSignatureSha256 || "");
+    setClientSecretsInput(result.clientSecrets || "");
     setAndroidRequireChain(result.androidRequireTrustedChain !== false);
     setAndroidMinTrust(typeof result.androidMinTrust === "number" ? result.androidMinTrust : 2);
     setHardenedDeviceInput(String(result.hardenedDeviceLimit ?? 0));
@@ -797,18 +800,39 @@ export default function SecurityConfigurationPage({ can, notify }: {
         </header>
 
         <label style={{ display: "grid", gap: 6, marginBottom: 12 }}>
-          <span>新增 / 覆盖密钥（64 位十六进制，多个用英文逗号分隔）</span>
-          <textarea
-            rows={2}
-            value={clientSecretsInput}
-            disabled={!can("configuration.security.update") || busy}
-            placeholder="留空表示不修改；已配置的密钥不会回显"
-            onChange={(event) => setClientSecretsInput(event.target.value)}
-            style={{ padding: "8px 10px", borderRadius: 10, border: "1px solid #cfe0e2", resize: "vertical" }}
-          />
-          <small style={{ color: "#70868c" }}>
-            保存后立即生效，不需要重启服务。输入框留空再保存不会删除已有密钥。
-          </small>
+            <span>构建密钥（64 位十六进制，多个用英文逗号分隔）</span>
+            <textarea
+              rows={3}
+              value={clientSecretsInput}
+              disabled={!can("configuration.security.update") || busy}
+              placeholder="留空表示不修改；保存后会显示已配置的全部密钥"
+              onChange={(event) => setClientSecretsInput(event.target.value)}
+              style={{ padding: "8px 10px", borderRadius: 10, border: "1px solid #cfe0e2", resize: "vertical", fontFamily: "monospace", fontSize: 12 }}
+            />
+            <small style={{ color: "#70868c" }}>
+              这里显示当前已配置的全部密钥（逗号分隔），修改后保存立即生效；保存空值不会删除已有密钥。
+            </small>
+            {draft.clientSecretCount > 0 ? (
+              <div style={{ display: "grid", gap: 6, marginTop: 4 }}>
+                <span style={{ fontSize: 12, color: "#70868c" }}>已配置 {draft.clientSecretCount} 把：</span>
+                {(draft.clientSecrets || "").split(",").filter((value) => value.trim() !== "").map((value, index) => (
+                  <code
+                    key={value}
+                    style={{
+                      display: "block",
+                      padding: "6px 8px",
+                      borderRadius: 8,
+                      background: "#f3f7f8",
+                      border: "1px solid #e2ebed",
+                      fontSize: 12,
+                      wordBreak: "break-all",
+                    }}
+                  >
+                    {index + 1}. {value.trim()}
+                  </code>
+                ))}
+              </div>
+            ) : null}
         </label>
 
         <div className="activity-step">

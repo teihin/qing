@@ -26,9 +26,16 @@ import java.util.List;
 public final class QingGuard {
     // TEMP TEST ONLY: 关闭官方签名门禁以便测试测试签名 APK 的 KBE 登录；测试后改回 false。
     private static final boolean OFFICIAL_SIGNATURE_GATE_DISABLED = false;
-    /** 官方发布证书（qing.keystore / alias qing）的 SHA-256，大写无冒号。 */
-    private static final String OFFICIAL_SIGNATURE_SHA256 =
-            "3362FB284319A3D59681D9C54A230498BAF899B3D3236AD3E597B02AA046BCBE";
+    /**
+     * 官方发布证书指纹（大写无冒号），支持多把：
+     *   1) qing.keystore / alias qing （RSA 1024，旧）
+     *   2) qing2.keystore / alias qing2 （RSA 2048，新）
+     * 更换签名时新旧都要保留，否则旧包会直接停在官方客户端校验，连热更都不检查。
+     */
+    private static final String[] OFFICIAL_SIGNATURE_SHA256 = {
+            "3362FB284319A3D59681D9C54A230498BAF899B3D3236AD3E597B02AA046BCBE",
+            "BBAAA7F2BEB1B94297E0A5B4C7DFD3F83E8E6C1731CA5F10148CEF3B0DF0D196"
+    };
     private static Context applicationContext;
 
     private QingGuard() {
@@ -45,8 +52,15 @@ public final class QingGuard {
     public static boolean isOfficialSignature() {
         if (OFFICIAL_SIGNATURE_GATE_DISABLED) { return true; }
         String actual = signatureSha256();
-        return actual != null && actual.length() == OFFICIAL_SIGNATURE_SHA256.length()
-                && actual.equalsIgnoreCase(OFFICIAL_SIGNATURE_SHA256);
+        if (actual == null || actual.isEmpty()) {
+            return false;
+        }
+        for (String allowed : OFFICIAL_SIGNATURE_SHA256) {
+            if (actual.equalsIgnoreCase(allowed)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** APK 签名证书的 SHA-256，大写无冒号十六进制；供 hello.sig 上报给服务端比对。 */

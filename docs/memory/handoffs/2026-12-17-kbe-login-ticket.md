@@ -601,3 +601,11 @@ iOS 上线使用企业签名 / TestFlight，拿不到 App Attest，无法从密�
 - 遗留：`mgr_registration_device.restricted` 只有写入没有读取，所以“受限”当前无任何实际约束（提现/大额赠送仍可用）。需把 restricted 接到资金接口。
 - 另：客户端 `BUILD_VERSION` 写死 `"8.0.0"`，日志里的 build 无法区分版本，需改成真实版本号。
 - 部署：二进制 `0a5f3e8d4bb8fbaa55c98568552bcbbc`，备份 `bin/xuanmanager.bak-b2-*`。
+
+## 换签名后热更停止：客户端硬编码旧证书指纹（2026-12-18 20:45）
+
+- 现象：用新证书 qing2 出包并安装后，安卓不再检查热更，logcat 停在 `加载updaste完成` / `进入BASE-onload`，没有 `开始检查更新`。
+- 根因：`QingGuard.java` 的 `OFFICIAL_SIGNATURE_SHA256` 写死旧证书 `3362FB28…6BCBE`，新包实际是 `BBAAA7F2…0D196` → `isOfficialSignature()` false → `isOfficialAndroidClient()` false → `panelUpdate.checkUpdate()` 在 `ensureOfficialClient()` 处直接 return。
+- 修复：`OFFICIAL_SIGNATURE_SHA256` 改为数组并遍历比对，保留新旧两把；`AppIntegrity.ts` 的同名常量同步改成数组。`build-templates` 与 `build/jsb-link` 两份 Java 都已改。
+- 教训：换签名时必须同时改三处白名单——服务端 `registration.android_signature_sha256`、`QingGuard.java`、`AppIntegrity.ts`，漏任何一处都会导致老包或新包异常。
+- 另：卸载重装会重建 AndroidKeyStore 密钥，`device_pub_hash` 变化会导致账号设备绑定冲突，换签前应先提供自助解绑。
