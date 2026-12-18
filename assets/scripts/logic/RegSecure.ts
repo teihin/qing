@@ -549,10 +549,11 @@ function loadAppStoreReceipt(): string {
         return "";
     }
     try {
+        // iOS 反射调用约定：方法名里用冒号表示参数，零参方法不能再传类型串；
+        // 之前多传了 "()NSString" 会被当成第一个实参，导致方法找不到、收据恒为空。
         const raw = (jsb.reflection.callStaticMethod as any)(
             "QingRegBridge",
-            "appStoreReceipt",
-            "()NSString");
+            "appStoreReceipt");
         return raw == null ? "" : String(raw);
     } catch (error) {
         return "";

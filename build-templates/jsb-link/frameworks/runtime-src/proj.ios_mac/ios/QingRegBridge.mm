@@ -100,6 +100,7 @@ static NSString *const QingRegKeyTag = @"com.fireball.qing.regdevice.se.v2";
 }
 
 
+
 + (NSString *)take:(char *)value {
     if (!value) return @"";
     NSString *text = [NSString stringWithUTF8String:value];

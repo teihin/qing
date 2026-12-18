@@ -160,6 +160,8 @@ export interface AutomationStrategyConfig {
   roomRetryMs: number;
   /** 是否允许进「等待中/准备中」的房间；默认 false —— 只进已经开局的房间。 */
   allowWaitingRoom: boolean;
+  /** 出牌决策方式：remote=外部出牌决策服务（默认）；local=本地 strategy/policy。 */
+  decisionMode?: "local" | "remote";
   // 出牌节奏
   actionDelayMinMs: number;
   actionDelayMaxMs: number;

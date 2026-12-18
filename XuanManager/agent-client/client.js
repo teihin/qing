@@ -98,6 +98,7 @@ const SDK_DIR = process.env.XUAN_KBE_DIR || path.join(__dirname, 'sdk');
 const strategy = require('./strategy');
 const policy = require('./policy');
 const pairTrap = require('./pair_trap');
+const remoteDecision = require('./remote_decision');
 
 function env(name, fallback) {
   const value = process.env[name];
@@ -138,6 +139,13 @@ const cfg = {
   maxRobotsPerRoom: Number(env('XUAN_MAX_ROBOTS_PER_ROOM', '5')) || 5,
   sitTimeoutMs: Number(env('XUAN_SIT_TIMEOUT_MS', '12000')),
   autoAction: env('XUAN_AUTO_ACTION', '1') !== '0',
+  // 出牌决策方式：remote=外部决策服务（默认，见 传销扯旋客户端出牌决策器-客户端接口文档）；
+  // local=保留原来的本地 strategy/policy 决策流程，策略配置可一键切换。
+  decisionMode: String(env('XUAN_DECISION_MODE', 'remote')).trim().toLowerCase() === 'local' ? 'local' : 'remote',
+  decisionUrl: String(env('XUAN_DECISION_URL', 'http://127.0.0.1:18092')).trim() || 'http://127.0.0.1:18092',
+  decisionTimeoutMs: Math.max(50, Number(env('XUAN_DECISION_TIMEOUT_MS', '500')) || 500),
+  decisionPolicyVersion: String(env('XUAN_DECISION_POLICY_VERSION', '')).trim(),
+  botId: String(env('XUAN_BOT_ID', '')).trim(),
   // 配牌 click（多人代打接口 §2.3）：0 不申请；1~8 软模式、11~18 严格、98/99 最大。
   pairClick: Number(env('XUAN_PAIR_CLICK', '0')) || 0,
   // 只进的底皮档位（后台投放时设置），空数组表示不限。
@@ -187,10 +195,19 @@ function applyStrategyOverrides(input) {
   if (Number.isFinite(Number(input.stayBuyinTimes)) && Number(input.stayBuyinTimes) >= 0) {
     cfg.stayBuyinTimes = Number(input.stayBuyinTimes);
   }
+  if (typeof input.decisionMode === 'string') {
+    const mode = input.decisionMode.trim().toLowerCase();
+    if (mode === 'local' || mode === 'remote') {
+      if (mode !== cfg.decisionMode) changed.push('出牌决策 ' + (mode === 'local' ? '本地' : '远程'));
+      cfg.decisionMode = mode;
+    }
+  }
   // 打牌阈值整份留着，取值时由 strategy.mergeTuning 兜默认值。
   cfg.strategy = input;
   return changed;
 }
+
+if (!cfg.botId) cfg.botId = 'bot-' + String(cfg.robotId || cfg.account || '0');
 
 // 设备码：整个 worker 集群共用同一个值，跟机器、节点、终端号、账号都无关。
 // 这样任何一台 worker 都能接手任何机器人（后台绑定值见 robotDeviceFleetID，改一处要同步）。
@@ -735,6 +752,7 @@ function applyConfig(input) {
     reinstateDelayMs: cfg.reinstateDelayMs, roomAvoidMs: cfg.roomAvoidMs,
     stayBuyinTimes: cfg.stayBuyinTimes,
     allowWaitingRoom: cfg.allowWaitingRoom,
+    decisionMode: cfg.decisionMode,
   };
   if (typeof input.gps === 'string' && input.gps.trim()) cfg.gps = input.gps.trim();
   if (typeof input.profitMode === 'string') cfg.profitMode = input.profitMode.trim();
@@ -780,6 +798,16 @@ function applyConfig(input) {
   if (previous.roomAvoidMs !== cfg.roomAvoidMs) tuning.push('房间避让 ' + Math.round(cfg.roomAvoidMs / 60000) + ' 分钟');
   if (previous.stayBuyinTimes !== cfg.stayBuyinTimes) tuning.push('原房连输 ' + cfg.stayBuyinTimes + ' 次');
   if (previous.allowWaitingRoom !== cfg.allowWaitingRoom) tuning.push('进等待房 ' + (cfg.allowWaitingRoom ? '允许' : '禁止'));
+  if (previous.decisionMode !== cfg.decisionMode) {
+    tuning.push('出牌决策 ' + (cfg.decisionMode === 'local' ? '本地' : '远程'));
+    // 切换后当前还在等的旧方式结果一律作废；若正处在自己的决策窗口，按新方式重新排一次。
+    cancelAction();
+    if (state.stage === 'room' && state.turnKey && state.actedTurnKey !== state.turnKey
+      && isDecisionState(state.stateText)) {
+      const roleForReschedule = String(state.role || '丢休敲大不不');
+      later(200, () => scheduleAction(roleForReschedule));
+    }
+  }
   if (tuning.length > 0) terminalLog('info', '策略参数更新：' + tuning.join('，'));
 
   // 配置改成「不进等待房的房」之后，如果人正坐在一个还没开局的房间里，当场退出去重找，
@@ -2992,7 +3020,7 @@ function onServerPlay(payload) {
   // 自己的「决策_倒计时_消息」= 轮到我操作（真实客户端收到它就会亮起操作区并开始倒计时）。
   // is_action 那条万一丢了/晚了，靠这条也能把动作排上。
   if (msg === '决策_倒计时_消息') {
-    state.lastDecisionAt = Date.now();
+    state.lastDecisionAt = Date.now(); state.stateReceivedMono = monoMs();
     state.pendingActionAt = Date.now();
     terminalLog('info', '收到我的决策倒计时（' + String(payload.countdown || '') + 's）：' + String(payload.state || ''));
     // 不覆盖 turnKey（is_action 那条已经设好），只负责把这一手的动作排上。
@@ -3165,7 +3193,7 @@ function onServerPlay(payload) {
     return;
   }
   const now = Date.now();
-  state.lastDecisionAt = now;
+  state.lastDecisionAt = now; state.stateReceivedMono = monoMs();
   if (now - state.lastTurnAt >= 2000) {
     state.lastTurnAt = now;
     emit('TurnStarted', {
@@ -3176,13 +3204,14 @@ function onServerPlay(payload) {
     }, { roomId: state.roomId, roundId: state.lastRoundId });
   }
   const isAction = String(payload.is_action || '') === 'True' || payload.is_action === true;
+  if (isAction) state.stateText = String(payload.state || state.stateText || '');
   // 扯牌（分牌）阶段：服务端用 is_chepai=True 或状态名带「扯牌/分牌」标记，
   // 这时该发 reqShow 把牌拆成小大/大大，不是看牌、也不是下注。
   const needsSplit = String(payload.is_chepai || '') === 'True'
     || String(payload.state || '').includes('扯牌')
     || String(payload.state || '').includes('分牌');
   if (isAction && needsSplit) {
-    state.lastDecisionAt = Date.now();
+    state.lastDecisionAt = Date.now(); state.stateReceivedMono = monoMs();
     state.pendingActionAt = Date.now();
     nextTurnSeq();
     state.turnKey = [String(state.roomRound), String(state.turnSeq), String(state.captureId), String(payload.state || ''), String(payload.counter ?? payload.count_times ?? ''), String(payload.player_number || ''), String(state.genScore), String(state.beicount), 'split'].join('|');
@@ -3191,9 +3220,13 @@ function onServerPlay(payload) {
       // 有 4 张就提交：真实客户端也是把 handCardEx 里 4 张原样发（暗牌位置就是 [0,0]），
       // 不能因为「还没翻牌」就拒发，否则分牌阶段会一直空转。
       if (account && state.hand.length >= 4) {
-        state.actedTurnKey = state.turnKey;
-        const ctx = strategyContext('扯牌');
-        submitAction(account, safeDecide(ctx), state.captureId, ctx.role);
+        if (isRemoteDecisionMode()) {
+          scheduleRemoteDecision('扯牌', false);
+        } else {
+          state.actedTurnKey = state.turnKey;
+          const ctx = strategyContext('扯牌');
+          submitAction(account, safeDecide(ctx), state.captureId, ctx.role);
+        }
       } else {
         // 四张里有两张可能还是 [0,0] 暗牌占位：先补一次看牌把牌翻开，再分。
         terminalLog('warn', '扯牌阶段手牌只有 ' + state.hand.length + ' 张（' + JSON.stringify(state.hand) + '），先补看牌');
@@ -3206,6 +3239,10 @@ function onServerPlay(payload) {
           }
           const acc = player();
           if (!acc) return;
+          if (isRemoteDecisionMode()) {
+            scheduleRemoteDecision('扯牌', false);
+            return;
+          }
           const ctx2 = strategyContext('扯牌');
           submitAction(acc, safeDecide(ctx2), state.captureId, ctx2.role);
         });
@@ -3224,7 +3261,7 @@ function onServerPlay(payload) {
   if (isAction && isKanPaiDecision) {
     // 「决策_看牌_状态」= 搓牌窗口。真实客户端点「看牌」发的是
     // reqGameCommand({"header":"玩家_搓牌_事件"})，不是 reqPass —— 照抄这一条。
-    state.lastDecisionAt = Date.now();
+    state.lastDecisionAt = Date.now(); state.stateReceivedMono = monoMs();
     state.pendingActionAt = Date.now();
     nextTurnSeq();
     state.turnKey = [String(state.roomRound), String(state.turnSeq), String(state.captureId), String(payload.state || ''), String(payload.count_times ?? ''), String(payload.player_number || ''), String(payload.role || ''), String(state.genScore), String(state.beicount)].join('|');
@@ -3233,6 +3270,10 @@ function onServerPlay(payload) {
     const handSize = Array.isArray(state.hand) ? state.hand.length : 0;
     if (handSize >= 4) {
       if (state.actedTurnKey !== state.turnKey) {
+        if (isRemoteDecisionMode()) {
+          scheduleRemoteDecision('扯牌', false);
+          return;
+        }
         state.actedTurnKey = state.turnKey;
         const splitKey = state.turnKey;
         // 真人要看牌、拖组合再点确认：分牌至少等 2 秒（2.0~3.5 秒随机），瞬间分太假。
@@ -3253,9 +3294,19 @@ function onServerPlay(payload) {
     if (state.actedTurnKey !== state.turnKey) {
       const account = player();
       const kanpaiKey = state.turnKey;
-      state.actedTurnKey = kanpaiKey;
       if (account) account.reqGameCommand('{"header":"玩家_搓牌_事件"}', '');
       terminalLog('info', '已发给服务器：看牌确认（reqGameCommand 玩家_搓牌_事件）');
+      if (isRemoteDecisionMode()) {
+        // 搓牌事件只是把牌翻开（界面操作，不是出牌决策）；随后按同一窗口请求远程决策。
+        later(400, () => {
+          if (state.stopping || state.paused) return;
+          if (state.turnKey !== kanpaiKey) return;
+          if (!player()) return;
+          scheduleRemoteDecision('丢休敲大不不', false);
+        });
+        return;
+      }
+      state.actedTurnKey = kanpaiKey;
       // 真实客户端搓完牌立刻弹出下注按钮，玩家马上就能点 —— 机器人不等新消息，
       // 直接按策略下一次注（看牌后可用的是 丢/跟/敲/大 这一组）。
       later(400, () => {
@@ -3282,13 +3333,13 @@ function onServerPlay(payload) {
   // 导致 3 秒兜底把强牌过掉。真正的「东家_决策_第N次」会紧接着到。
   if (isAction && (String(payload.state || '').includes('搓牌_决策')
     || String(payload.state || '').includes('搓牌_等待'))) {
-    state.lastDecisionAt = Date.now();
+    state.lastDecisionAt = Date.now(); state.stateReceivedMono = monoMs();
     return;
   }
   if (isAction) {
     // 轮到我 = 决策窗口从现在开始算；之前只在「决策_信息_消息」里记时间，
     // 第二圈（摸第三张牌后）服务端不一定再发那条消息，会把窗口判成已超时而不再出牌。
-    state.lastDecisionAt = Date.now();
+    state.lastDecisionAt = Date.now(); state.stateReceivedMono = monoMs();
     state.stateText = String(payload.state || state.stateText || '');
     // 兜底用：轮到我之后 3 秒还没出牌就强制过牌（见下面的定时器）。
     state.pendingActionAt = Date.now();
@@ -3310,11 +3361,12 @@ function cancelAction() {
     state.actionTimer = null;
   }
   state.actionTimerKey = '';
+  cancelRemotePending();
 }
 
 // ---- 策略与出牌 ----
 
-const ACTION_NAMES = { gen: '跟', da: '大', xiu: '休', qiao: '敲', diu: '丢', show: '扯牌', pass: '过' };
+const ACTION_NAMES = { gen: '跟', da: '大', xiu: '休', qiao: '敲', diu: '丢', show: '扯牌', roll: '滚', pass: '过' };
 
 function strategyOptions() {
   return { roomSetting: state.roomSetting, tuning: strategy.mergeTuning(cfg.strategy) };
@@ -3513,10 +3565,17 @@ function adjustAction(decision, role) {
   return { action, amount, reason: decision.reason || '' };
 }
 
-function submitAction(account, decision, capture, role) {
+function submitAction(account, decision, capture, role, skipAdjust) {
   state.pendingActionAt = 0;
   state.roundFirstActionDone = true;
-  const chosen = adjustAction(decision, role);
+  // 远程决策器返回的动作已经由服务端权威快照校验过（action/amount/showlist 均来自合法候选），
+  // 不再用本地 role 做二次改写；本地模式与兜底仍走 adjustAction。
+  const chosen = skipAdjust ? {
+    action: String(decision.action || 'pass'),
+    amount: Number(decision.amount) || 0,
+    cards: decision.cards,
+    reason: decision.reason || '',
+  } : adjustAction(decision, role);
   if (['diu', 'xiu', 'gen', 'qiao', 'da'].indexOf(chosen.action) >= 0) {
     if (chosen.action === 'da' && Number(chosen.amount) > 0) {
       state.myBet = Math.max(state.myBet || 0, Math.trunc(Number(chosen.amount)));
@@ -3574,12 +3633,18 @@ function submitAction(account, decision, capture, role) {
         sentMethod = 'reqRaise'; sentArg = '-1';
         account.reqRaise('-1', cap);
         break;
+      case 'roll':
+        // 文档 5.4：roll -> reqRaise param=-6
+        sentMethod = 'reqRaise'; sentArg = '-6';
+        account.reqRaise('-6', cap);
+        break;
       case 'da': {
         // 小额房（0.1/0.3、0.2/0.5）真实客户端会把「注」×10 再发，
         // 见 DrhPlayerLogic.CheckReturn2Big；不换算会被服务端当成过小的加注直接丢掉。
+        // 远程决策的 amount 来自服务端快照 raise_candidates，已是命令单位，不再换算。
         let amount = Math.trunc(chosen.amount);
         const setting = String(state.roomSetting || '');
-        if (setting.includes('0.1/0.3') || setting.includes('0.2/0.5')) amount *= 10;
+        if (!skipAdjust && (setting.includes('0.1/0.3') || setting.includes('0.2/0.5'))) amount *= 10;
         sentMethod = 'reqRaise'; sentArg = String(amount);
         account.reqRaise(String(amount), cap);
         break;
@@ -3726,6 +3791,213 @@ function humanTurnDelay(tuning, role) {
   return Math.max(400, Math.min(delay, 4200));
 }
 
+// ---- 外部决策器（locator.v1）接入 ----
+// 文档：服务器文档整理/传销扯旋客户端出牌决策器-客户端接口文档.md
+// 远程模式只上报 locator；完整局面由决策服务从游戏服只读快照取。本地模式/兜底仍走原 strategy+policy。
+const remoteRttSamples = [];
+let remotePending = null;
+
+function monoMs() {
+  try {
+    if (process && process.hrtime && typeof process.hrtime.bigint === 'function') {
+      return Number(process.hrtime.bigint()) / 1e6;
+    }
+  } catch (error) { /* fallthrough */ }
+  return Date.now();
+}
+
+function isRemoteDecisionMode() {
+  return cfg.decisionMode !== 'local';
+}
+
+function remoteP99RttMs() {
+  if (!remoteRttSamples.length) return 60;
+  const arr = remoteRttSamples.slice().sort((a, b) => a - b);
+  const idx = Math.min(arr.length - 1, Math.max(0, Math.ceil(arr.length * 0.99) - 1));
+  return arr[idx];
+}
+
+function cancelRemotePending() {
+  if (!remotePending) return;
+  remotePending.cancelled = true;
+  if (remotePending.timer) clearTimeout(remotePending.timer);
+  remotePending = null;
+}
+
+function remoteDecisionToLocal(decision) {
+  const action = String(decision && decision.action || '');
+  if (action === 'fold') return { action: 'diu', amount: null, reason: '远程决策 fold' };
+  if (action === 'rest') return { action: 'xiu', amount: null, reason: '远程决策 rest' };
+  if (action === 'call') return { action: 'gen', amount: null, reason: '远程决策 call' };
+  if (action === 'knock') return { action: 'qiao', amount: null, reason: '远程决策 knock' };
+  if (action === 'roll') return { action: 'roll', amount: null, reason: '远程决策 roll' };
+  if (action === 'raise') return { action: 'da', amount: Number(decision.amount), reason: '远程决策 raise ' + Number(decision.amount) };
+  if (action === 'show') return { action: 'show', cards: decision.showlist, reason: '远程决策 show' };
+  return null;
+}
+
+// 远程不可用/超时/非法响应/版本不符/倒计时不足时的本地合法兜底：沿用现有本地决策流程（自带 role 合法性校验）。
+function localFallbackDecision(account, role, capture, turnKey, reason) {
+  if (state.actedTurnKey === turnKey) return;
+  state.actedTurnKey = turnKey;
+  const fallbackRole = String(role || '丢休敲大不不');
+  try {
+    const ctx = strategyContext(fallbackRole);
+    const decision = safeDecide(ctx);
+    terminalLog('warn', '远程决策兜底(' + reason + ')，改用本地决策：' + (ACTION_NAMES[decision.action] || decision.action || '-'));
+    submitAction(account, decision, capture, ctx.role);
+  } catch (error) {
+    terminalLog('warn', '远程决策兜底异常(' + reason + ' / ' + (error && error.message) + ')，过牌');
+    try { submitAction(account, { action: 'diu', reason: '本地合法兜底过牌' }, capture, fallbackRole); } catch (e2) { /* ignore */ }
+  }
+}
+
+function scheduleRemoteDecision(role, retry) {
+  if (!cfg.autoAction || state.paused || state.stopping) return;
+  const turnKey = state.turnKey;
+  if (!turnKey) return;
+  if (state.actedTurnKey === turnKey) {
+    log('debug', '这个决策窗口已经出过牌（' + turnKey + '），跳过');
+    return;
+  }
+  if (remotePending && remotePending.turnKey === turnKey) return;
+  const account = player();
+  if (!account) return;
+  const roomId = Number(state.roomId) || 0;
+  const playerId = String(state.guuid || '');
+  const roundId = Number(state.roomRound) || 0;
+  const expectedState = String(state.stateText || '');
+  if (!roomId || !playerId || !roundId || !expectedState) {
+    localFallbackDecision(account, role, state.captureId, turnKey, 'locator_missing');
+    return;
+  }
+  // 新回合/新窗口：作废旧的远程等待或响应
+  cancelRemotePending();
+  const receivedMono = Number(state.stateReceivedMono) || monoMs();
+  const requestId = remoteDecision.newRequestId(cfg.botId, roomId, roundId, expectedState);
+  const pending = {
+    turnKey, requestId, role: String(role || ''), cancelled: false, timer: null,
+    capture: state.captureId, roomId, roundId, playerId, expectedState, receivedMono,
+  };
+  remotePending = pending;
+  const startedMono = monoMs();
+  terminalLog('debug', '远程决策请求 ' + requestId + ' room=' + roomId + ' round=' + roundId
+    + ' player=' + playerId + ' state=' + expectedState);
+  remoteDecision.decideRemote({
+    baseUrl: cfg.decisionUrl,
+    timeoutMs: cfg.decisionTimeoutMs,
+    requestId,
+    botId: cfg.botId,
+    roomId,
+    playerId,
+    expectedState,
+    expectedRoundId: roundId,
+    policyVersionExpected: cfg.decisionPolicyVersion,
+  }).then((result) => {
+    remoteRttSamples.push(Math.max(0, monoMs() - startedMono));
+    if (remoteRttSamples.length > 50) remoteRttSamples.shift();
+    if (pending.cancelled || remotePending !== pending) return;
+    if (!result.ok) {
+      const code = String(result.code || 'failed');
+      // 409 snapshot_stale/not_your_turn（及响应上下文不再匹配）：丢弃结果，等待新状态，不补发动作
+      if (code === 'snapshot_stale' || code === 'not_your_turn' || code === 'context_mismatch') {
+        pending.cancelled = true;
+        remotePending = null;
+        state.actedTurnKey = turnKey;
+        state.pendingActionAt = 0;
+        terminalLog('info', '远程决策丢弃(' + code + ')，等待新状态 request=' + requestId);
+        return;
+      }
+      remotePending = null;
+      const why = code + (result.httpStatus ? '/' + result.httpStatus : '');
+      terminalLog('warn', '远程决策失败(' + why + ') request=' + requestId + (result.message ? ' ' + result.message : ''));
+      localFallbackDecision(account, role, pending.capture, turnKey, why);
+      return;
+    }
+    const decision = result.decision;
+    const stillCurrent = () => !pending.cancelled && remotePending === pending
+      && state.turnKey === turnKey && state.stage === 'room' && !state.paused && !state.stopping
+      && Number(state.roomId) === roomId && Number(state.roomRound) === roundId
+      && String(state.guuid || '') === playerId && String(state.stateText || '') === expectedState
+      && state.actedTurnKey !== turnKey;
+    if (!stillCurrent()) {
+      pending.cancelled = true;
+      remotePending = null;
+      terminalLog('info', '远程决策结果已过期，丢弃 request=' + requestId);
+      return;
+    }
+    const tuning = strategyOptions().tuning;
+    const windowMs = Math.max(1000, Number(tuning.decideTimeoutMs) || 6000);
+    const reserveMs = Math.max(800, 2 * remoteP99RttMs()) + 100;
+    const elapsed = monoMs() - receivedMono;
+    const available = windowMs - elapsed - reserveMs;
+    const target = Math.max(0, Number(decision.target_delay_ms) || 0);
+    const wait = Math.min(Math.max(0, target - elapsed), Math.max(0, available));
+    if (available <= 0) {
+      pending.cancelled = true;
+      remotePending = null;
+      terminalLog('warn', '远程决策倒计时不足，改本地兜底 request=' + requestId);
+      localFallbackDecision(account, role, pending.capture, turnKey, 'countdown_low');
+      return;
+    }
+    terminalLog('debug', '远程决策返回 request=' + requestId + ' action=' + decision.action
+      + (decision.action === 'raise' ? ' amount=' + decision.amount : '')
+      + ' policy=' + decision.policy_version + ' turn=' + decision.turn_id
+      + ' snapshot=' + decision.snapshot_version + ' service_latency=' + decision.service_latency_ms
+      + ' target_delay=' + target + ' wait=' + Math.round(wait));
+    const doSend = () => {
+      pending.timer = null;
+      if (pending.cancelled || remotePending !== pending) return;
+      if (!stillCurrent()) {
+        pending.cancelled = true;
+        remotePending = null;
+        terminalLog('info', '远程决策等待期间状态已变化，丢弃 request=' + requestId);
+        return;
+      }
+      const elapsedNow = monoMs() - receivedMono;
+      const reserveNow = Math.max(800, 2 * remoteP99RttMs()) + 100;
+      if (windowMs - elapsedNow - reserveNow <= 0) {
+        pending.cancelled = true;
+        remotePending = null;
+        terminalLog('warn', '远程决策发送前倒计时不足，改本地兜底 request=' + requestId);
+        localFallbackDecision(account, role, pending.capture, turnKey, 'countdown_low');
+        return;
+      }
+      const dedupeKey = String(decision.turn_id) + '|' + String(decision.snapshot_version);
+      if (state.remoteLastActedKey === dedupeKey) {
+        pending.cancelled = true;
+        remotePending = null;
+        log('debug', '远程决策同一 turn/snapshot 已处理过，跳过');
+        return;
+      }
+      const converted = remoteDecisionToLocal(decision);
+      if (!converted) {
+        remotePending = null;
+        localFallbackDecision(account, role, pending.capture, turnKey, 'invalid_action');
+        return;
+      }
+      state.remoteLastActedKey = dedupeKey;
+      pending.cancelled = true;
+      remotePending = null;
+      state.actedTurnKey = turnKey;
+      terminalLog('info', '远程决策：' + decision.action + (decision.action === 'raise' ? ' ' + decision.amount : '')
+        + '（policy ' + decision.policy_version + '，latency ' + decision.service_latency_ms
+        + 'ms，target ' + target + 'ms，wait ' + Math.round(elapsedNow) + '/' + Math.round(wait) + 'ms，request=' + requestId + '）');
+      submitAction(account, converted, pending.capture, role, true);
+    };
+    if (wait <= 0) {
+      doSend();
+      return;
+    }
+    pending.timer = setTimeout(doSend, Math.max(1, Math.round(wait)));
+  }).catch((error) => {
+    if (pending.cancelled || remotePending !== pending) return;
+    remotePending = null;
+    terminalLog('warn', '远程决策异常(' + (error && error.message) + ')，改本地兜底');
+    localFallbackDecision(account, role, pending.capture, turnKey, 'exception');
+  });
+}
+
 function scheduleAction(role, retry) {
   if (!cfg.autoAction || state.paused || state.stopping) return;
   if (!retry) state.handWaitTries = 0;
@@ -3755,6 +4027,12 @@ function scheduleAction(role, retry) {
       }, 800);
       return;
     }
+  }
+  // 远程决策模式：locator 立即请求外部决策器，由服务端 target_delay_ms 控节奏；
+  // 本地模式继续走下面原有的延迟+本地策略流程（可一键切回）。
+  if (isRemoteDecisionMode()) {
+    scheduleRemoteDecision(role, retry);
+    return;
   }
   const capture = state.captureId;
   // 出牌延迟与决策超时都来自策略，默认 1200–2500ms、6 秒不决策放弃本轮。

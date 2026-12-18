@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -129,12 +130,12 @@ func (s *Server) registrationPowDifficulty(ctx context.Context, platform string)
 // iOS / Web 不在此策略内（后台 attest_platforms 默认仅 android）。
 func (s *Server) applySessionAttestation(ctx context.Context, session *regsecure.ServerSession, deviceKey, action string) (bool, string, string) {
 	// 强制认证打开时，iOS 的所有安全通道（取票、改密、客服票据）都要先过收据。
-	if session != nil && strings.EqualFold(strings.TrimSpace(session.Platform()), "ios") && s.iosReceiptEnforced(ctx) {
+	if session != nil && strings.EqualFold(strings.TrimSpace(session.Platform()), "ios") && s.iosReceiptEnforcedForLogin(ctx) {
 		trust, err := s.verifyIOSRegistrationProof(ctx, deviceKey, session.Attestation(), session.Challenge())
 		if err != nil {
 			if s.logger != nil {
 				s.logger.Warn("ios receipt enforced rejection", "action", action,
-					"device", shortHash(deviceKey), "error", err)
+					"device", shortHash(deviceKey), "att_len", len(strings.TrimSpace(session.Attestation())), "error", err)
 			}
 			return false, codeClientEnvironmentRejected, "当前设备环境异常，请使用官方客户端后重试"
 		}
@@ -285,13 +286,16 @@ func (s *Server) androidStoredCredentials(ctx context.Context) (string, string) 
 // androidVerifier 按当前包名/签名摘要缓存校验器；后台改完下一次请求自动重建。
 func (s *Server) androidVerifier(ctx context.Context) *regattest.AndroidVerifier {
 	packages, signatures := s.androidAttestCredentials(ctx)
-	key := packages + "|" + signatures
+	requireTrustedChain := !strings.EqualFold(strings.TrimSpace(s.platformSetting(ctx, settingAndroidRequireTrustedChain)), "false")
+	minTrust := s.androidMinTrust(ctx)
+	// 策略也纳入缓存键：后台改完立刻重建校验器。
+	key := packages + "|" + signatures + "|" + strconv.FormatBool(requireTrustedChain) + "|" + strconv.Itoa(minTrust)
 	s.androidAttestMu.Lock()
 	defer s.androidAttestMu.Unlock()
 	if key == s.androidAttestKey {
 		return s.androidAttest
 	}
-	verifier, err := regattest.NewAndroidVerifier(packages, signatures)
+	verifier, err := regattest.NewAndroidVerifierWithPolicy(packages, signatures, requireTrustedChain, minTrust)
 	if err != nil {
 		s.androidAttest = nil
 		s.androidAttestKey = key
@@ -441,11 +445,16 @@ type iosProofPayload struct {
 // 由上层按当前 harden 策略处理，保证“不行就退回现在”。
 func (s *Server) verifyIOSRegistrationProof(ctx context.Context, deviceKey, attest, challenge string) (int, error) {
 	var payload iosProofPayload
+	if strings.TrimSpace(attest) == "" {
+		// 客户端根本没上报证明（旧包 / 伪造端）：属于“缺少证明”，不是“校验器没配”。
+		return 0, errAttestationRequired
+	}
 	if err := json.Unmarshal([]byte(strings.TrimSpace(attest)), &payload); err != nil {
-		return 0, errAttestationUnsupported
+		return 0, errAttestationRequired
 	}
 	if strings.TrimSpace(payload.Receipt) == "" {
-		return 0, errAttestationUnsupported
+		// 客户端没带收据（旧包 / 非商店安装 / 伪造端）：这是“缺少证明”，不是“校验器没配”。
+		return 0, errAttestationRequired
 	}
 	verifier := s.iosReceiptVerifier(ctx)
 	if verifier == nil {
@@ -508,6 +517,22 @@ func normalizeIOSReceiptBundles(raw string) (string, error) {
 
 // iosReceiptEnforced 判断是否开启「iOS 收据强制认证」：开启后收据缺失/不匹配一律拒绝，
 // 关闭时保持「验不过就按现状放行」。开关在后台注册防护页，改完立即生效。
+// iosReceiptEnforcedForLogin 是登录类通道（取票/改密/客服票据）的独立开关。
+// 注册与登录分开控制：旧 TestFlight 包拿不到收据时，只影响注册，不会把登录一起锁死。
+func (s *Server) iosReceiptEnforcedForLogin(ctx context.Context) bool {
+	return strings.EqualFold(strings.TrimSpace(s.platformSetting(ctx, settingRegistrationIOSReceiptEnforceLogin)), "true")
+}
+
 func (s *Server) iosReceiptEnforced(ctx context.Context) bool {
 	return strings.EqualFold(strings.TrimSpace(s.platformSetting(ctx, settingRegistrationIOSReceiptEnforce)), "true")
+}
+
+// androidMinTrust 读取安卓证明的最低信任等级：1=软件 2=TEE 3=StrongBox，默认 2。
+// 值为 1 表示接受 AOSP 软件证明链（国产 ROM 常见），安全性明显下降，需在后台显式开启。
+func (s *Server) androidMinTrust(ctx context.Context) int {
+	value := s.platformSettingInt(ctx, settingAndroidMinTrust, 2)
+	if value < 1 || value > 3 {
+		return 2
+	}
+	return value
 }

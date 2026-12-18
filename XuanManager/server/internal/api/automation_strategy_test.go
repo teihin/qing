@@ -48,3 +48,29 @@ func TestApplyStrategyConfigIgnoresEmpty(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateAutomationStrategyDecisionMode(t *testing.T) {
+	for _, mode := range []string{"", "remote", "local"} {
+		cfg := automationStrategyConfig{DecisionMode: mode}
+		if msg := validateAutomationStrategyConfig(&cfg); msg != "" {
+			t.Fatalf("decisionMode %q should be accepted, got %q", mode, msg)
+		}
+	}
+	cfg := automationStrategyConfig{DecisionMode: " REMOTE "}
+	if msg := validateAutomationStrategyConfig(&cfg); msg != "" || cfg.DecisionMode != "remote" {
+		t.Fatalf("decisionMode should normalize to remote, got %q / %q", cfg.DecisionMode, msg)
+	}
+	if msg := validateAutomationStrategyConfig(&automationStrategyConfig{DecisionMode: "gone"}); msg == "" {
+		t.Fatal("invalid decisionMode should be rejected")
+	}
+}
+
+func TestRobotStrategyOverrideDecisionMode(t *testing.T) {
+	out, msg := normalizeRobotStrategyOverride([]byte(`{"decisionMode":"local","weakBetMinFen":7}`))
+	if msg != "" || out == "" {
+		t.Fatalf("decisionMode override should pass: %q", msg)
+	}
+	if _, msg := normalizeRobotStrategyOverride([]byte(`{"decisionMode":"other"}`)); msg == "" {
+		t.Fatal("invalid decisionMode override should be rejected")
+	}
+}

@@ -24,6 +24,8 @@ type SecuritySettings = {
   iosReceiptEnforce: boolean;
   androidPackageNames: string;
   androidSignatureSha256: string;
+  androidRequireTrustedChain: boolean;
+  androidMinTrust: number;
   clientSecretsConfigured: boolean;
   clientSecretCount: number;
   hotupdateBandwidthMb: number;
@@ -72,6 +74,8 @@ export default function SecurityConfigurationPage({ can, notify }: {
     iosReceiptEnforce: false,
     androidPackageNames: "",
     androidSignatureSha256: "",
+    androidRequireTrustedChain: true,
+    androidMinTrust: 2,
     clientSecretsConfigured: false,
     clientSecretCount: 0,
     hotupdateBandwidthMb: 4,
@@ -95,6 +99,8 @@ export default function SecurityConfigurationPage({ can, notify }: {
   const [attestRolloutInput, setAttestRolloutInput] = useState("100");
   const [androidPackageInput, setAndroidPackageInput] = useState("");
   const [androidSignatureInput, setAndroidSignatureInput] = useState("");
+  const [androidRequireChain, setAndroidRequireChain] = useState(true);
+  const [androidMinTrust, setAndroidMinTrust] = useState(2);
   const [hardenedDeviceInput, setHardenedDeviceInput] = useState("0");
   const [hardenedWindowInput, setHardenedWindowInput] = useState("24");
   const [hardenedFpInput, setHardenedFpInput] = useState("0");
@@ -122,6 +128,8 @@ export default function SecurityConfigurationPage({ can, notify }: {
     setAttestRolloutInput(String(result.attestRollout));
     setAndroidPackageInput(result.androidPackageNames || "");
     setAndroidSignatureInput(result.androidSignatureSha256 || "");
+    setAndroidRequireChain(result.androidRequireTrustedChain !== false);
+    setAndroidMinTrust(typeof result.androidMinTrust === "number" ? result.androidMinTrust : 2);
     setHardenedDeviceInput(String(result.hardenedDeviceLimit ?? 0));
     setHardenedWindowInput(String(result.hardenedDeviceWindowHours ?? 24));
     setHardenedFpInput(String(result.hardenedFingerprintLimit ?? 0));
@@ -196,6 +204,8 @@ export default function SecurityConfigurationPage({ can, notify }: {
     String(original.attestRollout) !== attestRolloutInput.trim() ||
     original.androidPackageNames !== androidPackageInput.trim() ||
     original.androidSignatureSha256 !== androidSignatureInput.trim() ||
+    original.androidRequireTrustedChain !== androidRequireChain ||
+    original.androidMinTrust !== androidMinTrust ||
     String(original.hardenedDeviceLimit) !== hardenedDeviceInput.trim() ||
     String(original.hardenedDeviceWindowHours) !== hardenedWindowInput.trim() ||
     String(original.hardenedFingerprintLimit) !== hardenedFpInput.trim()
@@ -287,6 +297,8 @@ export default function SecurityConfigurationPage({ can, notify }: {
           attestRollout: parsedAttestRollout,
           androidPackageNames: androidPackageInput.trim(),
           androidSignatureSha256: androidSignatureInput.trim(),
+          androidRequireTrustedChain: androidRequireChain,
+          androidMinTrust,
           hardenedDeviceLimit: parsedHardenedDevice,
           hardenedDeviceWindowHours: parsedHardenedWindow,
           hardenedFingerprintLimit: parsedHardenedFp,
@@ -578,6 +590,51 @@ export default function SecurityConfigurationPage({ can, notify }: {
           <small style={{ color: "#70868c" }}>
             换包名或换签名证书时在这里追加；保存后立即生效。旧值可以保留一个版本周期，确认新包稳定后再删。
           </small>
+        </div>
+
+        <div className="activity-step" style={{ marginTop: 4 }}>
+          <header>
+            <span>i</span>
+            <div>
+              <h3>安卓证明策略（兼容国产机型）</h3>
+              <p>
+                国产 ROM 多数拿不到 Google 签发的硬件证明，只能给出 AOSP 软件证明链（其中间证书已于 2026-01 过期）。
+                保持默认时这些机型会一直提示「环境异常」；把下面两项放开即可让它们登录，但软件证明可被伪造，安全性明显下降。
+              </p>
+            </div>
+          </header>
+          <label className="switch-row">
+            <div>
+              <strong>要求证书链落在 Google 硬件根</strong>
+              <small>关闭后才能接受国产 ROM 的软件证明链；开启时只认 Google 认证机型的 TEE 链。</small>
+            </div>
+            <input
+              type="checkbox"
+              checked={androidRequireChain}
+              disabled={!can("configuration.security.update") || busy}
+              onChange={(event) => setAndroidRequireChain(event.target.checked)}
+            />
+          </label>
+          <label className="field" style={{ marginTop: 12 }}>
+            <span className="field__label">最低信任等级</span>
+            <select
+              value={androidMinTrust}
+              disabled={!can("configuration.security.update") || busy}
+              onChange={(event) => setAndroidMinTrust(Number(event.target.value))}
+            >
+              <option value={1}>1 · 接受软件证明（国产机型可登录，可被伪造）</option>
+              <option value={2}>2 · 只接受 TEE 硬件证明（默认）</option>
+              <option value={3}>3 · 只接受 StrongBox</option>
+            </select>
+            <small className="field__hint">
+              想让多数国产机型能登录：选 1，并关闭上面的「要求证书链落在 Google 硬件根」。
+            </small>
+          </label>
+          {(!androidRequireChain || androidMinTrust === 1) ? (
+            <p className="field__hint is-error" style={{ marginTop: 10 }}>
+              当前为宽松模式：软件证明可被模拟器和改机工具伪造。建议把这类账号标记受限，禁止提现与大额赠送。
+            </p>
+          ) : null}
         </div>
 
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "center" }}>
@@ -889,6 +946,8 @@ export default function SecurityConfigurationPage({ can, notify }: {
             setAttestRolloutInput(String(original.attestRollout));
             setAndroidPackageInput(original.androidPackageNames || "");
             setAndroidSignatureInput(original.androidSignatureSha256 || "");
+            setAndroidRequireChain(original.androidRequireTrustedChain !== false);
+            setAndroidMinTrust(typeof original.androidMinTrust === "number" ? original.androidMinTrust : 2);
             setHardenedDeviceInput(String(original.hardenedDeviceLimit ?? 0));
             setHardenedWindowInput(String(original.hardenedDeviceWindowHours ?? 24));
             setHardenedFpInput(String(original.hardenedFingerprintLimit ?? 0));

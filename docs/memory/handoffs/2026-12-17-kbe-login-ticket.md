@@ -502,3 +502,87 @@ iOS 上线使用企业签名 / TestFlight，拿不到 App Attest，无法从密�
 - 产物：`build/jsb-link/.../build/Release-iphoneos/8L-mobile.app`（210MB），打包为 `dist-ios/qing-unsigned-1.0.0.ipa`（168MB，arm64，bundle id com.fireball.qing，1.0.0/1.0，内置资源 8.0.54，无签名无 entitlements）。
 - 已校验：二进制含 appStoreReceipt 符号；JS bundle 内含 `QingRegBridge appStoreReceipt ()NSString` 调用与 `{platform:"ios",receipt:...}` 上报逻辑。
 - 注意：服务端当前 `ios_receipt_enforce=true`，未上报收据的旧 iOS 包会被拒；这份新包带收据上报。
+
+## 修复：iOS 收据开关把登录也拦了（2026-12-18 10:45）
+
+- 现象：账号 tt000001 用 iOS 登录返回 1006 ENV_REJECTED，日志 `ios receipt enforced rejection action=login_ticket error="verifier not configured"`。
+- 与 DeviceCheck 无关：DeviceCheck 从未实现，早已从代码删除。客户端传的是 auth.attest 里的 App Store 收据。
+- 两个叠加原因：1) 线上跑的是 01:05 的旧二进制，读的是后来被改名的 `registration.ios_app_ids`（已删除）→ 收据校验器构建失败；2) `ios_receipt_enforce` 被我同时套在了取票/改密通道上，配置缺失直接拒绝。
+- 修复：登录类通道改为只记录收据状态、不做拦截（登录已依赖账号绑定的设备私钥）；注册侧仍按开关拦截；配置缺失（errIOSReceiptConfigMissing）时 fail-open 并记 ERROR 日志。
+- 同时发现并清理了重复守护：两个 `supervise.sh` 同时存在，一个每 3 秒拉起实例并报 28802/28806/8891 端口被占用。已杀光旧守护与实例后单实例启动。
+- 实测：tt000001 取票不再返回 1006，错误密码返回 1001；日志 `ios receipt not used for login channel`。
+- 部署：二进制 sha256 前缀 5a3a5b6a9f239ef2baf9287a，PID 30249，超级守护 30242，8891 health 200。
+
+## 更正：强制开关必须管住登录与注册（2026-12-18 10:52）
+
+- 用户明确要求：`registry.ios_receipt_enforce` 就是「强制认证」总开关，用来测试有/无收据设备的行为，没有收据被拦是正确结果，不要把登录通道改成只记录。
+- 因此恢复严格语义：开关打开时，iOS 的注册、取票、改密、客服票据全部走收据校验，缺失或不匹配一律 `ENV_REJECTED`；开关关闭才放行。
+- 同时把「客户端没带收据」和「服务端校验器没配置」区分开：前者返回 errAttestationRequired（日志 `registration attestation required`），后者才是 verifier not configured，便于定位。
+- 实测：无收据的 ios 登录 → 1006 ENV_REJECTED、日志 `ios receipt enforced rejection ... registration attestation required`；无收据的 ios 注册 → ENV_REJECTED、日志 `ios receipt unavailable ... enforced=true`。
+- 部署：二进制 sha256 前缀 46c527e03ead4287ad91177c，实例 389→新版，8891 health 200。
+
+## TestFlight 包登录被拦：收据为空（2026-12-18 13:00）
+
+- 现象：用户装三方签名的 TestFlight 包（bundle com.Vesperakongzhongyinhe.cn，build 1.2），打开强制后登录返回 ENV_REJECTED。
+- 日志：`ios receipt enforced rejection action=login_ticket error="registration attestation required"` → session.Attestation() 为空，客户端没带上收据。
+- 判断：TestFlight 新装设备 appStoreReceiptURL 常为空（收据还没落盘），原实现直接返回空串。
+- 修复：QingRegBridge 增加 `readReceiptData`/`refreshReceiptDataWithTimeout:`，为空时用 SKReceiptRefreshRequest 在主队列刷新并等待 12 秒；工程补 StoreKit.framework 链接（pbxproj 新增 BuildFile/FileReference 与 8L-mobile Frameworks 阶段）。
+- 产物：dist-ios/unsigned-20261218-1300.ipa（MinimumOSVersion 13.0，含 receipt 刷新、收据上报、循环热更修复）。
+- 注意：现网 TestFlight 包需重新签名该版本才能通过强制；临时可把 ios_receipt_enforce 关掉以便登录测试。
+
+## 真正根因：iOS 反射调用多传了类型串（2026-12-18 13:06）
+
+- 现象：TestFlight 包里登录/注册时 `auth.attest` 为空，服务端强制开关下返回 ENV_REJECTED，但客户端代码看起来是调了收据上报的。
+- 根因：`RegSecure.ts` 的 `loadAppStoreReceipt` 写成 `callStaticMethod("QingRegBridge","appStoreReceipt","()NSString")`。Cocos iOS 的反射约定是「方法名里用冒号表示参数、零参方法不传类型串」，多出来的 `"()NSString"` 被当成第一个实参 → 方法找不到 → 抛异常被 catch → 返回空串。Android 才用 `()Ljava/lang/String;` 这种签名。
+- 修复：改为 `callStaticMethod("QingRegBridge","appStoreReceipt")`；同文件其它 iOS 调用（devicePublicKey / sign:）本来就是正确写法，可对照。
+- 交付方式：不需要重签名 IPA。直接改 `build/jsb-link/assets/main/index.jsc`（解码→替换字符串→重新编码），再生成热更 8.0.57 上传；远端已验证 index.jsc 内 `old_sig=0, fixed_call=1`。
+- 顺带修：`.hot-update-upload-config.json` 的 host 从 154.37.155.17 改为 8.153.70.197（154 上没有 /www/html，sftp 报 No such file or directory），并加 `remote_unzip: true`。
+- 线上：/up/version.manifest = 8.0.57，project.manifest 与抽检资源校验通过。
+- 备注：若热更后收据仍为空，才需要上带 SKReceiptRefreshRequest 的新原生包（dist-ios/unsigned-20261218-1300.ipa 已备好）。
+
+## 结论：TestFlight 包调用收据方法被判 INVALID_ARGUMENTS（2026-12-18 13:15）
+
+- 设备端控制台（devicectl --console）抓到：`[ERROR] JavaScriptObjCBridge.mm:418 call (QingRegBridge.appStoreReceipt) failed, result code: -2`。
+- Cocos 错误码：-2 = JSO_ERR_INVALID_ARGUMENTS（参数个数不匹配），-3 才是方法找不到。说明原生方法存在，但调用时仍按旧写法多传了一个参数。
+- 设备 Documents/Remote 已是 8.0.58，Remote/assets/main/index.jsc 里调用已是两参写法（旧签名串出现 0 次）→ 热更并没有让运行中的主包脚本换成新版本（主包脚本在启动早期就从 App 内加载，热更目录只被资源扫描读到）。
+- 结论：光靠热更改不动这个调用；必须有带修复 JS 的原生包（dist-ios/unsigned-20261218-1300.ipa 已含修复 + 收据刷新）。
+- 过渡方案：新增 `registration.ios_receipt_enforce_login`（默认 false），把登录类通道与注册的强制开关拆开；注册仍由 `ios_receipt_enforce` 控制。
+
+## 部分安卓机取票「环境异常」：attestation 证书因设备时钟偏差被判过期（2026-12-18 14:25）
+
+- 日志：`attestation verify failed ... error="attestation: bad chain: x509: certificate has expired or is not yet valid: current time 2026-12-18T14:19:05+08:00 is after 2026-12-18T06:19:05Z" platform=android device=15e2b78fb654`。
+- 含义：手机生成的 Key Attestation 叶子证书有效期在生成时刻附近（有的机型只有几分钟），设备时钟比服务端慢，验链时证书“刚过期”，于是被当成环境异常拒绝。换一台时钟正常的手机就正常——所以出现“有的机子行、有的不行”。
+- 修复：`regattest/android.go` 增加 `attestationVerifyTime`，仅在证书刚好过期/未生效且偏差 <= 30 分钟时，用证书自身边界时间做校验；其余情况仍用当前时间，链校验强度不变。
+- 根治：让用户在手机上开启「自动设置时间」。
+- 待部署：需要重新编译并发布 XuanManager。
+
+## 更正：容差要按整条链的有效区间夹时间（2026-12-18 14:27）
+
+- 首次修复只夹叶子证书边界，实测仍报 `current time 06:25:52Z is before 06:25:53Z`：证书 NotBefore 比服务器当前时间晚 1–2 秒（手机时钟略快），叶子夹完后中间证书/根证书的有效期仍可能不覆盖该时刻，链校验依旧失败。
+- 改为 `attestationVerifyTime(certs []*x509.Certificate)`：取整链 NotBefore 最大值 +1s、NotAfter 最小值 -1s，在 30 分钟容差内把校验时间夹进这个区间；超差仍用当前时间。
+- 新增 `android_time_test.go`：小偏差（快 2 秒）通过、过期 3 分钟通过、超差 2 小时仍判过期。
+- 部署：二进制 sha256 前缀 b86f8a0fdff5d79bfc341ed0，备份 `bin/xuanmanager.bak-clock2-*`，PID 28669，8891 health 200。
+- 待用户真机复测；不通过则需要打印实际证书 NotBefore/NotAfter 再定位。
+
+## 大面积「环境异常」根因：设备给的是软件证明链且中间证书 2026-01 已过期（2026-12-18 14:40）
+
+- 诊断日志（新增，打印整条链）：`[0 Android Keystore Key notBefore=… notAfter=…(同一秒)] [1 Android Keystore Software Attestation Intermediate notAfter=2026-01-08] [2 Android Keystore Software Attestation Root notAfter=2036]`。
+- 两类主因（按失败次数）：`signed by unknown authority` 19 次（软件证明根不在内置 Google 硬件根池）、`certificate has expired` 19 次（软件链中间证书 2026-01-08 过期）、`app id mismatch` 18 次（安装包签名/包名与后台白名单不一致）。
+- 结论：证书有效期与设备时钟都不是主因；大量无 TEE keymaster 的机型只能提供 Software Attestation 链，这类链在 2026-01 之后必然验不过。
+- 代码改动：
+  1) `verifyAttestationChain` 改手工逐级验签、忽略有效期（软件链中间证书已过期）；
+  2) `AndroidVerifier` 增加策略：`requireTrustedChain`（是否要求链尾落在 Google 根）与 `minTrust`（1=软件 2=TEE 3=StrongBox）；
+  3) 后台配置 `registration.android_require_trusted_chain`（默认 true）与 `registration.android_min_trust`（默认 2）；缓存键包含策略，改完立即生效；
+  4) 失败时日志打印链上每张证书的 notBefore/notAfter，便于定位。
+- 让这批机器能登录的开关：`android_require_trusted_chain=false` + `android_min_trust=1`（接受软件证明，安全性下降，需权衡）。
+- 另需处理：`app id mismatch` 说明部分测试机装的是 debug 包或旧签名包，需要在 `registration.android_signature_sha256` 里补对应证书摘要，或改装 release 包。
+
+## 安卓证明策略进后台可配（2026-12-18 14:45）
+
+- 后台「注册防护 → 安卓证明策略（兼容国产机型）」新增两项，保存即生效：
+  - 是否要求证书链落在 Google 硬件根：`registration.android_require_trusted_chain`（默认 true）
+  - 最低信任等级：`registration.android_min_trust`（1=软件 2=TEE 3=StrongBox，默认 2）
+- 后端：platformSecuritySettings/updatePlatformSecurityRequest 增加 `androidRequireTrustedChain`、`androidMinTrust`；新增 `androidMinTrust(ctx)` 统一读取并夹取 1..3；缺口校验与保存逻辑接入。
+- 前端：SecurityConfigurationPage 增加开关 + 下拉（中文说明），宽松模式下显示红色提示「软件证明可被伪造」。
+- 国产机型要能登录：关闭「要求证书链落在 Google 硬件根」并把最低信任等级选 1。
+- 未提交/未部署：改动仅在工作区，需用户自行构建、部署服务端与后台前端。

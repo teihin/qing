@@ -14,6 +14,8 @@ export const emptyStrategyConfig: AutomationStrategyConfig = {
   allowWaitingRoom: false,
   // 同桌机器人上限：一桌坐满这么多机器人就不再坐，换房
   maxRobotsPerRoom: 5,
+  // 出牌决策方式：默认调用外部决策服务；可一键切回本地旧流程
+  decisionMode: "remote",
   // 出牌节奏
   actionDelayMinMs: 1200,
   actionDelayMaxMs: 2500,
@@ -91,6 +93,14 @@ export function StrategyConfigForm({ config, onChange, disabled = false }: {
       onChange={(event) => onChangeValue(Number(event.target.value) || 0)} />;
 
   return <>
+    <div className="automation-form-note automation-form-note--wide">出牌决策 · 默认调用外部出牌决策服务；出问题可一键切回本地旧流程</div>
+    <Field label="出牌决策方式" hint="默认远程：统一调用外部出牌决策接口（POST /v1/decide，locator.v1）；选本地则完全走原来的 strategy/policy 流程">
+      <select disabled={disabled} value={config.decisionMode ?? "remote"} onChange={(event) => patch({ decisionMode: event.target.value === "local" ? "local" : "remote" })}>
+        <option value="remote">远程决策（默认，外部决策服务）</option>
+        <option value="local">本地决策（原有策略流程）</option>
+      </select>
+    </Field>
+
     <div className="automation-form-note automation-form-note--wide">跑法 · 0 或留空表示沿用机器人自身配置</div>
     <Field label="带入倍数" hint="1–10 倍最小带入">{numberInput(config.buyinMultiple, (value) => patch({ buyinMultiple: value }), { min: 0, max: 10 })}</Field>
     <Field label="原房连续带入次数" hint="超目标时留在原房继续输几次，0 表示结算就走">{numberInput(config.stayBuyinTimes, (value) => patch({ stayBuyinTimes: value }), { min: 0, max: 20 })}</Field>

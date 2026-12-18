@@ -79,6 +79,9 @@ export default class panelLogin extends UIPanelViewBase {
     onLoad(){
         super.onLoad();
 
+            //         this.scheduleOnce(()=>{
+            //     UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,"66666");
+            // },0);
         
         if(cc.sys.os === cc.sys.OS_IOS || cc.sys.os === cc.sys.OS_ANDROID)
         {

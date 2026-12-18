@@ -32,6 +32,9 @@ const (
 	settingRegistrationAttestRollout     = "registration.attest_rollout"
 	settingAndroidPackageNames           = "registration.android_package_names"
 	settingAndroidSignatureSHA256        = "registration.android_signature_sha256"
+	// Android 证明策略：是否要求链尾落在 Google 根（软件证明链需关掉）、最低信任等级（1=软件 2=TEE 3=StrongBox）。
+	settingAndroidRequireTrustedChain = "registration.android_require_trusted_chain"
+	settingAndroidMinTrust            = "registration.android_min_trust"
 	// 热更限速网关（hotupd）的实时参数：改完 10 秒内生效，不需要重启网关。
 	settingHotupdateBandwidthMB      = "hotupdate.bandwidth_mb"
 	settingHotupdateBigFileKB        = "hotupdate.big_file_threshold_kb"
@@ -48,7 +51,9 @@ const (
 	settingRegistrationIOSReceiptBundles = "registration.ios_receipt_bundles"
 	// iOS 收据强制执行开关：true 时收据缺失/不匹配直接拒绝注册与取票（不再放行）。
 	settingRegistrationIOSReceiptEnforce = "registration.ios_receipt_enforce"
-	platformSettingCacheTTL              = 10 * time.Second
+	// 登录类通道（取票/改密/客服票据）的收据强制开关：与注册分开，避免旧包无法登录。
+	settingRegistrationIOSReceiptEnforceLogin = "registration.ios_receipt_enforce_login"
+	platformSettingCacheTTL                   = 10 * time.Second
 	// 全服日注册上限的默认值与取值范围：后台没配置或配置非法时按默认 300 生效。
 	defaultRegistrationDailyLimit = 300
 	maxRegistrationDailyLimit     = 100000
@@ -118,6 +123,9 @@ type platformSecuritySettings struct {
 	// 安卓 Key Attestation 允许的包名/签名摘要，逗号分隔。
 	AndroidPackageNames    string `json:"androidPackageNames"`
 	AndroidSignatureSHA256 string `json:"androidSignatureSha256"`
+	// Android 证明策略：是否要求证书链落在 Google 硬件根、最低信任等级（1=软件 2=TEE 3=StrongBox）。
+	AndroidRequireTrustedChain bool `json:"androidRequireTrustedChain"`
+	AndroidMinTrust            int  `json:"androidMinTrust"`
 	// 原生构建密钥是否已配置（不在页面展示明文）。
 	ClientSecretsConfigured bool `json:"clientSecretsConfigured"`
 	// 无证明平台（iOS/网页）的硬化配额：0 表示不额外收紧。
@@ -387,33 +395,35 @@ func (s *Server) handleGetPlatformSecurity(w http.ResponseWriter, r *http.Reques
 		}
 	}
 	writeData(w, http.StatusOK, platformSecuritySettings{
-		CaptchaEnabled:            strings.EqualFold(settings[settingRegistrationCaptcha], "true"),
-		DailyLimit:                s.registrationGlobalDailyLimit(r.Context()),
-		TodayCount:                s.registrationTodayCount(r.Context()),
-		DeviceLimit:               deviceLimit,
-		DeviceWindowHours:         int(deviceWindow / time.Hour),
-		StableDeviceLimit:         stableLimit,
-		StableDeviceWindowHours:   int(stableWindow / time.Hour),
-		FingerprintLimit:          fpLimit,
-		FingerprintWindowHours:    int(fpWindow / time.Hour),
-		AttestMode:                attest.Mode,
-		AttestPlatforms:           platforms,
-		AttestFallback:            attest.Fallback,
-		AttestRollout:             attest.Rollout,
-		AttestVerifierReady:       attest.VerifierReady,
-		HardenedDeviceLimit:       s.platformSettingInt(r.Context(), settingRegistrationHardenedDeviceLimit, 0),
-		HardenedDeviceWindowHours: s.platformSettingInt(r.Context(), settingRegistrationHardenedDeviceHours, 24),
-		HardenedFingerprintLimit:  s.platformSettingInt(r.Context(), settingRegistrationHardenedFingerprint, 0),
-		IOSReceiptBundles:         s.iosReceiptBundles(r.Context()),
-		IOSReceiptEnforce:         s.iosReceiptEnforced(r.Context()),
-		AndroidPackageNames:       androidPackages,
-		AndroidSignatureSHA256:    androidSignatures,
-		ClientSecretsConfigured:   s.clientSecretsConfigured(r.Context()),
-		ClientSecretCount:         len(s.clientSecretsList(r.Context())),
-		HotupdateBandwidthMB:      s.platformSettingInt(r.Context(), settingHotupdateBandwidthMB, defaultHotupdateBandwidthMB),
-		HotupdateBigFileKB:        s.platformSettingInt(r.Context(), settingHotupdateBigFileKB, defaultHotupdateBigFileKB),
-		HotupdateMaxGlobal:        s.platformSettingInt(r.Context(), settingHotupdateMaxGlobal, defaultHotupdateMaxGlobal),
-		HotupdateMaxConn:          s.platformSettingInt(r.Context(), settingHotupdateMaxConn, defaultHotupdateMaxConn),
+		CaptchaEnabled:             strings.EqualFold(settings[settingRegistrationCaptcha], "true"),
+		DailyLimit:                 s.registrationGlobalDailyLimit(r.Context()),
+		TodayCount:                 s.registrationTodayCount(r.Context()),
+		DeviceLimit:                deviceLimit,
+		DeviceWindowHours:          int(deviceWindow / time.Hour),
+		StableDeviceLimit:          stableLimit,
+		StableDeviceWindowHours:    int(stableWindow / time.Hour),
+		FingerprintLimit:           fpLimit,
+		FingerprintWindowHours:     int(fpWindow / time.Hour),
+		AttestMode:                 attest.Mode,
+		AttestPlatforms:            platforms,
+		AttestFallback:             attest.Fallback,
+		AttestRollout:              attest.Rollout,
+		AttestVerifierReady:        attest.VerifierReady,
+		HardenedDeviceLimit:        s.platformSettingInt(r.Context(), settingRegistrationHardenedDeviceLimit, 0),
+		HardenedDeviceWindowHours:  s.platformSettingInt(r.Context(), settingRegistrationHardenedDeviceHours, 24),
+		HardenedFingerprintLimit:   s.platformSettingInt(r.Context(), settingRegistrationHardenedFingerprint, 0),
+		IOSReceiptBundles:          s.iosReceiptBundles(r.Context()),
+		IOSReceiptEnforce:          s.iosReceiptEnforced(r.Context()),
+		AndroidPackageNames:        androidPackages,
+		AndroidSignatureSHA256:     androidSignatures,
+		AndroidRequireTrustedChain: !strings.EqualFold(strings.TrimSpace(s.platformSetting(r.Context(), settingAndroidRequireTrustedChain)), "false"),
+		AndroidMinTrust:            s.androidMinTrust(r.Context()),
+		ClientSecretsConfigured:    s.clientSecretsConfigured(r.Context()),
+		ClientSecretCount:          len(s.clientSecretsList(r.Context())),
+		HotupdateBandwidthMB:       s.platformSettingInt(r.Context(), settingHotupdateBandwidthMB, defaultHotupdateBandwidthMB),
+		HotupdateBigFileKB:         s.platformSettingInt(r.Context(), settingHotupdateBigFileKB, defaultHotupdateBigFileKB),
+		HotupdateMaxGlobal:         s.platformSettingInt(r.Context(), settingHotupdateMaxGlobal, defaultHotupdateMaxGlobal),
+		HotupdateMaxConn:           s.platformSettingInt(r.Context(), settingHotupdateMaxConn, defaultHotupdateMaxConn),
 	})
 }
 
@@ -461,6 +471,9 @@ type updatePlatformSecurityRequest struct {
 	IOSReceiptEnforce      *bool   `json:"iosReceiptEnforce"`
 	AndroidPackageNames    *string `json:"androidPackageNames"`
 	AndroidSignatureSHA256 *string `json:"androidSignatureSha256"`
+	// AndroidRequireTrustedChain / AndroidMinTrust 传值表示修改安卓证明策略。
+	AndroidRequireTrustedChain *bool `json:"androidRequireTrustedChain"`
+	AndroidMinTrust            *int  `json:"androidMinTrust"`
 	// ClientSecrets 传空表示不改；传值表示整体覆盖（64 位十六进制，逗号分隔）。
 	ClientSecrets *string `json:"clientSecrets"`
 	// 热更限速参数：0 表示不限制，具体含义见 hotupd 的 flag 说明。
@@ -497,7 +510,8 @@ func (s *Server) handleUpdatePlatformSecurity(w http.ResponseWriter, r *http.Req
 		req.AttestMode == nil && req.AttestPlatforms == nil && req.AttestFallback == nil && req.AttestRollout == nil &&
 		req.AndroidPackageNames == nil && req.AndroidSignatureSHA256 == nil &&
 		req.HardenedDeviceLimit == nil && req.HardenedDeviceWindowHours == nil && req.HardenedFingerprintLimit == nil &&
-		req.IOSReceiptBundles == nil && req.IOSReceiptEnforce == nil {
+		req.IOSReceiptBundles == nil && req.IOSReceiptEnforce == nil &&
+		req.AndroidRequireTrustedChain == nil && req.AndroidMinTrust == nil {
 		writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "缺少需要修改的配置项")
 		return
 	}
@@ -582,6 +596,10 @@ func (s *Server) handleUpdatePlatformSecurity(w http.ResponseWriter, r *http.Req
 	}
 	if req.HardenedFingerprintLimit != nil && (*req.HardenedFingerprintLimit < 0 || *req.HardenedFingerprintLimit > maxRegistrationDeviceLimit) {
 		writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "无证明平台指纹注册数必须是 0 到 1000 之间的整数，0 表示不额外收紧")
+		return
+	}
+	if req.AndroidMinTrust != nil && (*req.AndroidMinTrust < 1 || *req.AndroidMinTrust > 3) {
+		writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "安卓最低信任等级只能是 1（接受软件证明）、2（TEE）或 3（StrongBox）")
 		return
 	}
 	if req.IOSReceiptBundles != nil {
@@ -802,6 +820,24 @@ func (s *Server) handleUpdatePlatformSecurity(w http.ResponseWriter, r *http.Req
 			return
 		}
 		changes["iosReceiptEnforce"] = *req.IOSReceiptEnforce
+	}
+	if req.AndroidRequireTrustedChain != nil {
+		value := "true"
+		if !*req.AndroidRequireTrustedChain {
+			value = "false"
+		}
+		if err := s.savePlatformSetting(r.Context(), settingAndroidRequireTrustedChain, value, p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes["androidRequireTrustedChain"] = *req.AndroidRequireTrustedChain
+	}
+	if req.AndroidMinTrust != nil {
+		if err := s.savePlatformSetting(r.Context(), settingAndroidMinTrust, strconv.Itoa(*req.AndroidMinTrust), p.Username); err != nil {
+			writeError(w, http.StatusInternalServerError, "WRITE_FAILED", "保存失败")
+			return
+		}
+		changes["androidMinTrust"] = *req.AndroidMinTrust
 	}
 	s.invalidatePlatformSettings()
 

@@ -34,8 +34,8 @@ func TestValidateRegistrationPassword(t *testing.T) {
 		{"连续字母", "a000001", "玩家甲", "abcdef", true},
 
 		// 弱口令
-		{"弱口令abc123", "a000001", "玩家甲", "abc123", true},  // 在弱口令表内，必须拒绝
-		{"弱口令qwerty", "a000001", "玩家甲", "qwerty", true},   // 纯字母
+		{"弱口令abc123", "a000001", "玩家甲", "abc123", true}, // 在弱口令表内，必须拒绝
+		{"弱口令qwerty", "a000001", "玩家甲", "qwerty", true}, // 纯字母
 		{"弱口令admin123", "a000001", "玩家甲", "admin123", true},
 
 		// 与账号/昵称相同

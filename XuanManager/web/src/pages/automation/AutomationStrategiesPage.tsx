@@ -64,6 +64,7 @@ export default function AutomationStrategiesPage({ can, notify }: AutomationPage
           {strategy.previousVersion > 0 && <span>上一版 v{strategy.previousVersion}</span>}
         </div>
         <dl className="automation-strategy-config">
+          <div><dt>出牌决策</dt><dd>{strategy.config.decisionMode === "local" ? "本地决策" : "远程决策"}</dd></div>
           <div><dt>带入倍数</dt><dd>{strategy.config.buyinMultiple ? `${strategy.config.buyinMultiple} 倍` : "沿用"}</dd></div>
           <div><dt>原房连输</dt><dd>{strategy.config.stayBuyinTimes ?? 0} 次</dd></div>
           <div><dt>换房避让</dt><dd>{strategy.config.roomAvoidMs ? `${Math.round(strategy.config.roomAvoidMs / 60000)} 分钟` : "不避让"}</dd></div>

@@ -111,6 +111,9 @@ type automationStrategyConfig struct {
 	// 注意：decodeJSON 开了 DisallowUnknownFields，前端有的字段这里必须都有，否则保存直接 400。
 	AllowWaitingRoom bool `json:"allowWaitingRoom"`
 
+	// 出牌决策方式：remote=调用外部出牌决策服务（默认）；local=本地 strategy/policy 决策（保留旧流程，可一键切回）。
+	DecisionMode string `json:"decisionMode"`
+
 	// 出牌节奏：替代客户端里写死的 1200–2500ms 与 6 秒
 	ActionDelayMinMs int `json:"actionDelayMinMs"`
 	ActionDelayMaxMs int `json:"actionDelayMaxMs"`
@@ -222,6 +225,12 @@ func validStrategyDate(value string) bool {
 }
 
 func validateAutomationStrategyConfig(config *automationStrategyConfig) string {
+	// 出牌决策方式：留空（老配置）按默认远程；只允许 local / remote。
+	if mode := strings.ToLower(strings.TrimSpace(config.DecisionMode)); mode != "" && mode != "local" && mode != "remote" {
+		return "出牌决策方式只能是 local（本地）或 remote（远程）"
+	} else {
+		config.DecisionMode = mode
+	}
 	// 跑法节奏：0 表示不覆盖机器人自身配置。
 	if config.BuyinMultiple != 0 && (config.BuyinMultiple < 1 || config.BuyinMultiple > 10) {
 		return "带入倍数必须在 1 到 10 之间（0 表示不设）"

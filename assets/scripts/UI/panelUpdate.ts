@@ -533,6 +533,34 @@ export default class panelUpdate extends UIPanelViewBase {
     {
         if (!this.ensureOfficialClient())
             return;
+        // 原生两端通用自愈：Remote 目录已经有热更资源，但 localStorage 里的搜索路径丢了
+        // （历史循环热更时被 resetHotUpdateCache 清掉），启动就会一直跑 App 内置脚本，
+        // 表现为“热更了但代码没变”。这里补写一次并重启，重启后就有路径了。
+        if (cc.sys.isNative)
+        {
+            try
+            {
+                const remoteRoot = this._storagePath + "/";
+                const hasRemoteManifest = jsb.fileUtils.isFileExist(this._storagePath + "/project.manifest");
+                const saved = cc.sys.localStorage.getItem("HotUpdateSearchPaths");
+                if (hasRemoteManifest && (saved == null || String(saved).indexOf("Remote") < 0))
+                {
+                    cc.sys.localStorage.setItem("HotUpdateSearchPaths", JSON.stringify([remoteRoot]));
+                    // cc.game.restart 不会重建进程，原生搜索路径会保留；直接 concat 会让
+                    // Remote 路径无限累加（实测几百条）。这里先去重再前置。
+                    const existing = jsb.fileUtils.getSearchPaths() || [];
+                    const deduped = existing.filter((one:string) => one !== remoteRoot);
+                    jsb.fileUtils.setSearchPaths([remoteRoot].concat(deduped));
+                    console.log("热更新搜索路径缺失，已补写并重启：" + remoteRoot);
+                    this.scheduleOnce(() => { cc.game.restart(); }, 0.2);
+                    return;
+                }
+            }
+            catch (error)
+            {
+                console.log("热更新搜索路径自愈失败:" + error);
+            }
+        }
         if (this._cacheResetScheduled)
             return;
         console.log("开始检查更新");

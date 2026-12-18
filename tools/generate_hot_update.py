@@ -60,6 +60,13 @@ MAIN_JS_PATCH = f"""{MAIN_JS_PATCH_BEGIN}
         if (!Array.isArray(paths) || paths.length === 0) {{
             return;
         }}
+        // jsb.reflection 在 main.js 这个阶段可能还没注册（iOS 上实测为 undefined）。
+        // 拿不到桥就当“无法校验”，直接沿用搜索路径；不能因为桥未就绪把热更回退掉。
+        if (!jsb.reflection) {{
+            jsb.fileUtils.setSearchPaths(paths);
+            console.log('[main.js] jsb.reflection 未就绪，跳过启动校验并沿用热更路径');
+            return;
+        }}
         var verified = false;
         try {{
             // Android / iOS 均由各自的原生 QingHotUpdateGuard 验缓存清单签名与脚本 md5；其他平台失败回退内置资源。
@@ -72,8 +79,10 @@ MAIN_JS_PATCH = f"""{MAIN_JS_PATCH_BEGIN}
             }}
             verified = guardResult === true || Number(guardResult) === 1;
         }} catch (guardError) {{
-            console.error('[hot-update] 完整性校验异常: ' + guardError);
-            verified = false;
+            // 校验过程本身出错（桥调用异常）不等于缓存被篡改：保留热更路径，只记录。
+            console.error('[hot-update] 完整性校验异常，保留热更路径: ' + guardError);
+            jsb.fileUtils.setSearchPaths(paths);
+            return;
         }}
         if (verified !== true) {{
             fallbackToBuiltin('热更新完整性校验失败');

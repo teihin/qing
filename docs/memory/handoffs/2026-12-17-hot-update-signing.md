@@ -97,3 +97,46 @@
 - 原因：这次重建（01:36）没有调用加密/脱敏步骤；build 目录当时之所以合规，是随后（01:37:31，晚于 Creator 的 Built successfully 01:36:07）另有脱敏/加密动作写入，顺序不可依赖。
 - 实测现状：build/jsb-link 下 2256 张 PNG 全部为加密格式（0x71717171），主包脚本无调试密钥/`qing-reg-proof-v3`；`.app` 内 index.jsc 与 build 一致，仅有 3 张明文图标（AppIcon），属正常。
 - 新增 `tools/check_ios_package_ready.py`：打包前只读自检（主包是否脱敏、PNG 是否加密），不通过直接退出 1，避免把明文资源打进 IPA。
+
+## 热更脚本为何这次没生效：HotUpdateSearchPaths 丢失（2026-12-18 13:20）
+
+- 设备 `/var/.../Documents/jsb.sqlite` 里只有 `tempver=8.0.58`、`realPath`、`pass` 等键，**没有 `HotUpdateSearchPaths`**。
+- 含义：Remote 目录里虽然已经是 8.0.58 的 index.jsc（且是修复版），但启动时 main.js 读不到搜索路径，仍从 App 内置资源加载脚本 → 跑的仍是旧 JS（多传一个参数，报 -2 INVALID_ARGUMENTS）。
+- 成因：之前热更循环时 `resetHotUpdateCache` 会删掉 `HotUpdateSearchPaths`；后来版本号追平（8.0.58 对 8.0.58）不再触发更新，就再也没人把搜索路径写回去。
+- 处理：用同一份内容生成 **8.0.59**（仅版本号变、清单重签），让它走一次完整更新；更新完成后 panelUpdate 会写 `HotUpdateSearchPaths` 并重启，脚本才会真正切到 Remote。
+- 包已生成：`hot-update-output/ver_8_0_59.zip`（内含修复后的 index.jsc，old_sig=0）。
+
+## iOS 脚本热更从未真正生效：搜索路径写不进去（2026-12-18 13:25）
+
+- 证据链：1) 设备 Remote 已是 8.0.59、index.jsc 内已是修复版调用；2) 设备 jsb.sqlite 里始终没有 `HotUpdateSearchPaths`（手动写入后重启又被清掉）；3) 启动日志没有 `[main.js] 热更新SearchPath`；4) 运行期仍报 `call (QingRegBridge.appStoreReceipt) failed, result code: -2`（参数个数不匹配，说明跑的是旧 JS）。
+- 结论：这台 iOS 上热更只落了文件，脚本仍从 App 内置加载，热更改不动 JS。因此 8.0.57/8.0.58/8.0.59 都没让收据调用生效。
+- 代码修复（下次构建生效）：panelUpdate.checkUpdate 开头增加 iOS 自愈——Remote 里有 project.manifest 但 localStorage 缺搜索路径时，补写 `HotUpdateSearchPaths` 并重启一次。
+- 当前仍必须出新原生包：dist-ios/unsigned-20261218-1300.ipa（内置 JS 已修 + 收据刷新 + StoreKit）。
+
+## 真凶：main.js 启动校验在 iOS 上 jsb.reflection 未就绪就回退（2026-12-18 13:30）
+
+- 设备控制台（清空 Remote 后触发一次完整更新）拿到完整链路：
+  1) `热更新安装后完整性校验:通过`（native guard 正常）
+  2) `更新到新的PATH: .../Documents/Remote/,`（路径写入成功）
+  3) `[hot-update] 完整性校验异常: TypeError: Cannot read property 'callStaticMethod' of undefined`
+  4) `[hot-update] 热更新完整性校验失败，回退到安装包内置资源`
+- 根因：`tools/generate_hot_update.py` 注入到 main.js 的启动校验在 iOS 分支直接调用 `jsb.reflection.callStaticMethod`，但该阶段 `jsb.reflection` 还没注册（undefined）→ 抛异常 → 判定失败 → 删除 `HotUpdateSearchPaths`/`tempver` → 回退内置资源。Remote 文件因删除逻辑跳过而未删，形成“文件是新的、脚本是旧的”。
+- 与之前“热更一直能用”的差异：这套启动校验是本次热更安全改造新增的，之前 main.js 只 setSearchPaths，不会回退。
+- 修复：模板里当 `jsb.reflection` 未就绪时跳过校验并沿用路径；校验调用抛异常时也只记录、不回退（只有 guard 明确返回 false 才回退）。
+- 注意：main.js 属于原生包内容，不在热更 ZIP 里，必须出新包才生效。
+
+## 移除 StoreKit 链接，避免个人团队「内购能力」报错（2026-12-18 13:40）
+
+- 现象：本机真机调试报 `Cannot create a iOS App Development provisioning profile for "com.fireball.ttaaz" (Personal development teams … do not support the In-App Purchase capability.)`。
+- 排查：仓库历史里从未出现 `In-App Purchase` 能力；工程无 entitlements；今天唯一相关改动是 13:00 为「收据刷新」链接了 `StoreKit.framework`（未提交）。
+- 处理：移除 StoreKit 链接与 `SKReceiptRefreshRequest` 刷新逻辑，`appStoreReceipt` 回到只读 `appStoreReceiptURL`；pbxproj 里的 BuildFile/FileReference/Frameworks 三处引用一并删除（模板与构建工程都改）。
+- 影响：不再主动刷新收据；真正导致收据为空的是 main.js 启动校验误回退（另见该条），刷新本就不必要。
+- 仍建议：把 Apple 后台该 App ID 的 In-App Purchase 取消勾选，或改用新 bundle id 本地调试。
+
+## 安卓循环重启：APK 里的旧 main.js 与新 JS 打架（2026-12-18 14:05）
+
+- 现象：安卓热更后无限“重启/同步”，logcat 每 1 秒重复：
+  `热更新搜索路径缺失，已补写并重启` → `[hot-update] 完整性校验异常: TypeError: Cannot read property 'callStaticMethod' of undefined` → `回退到安装包内置资源`。
+- 根因：设备上 APK（build/jsb-link/.../release/1218.apk，01:19 打的）里的 main.js 仍是旧版（启动就 fallback 删 key）；而热更下发的 JS 是 8.0.61 新版（含搜索路径自愈）。两者对打：自愈写 key → 重启 → 旧 main.js 删 key → 自愈再写 → 无限循环。`cc.game.restart()` 不重建进程，原生 search paths 保留，所以新 JS 一直能跑到。
+- 另外发现：自愈代码 `[remoteRoot].concat(getSearchPaths())` 会让 Remote 路径无限累加（日志里几百条），已改为先去重再前置。
+- 处理：必须用修复后的 main.js 重新打 APK（Creator 构建 + generate_hot_update 注入 + Android Studio 打包）；iOS 同理。

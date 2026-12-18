@@ -456,6 +456,7 @@ func normalizeRobotStrategyOverride(raw json.RawMessage) (string, string) {
 		"maxRobotsPerRoom": true,
 	}
 	boolKeys := map[string]bool{"allowWaitingRoom": true, "xiuMangProtectEnabled": true, "stayWhenLastWinner": true, "autoPair": true}
+	stringKeys := map[string]bool{"decisionMode": true}
 	clean := map[string]any{}
 	for key, value := range input {
 		switch {
@@ -487,6 +488,16 @@ func normalizeRobotStrategyOverride(raw json.RawMessage) (string, string) {
 				return "", "参数 " + key + " 必须是布尔值"
 			}
 			clean[key] = flag
+		case stringKeys[key]:
+			text, ok := value.(string)
+			if !ok {
+				return "", "参数 " + key + " 必须是字符串"
+			}
+			text = strings.ToLower(strings.TrimSpace(text))
+			if text != "local" && text != "remote" {
+				return "", "出牌决策方式只能是 local 或 remote"
+			}
+			clean[key] = text
 		case numberKeys[key]:
 			number, ok := value.(float64)
 			if !ok || number < 0 || number > 1000000 {

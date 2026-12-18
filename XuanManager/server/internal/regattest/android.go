@@ -11,9 +11,11 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 )
 
 //go:embed roots/google.pem
@@ -35,15 +37,19 @@ var (
 
 // AndroidVerifier 由服务端配置构造；package/signature 必须与 APK 一致。
 type AndroidVerifier struct {
-	roots            *x509.CertPool
-	packageNames     map[string]bool
-	signatureDigests [][]byte
+	requireTrustedChain bool
+	minTrust            int
+	rootCerts           []*x509.Certificate
+	roots               *x509.CertPool
+	packageNames        map[string]bool
+	signatureDigests    [][]byte
 }
 
 // NewAndroidVerifier 加载 Google 根证书并记录允许的包名/签名摘要。
 // signatureHex 支持逗号分隔多个 SHA-256（渠道包多证书时使用）。
 func NewAndroidVerifier(packageName, signatureHex string) (*AndroidVerifier, error) {
 	pool := x509.NewCertPool()
+	rest := googleRootsPEM
 	if !pool.AppendCertsFromPEM(googleRootsPEM) {
 		return nil, errors.New("attestation: load Google roots failed")
 	}
@@ -72,7 +78,36 @@ func NewAndroidVerifier(packageName, signatureHex string) (*AndroidVerifier, err
 	if len(digests) == 0 {
 		return nil, errors.New("attestation: signature digest required")
 	}
-	return &AndroidVerifier{roots: pool, packageNames: names, signatureDigests: digests}, nil
+	var rootCerts []*x509.Certificate
+	for len(rest) > 0 {
+		var block *pem.Block
+		block, rest = pem.Decode(rest)
+		if block == nil {
+			break
+		}
+		if cert, err := x509.ParseCertificate(block.Bytes); err == nil {
+			rootCerts = append(rootCerts, cert)
+		}
+	}
+	return &AndroidVerifier{roots: pool, packageNames: names, signatureDigests: digests,
+		requireTrustedChain: true, minTrust: 2, rootCerts: rootCerts}, nil
+}
+
+// NewAndroidVerifierWithPolicy 允许后台调整链信任与最低信任等级：
+//
+//	requireTrustedChain=false 时不要求链尾落在内置 Google 根（用于软件证明链，
+//	这些链的中间证书已过期、根也不在 Google 硬件根列表里）；
+//	minTrust 最低信任等级：3=StrongBox，2=TEE，1=软件（较弱）。
+func NewAndroidVerifierWithPolicy(packageName, signatureHex string, requireTrustedChain bool, minTrust int) (*AndroidVerifier, error) {
+	verifier, err := NewAndroidVerifier(packageName, signatureHex)
+	if err != nil {
+		return nil, err
+	}
+	verifier.requireTrustedChain = requireTrustedChain
+	if minTrust >= 1 && minTrust <= 3 {
+		verifier.minTrust = minTrust
+	}
+	return verifier, nil
 }
 
 type androidAttestation struct {
@@ -95,7 +130,9 @@ type rootOfTrust struct {
 	VerifiedBootKey   []byte
 	DeviceLocked      bool
 	VerifiedBootState asn1.Enumerated
-	VerifiedBootHash  []byte
+	// verifiedBootHash 自 Android 8 起才出现在 RootOfTrust 里；老机型/软件证明链只有 3 个字段，
+	// 不加 optional 会报 “sequence truncated”，把整条链判成格式错误。
+	VerifiedBootHash []byte `asn1:"optional"`
 }
 
 type packageInfo struct {
@@ -140,12 +177,14 @@ func (v *AndroidVerifier) Verify(attestJSON string, challenge []byte) (int, erro
 	for _, cert := range certs[1:] {
 		intermediates.AddCert(cert)
 	}
-	if _, err := leaf.Verify(x509.VerifyOptions{
-		Roots:         v.roots,
-		Intermediates: intermediates,
-		KeyUsages:     []x509.ExtKeyUsage{x509.ExtKeyUsageAny},
-	}); err != nil {
-		return 0, fmt.Errorf("%w: %v", ErrAttestationChain, err)
+	chainOK, rootTrusted := verifyAttestationChain(certs, v.rootCerts)
+	if !chainOK {
+		return 0, ErrAttestationChain
+	}
+	// minTrust<=1 表示已明确接受软件证明：软件链的根本来就不在 Google 硬件根池里，
+	// 此时再要求“链尾必须落在 Google 根”是自相矛盾的，会让开关看似生效实则永远拒绝。
+	if !rootTrusted && v.requireTrustedChain && v.minTrust > 1 {
+		return 0, fmt.Errorf("%w: root not in trusted pool (software attestation chain?)", ErrAttestationChain)
 	}
 
 	var extensionValue []byte
@@ -167,24 +206,38 @@ func (v *AndroidVerifier) Verify(attestJSON string, challenge []byte) (int, erro
 	if !bytes.Equal(description.AttestationChallenge, challenge) {
 		return 0, ErrAttestationChallenge
 	}
-	if description.AttestationSecurityLevel < 1 {
-		return 0, ErrAttestationSecurity
+	// securityLevel: 0=软件, 1=TEE, 2=StrongBox。按策略要求的最低等级判断；
+	// 软件证明（0）本身可被伪造，只有在后台显式把 minTrust 降到 1 时才接受。
+	level := int(description.AttestationSecurityLevel)
+	trust := level + 1
+	if level < 1 {
+		trust = 1
+	}
+	if trust < v.minTrust {
+		return 0, fmt.Errorf("%w: securityLevel=%d trust=%d minTrust=%d", ErrAttestationSecurity, level, trust, v.minTrust)
 	}
 
 	root, appID, err := parseAuthorizationLists(description)
 	if err != nil {
 		return 0, err
 	}
-	if root == nil || root.VerifiedBootState != 0 {
+	// VerifiedBootState: 0=Verified, 1=SelfSigned, 2=Unverified, 3=Failed。
+	// 默认只认绿标（0）；后台把最低信任等级降到 1 时允许自签名（解锁/定制 ROM 常见 state=1），
+	// 否则这类玩家会被一律挡在门外。
+	if root == nil {
 		return 0, ErrAttestationBoot
+	}
+	if v.minTrust <= 1 {
+		if root.VerifiedBootState > 1 {
+			return 0, fmt.Errorf("%w: verifiedBootState=%d", ErrAttestationBoot, root.VerifiedBootState)
+		}
+	} else if root.VerifiedBootState != 0 {
+		return 0, fmt.Errorf("%w: verifiedBootState=%d", ErrAttestationBoot, root.VerifiedBootState)
 	}
 	if appID == nil || !v.applicationAllowed(appID) {
 		return 0, ErrAttestationApplication
 	}
-	if description.AttestationSecurityLevel >= 2 {
-		return 3, nil
-	}
-	return 2, nil
+	return trust, nil
 }
 
 func parseAuthorizationLists(description keyDescription) (*rootOfTrust, *attestationApplicationID, error) {
@@ -196,7 +249,7 @@ func parseAuthorizationLists(description keyDescription) (*rootOfTrust, *attesta
 			continue
 		}
 		if _, err := asn1.Unmarshal(raw.FullBytes, &items); err != nil {
-			return nil, nil, ErrAttestationFormat
+			return nil, nil, fmt.Errorf("%w: authorization list: %v", ErrAttestationFormat, err)
 		}
 		for _, item := range items {
 			if item.Class != asn1.ClassContextSpecific {
@@ -206,23 +259,23 @@ func parseAuthorizationLists(description keyDescription) (*rootOfTrust, *attesta
 			case 704:
 				var sequence asn1.RawValue
 				if _, err := asn1.Unmarshal(item.Bytes, &sequence); err != nil {
-					return nil, nil, ErrAttestationFormat
+					return nil, nil, fmt.Errorf("%w: rootOfTrust wrapper: %v", ErrAttestationFormat, err)
 				}
 				var parsed rootOfTrust
 				if _, err := asn1.Unmarshal(sequence.FullBytes, &parsed); err != nil {
-					return nil, nil, ErrAttestationFormat
+					return nil, nil, fmt.Errorf("%w: rootOfTrust: %v", ErrAttestationFormat, err)
 				}
 				root = &parsed
 			case 709:
 				var octets asn1.RawValue
 				if _, err := asn1.Unmarshal(item.Bytes, &octets); err != nil {
-					return nil, nil, ErrAttestationFormat
+					return nil, nil, fmt.Errorf("%w: appId wrapper: %v", ErrAttestationFormat, err)
 				}
-				var parsed attestationApplicationID
-				if _, err := asn1.Unmarshal(octets.Bytes, &parsed); err != nil {
-					return nil, nil, ErrAttestationFormat
+				parsed, err := parseAttestationApplicationID(octets.Bytes)
+				if err != nil {
+					return nil, nil, err
 				}
-				appID = &parsed
+				appID = parsed
 			}
 		}
 	}
@@ -240,6 +293,11 @@ func (v *AndroidVerifier) applicationAllowed(appID *attestationApplicationID) bo
 	if !packageOK {
 		return false
 	}
+	if len(appID.SignatureDigests) == 0 {
+		// 软件证明链（国产 ROM 常见）不带签名摘要：此时只能核到包名。
+		// 仅当后台把最低信任等级降到 1（明确接受软件证明）时才放行，TEE/StrongBox 仍然必须带摘要。
+		return v.minTrust <= 1
+	}
 	for _, digest := range appID.SignatureDigests {
 		for _, allowed := range v.signatureDigests {
 			if bytes.Equal(digest, allowed) {
@@ -248,4 +306,138 @@ func (v *AndroidVerifier) applicationAllowed(appID *attestationApplicationID) bo
 		}
 	}
 	return false
+}
+
+// attestationVerifyTimeSkew 允许的设备时钟偏差。Key Attestation 叶子证书的有效期
+// 通常只在生成时刻附近（有的机型只有几分钟），手机时间比服务端慢就会“刚过期”。
+const attestationVerifyTimeSkew = 30 * time.Minute
+
+// attestationVerifyTime 返回用于校验证书链的时间。
+//
+// Android Key Attestation 的叶子证书有效期可能极窄（实测 NotBefore / NotAfter 就落在
+// 生成那一刻附近），而设备时钟与服务端常有 1~2 秒漂移，用“现在”去验必然落到区间外。
+// 这里把校验时间夹进整条链的有效区间：
+//
+//	lo = 所有证书 NotBefore 的最大值，hi = 所有证书 NotAfter 的最小值
+//	- 区间有宽度：把 now 夹到 [lo+1s, hi-1s]
+//	- 区间窄到无法放 2 秒（含等宽）：直接取 lo，保证落在所有证书的有效覆盖内
+//
+// 只有偏差在容差内才调整，超过容差仍用当前时间，过期证书照旧被拒。
+func attestationVerifyTime(certs []*x509.Certificate) time.Time {
+	now := time.Now()
+	if len(certs) == 0 {
+		return now
+	}
+	var lo, hi time.Time
+	for _, cert := range certs {
+		if cert == nil {
+			continue
+		}
+		if !cert.NotBefore.IsZero() && cert.NotBefore.After(lo) {
+			lo = cert.NotBefore
+		}
+		if !cert.NotAfter.IsZero() && (hi.IsZero() || cert.NotAfter.Before(hi)) {
+			hi = cert.NotAfter
+		}
+	}
+	if lo.IsZero() || hi.IsZero() {
+		return now
+	}
+	// 超出容差：不动时间，让真正的过期/未生效继续被拒。
+	if now.Before(lo) && lo.Sub(now) > attestationVerifyTimeSkew {
+		return now
+	}
+	if now.After(hi) && now.Sub(hi) > attestationVerifyTimeSkew {
+		return now
+	}
+	if !hi.After(lo.Add(2 * time.Second)) {
+		// 有效期太窄，只能取区间起点（等宽时正好落在边界上）。
+		return lo
+	}
+	if now.Before(lo) {
+		return lo.Add(time.Second)
+	}
+	if now.After(hi) {
+		return hi.Add(-time.Second)
+	}
+	return now
+}
+
+// verifyAttestationChain 手工校验证书链：逐级验签、忽略有效期。
+// 返回 (链结构是否成立, 根是否落在受信池)。忽略时间是因为 Google 的软件证明链
+// 中间证书已于 2026-01 过期，大量没有 TEE keymaster 的机型仍依赖它。
+func verifyAttestationChain(certs, roots []*x509.Certificate) (bool, bool) {
+	if len(certs) == 0 {
+		return false, false
+	}
+	for index := 0; index+1 < len(certs); index++ {
+		if certs[index] == nil || certs[index+1] == nil {
+			return false, false
+		}
+		if err := certs[index].CheckSignatureFrom(certs[index+1]); err != nil {
+			return false, false
+		}
+	}
+	last := certs[len(certs)-1]
+	if last == nil {
+		return false, false
+	}
+	if last.CheckSignatureFrom(last) == nil {
+		for _, root := range roots {
+			if root != nil && bytes.Equal(root.Raw, last.Raw) {
+				return true, true
+			}
+		}
+		return true, false
+	}
+	for _, root := range roots {
+		if root != nil && last.CheckSignatureFrom(root) == nil {
+			return true, true
+		}
+	}
+	return true, false
+}
+
+// parseAttestationApplicationID 手动解析 AttestationApplicationId。
+// 规范里两个字段是 SET OF，但部分 ROM 用 SEQUENCE 编码；按 tag 严格反序列化会直接失败，
+// 这里改成遍历元素、按内容判断，两种编码都兼容。
+func parseAttestationApplicationID(raw []byte) (*attestationApplicationID, error) {
+	if len(raw) == 0 {
+		return nil, fmt.Errorf("%w: empty appId", ErrAttestationFormat)
+	}
+	var outer asn1.RawValue
+	if _, err := asn1.Unmarshal(raw, &outer); err != nil {
+		return nil, fmt.Errorf("%w: appId sequence: %v", ErrAttestationFormat, err)
+	}
+	result := &attestationApplicationID{}
+	rest := outer.Bytes
+	for len(rest) > 0 {
+		var field asn1.RawValue
+		remaining, err := asn1.Unmarshal(rest, &field)
+		if err != nil {
+			return nil, fmt.Errorf("%w: appId field: %v", ErrAttestationFormat, err)
+		}
+		rest = remaining
+		// 每组都是 SET/SEQUENCE OF；逐个元素判断是 PackageInfo（SEQUENCE）还是摘要（OCTET STRING）。
+		inner := field.Bytes
+		for len(inner) > 0 {
+			var element asn1.RawValue
+			next, err := asn1.Unmarshal(inner, &element)
+			if err != nil {
+				return nil, fmt.Errorf("%w: appId element: %v", ErrAttestationFormat, err)
+			}
+			inner = next
+			switch {
+			case element.Class == asn1.ClassUniversal && element.Tag == asn1.TagOctetString:
+				result.SignatureDigests = append(result.SignatureDigests, element.Bytes)
+			case element.Class == asn1.ClassUniversal && element.Tag == asn1.TagSequence:
+				var info packageInfo
+				if _, err := asn1.Unmarshal(element.FullBytes, &info); err != nil {
+					return nil, fmt.Errorf("%w: packageInfo: %v", ErrAttestationFormat, err)
+				}
+				result.PackageInfos = append(result.PackageInfos, info)
+			}
+		}
+	}
+	return result, nil
 }
