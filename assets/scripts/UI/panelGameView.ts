@@ -3775,7 +3775,8 @@ export default class panelGameView extends UIPanelViewBase {
         }
         else
         {
-            g1.setPosition(19, 0);
+            // 2 张牌也按 4 张牌组的左起点对齐，不再居中摆放
+            g1.setPosition(-85, 0);
             g2.active = false;
         }
     }
