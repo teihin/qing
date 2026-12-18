@@ -40,8 +40,11 @@ Widev*/*
 __pycache__/
 *.py[cod]
 
-# Local signing credentials and archived native project
+# 签名证书随私人仓库备份（仅私人 Git，勿推送公共仓库）
+# qing.keystore = 旧证书 RSA1024；qing2.keystore = 新证书 RSA2048
 *.keystore
+!qing.keystore
+!qing2.keystore
 *.jks
 *.p12
 *.pfx
