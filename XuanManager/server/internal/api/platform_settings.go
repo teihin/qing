@@ -49,11 +49,9 @@ const (
 	// iOS App Attest 允许的 App ID（teamID.bundleID，逗号分隔）。留空表示不校验 iOS 证明，
 	// 与现在行为一致（iOS 走 harden 放行）。填了并且把 ios 加进 attest_platforms 才强制。
 	settingRegistrationIOSReceiptBundles = "registration.ios_receipt_bundles"
-	// iOS 收据强制执行开关：true 时收据缺失/不匹配直接拒绝注册与取票（不再放行）。
+	// iOS 收据强制执行开关：true 时收据缺失/不匹配直接拒绝（注册、取票、改密、客服票据共用）。
 	settingRegistrationIOSReceiptEnforce = "registration.ios_receipt_enforce"
-	// 登录类通道（取票/改密/客服票据）的收据强制开关：与注册分开，避免旧包无法登录。
-	settingRegistrationIOSReceiptEnforceLogin = "registration.ios_receipt_enforce_login"
-	platformSettingCacheTTL                   = 10 * time.Second
+	platformSettingCacheTTL              = 10 * time.Second
 	// 全服日注册上限的默认值与取值范围：后台没配置或配置非法时按默认 300 生效。
 	defaultRegistrationDailyLimit = 300
 	maxRegistrationDailyLimit     = 100000

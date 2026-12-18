@@ -187,6 +187,12 @@ func (s *Server) issueLoginTicketCoreInternal(ctx context.Context, rawAccount, l
 	debugIssued := false
 	normalizedPlatform := strings.ToLower(strings.TrimSpace(platform))
 	bindEligible := deviceBindingEligible(deviceSession, trust)
+	// 兜底策略为 restricted 时，拿不到 Key Attestation 的安卓设备（荣耀等无 GMS 认证机型）
+	// 也允许走「设备公钥绑定」路径：仍需登录密码 + 设备私钥签名 + 公钥绑定一致 + 签名白名单，
+	// 只豁免硬件证明这一项。否则后台把证明失败改成放行也登不进来（历史上被这里的第二道判断卡住）。
+	if !bindEligible && deviceSession != nil && s.attestFallbackPermitsUnattestedBinding(ctx, normalizedPlatform) {
+		bindEligible = true
+	}
 	nativeDeviceOK := false
 	var integrityMode string
 	if bindEligible {
@@ -250,7 +256,7 @@ WHERE t.player_wxid = ? LIMIT 1`, account).Scan(&storedPwd)
 		!strings.EqualFold(md5Hex(loginPwd), strings.TrimSpace(storedPwd.String)) {
 		s.passwordAccountLimiter.fail(accountKey, now)
 		s.passwordIPLimiter.fail(clientFailKey, now)
-		s.logger.Warn("issue login ticket credential mismatch", "account", shortHash(normalized), "ip", ip)
+		s.logger.Warn("issue login ticket credential mismatch", "account", normalized, "ip", ip, "platform", platform)
 		return "", 0, 0, codeAccountOrPayPwdWrong, "账号或登录密码错误"
 	}
 
@@ -258,7 +264,7 @@ WHERE t.player_wxid = ? LIMIT 1`, account).Scan(&storedPwd)
 		ok, newlyBound, bindErr := s.ensureAccountDeviceBinding(queryCtx, deviceSession, normalized)
 		if bindErr != nil {
 			s.logger.Warn("issue login ticket rejected: account device binding mismatch",
-				"account", shortHash(normalized), "ip", ip, "platform", platform,
+				"account", normalized, "ip", ip, "platform", platform,
 				"device", shortHash(clientKey), "error", bindErr)
 			return "", 0, 0, codeAppIntegrityRequired, "当前设备环境异常，请使用官方客户端后重试"
 		}
@@ -341,4 +347,15 @@ func RunLoginTicketJanitor(ctx context.Context, db *sql.DB, logger *slog.Logger)
 			run()
 		}
 	}
+}
+
+// attestFallbackPermitsUnattestedBinding 判断当前策略是否允许「没有设备证明」的安卓会话
+// 走账号—设备公钥绑定。只有后台把证明失败兜底设为 restricted（放行但受限）时才成立，
+// 且只对安卓生效；iOS 走收据、web 走调试 proof，各自有独立判定。
+func (s *Server) attestFallbackPermitsUnattestedBinding(ctx context.Context, platform string) bool {
+	if !strings.EqualFold(strings.TrimSpace(platform), "android") {
+		return false
+	}
+	cfg := s.registrationAttestConfig(ctx)
+	return cfg.Mode != "off" && cfg.Fallback == "restricted"
 }

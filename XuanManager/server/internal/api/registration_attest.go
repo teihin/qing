@@ -130,7 +130,7 @@ func (s *Server) registrationPowDifficulty(ctx context.Context, platform string)
 // iOS / Web 不在此策略内（后台 attest_platforms 默认仅 android）。
 func (s *Server) applySessionAttestation(ctx context.Context, session *regsecure.ServerSession, deviceKey, action string) (bool, string, string) {
 	// 强制认证打开时，iOS 的所有安全通道（取票、改密、客服票据）都要先过收据。
-	if session != nil && strings.EqualFold(strings.TrimSpace(session.Platform()), "ios") && s.iosReceiptEnforcedForLogin(ctx) {
+	if session != nil && strings.EqualFold(strings.TrimSpace(session.Platform()), "ios") && s.iosReceiptEnforced(ctx) {
 		trust, err := s.verifyIOSRegistrationProof(ctx, deviceKey, session.Attestation(), session.Challenge())
 		if err != nil {
 			if s.logger != nil {
@@ -183,7 +183,10 @@ func (s *Server) applySessionAttestation(ctx context.Context, session *regsecure
 	// 只记录错误类型与长度，不落证书链/设备公钥，避免把敏感运行材料写进日志。
 	s.logger.Warn("attestation verify failed",
 		"action", action, "error", err, "platform", session.Platform(),
-		"device", shortHash(deviceKey), "attest_len", len(strings.TrimSpace(session.Attestation())),
+		"account", session.Account(), "device", shortHash(deviceKey),
+		"device_id", session.DeviceID(), "device_pub_hash", shortHash(session.DevicePubHash()),
+		"attest_len", len(strings.TrimSpace(session.Attestation())),
+		"build", session.Build(), "client_sig", session.ClientSignature(),
 		"fallback", cfg.Fallback)
 	// harden 只用来放行「本来就无法证明」的平台（iOS/网页）；对已列入 attest_platforms
 	// 的平台（Android）证明失败仍按拒绝处理，否则改一处配置就把安卓的硬证明放开了。
@@ -517,12 +520,7 @@ func normalizeIOSReceiptBundles(raw string) (string, error) {
 
 // iosReceiptEnforced 判断是否开启「iOS 收据强制认证」：开启后收据缺失/不匹配一律拒绝，
 // 关闭时保持「验不过就按现状放行」。开关在后台注册防护页，改完立即生效。
-// iosReceiptEnforcedForLogin 是登录类通道（取票/改密/客服票据）的独立开关。
-// 注册与登录分开控制：旧 TestFlight 包拿不到收据时，只影响注册，不会把登录一起锁死。
-func (s *Server) iosReceiptEnforcedForLogin(ctx context.Context) bool {
-	return strings.EqualFold(strings.TrimSpace(s.platformSetting(ctx, settingRegistrationIOSReceiptEnforceLogin)), "true")
-}
-
+// 注册与登录类通道（取票/改密/客服票据）共用这一个开关，不再分开控制。
 func (s *Server) iosReceiptEnforced(ctx context.Context) bool {
 	return strings.EqualFold(strings.TrimSpace(s.platformSetting(ctx, settingRegistrationIOSReceiptEnforce)), "true")
 }

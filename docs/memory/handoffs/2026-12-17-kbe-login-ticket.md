@@ -546,7 +546,8 @@ iOS 上线使用企业签名 / TestFlight，拿不到 App Attest，无法从密�
 - Cocos 错误码：-2 = JSO_ERR_INVALID_ARGUMENTS（参数个数不匹配），-3 才是方法找不到。说明原生方法存在，但调用时仍按旧写法多传了一个参数。
 - 设备 Documents/Remote 已是 8.0.58，Remote/assets/main/index.jsc 里调用已是两参写法（旧签名串出现 0 次）→ 热更并没有让运行中的主包脚本换成新版本（主包脚本在启动早期就从 App 内加载，热更目录只被资源扫描读到）。
 - 结论：光靠热更改不动这个调用；必须有带修复 JS 的原生包（dist-ios/unsigned-20261218-1300.ipa 已含修复 + 收据刷新）。
-- 过渡方案：新增 `registration.ios_receipt_enforce_login`（默认 false），把登录类通道与注册的强制开关拆开；注册仍由 `ios_receipt_enforce` 控制。
+- 过渡方案（已于 2026-12-18 18:40 撤销）：曾新增 `registration.ios_receipt_enforce_login` 把登录与注册拆开，因配置过多易混淆，现合并回单一开关 `ios_receipt_enforce`，统一控制注册、取票、改密、客服票据。
+- **重要发现（2026-12-18 18:35）**：TestFlight 安装包在无内购交易时不会生成收据文件——设备容器 `Library/StoreKit/` 目录根本不存在，`mgr_ios_receipt_binding` 表 0 条。因此 `ios_receipt_enforce=true` 下 iOS 注册/登录必然全部拒绝；要让收据生效必须先让客户端主动 `SKReceiptRefreshRequest` 并由付费账号签名发布。
 
 ## 部分安卓机取票「环境异常」：attestation 证书因设备时钟偏差被判过期（2026-12-18 14:25）
 
@@ -586,3 +587,17 @@ iOS 上线使用企业签名 / TestFlight，拿不到 App Attest，无法从密�
 - 前端：SecurityConfigurationPage 增加开关 + 下拉（中文说明），宽松模式下显示红色提示「软件证明可被伪造」。
 - 国产机型要能登录：关闭「要求证书链落在 Google 硬件根」并把最低信任等级选 1。
 - 未提交/未部署：改动仅在工作区，需用户自行构建、部署服务端与后台前端。
+
+## 安卓无 GMS 机型（荣耀等）取票被拒：三道关卡只有第一道读 fallback（2026-12-18 19:34）
+
+- 现象：真实用户（账号 137123456，荣耀新机 device_id 86b0ab1b4dcb9c13）取票一直 ENV_REJECTED，后台把 `registration.attest_fallback` 改成 `restricted` 后仍然进不去。
+- 根因：客户端 `QingDeviceBridge.GenerateAttestation` 返回空串（`attest_len: 0`）——荣耀独立后国内版 MagicOS 无 GMS 认证，keymaster 不签发 attestation 证书链。`client_sig` 与白名单完全一致，确认是官方包、非重签。
+- 关键缺陷：放行策略只在第①道生效，后面还有两道硬判断按 `trust>=2` 拒绝：
+  1) `applySessionAttestation`（读 fallback，已放行）
+  2) `loginTicketIntegrityModeWithDevice`：android 要求 trust>=2，否则返回 "rejected"
+  3) `ensureAccountDeviceBinding`：android `session.Trust() < 2` 直接报 `android device attestation not verified`
+- 修复：新增 `attestFallbackPermitsUnattestedBinding(ctx, platform)`——仅当 `attest_mode != off` 且 `fallback == restricted` 时，允许 android 在 trust<2 下走设备公钥绑定；②③两处都接上。仍强制：登录密码 + device_sig 签名 + 公钥绑定一致 + APK 签名白名单。
+- 验证：19:34:04 `login ticket issued account=137123456 platform=android trust=0`，随后 `chat ticket issued` 进游戏成功。
+- 遗留：`mgr_registration_device.restricted` 只有写入没有读取，所以“受限”当前无任何实际约束（提现/大额赠送仍可用）。需把 restricted 接到资金接口。
+- 另：客户端 `BUILD_VERSION` 写死 `"8.0.0"`，日志里的 build 无法区分版本，需改成真实版本号。
+- 部署：二进制 `0a5f3e8d4bb8fbaa55c98568552bcbbc`，备份 `bin/xuanmanager.bak-b2-*`。

@@ -115,8 +115,13 @@ func (s *Server) ensureAccountDeviceBinding(ctx context.Context, session *regsec
 	if session == nil || !accountDeviceBindingPlatform(session.Platform()) {
 		return false, false, errors.New("device session required")
 	}
+	// 安卓默认要求先通过 Key Attestation（trust>=2）。但无 GMS 认证的机型（荣耀、部分国产 ROM）
+	// 根本生不出证明，后台把兜底设为 restricted 时应允许它们走「设备公钥绑定」：
+	// 仍需密码 + 设备私钥签名 + 公钥绑定一致 + 签名白名单，只豁免硬件证明。
 	if strings.EqualFold(strings.TrimSpace(session.Platform()), "android") && session.Trust() < 2 {
-		return false, false, errors.New("android device attestation not verified")
+		if !s.attestFallbackPermitsUnattestedBinding(ctx, session.Platform()) {
+			return false, false, errors.New("android device attestation not verified")
+		}
 	}
 	account = strings.ToLower(strings.TrimSpace(account))
 	if account == "" {

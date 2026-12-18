@@ -77,13 +77,17 @@ func (s *Server) handleLoginTicketWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.logger.Info("login ticket ws auth ok", "remote", clientIP(r), "platform", session.Platform(),
-		"device", shortHash(session.DevicePubHash()))
+		"account", session.Account(), "device", shortHash(session.DevicePubHash()),
+		"device_id", session.DeviceID(), "build", session.Build(),
+		"attest_len", len(strings.TrimSpace(session.Attestation())))
 
 	// 与改密通道共用同一套证明策略；Android 正式包必须通过 Key Attestation，
 	// localhost 调试版（web + client proof + debug proof）由 issueLoginTicketCore 再核验。
 	if allowed, code, message := s.applySessionAttestation(r.Context(), session, session.DevicePubHash(), "login_ticket"); !allowed {
 		s.logger.Warn("login ticket ws attestation rejected", "remote", clientIP(r),
-			"platform", session.Platform(), "device", shortHash(session.DevicePubHash()), "code", code)
+			"platform", session.Platform(), "account", session.Account(),
+			"device", shortHash(session.DevicePubHash()), "device_id", session.DeviceID(),
+			"build", session.Build(), "code", code)
 		s.writePasswordWSError(conn, session, codeAppIntegrityRequired, message)
 		return
 	}
