@@ -41,3 +41,10 @@
 - 设计：深酒红玻璃胶囊 + 香槟金双包边 + 渐变金字「回座」+ 菱形装饰；逻辑尺寸 194×64，导出铺入原 278×84 裁剪框，实机显示与效果图 1:1。
 - 效果图与导出脚本：`design-previews/效果图V10-new/30-回座按钮/`、`_source/30-回座按钮/build_btn_render.py`、`export_btn_asset.py`。
 - 仅静态合成校验，待 Creator 重新导入贴图后实机确认。
+
+## 牌桌「一键邀请」Spine 按钮 V10 换皮
+
+- 仅替换 `assets/动画/邀请/yaoqing.png`（450×265 atlas 贴图）：`q` 旋转光环保留原 alpha/形状并改为香槟暖金；`di` 改为酒红玻璃圆形按钮（同 HUD 圆形按钮的双层香槟金包边/左上玻璃反光/底部暗红弧）；`font` 改为金色渐变两行「一键 / 邀请」（保持原旋转存储与 91×96 区域）。
+- 未改 `yaoqing.json`、`yaoqing.atlas`、`.meta`、Prefab/Scene/脚本；Spine 骨骼、缩放、additive 发光与 `di2` 呼吸脉冲动画全部保持原样。改动像素严格限制在原 3 个 atlas 分区内。
+- 生成脚本与预览：`design-previews/效果图V10-new/_source/31-一键邀请/build_invite_skin.py`、`design-previews/效果图V10-new/31-一键邀请/`。
+- 仅静态合成校验，待 Creator 重新导入贴图后实机确认。
