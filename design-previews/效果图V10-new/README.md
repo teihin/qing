@@ -372,3 +372,38 @@ V10 没有「我的成员」子页设计稿，本页按 `03-俱乐部` 的视觉
 - 整窗 root scale=0.84，居中占约 80%×74% 屏幕；`bg` 节点透明度 150 让牌桌透出。
 - `带入记录.prefab`：头像 56、头像环 62（x=-291），昵称 x=-194/宽 118（左缘 -253）不再被头像遮挡；`drh8.fire` 已同步。
 - 预览 `02-实机落地-1624.png` / `03-实机落地-1334.png` 已重出（PIL 模拟 root scale 与底板透明）。
+
+### 42-我的战绩V10（2026-12-19，已实施到游戏，待 Creator/真机验证）
+
+- 效果图 `01-我的战绩-效果图.png`（用户原图 IMG_5063）；落地预览 `02-实机落地-我的战绩-1624.png`。
+- 新增 `assets/V10/42-新一批/rl_plate.png`、`rl_btn_first/prev/next/last.png`；覆盖 `assets/V10/04-我的/record/rp_tab_*` 6 张与 `rp_ghost.png`、`rp_pill.png`（保留 UUID/sf）；`panelRecordList.prefab` 已改；脚本 `_source/42-新一批V10/gen_recordlist_v10.py`、`patch_recordlist_v10.py`。
+
+### 43-兑换钻石V10（2026-12-19，已实施到游戏，待 Creator/真机验证）
+
+- 效果图 `01-兑换钻石-效果图.png`（IMG_5065）；落地预览 `02-实机落地-兑换钻石-1624.png`。
+- 覆盖 `assets/V10/07-弹窗/ex_panel.png`（透明圆角弹窗底板）、`ex_card.png`、`ex_card_sel.png`、`gem_diamond.png`（保留 UUID/sf）；`panelExchangeStone.prefab` 与 `panelExchangeStone.ts`（4×2 档位 152×163）已改；脚本 `_source/42-新一批V10/gen_exchange_v10.py`、`patch_exchange_v10.py`。
+
+### 44-金币流向V10（2026-12-19，已实施到游戏，待 Creator/真机验证）
+
+- 效果图 `01-金币流向-效果图.png`（IMG_5066）；落地预览 `02-实机落地-金币流向-1624.png`（含 8 行样本合成）。
+- 新增 `assets/V10/42-新一批/cf_plate.png`；覆盖 `assets/V10/04-我的/coinflow/cf_row.png`、`ic_cf_in/out/gift/game.png`；`panelMain.prefab/资金明细` 与 `金币流向对象.prefab` 已改；脚本 `_source/42-新一批V10/gen_coinflow_v10.py`、`patch_coinflow_v10.py`。
+
+### 45-赠送记录V10（2026-12-19，已实施到游戏，待 Creator/真机验证）
+
+- 效果图 `01-赠送记录-效果图.png`（IMG_5067）；落地预览 `02-实机落地-赠送记录-1624.png`。
+- 新增 `assets/V10/42-新一批/gf_plate.png`；`panelMain.prefab/赠送` 与 `赠送记录对象.prefab` 已改；脚本 `_source/42-新一批V10/gen_gift_v10.py`、`patch_gift_v10.py`。
+
+### 46-加入房间V10（2026-12-19，已实施到游戏，待 Creator/真机验证）
+
+- 效果图 `01-加入房间-效果图.png`（IMG_5072）；落地预览 `02-实机落地-加入房间-1624.png`。
+- 新增 `assets/V10/42-新一批/jr_plate.png`（透明圆角弹窗+发光）；`panelMain.prefab/加入房间` 已改；脚本 `_source/42-新一批V10/gen_joinroom_v10.py`、`patch_joinroom_v10.py`。
+
+### 47/48-加入俱乐部 / 创建俱乐部V10（2026-12-19，已实施到游戏，待 Creator/真机验证）
+
+- 效果图 `47-加入俱乐部V10/01-加入俱乐部-效果图.png`（IMG_5068）、`48-创建俱乐部V10/01-创建俱乐部-效果图.png`（IMG_5069）；落地预览对应 `02-实机落地-*-1624.png`。
+- 新增 `assets/V10/42-新一批/club_join_plate.png`、`club_create_plate.png`；`panelMain.prefab/加入俱乐部弹窗`、`创建俱乐部弹窗` 已改；脚本 `_source/42-新一批V10/gen_clubdialogs_v10.py`、`patch_clubdialogs_v10.py`。
+
+### 49-游戏推广V10（2026-12-19，已实施到游戏，待 Creator/真机验证）
+
+- 效果图 `01-游戏推广-效果图.png`（IMG_5070）；落地预览 `02-实机落地-游戏推广-1624.png`（二维码区留白，运行时 Graphics 生成）。
+- 新增 `assets/V10/42-新一批/pm_plate.png`、`pm_copy_btn.png`；`panelMain.prefab/推广二维码` 已改；脚本 `_source/42-新一批V10/gen_promo_v10.py`、`patch_promo_v10.py`。

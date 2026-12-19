@@ -33,10 +33,10 @@ export default class panelExchangeStone extends UIPanelViewBase
     private static readonly GOLD_TO_STONE:number = 100;
 
     private static readonly COLUMN:number = 4;
-    private static readonly CELL_W:number = 142;
-    private static readonly CELL_H:number = 180;
+    private static readonly CELL_W:number = 152;
+    private static readonly CELL_H:number = 163;
     private static readonly GAP_X:number = 14;
-    private static readonly GAP_Y:number = 14;
+    private static readonly GAP_Y:number = 16;
 
     private cards:cc.Node[] = [];
     private selectIndex:number = 0;
