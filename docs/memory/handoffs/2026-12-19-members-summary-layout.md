@@ -27,3 +27,17 @@
 
 - `ScrollItem.ts`：时长/人数分两行；隐藏「剩余 XXX分钟」；玩法放大到 23px 并按两行/三行调整行高与位置。
 - `panelMain.prefab` 房间对象：房间号 y 138→126、底皮/底皮底 y 94→82、时长人数两行、玩法文字放大、剩余节点隐藏。
+
+## 游戏内旧蓝色弹窗美术 V10 换皮
+
+- 原位覆盖 `assets/V7/` 23 张旧蓝色弹窗相关 PNG（不改 `.meta`/UUID/九宫格 border），统一为 V10 深酒红玻璃+香槟金边风格：`popup_message_dual_exact/single_exact`（及 `*_v8_exact` 副本，532×366 整图含「温馨提示」与双/单按钮）、`original_dialog_panel/title/button_blue/button_gold`、`ingame_dialog_v8_header/gold_button`、`agent_v8_popup/ratio_popup`、`agent_v8_button_*`、`popup_close_exact`、`player_info_v8_close`、`popup_switch_account_button_exact`。
+- 覆盖范围：`drh8.fire` 及其 `panelGameView` 的扣费提示/芒果提示/解散房间/GPS警告/举报扣费提示/举报窗口/排队弹窗/余额不足提示，以及 `panelMain`、`panelVipInfo`、`panelQueueMatch`、`panelTalk`、`panelRoomInvite`、`panelClubPlayerInfo`、`panelLoginErrorEx`、`panelBossPlayerInfo`、`panelPlayerPicker`、`panelHongli`、`panelUnionHongli`、`钱包` 等共享旧弹窗引用。
+- 生成脚本：`design-previews/效果图V10-new/_source/29-游戏内弹窗换皮/replace_v7_popup_assets.py`（4x 超采样导出，保持原尺寸/透明区域/九宫格边界）。
+- 未改 Prefab 布局与脚本；报告位置为静态切图合成检查，仍需 Creator 重新导入贴图后在 1334/1624 画布实机核对文字对比度与九宫格显示。
+
+## 游戏内「回座」按钮 V10 换皮
+
+- 已按确认效果图替换 `assets/ImagesLuck/游戏内/回座.png`（296×114 RGBA，沿用 `.meta`/UUID/SpriteFrame 裁剪框 (9,11)-(287,95) 与 dx128 节点 194×64，不改 Prefab/脚本）。
+- 设计：深酒红玻璃胶囊 + 香槟金双包边 + 渐变金字「回座」+ 菱形装饰；逻辑尺寸 194×64，导出铺入原 278×84 裁剪框，实机显示与效果图 1:1。
+- 效果图与导出脚本：`design-previews/效果图V10-new/30-回座按钮/`、`_source/30-回座按钮/build_btn_render.py`、`export_btn_asset.py`。
+- 仅静态合成校验，待 Creator 重新导入贴图后实机确认。
