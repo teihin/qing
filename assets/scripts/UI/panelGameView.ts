@@ -336,7 +336,7 @@ export default class panelGameView extends UIPanelViewBase {
         return ConfigManager.getInstance().GetConsumeStone(ConfigManager.CONSUME_CUO_CARD);
     }
 
-    /** 搓牌开关下面的价签：`20 钻/次`；后台配成 0 就显示「免费」。 */
+    /** 搓牌开关下面的价签：`20 轮/次`；后台配成 0 就显示「免费」。 */
     private RefreshCuoSqueezePriceLabel():void
     {
         let node = Tool.GetChild(this.node,"实时战绩/搓牌开关/V8价格");
@@ -344,7 +344,7 @@ export default class panelGameView extends UIPanelViewBase {
         if(label == null)
             return;
         const nCost = this.GetCuoSqueezePrice();
-        label.string = nCost > 0 ? (nCost + " 钻/次") : "免费";
+        label.string = nCost > 0 ? (nCost + " 轮/次") : "免费";
     }
 
     /**
@@ -3410,7 +3410,7 @@ export default class panelGameView extends UIPanelViewBase {
         // 新美术的开关是「轨道 + 滑块」：滑块按状态左右滑动，轨道本身不动。
         const knob = Tool.GetChild(this.node,"实时战绩/搓牌开关/滑块");
         if (knob !== null)
-            knob.x = checked ? 24 : -24;
+            knob.x = checked ? 30 : -30;
         // 轨道统一为 V10 酒红金边槽，状态由滑块位置和文字体现。
         const track = Tool.GetChild(this.node,"实时战绩/搓牌开关/Background");
         if (track !== null)
@@ -3539,7 +3539,7 @@ export default class panelGameView extends UIPanelViewBase {
             });
             if (settled.length > 0)
             {
-                this.MakeRealtimeHintRow(transParent, "以下为已结算记录", cc.color(210,172,114), 16);
+                this.MakeRealtimeHintRow(transParent, "以下为已结算记录", cc.color(210,172,114), 18);
                 settled.forEach((one:any,index:number)=>{
                     this.FillRealtimeSettledRow(this.MakeRealtimeRow(transParent), one, index);
                 });
@@ -3638,9 +3638,9 @@ export default class panelGameView extends UIPanelViewBase {
         node.getChildByName("V8本人").active = false;
         node.getChildByName("V8离桌").active = !seated;
         // Only data-dependent sign/presence state changes at runtime.
-        node.getChildByName("score").color = score > 0 ? cc.color(255,106,87) : score < 0 ? cc.color(242,201,119) : cc.color(240,218,180);
+        node.getChildByName("score").color = score > 0 ? cc.color(255,74,64) : score < 0 ? cc.color(182,204,72) : cc.color(236,222,198);
         if (!seated)
-            for (const text of node.getComponentsInChildren(cc.Label)) text.node.color = cc.color(190,164,130);
+            for (const text of node.getComponentsInChildren(cc.Label)) text.node.color = cc.color(178,152,126);
     }
 
     private FillRealtimeSettledRow(node:cc.Node, one:any, index:number):cc.Node
@@ -3664,10 +3664,10 @@ export default class panelGameView extends UIPanelViewBase {
         node.getChildByName("V8本人").active = false;
         node.getChildByName("V8离桌").active = false;
         // 昵称/带入/倒计时灰化表示已结算，输赢仍保留红绿，方便一眼看出这轮赢亏。
-        node.getChildByName("name").color = cc.color(211,190,159);
-        node.getChildByName("in").color = cc.color(211,190,159);
-        node.getChildByName("countdown").color = cc.color(211,190,159);
-        node.getChildByName("score").color = score > 0 ? cc.color(233,96,79) : score < 0 ? cc.color(221,183,115) : cc.color(240,218,180);
+        node.getChildByName("name").color = cc.color(196,176,150);
+        node.getChildByName("in").color = cc.color(196,176,150);
+        node.getChildByName("countdown").color = cc.color(196,176,150);
+        node.getChildByName("score").color = score > 0 ? cc.color(246,86,74) : score < 0 ? cc.color(176,196,76) : cc.color(236,222,198);
         return node;
     }
 

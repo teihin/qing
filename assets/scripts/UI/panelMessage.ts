@@ -20,9 +20,9 @@ const LOAD_MORE_DISTANCE = 260;
 /** 顶部负向回弹超过该距离（设计像素）后松手触发刷新。 */
 const PULL_REFRESH_DISTANCE = 40;
 /** 会话行之间的纵向间距；置顶官方客服与第一条会话之间同样留出。 */
-const ROW_GAP = 16;
+const ROW_GAP = 20;
 /** 消息列表默认顶部偏移。 */
-const LIST_TOP = 130.5;
+const LIST_TOP = 182;
 
 /**
  * 消息首页：当前账号所有俱乐部的会话列表。
@@ -175,6 +175,9 @@ export default class panelMessage extends UIPanelViewBase {
             this.overlayMaskNode.active = this.ingameOverlay;
         if(this.backButton != null)
             this.backButton.active = this.ingameOverlay;
+        // 游戏内是纯浮层：聊天托管开关不显示，保持与新效果图一致。
+        if(this.ingameOverlay && this.hostingButton != null)
+            this.hostingButton.active = false;
         if(!this.ingameOverlay)
             return;
         // 返回键占住左上角，标题居中，避免压住「消息」两个字。
@@ -1012,7 +1015,7 @@ export default class panelMessage extends UIPanelViewBase {
             previewLabel.string = this.PreviewText(item);
             // 昵称与摘要拉开两级；未读会话摘要提亮一档（对齐消息列表效果稿）。
             previewLabel.node.color = item.unread > 0 ?
-                cc.color(185,212,234,255) : cc.color(134,166,196,255);
+                cc.color(214,204,192,255) : cc.color(154,149,146,255);
             // 预览是单行摘要。Prefab 中该 Label 原本是自动宽度，长文本会把右侧
             // 时间挤出卡片；这里只约束运行时实例的摘要区域，不改用户手动调整的 Prefab。
             previewLabel.enableWrapText = false;
@@ -1127,7 +1130,7 @@ export default class panelMessage extends UIPanelViewBase {
         {
             UIManager.getInstance().closePanelByName(this.node.name);
         }
-        else if(name === "重试")
+        else if(name === "重试" || name === "刷新")
         {
             this.Refresh(true);
         }
@@ -1164,7 +1167,7 @@ export default class panelMessage extends UIPanelViewBase {
     {
         this.hostingInfo = info;
         if(this.hostingButton != null)
-            this.hostingButton.active = info != null && info.eligible;
+            this.hostingButton.active = !this.ingameOverlay && info != null && info.eligible;
         let enabled = info != null && info.enabled;
         if(this.hostingLabel != null)
             this.hostingLabel.string = "聊天托管";

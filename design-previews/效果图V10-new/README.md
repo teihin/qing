@@ -350,3 +350,25 @@ V10 没有「我的成员」子页设计稿，本页按 `03-俱乐部` 的视觉
 
 - 效果图 `01-弹窗提醒-效果图.png`（用户原图 IMG_5050）、落地预览 `02-实机落地-1624.png`。
 - 切图 `assets/V10/07-弹窗/popup_msg_*_v10.png` 3 张（新 UUID），`panelMsgView.prefab` + `panelMsgView.ts`（按钮底边距 56→60）已改；脚本 `_source/38-弹窗提醒V10/`。
+
+### 39-安全卫士V10（2026-12-19，已实施到游戏）
+
+- 需求：用户新设计两张效果图（IMG_5056「安全卫士」Tab / IMG_5058「封禁名单」Tab），按图 1:1 实现到游戏。
+- 效果图：`01-安全卫士-效果图.png`、`02-封禁名单-效果图.png`；落地预览：`03/04-实机落地-*-1624.png`、`05/06-实机落地-*-1334.png`。
+- 切图：覆盖 `assets/V10/25-安全卫士/sg_*.png` 12 张（保留 UUID/sf），含 `sg_entry_shield.png` HUD 入口新图；`panelGameView.prefab/安全卫士` + `drh8.fire` 已改；脚本 `_source/39-安全卫士V10/`。
+
+### 40-实时战绩V10（2026-12-19，已实施到游戏）
+
+- 效果图：`01-实时战绩-效果图.png`（IMG_5055）；落地预览：`02-实机落地-1624.png`、`03-实机落地-1334.png`。
+- 切图：覆盖 `assets/V10/19-实时战绩/record_*_v10.png` 13 张（保留 UUID/sf）；`panelGameView.prefab/实时战绩`、`带入记录.prefab`、`观战对象.prefab`、`drh8.fire` 已改；`panelGameView.ts` 更新实时/已结算行配色、分隔标题 18px、搓牌价签「轮/次」；脚本 `_source/40-实时战绩V10/`。
+
+### 41-游戏内消息V10（2026-12-19，已实施到游戏）
+
+- 效果图：`01-游戏内消息-效果图.png`（IMG_5054）；落地预览：`02-实机落地-1624.png`、`03-实机落地-1334.png`。
+- 切图：覆盖 `assets/V10/06-消息/msg_bg.png`、`msg_title.png`、`msg_row.png`，新增 `msg_back_v10.png`、`msg_refresh_v10.png`、`msg_overlay_v10.png`；`panelMessage.prefab` 与 `panelMessage.ts`（LIST_TOP 182、GAP 20、游戏内隐藏托管按钮、刷新按钮）已改；脚本 `_source/41-游戏内消息V10/`。
+- 公共预览脚本：`_source/render_previews_v10.py`、`_source/40-实时战绩V10/build_previews_v10.py`。
+
+### 40-实时战绩V10 追加调整（2026-12-19）
+- 整窗 root scale=0.84，居中占约 80%×74% 屏幕；`bg` 节点透明度 150 让牌桌透出。
+- `带入记录.prefab`：头像 56、头像环 62（x=-291），昵称 x=-194/宽 118（左缘 -253）不再被头像遮挡；`drh8.fire` 已同步。
+- 预览 `02-实机落地-1624.png` / `03-实机落地-1334.png` 已重出（PIL 模拟 root scale 与底板透明）。
