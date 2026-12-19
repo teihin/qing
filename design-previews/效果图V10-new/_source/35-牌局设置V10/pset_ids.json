@@ -1,0 +1,110 @@
+{
+  "pset_panel_v10": {
+    "uuid": "f0d62d12-261b-413b-9023-84e0030347e3",
+    "sf": "515bc3ef-9d21-4c84-a2ee-0ff9d1202433",
+    "w": 1470,
+    "h": 2154
+  },
+  "pset_title_v10": {
+    "uuid": "d3f875d8-a804-43a4-ae52-57c71afcc3ff",
+    "sf": "6bcebdb1-4732-4846-aa60-71c2f8f609a9",
+    "w": 840,
+    "h": 240
+  },
+  "pset_close_v10": {
+    "uuid": "965e389a-0109-4b7a-9771-8ae8b72270d3",
+    "sf": "2de3ccde-664d-4bae-b92c-9e70913e475f",
+    "w": 144,
+    "h": 144
+  },
+  "pset_hdr_table_v10": {
+    "uuid": "eea88f03-347b-47f4-a1b1-b0da954ee378",
+    "sf": "7f4b4730-cbc8-401f-949b-094cc64a3d59",
+    "w": 1180,
+    "h": 112
+  },
+  "pset_hdr_back_v10": {
+    "uuid": "08ca4be9-5de3-4ca0-8154-35a5aaf8a0f0",
+    "sf": "7eb7c343-1173-4638-877a-f06d894542f4",
+    "w": 1180,
+    "h": 112
+  },
+  "pset_table_red_v10": {
+    "uuid": "8c313b3a-b111-4df9-adfc-8bfb508c9be4",
+    "sf": "1128fbe9-b24d-42bf-8683-6cbb91cfa32a",
+    "w": 180,
+    "h": 312
+  },
+  "pset_table_blue_v10": {
+    "uuid": "ac21d22a-0c29-4c49-bc28-747ba548aba7",
+    "sf": "92469fe7-34ff-4a6a-8d12-5fb1cac80591",
+    "w": 180,
+    "h": 312
+  },
+  "pset_table_green_v10": {
+    "uuid": "1078b8d2-956e-46b3-b9ee-f02baa218a1a",
+    "sf": "8149f627-9ec7-4dab-b0c6-87a76bb7f188",
+    "w": 180,
+    "h": 312
+  },
+  "pset_table_cyan_v10": {
+    "uuid": "6a8a5c9a-e767-4e83-b1d6-b8e161213429",
+    "sf": "f4eeff44-a092-4c6a-ae3a-0337579e63f7",
+    "w": 180,
+    "h": 312
+  },
+  "pset_table_purple_v10": {
+    "uuid": "46e2c1c8-201b-4aed-a163-714e732c9558",
+    "sf": "53e0f39b-0b5c-43e4-99d6-fad6856ed421",
+    "w": 180,
+    "h": 312
+  },
+  "pset_table_sel_v10": {
+    "uuid": "8739f652-ed66-41f2-b83e-aee9dbe51a45",
+    "sf": "9b2cfa11-995f-45fe-9456-0ef762bad612",
+    "w": 220,
+    "h": 352
+  },
+  "pset_card_red_v10": {
+    "uuid": "d74ade81-5503-4cfc-8a38-943ff1886326",
+    "sf": "ed1f4780-d38b-4674-8b95-09be18a2fc65",
+    "w": 272,
+    "h": 372
+  },
+  "pset_card_blue_v10": {
+    "uuid": "50e33aa0-357e-474f-9b0e-927f52c71fd0",
+    "sf": "46d88ab4-b181-43e9-9cd2-0af4db4b91e4",
+    "w": 272,
+    "h": 372
+  },
+  "pset_card_green_v10": {
+    "uuid": "8ed4ff4c-b325-44a6-b41d-b3c5647d1d32",
+    "sf": "348f0781-2800-495b-ad7f-16ebd9796422",
+    "w": 272,
+    "h": 372
+  },
+  "pset_card_sel_v10": {
+    "uuid": "c0d5a6bc-9ee9-42d6-8c4e-fd7231b6ee95",
+    "sf": "4062d31e-490e-4cf6-8244-17b10750c7f6",
+    "w": 296,
+    "h": 400
+  },
+  "pset_ctrl_v10": {
+    "uuid": "20c8c178-2bc4-4448-9609-533b91301fd4",
+    "sf": "9e0d5b46-aa46-43ea-8c96-ee86dac07f69",
+    "w": 1224,
+    "h": 548
+  },
+  "pset_toggle_off_v10": {
+    "uuid": "c7cc3f8f-ed79-43d7-8f1c-2925611395d1",
+    "sf": "0c8d00aa-9346-4c57-959e-7788ecc4bcbb",
+    "w": 176,
+    "h": 84
+  },
+  "pset_toggle_on_v10": {
+    "uuid": "695cb3ea-af59-4f6b-a89d-90fcf9924536",
+    "sf": "3a312ba2-74c5-45b4-8b51-a41cad8df735",
+    "w": 176,
+    "h": 84
+  }
+}

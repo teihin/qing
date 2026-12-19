@@ -1,0 +1,20 @@
+{
+  "popup_msg_panel_v10": {
+    "uuid": "2c5a2ab8-dcdd-453d-ac2b-e719749fea8e",
+    "sf": "c87e01d2-bb8f-439c-8150-c21c82c03cd2",
+    "w": 1276,
+    "h": 860
+  },
+  "popup_msg_btn_ok_v10": {
+    "uuid": "895457db-9caf-4bc0-ad20-a6c047f3748d",
+    "sf": "e83f2f1b-8d27-44f6-b99a-73fb91d2e89c",
+    "w": 512,
+    "h": 184
+  },
+  "popup_msg_btn_cancel_v10": {
+    "uuid": "2569cbcc-cb15-4c14-861f-7ecc0ebca302",
+    "sf": "b36134ed-ce4c-4f59-ba16-c8702f54be15",
+    "w": 512,
+    "h": 184
+  }
+}

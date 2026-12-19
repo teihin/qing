@@ -44,9 +44,9 @@ export default class panelMsgView extends UIPanelViewBase {
         // V10 起双按钮自带美术底板，旧的“双按钮底”装饰不再显示。
         if(dualButtonArt != null)
             dualButtonArt.active = false;
-        // 按钮纵坐标按容器高度推：底边距 56 + 按钮半高，
-        // 430（新提示框）/366（登录异常框）两种版式都不用再各写一套常量。
-        let buttonY = -bk.height / 2 + 56 + confirmButton.height / 2;
+        // 按钮纵坐标按容器高度推：底边距 60（含面板底边留白）+ 按钮半高，
+        // V10 黑红面板（高 430）与旧提示框都用同一公式，避免各写常量。
+        let buttonY = -bk.height / 2 + 60 + confirmButton.height / 2;
         if(isConfirmation)
         {
             let confirmW = confirmButton.width * Math.abs(confirmButton.scaleX);

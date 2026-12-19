@@ -1,5 +1,9 @@
 # qing 当前状态
 
+## 2026-12-19 四套 V10 弹窗重设计 1:1 落地（35~38）
+
+- 牌局设置（`系统设置`）、补芒提醒（`芒果提示`）、带入积分（`带入窗口`）、弹窗提醒（`panelMsgView`）已按 4 张新效果图改 Prefab/Scene/切图并归档 `效果图V10-new/35~38-*`；仅静态校验与 PIL 合成预览，待 Creator 导入/构建与真机；未提交。见[交接](handoffs/2026-12-19-v10-popup-redesign-4.md)。
+
 ## 2026-12-19 牌局回顾 V10（34）换皮
 
 - 新图入 `效果图V10-new/34-牌局回顾V10/`；29 张 2x 切图、panelGameView/回顾对象 Prefab、drh8.fire、`ApplyReviewHandLayout` 已改；仅静态校验，待 Creator/真机。见[交接](handoffs/2026-12-19-review-v10-redesign.md)。
