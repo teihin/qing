@@ -321,3 +321,11 @@ V10 没有「我的成员」子页设计稿，本页按 `03-俱乐部` 的视觉
 - 产出：`01-NG品牌-应用图标风格统一.png`（全位置总览，1500×1080）、`02-登录界面-新标识效果.png`（登录界面落位示意）、`03-大厅顶部-新标识效果.png`（大厅顶部 92×92 落位）。
 - 落地：覆盖 `assets/V10/01-登录界面/login_logo.png`、`register_brand.png`，`assets/V10/02-大厅/lobby_brand.png`（184×184，meta 尺寸同步更新）、`lobby_nav_center.png`，`assets/V10/07-弹窗/settings/st_logo.png`（其余原尺寸/meta/UUID 不变）；`panelMain.prefab` 的 `大厅品牌` 节点放大为 92×92（左 30 / 上 30，Widget hc=-299、top=30）；`panelLogin.prefab` / `panelUpdate.prefab` 隐藏旧 POKER 字节点；`WebLoadingManager.ts` 内联图标同步替换。
 - 脚本：`_source/25-NG品牌统一/gen_ng_brand_assets.py`、`build_ng_brand_preview.py`。详见 `docs/memory/handoffs/2026-12-18-ng-brand-unified.md`。
+
+### 34-牌局回顾V10：游戏内牌局回顾整页换皮（2026-12-19，已实施到游戏）
+
+- 需求：用户新设计效果图 `/Users/yy/Downloads/IMG_5059.PNG`（849×1851）放入 V10-new，并 1:1 实现到游戏内牌局回顾界面。
+- 产出：`34-牌局回顾V10/01-牌局回顾-效果图.png`（用户原图）、`02-实机落地-1624.png`、`03-实机落地-1334.png`；脚本 `_source/34-牌局回顾V10/`（`gen_review_v10_assets.py`、`patch_review_v10_prefabs.py`、`build_review_v10_preview.py`、`review_v10_ids.json`）。
+- 视觉：整页近黑底 + 右下暗红流光 + 顶部暗金方块暗纹；金色标题「牌局回顾」（烘焙进标题底图 750×162，含红色下划线）、60px 金环关闭钮、276×50「地九王」金边胶囊（金线三钻）、700×68 深黑金边信息条（底牌/尾飞/奖池 0/芒果 200）、4 行 700×214 行卡（间距 15，行内 104 头像环 / 88 遮罩 / 80×30 状态胶囊 / fs46 分数与「下注」/ 78×108 牌面与绿色牌背2 / 牌型标签 / 42×6 底牌·尾飞线）、126×54 翻牌按钮（金边酒红）、312×88 金/暗红 Tab、72px 圆钮分页 + 282×68 页码胶囊、页脚三菱装饰。
+- 落地：`assets/V10/20-牌局回顾与文字牌谱/` 29 张切图（2x PNG，覆盖 12 张旧同名资源保留 UUID/sf，新增 17 张；行卡/头像环/庄印/状态徽标等改为本界面专用新 UUID，未覆盖 `assets/V10/10-牌局结算/review/` 共享旧资源）；`panelGameView.prefab`「牌局回顾」子树 + `回顾对象.prefab` 1:1 布局，`panelGameView.ts` 仅更新 `ApplyReviewHandLayout` 牌组位置（两组 -80/+120.5，两组居中 -83.5）；列表 Layout 间距 10→15、行高 244→214、可视区 top272/bottom432；`drh8.fire` 已同步。
+- 待验证：Cocos Creator 重启导入/构建、真机实际数据；本轮未提交。

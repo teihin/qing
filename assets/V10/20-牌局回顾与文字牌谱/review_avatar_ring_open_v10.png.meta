@@ -1,0 +1,38 @@
+{
+  "ver": "2.3.7",
+  "uuid": "fb05cd8f-43ee-4d1f-873a-df0a19f32ea4",
+  "importer": "texture",
+  "type": "sprite",
+  "wrapMode": "clamp",
+  "filterMode": "bilinear",
+  "premultiplyAlpha": false,
+  "genMipmaps": false,
+  "packable": false,
+  "width": 208,
+  "height": 208,
+  "platformSettings": {},
+  "subMetas": {
+    "review_avatar_ring_open_v10": {
+      "ver": "1.0.6",
+      "uuid": "30a9662a-99ed-43bb-808e-40dee8c9a98b",
+      "importer": "sprite-frame",
+      "rawTextureUuid": "fb05cd8f-43ee-4d1f-873a-df0a19f32ea4",
+      "trimType": "none",
+      "trimThreshold": 1,
+      "rotated": false,
+      "offsetX": 0,
+      "offsetY": 0,
+      "trimX": 0,
+      "trimY": 0,
+      "width": 208,
+      "height": 208,
+      "rawWidth": 208,
+      "rawHeight": 208,
+      "borderTop": 0,
+      "borderBottom": 0,
+      "borderLeft": 0,
+      "borderRight": 0,
+      "subMetas": {}
+    }
+  }
+}

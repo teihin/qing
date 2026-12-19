@@ -1,0 +1,38 @@
+{
+  "ver": "2.3.7",
+  "uuid": "5d43ade9-2204-4bca-89ef-eac9f7a11772",
+  "importer": "texture",
+  "type": "sprite",
+  "wrapMode": "clamp",
+  "filterMode": "bilinear",
+  "premultiplyAlpha": false,
+  "genMipmaps": false,
+  "packable": false,
+  "width": 564,
+  "height": 136,
+  "platformSettings": {},
+  "subMetas": {
+    "review_page_pill_ingame_v10": {
+      "ver": "1.0.6",
+      "uuid": "da01ff00-d56b-4284-a405-d3f2803035bc",
+      "importer": "sprite-frame",
+      "rawTextureUuid": "5d43ade9-2204-4bca-89ef-eac9f7a11772",
+      "trimType": "none",
+      "trimThreshold": 1,
+      "rotated": false,
+      "offsetX": 0,
+      "offsetY": 0,
+      "trimX": 0,
+      "trimY": 0,
+      "width": 564,
+      "height": 136,
+      "rawWidth": 564,
+      "rawHeight": 136,
+      "borderTop": 0,
+      "borderBottom": 0,
+      "borderLeft": 0,
+      "borderRight": 0,
+      "subMetas": {}
+    }
+  }
+}

@@ -3957,7 +3957,7 @@ export default class panelGameView extends UIPanelViewBase {
         }
     }
 
-    /** 牌局回顾 V10：有两组牌时左右排开（-85 / +123）；只剩一组（弃牌/未发满）时整组居中。 */
+    /** 牌局回顾 V10(34)：两组牌 -80 / +120.5；只有一组(弃牌/未发满)时按两牌组中心 -83.5 摆放。 */
     public static ApplyReviewHandLayout(row:cc.Node):void
     {
         if (row == null || !cc.isValid(row))
@@ -3992,13 +3992,13 @@ export default class panelGameView extends UIPanelViewBase {
         }
         if (has2)
         {
-            g1.setPosition(-85, 0);
-            g2.setPosition(123, 0);
+            g1.setPosition(-80, 0);
+            g2.setPosition(120.5, 0);
         }
         else
         {
-            // 2 张牌也按 4 张牌组的左起点对齐，不再居中摆放
-            g1.setPosition(-85, 0);
+            // 2 张牌单独居中于两牌组之间（非 4 张牌组的左起点）
+            g1.setPosition(-83.5, 0);
             g2.active = false;
         }
     }

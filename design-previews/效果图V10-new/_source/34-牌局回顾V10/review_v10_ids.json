@@ -1,0 +1,236 @@
+{
+  "ids": {
+    "review_bg_ingame_v10": {
+      "uuid": "253eb346-e56d-442c-97b5-2d289ee4de68",
+      "sf": "8bbb7b72-ce78-4177-a3ff-820c390e80bf",
+      "w": 750,
+      "h": 1624,
+      "pxw": 1500,
+      "pxh": 3248
+    },
+    "review_close_v10": {
+      "uuid": "d161894f-3f67-4be1-8d37-8948d7bbcfb6",
+      "sf": "1d64f07a-806b-4eb8-999f-7cd3de17ee35",
+      "w": 60,
+      "h": 60,
+      "pxw": 120,
+      "pxh": 120
+    },
+    "review_title_bg_ingame_v10": {
+      "uuid": "ccb401f2-dcf4-4cdc-86fc-9c657a932684",
+      "sf": "317d4b17-5afe-4ea9-84cb-094724176d4c",
+      "w": 750,
+      "h": 162,
+      "pxw": 1500,
+      "pxh": 324
+    },
+    "review_mode_badge_v10": {
+      "uuid": "bc3c7b7c-a864-4136-946d-63c1dbad0f87",
+      "sf": "6ed7cb99-b002-4401-8bef-733064e2a6c7",
+      "w": 276,
+      "h": 50,
+      "pxw": 552,
+      "pxh": 100
+    },
+    "review_infobar_v10": {
+      "uuid": "3713f726-cb83-4765-bf4b-9f3b955a7e56",
+      "sf": "c4c24b79-aed7-418c-afda-8bc94af98197",
+      "w": 700,
+      "h": 68,
+      "pxw": 1400,
+      "pxh": 136
+    },
+    "review_row_dealer_v10": {
+      "uuid": "41dad5cf-5ad1-4f58-8cd3-5bb9d04e1188",
+      "sf": "126a7d38-4d41-47c8-b438-9564506fce5b",
+      "w": 732,
+      "h": 246,
+      "pxw": 1464,
+      "pxh": 492
+    },
+    "review_row_open_v10": {
+      "uuid": "f52f60e4-5988-4aa6-a6b2-a62f4bcd830d",
+      "sf": "1bdb67e0-9d70-4c7a-91ce-37ad67c816b6",
+      "w": 732,
+      "h": 246,
+      "pxw": 1464,
+      "pxh": 492
+    },
+    "review_row_discard_v10": {
+      "uuid": "3cab407f-c14c-44c7-8640-00b9e51b5f76",
+      "sf": "2ef61216-b586-4895-8a29-b77b8b9d56b4",
+      "w": 732,
+      "h": 246,
+      "pxw": 1464,
+      "pxh": 492
+    },
+    "review_flip_btn_v10": {
+      "uuid": "677266f8-2469-41ae-933b-4143d3a5acd5",
+      "sf": "0abe1973-b5bf-4ae8-a1e3-904ca9761aaf",
+      "w": 126,
+      "h": 54,
+      "pxw": 252,
+      "pxh": 108
+    },
+    "review_flip_gem_v10": {
+      "uuid": "752e0583-2dd3-4167-9d09-a2e88eae8039",
+      "sf": "d0eb9a4b-deaa-43d7-b969-2bd0de759680",
+      "w": 12,
+      "h": 12,
+      "pxw": 24,
+      "pxh": 24
+    },
+    "review_flip_deco_v10": {
+      "uuid": "181e0812-571f-486e-8339-fc1b9793323b",
+      "sf": "56685cca-eb6d-4ce3-bce2-cb3bca988a97",
+      "w": 104,
+      "h": 16,
+      "pxw": 208,
+      "pxh": 32
+    },
+    "review_footer_deco_v10": {
+      "uuid": "97166bd4-281b-4b30-bbb3-c8d9a055643c",
+      "sf": "871444da-cbed-4f02-aaf0-e043341737a1",
+      "w": 366,
+      "h": 20,
+      "pxw": 732,
+      "pxh": 40
+    },
+    "review_rule_v10": {
+      "uuid": "dd74c23a-956a-4e28-be6a-2a2d998cea3c",
+      "sf": "355953c8-659f-43dc-9249-4448f73694f4",
+      "w": 30,
+      "h": 5,
+      "pxw": 60,
+      "pxh": 10
+    },
+    "review_tab_huigu_on_v10": {
+      "uuid": "b0807d49-15d8-4596-a20c-ab8aa926a0dd",
+      "sf": "0e3505cf-04a4-4481-a52d-08e8d3eeb30e",
+      "w": 312,
+      "h": 88,
+      "pxw": 624,
+      "pxh": 176
+    },
+    "review_tab_huigu_off_v10": {
+      "uuid": "1cc5810d-cb5a-45a6-9e53-2a17a8917988",
+      "sf": "46eaf185-5e33-41ff-97d0-14094ca57c6a",
+      "w": 312,
+      "h": 88,
+      "pxw": 624,
+      "pxh": 176
+    },
+    "review_tab_paipu_on_v10": {
+      "uuid": "13c8d3ed-354b-48ac-a42c-4e5a23a80824",
+      "sf": "589bc7e1-8615-479e-9740-88f47d8a9a74",
+      "w": 312,
+      "h": 88,
+      "pxw": 624,
+      "pxh": 176
+    },
+    "review_tab_paipu_off_v10": {
+      "uuid": "d0f46bdd-0c67-42f1-9bff-6e707ce86059",
+      "sf": "88ff395e-d611-4401-a108-bb7477e99d25",
+      "w": 312,
+      "h": 88,
+      "pxw": 624,
+      "pxh": 176
+    },
+    "review_pg_first_ingame_v10": {
+      "uuid": "c958a348-59a6-41a2-9fb7-17535ae772ad",
+      "sf": "246c1778-b3d4-4b6a-ae81-879c54828793",
+      "w": 72,
+      "h": 72,
+      "pxw": 144,
+      "pxh": 144
+    },
+    "review_pg_prev_ingame_v10": {
+      "uuid": "400b39f7-8b4b-4845-ac93-7fa1a911cf37",
+      "sf": "f85fa517-3c5b-499b-874c-3725e87a1889",
+      "w": 72,
+      "h": 72,
+      "pxw": 144,
+      "pxh": 144
+    },
+    "review_pg_next_ingame_v10": {
+      "uuid": "f714bc46-245d-4375-bac6-aea6b9f85169",
+      "sf": "a0c41fae-824e-4dc2-bf07-3dfde66e015f",
+      "w": 72,
+      "h": 72,
+      "pxw": 144,
+      "pxh": 144
+    },
+    "review_pg_last_ingame_v10": {
+      "uuid": "3a5ecac8-6203-407b-abe4-2a4fbf8a95ec",
+      "sf": "cfe26f11-b7b4-4c40-8dde-206ea2cf86eb",
+      "w": 72,
+      "h": 72,
+      "pxw": 144,
+      "pxh": 144
+    },
+    "review_page_pill_ingame_v10": {
+      "uuid": "5d43ade9-2204-4bca-89ef-eac9f7a11772",
+      "sf": "da01ff00-d56b-4284-a405-d3f2803035bc",
+      "w": 282,
+      "h": 68,
+      "pxw": 564,
+      "pxh": 136
+    },
+    "review_avatar_frame_v10": {
+      "uuid": "bbd643c5-53e2-4d08-8d2e-baab3eb8bbed",
+      "sf": "3f9b41db-1871-41b1-93f5-6ef2a1e3410f",
+      "w": 104,
+      "h": 104,
+      "pxw": 208,
+      "pxh": 208
+    },
+    "review_avatar_ring_open_v10": {
+      "uuid": "fb05cd8f-43ee-4d1f-873a-df0a19f32ea4",
+      "sf": "30a9662a-99ed-43bb-808e-40dee8c9a98b",
+      "w": 104,
+      "h": 104,
+      "pxw": 208,
+      "pxh": 208
+    },
+    "review_avatar_ring_discard_v10": {
+      "uuid": "c0f35e10-807d-4be4-8151-854221518547",
+      "sf": "aa1245fa-cbe2-4d56-b148-dbe31f3e3b10",
+      "w": 104,
+      "h": 104,
+      "pxw": 208,
+      "pxh": 208
+    },
+    "review_dealer_badge_v10": {
+      "uuid": "49c8958d-54ea-4d23-929c-4a003311b42c",
+      "sf": "0f79d409-adab-47cc-ae8e-f0c72879c408",
+      "w": 38,
+      "h": 38,
+      "pxw": 76,
+      "pxh": 76
+    },
+    "review_badge_open_v10": {
+      "uuid": "179e6600-b299-4a56-9a6f-4ef031043f8a",
+      "sf": "d2203a50-c8e2-4a37-b4c9-a50179ac8f21",
+      "w": 80,
+      "h": 30,
+      "pxw": 160,
+      "pxh": 60
+    },
+    "review_badge_discard_v10": {
+      "uuid": "bc3023f1-972a-4b73-8aa7-df6042cb2fe0",
+      "sf": "72a03528-0ff5-40ab-8922-ccf4ab071a94",
+      "w": 80,
+      "h": 30,
+      "pxw": 160,
+      "pxh": 60
+    },
+    "review_badge_rest_v10": {
+      "uuid": "2bb51641-dba8-4aaa-a543-b21abd5b714b",
+      "sf": "ae2b4d6c-d4d4-4182-ba8f-c53d4b78cac8",
+      "w": 80,
+      "h": 30,
+      "pxw": 160,
+      "pxh": 60
+    }
+  }
+}
