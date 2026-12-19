@@ -37318,6 +37318,33 @@
     },
     "_children": [
       {
+        "__id__": 1244
+      },
+      {
+        "__id__": 1257
+      },
+      {
+        "__id__": 1310
+      },
+      {
+        "__id__": 1323
+      },
+      {
+        "__id__": 1353
+      },
+      {
+        "__id__": 1290
+      },
+      {
+        "__id__": 1300
+      },
+      {
+        "__id__": 1274
+      },
+      {
+        "__id__": 1267
+      },
+      {
         "__id__": 993
       },
       {
@@ -37377,7 +37404,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 690,
-      "height": 615
+      "height": 1025
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -45845,7 +45872,7 @@
     "_layoutSize": {
       "__type__": "cc.Size",
       "width": 690,
-      "height": 615
+      "height": 1025
     },
     "_resize": 2,
     "_N$layoutType": 3,
@@ -45934,9 +45961,6 @@
         "__id__": 1349
       },
       {
-        "__id__": 1353
-      },
-      {
         "__id__": 1363
       },
       {
@@ -45966,7 +45990,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 690,
-      "height": 326
+      "height": 215
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -45978,7 +46002,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -163,
+        -107.5,
         0,
         0,
         0,
@@ -46022,15 +46046,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 195,
-      "g": 220,
-      "b": 235,
+      "r": 198,
+      "g": 165,
+      "b": 118,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 140,
-      "height": 22
+      "height": 26
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -46041,8 +46065,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -307,
-        142,
+        -294,
+        80.5,
         0,
         0,
         0,
@@ -46083,8 +46107,8 @@
     "_dstBlendFactor": 771,
     "_string": "当前俱乐部",
     "_N$string": "当前俱乐部",
-    "_fontSize": 18,
-    "_lineHeight": 24,
+    "_fontSize": 20,
+    "_lineHeight": 26,
     "_enableWrapText": true,
     "_N$file": null,
     "_isSystemFontUsed": true,
@@ -46238,15 +46262,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 238,
-      "b": 197,
+      "r": 248,
+      "g": 241,
+      "b": 229,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 300,
-      "height": 40
+      "height": 46
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -46257,8 +46281,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -220,
-        108,
+        -224,
+        48.5,
         0,
         0,
         0,
@@ -46299,8 +46323,8 @@
     "_dstBlendFactor": 771,
     "_string": "暂无俱乐部",
     "_N$string": "暂无俱乐部",
-    "_fontSize": 38,
-    "_lineHeight": 46,
+    "_fontSize": 40,
+    "_lineHeight": 48,
     "_enableWrapText": true,
     "_N$file": null,
     "_isSystemFontUsed": true,
@@ -46346,14 +46370,14 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 201,
-      "g": 225,
-      "b": 237,
+      "r": 188,
+      "g": 164,
+      "b": 132,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 66,
+      "width": 70,
       "height": 28
     },
     "_anchorPoint": {
@@ -46365,8 +46389,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -219,
-        64,
+        -223,
+        3.5,
         0,
         0,
         0,
@@ -46454,15 +46478,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 201,
-      "g": 225,
-      "b": 237,
+      "r": 241,
+      "g": 208,
+      "b": 152,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 240,
-      "height": 30
+      "height": 32
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -46473,8 +46497,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -130,
-        64,
+        -138,
+        3.5,
         0,
         0,
         0,
@@ -46515,8 +46539,8 @@
     "_dstBlendFactor": 771,
     "_string": "从俱乐部选择后查看信息",
     "_N$string": "从俱乐部选择后查看信息",
-    "_fontSize": 23,
-    "_lineHeight": 28,
+    "_fontSize": 26,
+    "_lineHeight": 32,
     "_enableWrapText": true,
     "_N$file": null,
     "_isSystemFontUsed": true,
@@ -46569,8 +46593,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 116,
-      "height": 32
+      "width": 104,
+      "height": 28
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -46581,8 +46605,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        272,
-        134,
+        278,
+        73.5,
         0,
         0,
         0,
@@ -46676,8 +46700,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 116,
-      "height": 32
+      "width": 104,
+      "height": 28
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -46688,8 +46712,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        272,
-        134,
+        278,
+        73.5,
         0,
         0,
         0,
@@ -46730,8 +46754,8 @@
     "_dstBlendFactor": 771,
     "_string": "",
     "_N$string": "",
-    "_fontSize": 22,
-    "_lineHeight": 30,
+    "_fontSize": 20,
+    "_lineHeight": 26,
     "_enableWrapText": true,
     "_N$file": null,
     "_isSystemFontUsed": true,
@@ -46801,7 +46825,7 @@
       "ctor": "Float64Array",
       "array": [
         -283,
-        93,
+        27.5,
         0,
         0,
         0,
@@ -46982,21 +47006,8 @@
     "_parent": {
       "__id__": 1215
     },
-    "_children": [
-      {
-        "__id__": 1244
-      },
-      {
-        "__id__": 1257
-      },
-      {
-        "__id__": 1267
-      },
-      {
-        "__id__": 1274
-      }
-    ],
-    "_active": true,
+    "_children": [],
+    "_active": false,
     "_components": [
       {
         "__id__": 1284
@@ -47057,7 +47068,7 @@
     "_name": "管理成员",
     "_objFlags": 0,
     "_parent": {
-      "__id__": 1243
+      "__id__": 992
     },
     "_children": [
       {
@@ -47068,6 +47079,9 @@
       },
       {
         "__id__": 1251
+      },
+      {
+        "__id__": 4790
       }
     ],
     "_active": true,
@@ -47092,8 +47106,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 200,
-      "height": 46
+      "width": 160,
+      "height": 205
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -47104,8 +47118,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -221,
-        0,
+        -264,
+        410,
         0,
         0,
         0,
@@ -47149,15 +47163,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 238,
-      "b": 197,
+      "r": 250,
+      "g": 232,
+      "b": 202,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 120,
-      "height": 37.8
+      "width": 150,
+      "height": 39
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -47168,8 +47182,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        10,
         0,
+        -45.5,
         0,
         0,
         0,
@@ -47210,9 +47224,9 @@
     "_dstBlendFactor": 771,
     "_string": "俱乐部成员",
     "_N$string": "俱乐部成员",
-    "_fontSize": 24,
-    "_lineHeight": 30,
-    "_enableWrapText": true,
+    "_fontSize": 25,
+    "_lineHeight": 31,
+    "_enableWrapText": false,
     "_N$file": null,
     "_isSystemFontUsed": true,
     "_spacingX": 0,
@@ -47276,8 +47290,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        96,
-        17,
+        46,
+        86,
         0,
         0,
         0,
@@ -47353,7 +47367,7 @@
       "__id__": 1244
     },
     "_children": [],
-    "_active": true,
+    "_active": false,
     "_components": [
       {
         "__id__": 1252
@@ -47459,7 +47473,7 @@
     "node": {
       "__id__": 1244
     },
-    "_enabled": true,
+    "_enabled": false,
     "_materials": [
       {
         "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
@@ -47467,10 +47481,8 @@
     ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
-    "_spriteFrame": {
-      "__uuid__": "41e0a825-734c-56d2-82f7-db95dd60cd9b"
-    },
-    "_type": 1,
+    "_spriteFrame": null,
+    "_type": 0,
     "_sizeMode": 0,
     "_fillType": 0,
     "_fillCenter": {
@@ -47570,7 +47582,7 @@
     "_name": "管理收益",
     "_objFlags": 0,
     "_parent": {
-      "__id__": 1243
+      "__id__": 992
     },
     "_children": [
       {
@@ -47578,6 +47590,9 @@
       },
       {
         "__id__": 1261
+      },
+      {
+        "__id__": 4793
       }
     ],
     "_active": true,
@@ -47602,8 +47617,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 200,
-      "height": 46
+      "width": 160,
+      "height": 205
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -47614,8 +47629,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        0,
-        0,
+        -88,
+        410,
         0,
         0,
         0,
@@ -47659,15 +47674,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 238,
-      "b": 197,
+      "r": 250,
+      "g": 232,
+      "b": 202,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 96,
-      "height": 37.8
+      "width": 150,
+      "height": 39
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -47678,8 +47693,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        10,
         0,
+        -45.5,
         0,
         0,
         0,
@@ -47720,9 +47735,9 @@
     "_dstBlendFactor": 771,
     "_string": "我的收益",
     "_N$string": "我的收益",
-    "_fontSize": 24,
-    "_lineHeight": 30,
-    "_enableWrapText": true,
+    "_fontSize": 25,
+    "_lineHeight": 31,
+    "_enableWrapText": false,
     "_N$file": null,
     "_isSystemFontUsed": true,
     "_spacingX": 0,
@@ -47755,7 +47770,7 @@
       "__id__": 1257
     },
     "_children": [],
-    "_active": true,
+    "_active": false,
     "_components": [
       {
         "__id__": 1262
@@ -47861,7 +47876,7 @@
     "node": {
       "__id__": 1257
     },
-    "_enabled": true,
+    "_enabled": false,
     "_materials": [
       {
         "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
@@ -47869,10 +47884,8 @@
     ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
-    "_spriteFrame": {
-      "__uuid__": "41e0a825-734c-56d2-82f7-db95dd60cd9b"
-    },
-    "_type": 1,
+    "_spriteFrame": null,
+    "_type": 0,
     "_sizeMode": 0,
     "_fillType": 0,
     "_fillCenter": {
@@ -47972,11 +47985,14 @@
     "_name": "管理退出",
     "_objFlags": 0,
     "_parent": {
-      "__id__": 1243
+      "__id__": 992
     },
     "_children": [
       {
         "__id__": 1268
+      },
+      {
+        "__id__": 4814
       }
     ],
     "_active": false,
@@ -48001,8 +48017,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 192,
-      "height": 64
+      "width": 160,
+      "height": 205
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -48014,7 +48030,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        0,
+        -410,
         0,
         0,
         0,
@@ -48058,15 +48074,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 238,
-      "b": 197,
+      "r": 250,
+      "g": 232,
+      "b": 202,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 180,
-      "height": 50
+      "width": 150,
+      "height": 39
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -48078,7 +48094,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        0,
+        -45.5,
         0,
         0,
         0,
@@ -48119,9 +48135,9 @@
     "_dstBlendFactor": 771,
     "_string": "退出俱乐部",
     "_N$string": "退出俱乐部",
-    "_fontSize": 24,
+    "_fontSize": 25,
     "_lineHeight": 31,
-    "_enableWrapText": true,
+    "_enableWrapText": false,
     "_N$file": null,
     "_isSystemFontUsed": true,
     "_spacingX": 0,
@@ -48131,7 +48147,7 @@
     "_N$horizontalAlign": 1,
     "_N$verticalAlign": 1,
     "_N$fontFamily": "Arial",
-    "_N$overflow": 2,
+    "_N$overflow": 0,
     "_N$cacheMode": 0,
     "_id": ""
   },
@@ -48153,7 +48169,7 @@
     "node": {
       "__id__": 1267
     },
-    "_enabled": true,
+    "_enabled": false,
     "_materials": [
       {
         "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
@@ -48161,10 +48177,8 @@
     ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
-    "_spriteFrame": {
-      "__uuid__": "dc06eaa9-fee3-59d8-aff6-d12c4002d6d9"
-    },
-    "_type": 1,
+    "_spriteFrame": null,
+    "_type": 0,
     "_sizeMode": 0,
     "_fillType": 0,
     "_fillCenter": {
@@ -48264,7 +48278,7 @@
     "_name": "管理解散",
     "_objFlags": 0,
     "_parent": {
-      "__id__": 1243
+      "__id__": 992
     },
     "_children": [
       {
@@ -48272,6 +48286,9 @@
       },
       {
         "__id__": 1278
+      },
+      {
+        "__id__": 4811
       }
     ],
     "_active": true,
@@ -48296,8 +48313,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 200,
-      "height": 46
+      "width": 160,
+      "height": 205
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -48308,8 +48325,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        221,
-        0,
+        264,
+        205,
         0,
         0,
         0,
@@ -48353,15 +48370,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 238,
-      "b": 197,
+      "r": 250,
+      "g": 232,
+      "b": 202,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 120,
-      "height": 37.8
+      "width": 150,
+      "height": 39
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -48372,8 +48389,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        10,
         0,
+        -45.5,
         0,
         0,
         0,
@@ -48414,9 +48431,9 @@
     "_dstBlendFactor": 771,
     "_string": "解散俱乐部",
     "_N$string": "解散俱乐部",
-    "_fontSize": 24,
-    "_lineHeight": 30,
-    "_enableWrapText": true,
+    "_fontSize": 25,
+    "_lineHeight": 31,
+    "_enableWrapText": false,
     "_N$file": null,
     "_isSystemFontUsed": true,
     "_spacingX": 0,
@@ -48449,7 +48466,7 @@
       "__id__": 1274
     },
     "_children": [],
-    "_active": true,
+    "_active": false,
     "_components": [
       {
         "__id__": 1279
@@ -48555,7 +48572,7 @@
     "node": {
       "__id__": 1274
     },
-    "_enabled": true,
+    "_enabled": false,
     "_materials": [
       {
         "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
@@ -48563,10 +48580,8 @@
     ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
-    "_spriteFrame": {
-      "__uuid__": "6ac3b70f-188a-5121-9d5f-e04314d6c17e"
-    },
-    "_type": 1,
+    "_spriteFrame": null,
+    "_type": 0,
     "_sizeMode": 0,
     "_fillType": 0,
     "_fillCenter": {
@@ -48668,7 +48683,7 @@
     "node": {
       "__id__": 1243
     },
-    "_enabled": true,
+    "_enabled": false,
     "_layoutSize": {
       "__type__": "cc.Size",
       "width": 642,
@@ -48731,7 +48746,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 608,
+      "width": 606,
       "height": 16
     },
     "_anchorPoint": {
@@ -48744,7 +48759,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -96,
+        -31.5,
         0,
         0,
         0,
@@ -48818,20 +48833,7 @@
     "_parent": {
       "__id__": 1215
     },
-    "_children": [
-      {
-        "__id__": 1290
-      },
-      {
-        "__id__": 1300
-      },
-      {
-        "__id__": 1310
-      },
-      {
-        "__id__": 1323
-      }
-    ],
+    "_children": [],
     "_active": false,
     "_components": [],
     "_prefab": {
@@ -48889,7 +48891,7 @@
     "_name": "创建联盟",
     "_objFlags": 0,
     "_parent": {
-      "__id__": 1289
+      "__id__": 992
     },
     "_children": [
       {
@@ -48897,6 +48899,9 @@
       },
       {
         "__id__": 1294
+      },
+      {
+        "__id__": 4805
       }
     ],
     "_active": true,
@@ -48921,8 +48926,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 314,
-      "height": 46
+      "width": 160,
+      "height": 205
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -48933,8 +48938,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -164,
-        0,
+        -88,
+        205,
         0,
         0,
         0,
@@ -48966,7 +48971,7 @@
       "__id__": 1290
     },
     "_children": [],
-    "_active": true,
+    "_active": false,
     "_components": [
       {
         "__id__": 1292
@@ -49085,15 +49090,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 238,
-      "b": 197,
+      "r": 250,
+      "g": 232,
+      "b": 202,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 200,
-      "height": 34
+      "width": 150,
+      "height": 39
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -49104,8 +49109,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        20,
         0,
+        -45.5,
         0,
         0,
         0,
@@ -49146,9 +49151,9 @@
     "_dstBlendFactor": 771,
     "_string": "创建联盟",
     "_N$string": "创建联盟",
-    "_fontSize": 22,
-    "_lineHeight": 28,
-    "_enableWrapText": true,
+    "_fontSize": 25,
+    "_lineHeight": 31,
+    "_enableWrapText": false,
     "_N$file": null,
     "_isSystemFontUsed": true,
     "_spacingX": 0,
@@ -49158,7 +49163,7 @@
     "_N$horizontalAlign": 1,
     "_N$verticalAlign": 1,
     "_N$fontFamily": "Arial",
-    "_N$overflow": 2,
+    "_N$overflow": 0,
     "_N$cacheMode": 0,
     "_id": ""
   },
@@ -49180,7 +49185,7 @@
     "node": {
       "__id__": 1290
     },
-    "_enabled": true,
+    "_enabled": false,
     "_materials": [
       {
         "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
@@ -49188,10 +49193,8 @@
     ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
-    "_spriteFrame": {
-      "__uuid__": "0838f570-e20e-5cf9-b1cf-d110ed7cd2be"
-    },
-    "_type": 1,
+    "_spriteFrame": null,
+    "_type": 0,
     "_sizeMode": 0,
     "_fillType": 0,
     "_fillCenter": {
@@ -49291,7 +49294,7 @@
     "_name": "加入联盟",
     "_objFlags": 0,
     "_parent": {
-      "__id__": 1289
+      "__id__": 992
     },
     "_children": [
       {
@@ -49299,6 +49302,9 @@
       },
       {
         "__id__": 1304
+      },
+      {
+        "__id__": 4808
       }
     ],
     "_active": true,
@@ -49323,8 +49329,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 314,
-      "height": 46
+      "width": 160,
+      "height": 205
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -49335,8 +49341,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        164,
-        0,
+        88,
+        205,
         0,
         0,
         0,
@@ -49368,7 +49374,7 @@
       "__id__": 1300
     },
     "_children": [],
-    "_active": true,
+    "_active": false,
     "_components": [
       {
         "__id__": 1302
@@ -49487,15 +49493,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 238,
-      "b": 197,
+      "r": 250,
+      "g": 232,
+      "b": 202,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 200,
-      "height": 34
+      "width": 150,
+      "height": 39
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -49506,8 +49512,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        20,
         0,
+        -45.5,
         0,
         0,
         0,
@@ -49548,9 +49554,9 @@
     "_dstBlendFactor": 771,
     "_string": "加入联盟",
     "_N$string": "加入联盟",
-    "_fontSize": 22,
-    "_lineHeight": 28,
-    "_enableWrapText": true,
+    "_fontSize": 25,
+    "_lineHeight": 31,
+    "_enableWrapText": false,
     "_N$file": null,
     "_isSystemFontUsed": true,
     "_spacingX": 0,
@@ -49560,7 +49566,7 @@
     "_N$horizontalAlign": 1,
     "_N$verticalAlign": 1,
     "_N$fontFamily": "Arial",
-    "_N$overflow": 2,
+    "_N$overflow": 0,
     "_N$cacheMode": 0,
     "_id": ""
   },
@@ -49582,7 +49588,7 @@
     "node": {
       "__id__": 1300
     },
-    "_enabled": true,
+    "_enabled": false,
     "_materials": [
       {
         "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
@@ -49590,10 +49596,8 @@
     ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
-    "_spriteFrame": {
-      "__uuid__": "0838f570-e20e-5cf9-b1cf-d110ed7cd2be"
-    },
-    "_type": 1,
+    "_spriteFrame": null,
+    "_type": 0,
     "_sizeMode": 0,
     "_fillType": 0,
     "_fillCenter": {
@@ -49693,7 +49697,7 @@
     "_name": "入盟申请",
     "_objFlags": 0,
     "_parent": {
-      "__id__": 1289
+      "__id__": 992
     },
     "_children": [
       {
@@ -49704,6 +49708,9 @@
       },
       {
         "__id__": 1317
+      },
+      {
+        "__id__": 4796
       }
     ],
     "_active": true,
@@ -49728,8 +49735,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 314,
-      "height": 46
+      "width": 160,
+      "height": 205
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -49740,8 +49747,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -164,
-        0,
+        88,
+        410,
         0,
         0,
         0,
@@ -49773,7 +49780,7 @@
       "__id__": 1310
     },
     "_children": [],
-    "_active": true,
+    "_active": false,
     "_components": [
       {
         "__id__": 1312
@@ -49892,15 +49899,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 238,
-      "b": 197,
+      "r": 250,
+      "g": 232,
+      "b": 202,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 200,
-      "height": 36
+      "width": 150,
+      "height": 39
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -49911,8 +49918,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        20,
         0,
+        -45.5,
         0,
         0,
         0,
@@ -49953,9 +49960,9 @@
     "_dstBlendFactor": 771,
     "_string": "入盟申请",
     "_N$string": "入盟申请",
-    "_fontSize": 24,
-    "_lineHeight": 30,
-    "_enableWrapText": true,
+    "_fontSize": 25,
+    "_lineHeight": 31,
+    "_enableWrapText": false,
     "_N$file": null,
     "_isSystemFontUsed": true,
     "_spacingX": 0,
@@ -50019,8 +50026,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        145,
-        15,
+        46,
+        86,
         0,
         0,
         0,
@@ -50095,7 +50102,7 @@
     "node": {
       "__id__": 1310
     },
-    "_enabled": true,
+    "_enabled": false,
     "_materials": [
       {
         "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
@@ -50103,10 +50110,8 @@
     ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
-    "_spriteFrame": {
-      "__uuid__": "0838f570-e20e-5cf9-b1cf-d110ed7cd2be"
-    },
-    "_type": 1,
+    "_spriteFrame": null,
+    "_type": 0,
     "_sizeMode": 0,
     "_fillType": 0,
     "_fillCenter": {
@@ -50206,7 +50211,7 @@
     "_name": "盟友管理",
     "_objFlags": 0,
     "_parent": {
-      "__id__": 1289
+      "__id__": 992
     },
     "_children": [
       {
@@ -50214,6 +50219,9 @@
       },
       {
         "__id__": 1327
+      },
+      {
+        "__id__": 4799
       }
     ],
     "_active": true,
@@ -50238,8 +50246,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 314,
-      "height": 46
+      "width": 160,
+      "height": 205
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -50250,8 +50258,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        164,
-        0,
+        264,
+        410,
         0,
         0,
         0,
@@ -50283,7 +50291,7 @@
       "__id__": 1323
     },
     "_children": [],
-    "_active": true,
+    "_active": false,
     "_components": [
       {
         "__id__": 1325
@@ -50402,15 +50410,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 238,
-      "b": 197,
+      "r": 250,
+      "g": 232,
+      "b": 202,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 200,
-      "height": 36
+      "width": 150,
+      "height": 39
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -50421,8 +50429,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        20,
         0,
+        -45.5,
         0,
         0,
         0,
@@ -50463,9 +50471,9 @@
     "_dstBlendFactor": 771,
     "_string": "盟友管理",
     "_N$string": "盟友管理",
-    "_fontSize": 24,
-    "_lineHeight": 30,
-    "_enableWrapText": true,
+    "_fontSize": 25,
+    "_lineHeight": 31,
+    "_enableWrapText": false,
     "_N$file": null,
     "_isSystemFontUsed": true,
     "_spacingX": 0,
@@ -50497,7 +50505,7 @@
     "node": {
       "__id__": 1323
     },
-    "_enabled": true,
+    "_enabled": false,
     "_materials": [
       {
         "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
@@ -50505,10 +50513,8 @@
     ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
-    "_spriteFrame": {
-      "__uuid__": "0838f570-e20e-5cf9-b1cf-d110ed7cd2be"
-    },
-    "_type": 1,
+    "_spriteFrame": null,
+    "_type": 0,
     "_sizeMode": 0,
     "_fillType": 0,
     "_fillCenter": {
@@ -50653,8 +50659,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -319,
-        -27,
+        -312,
+        -64.5,
         0,
         0,
         0,
@@ -50744,15 +50750,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 238,
-      "b": 197,
+      "r": 222,
+      "g": 200,
+      "b": 168,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 410,
-      "height": 30
+      "width": 430,
+      "height": 28
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -50763,8 +50769,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -307,
-        -27,
+        -296,
+        -64.5,
         0,
         0,
         0,
@@ -50805,8 +50811,8 @@
     "_dstBlendFactor": 771,
     "_string": "",
     "_N$string": "",
-    "_fontSize": 20,
-    "_lineHeight": 26,
+    "_fontSize": 22,
+    "_lineHeight": 28,
     "_enableWrapText": false,
     "_N$file": null,
     "_isSystemFontUsed": true,
@@ -50873,15 +50879,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 238,
-      "b": 197,
+      "r": 231,
+      "g": 208,
+      "b": 174,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 180,
-      "height": 24
+      "height": 26
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -50892,8 +50898,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        248,
-        94,
+        317,
+        35.5,
         0,
         0,
         0,
@@ -50934,8 +50940,8 @@
     "_dstBlendFactor": 771,
     "_string": "",
     "_N$string": "",
-    "_fontSize": 20,
-    "_lineHeight": 24,
+    "_fontSize": 21,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": null,
     "_isSystemFontUsed": true,
@@ -51002,15 +51008,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 238,
-      "b": 197,
+      "r": 231,
+      "g": 208,
+      "b": 174,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 180,
-      "height": 24
+      "height": 26
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -51021,8 +51027,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        248,
-        73,
+        317,
+        10.5,
         0,
         0,
         0,
@@ -51063,8 +51069,8 @@
     "_dstBlendFactor": 771,
     "_string": "钻石池：--",
     "_N$string": "钻石池：--",
-    "_fontSize": 20,
-    "_lineHeight": 24,
+    "_fontSize": 21,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": null,
     "_isSystemFontUsed": true,
@@ -51131,15 +51137,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 238,
-      "b": 197,
+      "r": 231,
+      "g": 208,
+      "b": 174,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 180,
-      "height": 24
+      "height": 26
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -51150,8 +51156,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        248,
-        52,
+        317,
+        -15.5,
         0,
         0,
         0,
@@ -51192,8 +51198,8 @@
     "_dstBlendFactor": 771,
     "_string": "",
     "_N$string": "",
-    "_fontSize": 20,
-    "_lineHeight": 24,
+    "_fontSize": 21,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": null,
     "_isSystemFontUsed": true,
@@ -51242,7 +51248,7 @@
     "_name": "联盟红利",
     "_objFlags": 0,
     "_parent": {
-      "__id__": 1215
+      "__id__": 992
     },
     "_children": [
       {
@@ -51250,6 +51256,9 @@
       },
       {
         "__id__": 1357
+      },
+      {
+        "__id__": 4802
       }
     ],
     "_active": false,
@@ -51274,8 +51283,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 642,
-      "height": 44
+      "width": 160,
+      "height": 205
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -51286,8 +51295,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        0,
-        -123,
+        -264,
+        205,
         0,
         0,
         0,
@@ -51319,7 +51328,7 @@
       "__id__": 1353
     },
     "_children": [],
-    "_active": true,
+    "_active": false,
     "_components": [
       {
         "__id__": 1355
@@ -51438,15 +51447,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 238,
-      "b": 197,
+      "r": 250,
+      "g": 232,
+      "b": 202,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 180,
-      "height": 34
+      "width": 150,
+      "height": 39
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -51457,8 +51466,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        22,
         0,
+        -45.5,
         0,
         0,
         0,
@@ -51499,9 +51508,9 @@
     "_dstBlendFactor": 771,
     "_string": "联盟红利",
     "_N$string": "联盟红利",
-    "_fontSize": 24,
-    "_lineHeight": 30,
-    "_enableWrapText": true,
+    "_fontSize": 25,
+    "_lineHeight": 31,
+    "_enableWrapText": false,
     "_N$file": null,
     "_isSystemFontUsed": true,
     "_spacingX": 0,
@@ -51533,7 +51542,7 @@
     "node": {
       "__id__": 1353
     },
-    "_enabled": true,
+    "_enabled": false,
     "_materials": [
       {
         "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
@@ -51541,10 +51550,8 @@
     ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
-    "_spriteFrame": {
-      "__uuid__": "42959a86-7176-5a7a-a436-3bed8c0b70a4"
-    },
-    "_type": 1,
+    "_spriteFrame": null,
+    "_type": 0,
     "_sizeMode": 0,
     "_fillType": 0,
     "_fillCenter": {
@@ -51678,8 +51685,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -214,
-        79,
+        -22,
+        3.5,
         0,
         0,
         0,
@@ -51766,15 +51773,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 255,
-      "b": 255,
+      "r": 244,
+      "g": 218,
+      "b": 173,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 190,
-      "height": 26
+      "width": 220,
+      "height": 30
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -51785,8 +51792,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        325,
-        -27,
+        317,
+        -64.5,
         0,
         0,
         0,
@@ -51827,8 +51834,8 @@
     "_dstBlendFactor": 771,
     "_string": "",
     "_N$string": "",
-    "_fontSize": 20,
-    "_lineHeight": 26,
+    "_fontSize": 23,
+    "_lineHeight": 30,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -51872,9 +51879,9 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "cc846b3d-72ea-5cd8-accc-96e65682e2b4"
+      "__uuid__": "57823b79-2ce7-4459-8e57-bf3ee3c43ad0"
     },
-    "_type": 1,
+    "_type": 0,
     "_sizeMode": 0,
     "_fillType": 0,
     "_fillCenter": {
@@ -52490,8 +52497,8 @@
     "_alignFlags": 45,
     "_left": 0,
     "_right": 0,
-    "_top": 318,
-    "_bottom": 17,
+    "_top": 311,
+    "_bottom": 205,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
     "_isAbsLeft": true,
@@ -52558,7 +52565,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -699.34,
+        -475.66,
         0,
         0,
         0,
@@ -52627,11 +52634,11 @@
     "_enabled": true,
     "alignMode": 1,
     "_target": null,
-    "_alignFlags": 17,
+    "_alignFlags": 20,
     "_left": 0,
     "_right": 0,
-    "_top": 1355,
-    "_bottom": 0,
+    "_top": 0,
+    "_bottom": 180,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
     "_isAbsLeft": true,
@@ -179266,6 +179273,969 @@
       "__id__": 0
     },
     "fileId": "",
+    "sync": false
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "圆形",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 1244
+    },
+    "_children": [],
+    "_active": true,
+    "_components": [
+      {
+        "__id__": 4791
+      }
+    ],
+    "_prefab": {
+      "__id__": 4792
+    },
+    "_opacity": 255,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_contentSize": {
+      "__type__": "cc.Size",
+      "width": 124,
+      "height": 124
+    },
+    "_anchorPoint": {
+      "__type__": "cc.Vec2",
+      "x": 0.5,
+      "y": 0.5
+    },
+    "_trs": {
+      "__type__": "TypedArray",
+      "ctor": "Float64Array",
+      "array": [
+        0,
+        40.5,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0
+      ]
+    },
+    "_eulerAngles": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_skewX": 0,
+    "_skewY": 0,
+    "_is3DNode": false,
+    "_groupIndex": 0,
+    "groupIndex": 0,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.Sprite",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 4790
+    },
+    "_enabled": true,
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_srcBlendFactor": 770,
+    "_dstBlendFactor": 771,
+    "_spriteFrame": {
+      "__uuid__": "e3535c9e-97c7-4e33-969c-5eaa5485a2d3"
+    },
+    "_type": 0,
+    "_sizeMode": 0,
+    "_fillType": 0,
+    "_fillCenter": {
+      "__type__": "cc.Vec2",
+      "x": 0,
+      "y": 0
+    },
+    "_fillStart": 0,
+    "_fillRange": 0,
+    "_isTrimmedMode": true,
+    "_atlas": null,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 1
+    },
+    "asset": {
+      "__id__": 0
+    },
+    "fileId": "zEKL/oYYAyjh3OfFVk7S/A",
+    "sync": false
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "圆形",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 1257
+    },
+    "_children": [],
+    "_active": true,
+    "_components": [
+      {
+        "__id__": 4794
+      }
+    ],
+    "_prefab": {
+      "__id__": 4795
+    },
+    "_opacity": 255,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_contentSize": {
+      "__type__": "cc.Size",
+      "width": 124,
+      "height": 124
+    },
+    "_anchorPoint": {
+      "__type__": "cc.Vec2",
+      "x": 0.5,
+      "y": 0.5
+    },
+    "_trs": {
+      "__type__": "TypedArray",
+      "ctor": "Float64Array",
+      "array": [
+        0,
+        40.5,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0
+      ]
+    },
+    "_eulerAngles": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_skewX": 0,
+    "_skewY": 0,
+    "_is3DNode": false,
+    "_groupIndex": 0,
+    "groupIndex": 0,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.Sprite",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 4793
+    },
+    "_enabled": true,
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_srcBlendFactor": 770,
+    "_dstBlendFactor": 771,
+    "_spriteFrame": {
+      "__uuid__": "7ca7c607-fd2c-4ecf-9ba2-b4125e14ef5a"
+    },
+    "_type": 0,
+    "_sizeMode": 0,
+    "_fillType": 0,
+    "_fillCenter": {
+      "__type__": "cc.Vec2",
+      "x": 0,
+      "y": 0
+    },
+    "_fillStart": 0,
+    "_fillRange": 0,
+    "_isTrimmedMode": true,
+    "_atlas": null,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 1
+    },
+    "asset": {
+      "__id__": 0
+    },
+    "fileId": "Zq47AX+Sgvhmepa6zi7C5g",
+    "sync": false
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "圆形",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 1310
+    },
+    "_children": [],
+    "_active": true,
+    "_components": [
+      {
+        "__id__": 4797
+      }
+    ],
+    "_prefab": {
+      "__id__": 4798
+    },
+    "_opacity": 255,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_contentSize": {
+      "__type__": "cc.Size",
+      "width": 124,
+      "height": 124
+    },
+    "_anchorPoint": {
+      "__type__": "cc.Vec2",
+      "x": 0.5,
+      "y": 0.5
+    },
+    "_trs": {
+      "__type__": "TypedArray",
+      "ctor": "Float64Array",
+      "array": [
+        0,
+        40.5,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0
+      ]
+    },
+    "_eulerAngles": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_skewX": 0,
+    "_skewY": 0,
+    "_is3DNode": false,
+    "_groupIndex": 0,
+    "groupIndex": 0,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.Sprite",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 4796
+    },
+    "_enabled": true,
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_srcBlendFactor": 770,
+    "_dstBlendFactor": 771,
+    "_spriteFrame": {
+      "__uuid__": "55363b48-49be-46e2-96af-59f01214fa50"
+    },
+    "_type": 0,
+    "_sizeMode": 0,
+    "_fillType": 0,
+    "_fillCenter": {
+      "__type__": "cc.Vec2",
+      "x": 0,
+      "y": 0
+    },
+    "_fillStart": 0,
+    "_fillRange": 0,
+    "_isTrimmedMode": true,
+    "_atlas": null,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 1
+    },
+    "asset": {
+      "__id__": 0
+    },
+    "fileId": "1Lw86R7srA4DXkpu7XMcjg",
+    "sync": false
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "圆形",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 1323
+    },
+    "_children": [],
+    "_active": true,
+    "_components": [
+      {
+        "__id__": 4800
+      }
+    ],
+    "_prefab": {
+      "__id__": 4801
+    },
+    "_opacity": 255,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_contentSize": {
+      "__type__": "cc.Size",
+      "width": 124,
+      "height": 124
+    },
+    "_anchorPoint": {
+      "__type__": "cc.Vec2",
+      "x": 0.5,
+      "y": 0.5
+    },
+    "_trs": {
+      "__type__": "TypedArray",
+      "ctor": "Float64Array",
+      "array": [
+        0,
+        40.5,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0
+      ]
+    },
+    "_eulerAngles": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_skewX": 0,
+    "_skewY": 0,
+    "_is3DNode": false,
+    "_groupIndex": 0,
+    "groupIndex": 0,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.Sprite",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 4799
+    },
+    "_enabled": true,
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_srcBlendFactor": 770,
+    "_dstBlendFactor": 771,
+    "_spriteFrame": {
+      "__uuid__": "f870a1c8-ac08-48d3-922d-0cb232746ef2"
+    },
+    "_type": 0,
+    "_sizeMode": 0,
+    "_fillType": 0,
+    "_fillCenter": {
+      "__type__": "cc.Vec2",
+      "x": 0,
+      "y": 0
+    },
+    "_fillStart": 0,
+    "_fillRange": 0,
+    "_isTrimmedMode": true,
+    "_atlas": null,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 1
+    },
+    "asset": {
+      "__id__": 0
+    },
+    "fileId": "U1beUOhhS6ipXpUCwCuwqA",
+    "sync": false
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "圆形",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 1353
+    },
+    "_children": [],
+    "_active": true,
+    "_components": [
+      {
+        "__id__": 4803
+      }
+    ],
+    "_prefab": {
+      "__id__": 4804
+    },
+    "_opacity": 255,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_contentSize": {
+      "__type__": "cc.Size",
+      "width": 124,
+      "height": 124
+    },
+    "_anchorPoint": {
+      "__type__": "cc.Vec2",
+      "x": 0.5,
+      "y": 0.5
+    },
+    "_trs": {
+      "__type__": "TypedArray",
+      "ctor": "Float64Array",
+      "array": [
+        0,
+        40.5,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0
+      ]
+    },
+    "_eulerAngles": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_skewX": 0,
+    "_skewY": 0,
+    "_is3DNode": false,
+    "_groupIndex": 0,
+    "groupIndex": 0,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.Sprite",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 4802
+    },
+    "_enabled": true,
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_srcBlendFactor": 770,
+    "_dstBlendFactor": 771,
+    "_spriteFrame": {
+      "__uuid__": "68dd2269-ab59-4457-adb3-1c39e59ef745"
+    },
+    "_type": 0,
+    "_sizeMode": 0,
+    "_fillType": 0,
+    "_fillCenter": {
+      "__type__": "cc.Vec2",
+      "x": 0,
+      "y": 0
+    },
+    "_fillStart": 0,
+    "_fillRange": 0,
+    "_isTrimmedMode": true,
+    "_atlas": null,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 1
+    },
+    "asset": {
+      "__id__": 0
+    },
+    "fileId": "kvrhuZlhqJHlL7rUkUs30Q",
+    "sync": false
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "圆形",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 1290
+    },
+    "_children": [],
+    "_active": true,
+    "_components": [
+      {
+        "__id__": 4806
+      }
+    ],
+    "_prefab": {
+      "__id__": 4807
+    },
+    "_opacity": 255,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_contentSize": {
+      "__type__": "cc.Size",
+      "width": 124,
+      "height": 124
+    },
+    "_anchorPoint": {
+      "__type__": "cc.Vec2",
+      "x": 0.5,
+      "y": 0.5
+    },
+    "_trs": {
+      "__type__": "TypedArray",
+      "ctor": "Float64Array",
+      "array": [
+        0,
+        40.5,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0
+      ]
+    },
+    "_eulerAngles": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_skewX": 0,
+    "_skewY": 0,
+    "_is3DNode": false,
+    "_groupIndex": 0,
+    "groupIndex": 0,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.Sprite",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 4805
+    },
+    "_enabled": true,
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_srcBlendFactor": 770,
+    "_dstBlendFactor": 771,
+    "_spriteFrame": {
+      "__uuid__": "5d00af35-2b90-4c45-a7b9-e771318f6af4"
+    },
+    "_type": 0,
+    "_sizeMode": 0,
+    "_fillType": 0,
+    "_fillCenter": {
+      "__type__": "cc.Vec2",
+      "x": 0,
+      "y": 0
+    },
+    "_fillStart": 0,
+    "_fillRange": 0,
+    "_isTrimmedMode": true,
+    "_atlas": null,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 1
+    },
+    "asset": {
+      "__id__": 0
+    },
+    "fileId": "A5OiOw1NDjFcx4fLp3Gz6g",
+    "sync": false
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "圆形",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 1300
+    },
+    "_children": [],
+    "_active": true,
+    "_components": [
+      {
+        "__id__": 4809
+      }
+    ],
+    "_prefab": {
+      "__id__": 4810
+    },
+    "_opacity": 255,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_contentSize": {
+      "__type__": "cc.Size",
+      "width": 124,
+      "height": 124
+    },
+    "_anchorPoint": {
+      "__type__": "cc.Vec2",
+      "x": 0.5,
+      "y": 0.5
+    },
+    "_trs": {
+      "__type__": "TypedArray",
+      "ctor": "Float64Array",
+      "array": [
+        0,
+        40.5,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0
+      ]
+    },
+    "_eulerAngles": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_skewX": 0,
+    "_skewY": 0,
+    "_is3DNode": false,
+    "_groupIndex": 0,
+    "groupIndex": 0,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.Sprite",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 4808
+    },
+    "_enabled": true,
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_srcBlendFactor": 770,
+    "_dstBlendFactor": 771,
+    "_spriteFrame": {
+      "__uuid__": "53c77982-2600-4389-91bb-1ccbbace1a14"
+    },
+    "_type": 0,
+    "_sizeMode": 0,
+    "_fillType": 0,
+    "_fillCenter": {
+      "__type__": "cc.Vec2",
+      "x": 0,
+      "y": 0
+    },
+    "_fillStart": 0,
+    "_fillRange": 0,
+    "_isTrimmedMode": true,
+    "_atlas": null,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 1
+    },
+    "asset": {
+      "__id__": 0
+    },
+    "fileId": "MoevA5e8yEMmmOrF0PHebw",
+    "sync": false
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "圆形",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 1274
+    },
+    "_children": [],
+    "_active": true,
+    "_components": [
+      {
+        "__id__": 4812
+      }
+    ],
+    "_prefab": {
+      "__id__": 4813
+    },
+    "_opacity": 255,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_contentSize": {
+      "__type__": "cc.Size",
+      "width": 124,
+      "height": 124
+    },
+    "_anchorPoint": {
+      "__type__": "cc.Vec2",
+      "x": 0.5,
+      "y": 0.5
+    },
+    "_trs": {
+      "__type__": "TypedArray",
+      "ctor": "Float64Array",
+      "array": [
+        0,
+        40.5,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0
+      ]
+    },
+    "_eulerAngles": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_skewX": 0,
+    "_skewY": 0,
+    "_is3DNode": false,
+    "_groupIndex": 0,
+    "groupIndex": 0,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.Sprite",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 4811
+    },
+    "_enabled": true,
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_srcBlendFactor": 770,
+    "_dstBlendFactor": 771,
+    "_spriteFrame": {
+      "__uuid__": "aa5656d4-f61f-4ccb-bde7-5fe2d29a8c57"
+    },
+    "_type": 0,
+    "_sizeMode": 0,
+    "_fillType": 0,
+    "_fillCenter": {
+      "__type__": "cc.Vec2",
+      "x": 0,
+      "y": 0
+    },
+    "_fillStart": 0,
+    "_fillRange": 0,
+    "_isTrimmedMode": true,
+    "_atlas": null,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 1
+    },
+    "asset": {
+      "__id__": 0
+    },
+    "fileId": "DMSYXnOd5PFmU27Li9ch/w",
+    "sync": false
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "圆形",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 1267
+    },
+    "_children": [],
+    "_active": true,
+    "_components": [
+      {
+        "__id__": 4815
+      }
+    ],
+    "_prefab": {
+      "__id__": 4816
+    },
+    "_opacity": 255,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_contentSize": {
+      "__type__": "cc.Size",
+      "width": 124,
+      "height": 124
+    },
+    "_anchorPoint": {
+      "__type__": "cc.Vec2",
+      "x": 0.5,
+      "y": 0.5
+    },
+    "_trs": {
+      "__type__": "TypedArray",
+      "ctor": "Float64Array",
+      "array": [
+        0,
+        40.5,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0
+      ]
+    },
+    "_eulerAngles": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_skewX": 0,
+    "_skewY": 0,
+    "_is3DNode": false,
+    "_groupIndex": 0,
+    "groupIndex": 0,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.Sprite",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 4814
+    },
+    "_enabled": true,
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_srcBlendFactor": 770,
+    "_dstBlendFactor": 771,
+    "_spriteFrame": {
+      "__uuid__": "aa5656d4-f61f-4ccb-bde7-5fe2d29a8c57"
+    },
+    "_type": 0,
+    "_sizeMode": 0,
+    "_fillType": 0,
+    "_fillCenter": {
+      "__type__": "cc.Vec2",
+      "x": 0,
+      "y": 0
+    },
+    "_fillStart": 0,
+    "_fillRange": 0,
+    "_isTrimmedMode": true,
+    "_atlas": null,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 1
+    },
+    "asset": {
+      "__id__": 0
+    },
+    "fileId": "7YCaBaEIXJfAYj8dXqrtOA",
     "sync": false
   }
 ]

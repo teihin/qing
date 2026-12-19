@@ -1,5 +1,9 @@
 # qing 当前状态
 
+## 2026-12-19 「我的」俱乐部卡片按钮迁入常用功能网格
+
+- 已按确认效果图 1:1 改入 `panelMain.prefab` 与 `ClubManagementView.ts`：俱乐部卡改纯信息卡（高 215），8 个可见功能按钮按香槟金圆形图标迁到常用功能 Grid 队首，节点名/点击与显隐逻辑不变；新切图在 `assets/V10/04-我的/`。仅静态校验，待 Creator 导入与实机验证，见[交接](handoffs/2026-12-19-my-club-card-buttons-to-grid.md)。
+
 ## 2026-12-18 分工约定
 
 - 助手只改代码/配置/脚本/文档并做只读检查与单测；Creator 构建、xcodebuild、热更、服务端部署由用户执行。
@@ -79,14 +83,7 @@
 
 ## 2026-12-04 账号日志 / 投放树补漏
 
-- 节点详情新增「账号日志」：按账号切控制台原文（`logs/local-worker-<节点>.log`），3 秒刷新、搜索高亮+跳转；
-  接口 `workers/{id}/log-accounts|account-log`，只读本机文件。见[`交接`](handoffs/2026-12-04-worker-account-logs.md)。
-- 投放树：搜邀请码/编号/名称平铺命中俱乐部；`__indep__` 改列无联盟俱乐部，不再查线上恒空的盟主表。
-  已上正式服（23:28/23:46），需强刷。见[`交接`](handoffs/2026-12-04-deploy-club-tree-indep.md)。
-- 搜索：搜索中冻结 3 秒轮询，刷新锚回命中原文，`↑/↓` 切换。
-- 日志右侧「全桌牌」：当局手牌 + 下一局预测（`next_order` 按庄家起每人 4 张），牌面走 `/assets` 的 `pk2`，并标意图与名次；
-  `client.js` 的 TableState 增报 `nextOrder`/`banker`，12-05 00:17 重启节点生效。见[`交接`](handoffs/2026-12-05-account-cards-panel.md)。
-- 修「全桌牌」自己只显示 2 张：按真牌张数取更全的一份，已上正式服。
+- 原文见[归档](archive/2026-12-19/current-dec04-account-log.md)。
 
 ## 2026-12-04 节点承载数可设可改
 

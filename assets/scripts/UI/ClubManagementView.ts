@@ -467,8 +467,9 @@ export default class ClubManagementView {
         }
         this.context = next;
         // 未加入俱乐部时整张卡片不显示，也不占滚动区高度。
-        this.active("Main/我的/滚动区/view/content/当前俱乐部",!!next.id);
-        const card = this.at("Main/我的/滚动区/view/content/当前俱乐部");
+        const content = this.at("Main/我的/滚动区/view/content");
+        this.active("当前俱乐部",!!next.id,content);
+        const card = this.at("当前俱乐部",content);
         this.text("名称",next.id ? next.name || "俱乐部 " + next.id : "暂无俱乐部",card);
         const nameNode = this.at("名称",card);
         const nameLabel = nameNode && nameNode.getComponent(cc.Label);
@@ -524,19 +525,19 @@ export default class ClubManagementView {
             if(next.ownerId) ImageManager.getInstance().BindPlayerListAvatar(next.ownerId,crestSprite);
             else ImageManager.getInstance().SetLocalAvatar(crestSprite,"1");
         }
+        // 俱乐部功能按钮已迁入下方常用功能网格（「操作」容器，4 列 Grid）：
+        // 节点名与点击分派保持不变，只改显隐落点与旧卡片保持一致的身份判定。
+        const grid = this.at("操作",content);
         // 代理也走同一个入口，点进去就是成员列表（只读，管理操作仍限创建者/管理员）。
-        this.active("操作/管理成员",this.approver(),card);
-        this.active("操作/管理解散",!!next.id && next.role === "owner",card);
+        this.active("管理成员",this.approver(),grid);
+        this.active("管理解散",!!next.id && next.role === "owner",grid);
         // 目前不允许成员退出俱乐部，按钮保留但不显示。
-        this.active("操作/管理退出",false,card);
+        this.active("管理退出",false,grid);
         // 「我的收益」= 我的红利（panelMyHongli）：服务端 查询_俱乐部_红利_统计 / 提取_俱乐部_红利
         // 的权限是「代理自己 / 群主」，合伙人点开查的是自己的分红，所以创建者和合伙人都要有入口。
         // 判据用 isAgent 而不是 role：代理同时被设为管理员时 role 是 manager，红利入口不能跟着消失。
         const canSeeBonus = !!next.id && (next.role === "owner" || next.isAgent === true);
-        this.active("操作/管理收益",canSeeBonus,card);
-        // 可见按钮数随身份变化（合伙人 2 个、创建者 3 个），必须重排横向 Layout，
-        // 否则会沿用上一次的槽位，按钮整体偏左。
-        this.syncOperationLayout(card);
+        this.active("管理收益",canSeeBonus,grid);
         const canCreateJoin = this.canCreateJoin(next);
         const showUnionSection = this.unionSectionVisible(next);
         this.active("联盟信息",showUnionSection,card);
@@ -557,40 +558,31 @@ export default class ClubManagementView {
         // 联盟状态刷新后已不是总群主（联盟解散/切换俱乐部）时，关闭已打开的审批弹窗。
         if((this.kind === "union" || this.kind === "allies") && !canReviewUnion) this.active("俱乐部申请弹窗",false);
         this.active("联盟分割线",showUnionSection,card);
-        this.active("联盟操作",showUnionSection,card);
-        this.active("联盟操作/创建联盟",canCreateJoin,card);
-        this.active("联盟操作/加入联盟",canCreateJoin,card);
+        this.active("创建联盟",canCreateJoin,grid);
+        this.active("加入联盟",canCreateJoin,grid);
         // 已提交申请也保留两个入口：审核通过前仍可继续创建联盟或申请其它联盟。
-        const joinButton = this.at("联盟操作/加入联盟",card);
+        const joinButton = this.at("加入联盟",grid);
         if(joinButton) {
-            joinButton.setPosition(164,0);
             joinButton.opacity = 255;
             const joinLabel = this.at("文字",joinButton);
             if(joinLabel) this.text("文字","加入联盟",joinButton);
             const joinComp = joinButton.getComponent(cc.Button);
             if(joinComp) joinComp.interactable = true;
         }
-        this.active("联盟操作/入盟申请",canReviewUnion,card);
-        this.active("联盟操作/盟友管理",canReviewUnion,card);
+        this.active("入盟申请",canReviewUnion,grid);
+        this.active("盟友管理",canReviewUnion,grid);
         // 联盟创建者额外显示「联盟红利」，复用我的红利面板的联盟口径。
-        this.active("联盟红利",canReviewUnion,card);
-        // 与「创建/加入联盟」同宽同排版；同时兜底文案，旧 Prefab 缓存里若是「加入联盟」也能纠正。
-        for(const pair of [["创建联盟","创建联盟",-164],["加入联盟","加入联盟",164],["入盟申请","入盟申请",-164],["盟友管理","盟友管理",164]]) {
-            const button = this.at("联盟操作/" + pair[0],card);
-            if(!button) continue;
-            button.setContentSize(314,46);
-            button.setPosition(Number(pair[2]),0);
-            const icon = this.at("图标",button);
-            if(icon) { icon.setContentSize(22,22);icon.setPosition(-115,0); }
-            const label = this.at("文字",button);
-            if(label) { label.setContentSize(200,34);label.setPosition(20,0); }
-            this.text("文字",pair[1],button);
+        this.active("联盟红利",canReviewUnion,grid);
+        // 兜底文案，避免旧 Prefab 缓存里的按钮文字与当前入口不一致。
+        for(const label of ["创建联盟","加入联盟","入盟申请","盟友管理"]) {
+            const button = this.at(label,grid);
+            if(button) this.text("文字",label,button);
         }
         const dot = this.approver() && (this.counts[next.id] || 0) > 0;
         const unionDot = canReviewUnion && this.unionCount > 0;
         this.syncUnionBadge(canReviewUnion);
-        this.active("操作/管理成员/红点",dot,card);
-        this.active("联盟操作/入盟申请/红点",unionDot,card);
+        this.active("管理成员/红点",dot,grid);
+        this.active("入盟申请/红点",unionDot,grid);
         this.active("Down/我的/红点",dot || unionDot);
         this.active("俱乐部成员弹窗/面板/管理申请/红点",dot);
         // 弹窗抬头只给「俱乐部名 + 邀请码」，与俱乐部列表卡片的码保持一致；
@@ -602,33 +594,9 @@ export default class ClubManagementView {
         this.syncProfileScroll(!!next.id,showUnionSection);
     }
     /**
-     * 「操作」行是横向 cc.Layout（608 宽，3 个 192 按钮刚好铺满）。
-     * 可见按钮数会随身份变化：创建者 3 个、合伙人 2 个、其它 1 个，
-     * 切换身份后不重排就会沿用上一轮槽位，按钮整体偏左。
-     * 先让 Layout 按当前可见子节点重排，再按实际宽度手动居中一次兜底
-     * （部分 2.x 版本 CONTAINER 模式不会把行宽收到内容宽）。
-     */
-    private syncOperationLayout(card:cc.Node):void {
-        const row = this.at("操作",card);
-        if(!row) return;
-        const layout = row.getComponent(cc.Layout);
-        if(layout) layout.updateLayout();
-        const buttons = row.children.filter(child => child.active);
-        if(buttons.length === 0) return;
-        const spacing = layout ? layout.spacingX : 21;
-        let total = spacing * (buttons.length - 1);
-        for(const button of buttons) total += button.width;
-        let cursor = -total / 2;
-        for(const button of buttons) {
-            button.setPosition(cursor + button.width / 2, button.y);
-            cursor += button.width + spacing;
-        }
-    }
-
-    /**
      * 「我的」滚动区内容高度。
      *
-     * V10 我的页从下往上排：俱乐部卡（326）→ 常用功能标题（36）→ 功能格 Grid。
+     * V10 我的页从下往上排：俱乐部卡（215，纯信息卡）→ 常用功能标题（36）→ 功能格 Grid。
      * 功能格是 4 列 Grid（容器自适应），可见入口越多行数越多（大盟主/盟主 9~12 个入口、普通成员更少），
      * 所以内容高度必须按实际排版算出来：超出可视区才滚动，不足时不留大片空白。
      */
@@ -647,7 +615,7 @@ export default class ClubManagementView {
         let cursor = 0;
         if(card) {
             card.active = hasClub;
-            card.height = 326;
+            card.height = 215;
             if(hasClub) {
                 card.setPosition(0,cursor - card.height / 2);
                 cursor -= card.height + cardGap;
@@ -1289,7 +1257,7 @@ export default class ClubManagementView {
     }
     /** 复用卡片上「入盟申请」按钮的图标作为俱乐部行徽记，避免再引一份大图。 */
     private unionIconFrame():cc.SpriteFrame {
-        const icon = this.at("Main/我的/滚动区/view/content/当前俱乐部/联盟操作/入盟申请/图标");
+        const icon = this.at("Main/我的/滚动区/view/content/操作/入盟申请/图标");
         const sprite = icon && icon.getComponent(cc.Sprite);
         return sprite ? sprite.spriteFrame : null;
     }
