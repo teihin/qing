@@ -407,12 +407,12 @@ export default class ClubManagementView {
             place("俱乐部信息",0,344);
             place("管理返回成员",-190,286);
             if(stat) stat.active = true;
-            // 列表上边贴「待审批申请」下沿 12px、下边贴「刷新列表」上沿 14px，高度 681（940 面板）。
-            place("列表",0,-29);
-            resize(list,590,681);
-            resize(view,590,681);
+            // 列表上边贴「返回成员 / 待审批申请」下沿 12px（y=246），下边贴翻页按钮上沿 12px（y=-298），高 544（940 面板）。
+            place("列表",0,-26);
+            resize(list,590,544);
+            resize(view,590,544);
             if(view) view.setPosition(0,0);
-            place("空状态",0,-29);
+            place("空状态",0,-26);
             place("管理刷新",0,-406);
             place("管理上一页",-200,-338);
             place("管理下一页",200,-338);
@@ -1205,8 +1205,11 @@ export default class ClubManagementView {
         if(!panel) return;
         const bar = this.at("成员概况底板",panel);
         if(bar) bar.active = show;
-        // 概况条 V10 固定顶部 252、高 120（底边 372），列表贴到 384（留 12px）；撤掉汇总时提到 240。
-        const listTop = show ? 384 : 240;
+        // 概况条顶部 278、高 120（底边 398），列表贴到 410（留 12px）；撤掉汇总时提到 240。
+        const barWidget = bar && bar.getComponent(cc.Widget);
+        const barTop = barWidget ? barWidget.top : 278;
+        const barHeight = bar ? bar.height : 120;
+        const listTop = show ? barTop + barHeight + 12 : 240;
         for(const name of ["成员列表底板","列表"]) {
             const listNode = this.at(name,panel);
             const widget = listNode && listNode.getComponent(cc.Widget);
@@ -1216,8 +1219,10 @@ export default class ClubManagementView {
             }
         }
         const empty = this.at("空状态",panel);
-        // 空态永远落在列表可视区的垂直中心（底边固定 1480）。
-        const emptyY = 812 - (listTop + 1480) / 2;
+        // 空态落在列表可视区的垂直中心（列表底边距面板底部固定 108）。
+        const panelHeight = panel.height > 0 ? panel.height : 1624;
+        const listBottom = 108;
+        const emptyY = panelHeight / 2 - (listTop + panelHeight - listBottom) / 2;
         if(empty && Math.abs(empty.y - emptyY) > 0.5) empty.y = emptyY;
     }
     private writeSummary(goldText:string,bonusText:string):void {

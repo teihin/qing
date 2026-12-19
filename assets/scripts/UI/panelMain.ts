@@ -5789,17 +5789,17 @@ export default class panelMain extends UIPanelViewBase {
         if(cost <= 0)
         {
             label.string = "创建联盟免费";
-            node.color = new cc.Color(255,238,197);
+            node.color = new cc.Color(244,224,191);
         }
         else if(stone < cost)
         {
             label.string = "创建联盟需消耗" + cost + "钻石，当前余额" + stone + "，钻石不足";
-            node.color = new cc.Color(255,120,110);
+            node.color = new cc.Color(230,151,122);
         }
         else
         {
             label.string = "创建联盟需消耗" + cost + "钻石（当前余额" + stone + "）";
-            node.color = new cc.Color(255,238,197);
+            node.color = new cc.Color(244,224,191);
         }
     }
 
@@ -5876,8 +5876,11 @@ export default class panelMain extends UIPanelViewBase {
 
     private RefreshClubIdDisplay()
     {
-        const label = Tool.GetChild(this.node,"加入俱乐部弹窗/面板/俱乐部ID输入框/俱乐部ID显示").getComponent(cc.Label);
+        const node = Tool.GetChild(this.node,"加入俱乐部弹窗/面板/俱乐部ID输入框/俱乐部ID显示");
+        const label = node.getComponent(cc.Label);
         label.string = this.clubInputId || (this.clubJoinDialogMode === "union" ? "请输入联盟号" : "请输入邀请码");
+        // 空状态显示弱化占位色，输入后切回象牙白数字。
+        node.color = this.clubInputId ? new cc.Color(255,241,216) : new cc.Color(190,154,116);
     }
 
     private SendClubCommand(request:any,context:string)
@@ -5906,17 +5909,17 @@ export default class panelMain extends UIPanelViewBase {
         if(nCost <= 0)
         {
             label.string = "创建免费";
-            node.color = new cc.Color(255,238,197);
+            node.color = new cc.Color(244,224,191);
         }
         else if(nStone < nCost)
         {
             label.string = "创建需消耗" + nCost + "钻石，当前余额" + nStone + "，钻石不足";
-            node.color = new cc.Color(255,120,110);
+            node.color = new cc.Color(230,151,122);
         }
         else
         {
             label.string = "创建需消耗" + nCost + "钻石（当前余额" + nStone + "）";
-            node.color = new cc.Color(255,238,197);
+            node.color = new cc.Color(244,224,191);
         }
     }
 
