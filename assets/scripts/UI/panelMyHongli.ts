@@ -28,7 +28,7 @@ const {ccclass} = cc._decorator;
 export default class panelMyHongli extends UIPanelViewBase {
     private readonly PAGE_SIZE:number = 15;
     /** 记录行行距：行高 84 + 间隔 12，与 Prefab 里模板行一致。 */
-    private readonly ROW_SPACING:number = 96;
+    private readonly ROW_SPACING:number = 82;
     private page:number = 0;
     private totalPages:number = 1;
     private claimPending:boolean = false;
@@ -458,7 +458,7 @@ export default class panelMyHongli extends UIPanelViewBase {
         } else {
             if(this.perfTabNode) this.perfTabNode.active = false;
             // V10：页签贴左，只有一颗时也保持效果图里的左侧位置
-            if(hongliTab) hongliTab.setPosition(-245, 0);
+            if(hongliTab) hongliTab.setPosition(-241, 0);
         }
         this.applyTabVisual();
     }
@@ -467,16 +467,20 @@ export default class panelMyHongli extends UIPanelViewBase {
         for(let i = 0; i < this.tabNodes.length; ++i) {
             const tab = this.tabNodes[i];
             if(!cc.isValid(tab)) continue;
+            const active = i === this.currentTab;
             const sprite = tab.getComponent(cc.Sprite);
             if(sprite) {
-                const frame = i === this.currentTab ? this.tabOnFrame : this.tabOffFrame;
+                // 「我的红利」效果图美术字直接烘焙在激活底图上；「业绩股」始终用胶囊底 + 文字。
+                const frame = i === 1 ? this.tabOffFrame : (active ? this.tabOnFrame : this.tabOffFrame);
                 if(frame) sprite.spriteFrame = frame;
             }
             const labelNode = tab.getChildByName("文字");
-            if(labelNode)
-                labelNode.color = i === this.currentTab
+            if(labelNode) {
+                labelNode.active = !(i === 0 && active);
+                labelNode.color = active
                     ? new cc.Color(252, 244, 234, 255)
                     : new cc.Color(232, 200, 154, 255);
+            }
         }
     }
 
@@ -717,7 +721,7 @@ export default class panelMyHongli extends UIPanelViewBase {
         if(this.tabRoot) this.tabRoot.active = true;
         if(this.perfTabNode) this.perfTabNode.active = available;
         const hongliTab = this.tabNodes.length > 0 ? this.tabNodes[0] : null;
-        if(hongliTab) hongliTab.setPosition(-245, 0);
+        if(hongliTab) hongliTab.setPosition(-241, 0);
         if(!available && this.currentTab === panelMyHongli.TAB_PERF)
             this.switchTab(panelMyHongli.TAB_HONGLI, true);
     }

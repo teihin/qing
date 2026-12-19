@@ -1,5 +1,17 @@
 # qing 当前状态
 
+
+## 2026-12-19 「我的」整页新版 V10（确认效果图 1:1 落地）
+- 按确认效果图重做 `assets/V10/04-我的/`（新背景、新黑玻璃资料卡底板、新增 `my_panel.png`/`my_bottom_deco.png`、标题条与 11 个圆形图标）并重排 `panelMain.prefab`「我的」页与 `ClubManagementView.syncProfileScroll()`；保留 `钻石池` 在 ID 下一行（仅群主可见）、隐藏 `当前俱乐部` 卡片。PIL 合成预览对照通过，待 Creator 导入/编译/真机验证；未提交未推送。见[交接](handoffs/2026-12-19-v10-batch52-three-pages.md)。
+
+## 2026-12-19 「我的」资料卡整合钻石池（确认效果图落地）
+
+- 效果图归档 `design-previews/效果图V10-new/33-我的V10/02-我的V10-钻石池整合效果图.png`；按图 1:1 落地：`panelMain.prefab` 的 `Main/我的/信息` 新增 `钻石池` 标签（ID 下一行、浅金 fs20），原 `当前俱乐部` 卡片整卡隐藏；`ClubManagementView.ts` 的钻石池改为只落在资料卡标签上（仅群主显示、`钻石池：`+有效数值或`--`，原数据/刷新链路不变），`syncProfileScroll()` 取消俱乐部卡占位并从滚动区顶部排列常用功能。静态校验通过，待 Creator 导入与真机验证；未提交未推送。见[交接](handoffs/2026-12-19-v10-batch52-three-pages.md)。
+
+## 2026-12-19 三界面 V10（52）我的成员 / 玩家信息 / 我的红利
+
+- 按 IMG_5114/5112/5111 新增 `assets/V10/52-三界面V10/` 17 个资源，改 `panelMain.prefab`（成员弹窗+内嵌玩家信息）、`panelClubPlayerInfo.prefab`、`panelMyHongli.prefab` 与 `ClubManagementView.ts`/`panelClubPlayerInfo.ts`/`panelMyHongli.ts`；列表拉满、分页底对齐，成员行 168/156 自适应且姓名/ID/团队人数/积分统一左对齐、右侧两列/对话按钮防压叠，玩家信息增返回热区并铺 `pi_plate`，V10 弹窗按画布等比缩放居中（不整屏铺满）且恢复深色遮罩，红利行距 82；已清净底板/行底板残字；玩家信息三枚金色页签改为独立激活/未激活切图切换，下级成员列表改为可滚动 ScrollView（每页10条），积分记录区上移紧凑排布。PIL/静态校验通过，待 Creator 导入与真机；未提交未推送。见[交接](handoffs/2026-12-19-v10-batch52-three-pages.md)。
+
 ## 2026-12-19 牌桌筹码 V10 落地
 
 - 按用户确认将 NG POKER 筹码替换进游戏：`assets/V10/18-桌面元素/bf_chip.png` 覆盖为 256×256 RGBA NG 筹码（主体 244px + 轻微红色外发光，保留 `.meta`/UUID），`panelGameView.prefab`/`drh8.fire`/`coin.prefab`/`panelTalk.prefab` 引用自动生效；脚本 `_source/51-筹码V10/make_game_chip_asset.py`。仅静态/PIL 模拟校验，待 Creator 导入构建与真机；未提交。见[交接](handoffs/2026-12-19-chip-v10.md)。
@@ -10,7 +22,7 @@
 
 ## 2026-12-19 新一批 8 套 V10 界面/弹窗 1:1 落地（42~49）
 
-- 我的战绩（`panelRecordList`）、兑换钻石（`panelExchangeStone`+ts）、金币流向（`panelMain/资金明细`+`金币流向对象`）、赠送记录（`panelMain/赠送`+`赠送记录对象`）、加入房间、加入俱乐部、创建俱乐部、游戏推广 已按 8 张新效果图改切图/Prefab/脚本并归档 `效果图V10-new/42~49-*`；新增 `assets/V10/42-新一批/` 9 张 plate/按钮，覆盖 record/exchange/coinflow 旧图（保留 UUID；共享 `gift/sp_bg.png` 未覆盖）。随后修正：金币流向/赠送记录/推广二维码左上返回与推广右上 X 的关闭按钮局部坐标回到 title 内可点击区；兑换钻石底板擦净昵称/ID/金币数字首位，档位卡彻底擦净内容只保留卡框并校准大钻石/小钻位置；我的战绩关闭 统计/条件/列表/分页 的 V7 Widget 错位并重制日期页签与页码金底，消除重影。 再修正：赠送记录 `gf_plate` 占位文案擦除框扩大并改逐行横向平滑插值，消除残留字与黑线；新增干净分页金底 `gf_pill`/`cf_pill` 并由 `页码底`/`V8页码底框` 原位覆盖，`rp_pill` 改横向平滑插值，金币流向/赠送记录/我的战绩三处分页底不再有接缝与残影。仅 PIL 合成预览核对，待 Creator 导入/构建与真机；未提交未推送。见[交接](handoffs/2026-12-19-v10-batch42-49.md)。
+- 我的战绩、兑换钻石、金币流向、赠送记录、加入房间、加入俱乐部、创建俱乐部、游戏推广已按 8 张效果图改切图/Prefab/脚本并归档 `效果图V10-new/42~49-*`；新增 `assets/V10/42-新一批/` 9 张 plate/按钮（保留 UUID，共享 `gift/sp_bg.png` 未覆盖）。后续修正返回/X 点击区、兑换钻石擦字与档位卡框、我的战绩重影与分页金底、赠送/金币流向/战绩分页底残影。仅 PIL 合成预览，待 Creator 与真机；未提交未推送。见[交接](handoffs/2026-12-19-v10-batch42-49.md)。
 
 ## 2026-12-19 安全卫士 / 实时战绩 / 游戏内消息三套 V10 1:1 落地（39~41）
 

@@ -204,8 +204,10 @@ export default class panelClubPlayerInfo extends UIPanelViewBase {
             return;
         }
         this.Active("俱乐部玩家设置弹窗", true);
+        this.LayoutPlayerCardDialog();
         // 弹窗子树默认 inactive，基类 onLoad 那次扫描拿不到里面的按钮，这里补绑。
         this.BindButtons();
+        this.scheduleOnce(()=>{ this.LayoutPlayerCardDialog(); },0);
         this.Text("俱乐部玩家设置弹窗/面板/玩家姓名", "加载中…");
 
         this.loading = true;
@@ -233,6 +235,19 @@ export default class panelClubPlayerInfo extends UIPanelViewBase {
             this.Finish();
             this.Message("请求发送失败，请稍后重试");
         }
+    }
+
+    /** V10：独立玩家信息同为弹窗，等比缩放居中，保留外围遮罩。 */
+    private LayoutPlayerCardDialog():void {
+        const dialog = this.At("俱乐部玩家设置弹窗");
+        if(dialog == null) return;
+        const panel = this.At("俱乐部玩家设置弹窗/面板");
+        if(panel == null) return;
+        const w = dialog.width || 750;
+        const h = dialog.height || 1624;
+        const scale = Math.min(0.86,(w - 64) / 750,(h - 120) / 1534);
+        panel.scale = scale > 0 ? scale : 1;
+        panel.setPosition(0,0);
     }
 
     private Finish():void {
@@ -619,7 +634,7 @@ export default class panelClubPlayerInfo extends UIPanelViewBase {
 
     public onButtonClick(button:cc.Button):void {
         const name = button.node.name;
-        if(name === "玩家设置关闭" || name === "遮罩") {
+        if(name === "玩家设置关闭" || name === "玩家设置返回" || name === "遮罩") {
             UIManager.getInstance().closePanelByName(this.node.name, ClosePanelMode.Normal);
             return;
         }

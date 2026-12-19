@@ -3095,8 +3095,8 @@ export default class panelMain extends UIPanelViewBase {
     }
 
     /**
-     * 「我的」页下半部分（按钮区 + 当前俱乐部卡片）装在 Prefab 的「滚动区」里，
-     * 内容高度由「当前俱乐部」卡片是否显示决定（ClubManagementView.syncProfileScroll），
+     * 「我的」页下半部分（常用功能标题 + 按钮区）装在 Prefab 的「滚动区」里，
+     * 内容高度由当前可见入口数决定（ClubManagementView.syncProfileScroll），
      * 这里负责切页时对齐 Widget 并回到顶部，短屏也能看全。
      */
     private SyncMyPageScroll():void
@@ -3119,7 +3119,7 @@ export default class panelMain extends UIPanelViewBase {
             }
             if(view.height <= 0)
                 return;
-            // 内容高度按「有没有当前俱乐部卡片、是否显示联盟入口」取 550/660/350，统一由俱乐部视图计算。
+            // 内容高度按当前可见功能入口数计算，统一由俱乐部视图负责。
             if(this.clubManagement)
                 this.clubManagement.syncProfileScroll();
             const scrollView = scroll.getComponent(cc.ScrollView);

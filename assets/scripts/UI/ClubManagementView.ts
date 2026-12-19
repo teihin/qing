@@ -160,7 +160,7 @@ export default class ClubManagementView {
     private extInfoVisible:boolean = false;
     private readonly pageSize:number = 20;
     /** 与 Prefab 中「玩家设置下级列表」一屏可放的行数一致。 */
-    private readonly downlinePageSize:number = 4;
+    private readonly downlinePageSize:number = 10;
     /** 积分流水接口单页条数；列表可滚动，不再限制一屏行数。 */
     private readonly recordPageSize:number = 20;
 
@@ -466,10 +466,11 @@ export default class ClubManagementView {
             this.clearRows();
         }
         this.context = next;
-        // 未加入俱乐部时整张卡片不显示，也不占滚动区高度。
+        // V10 整合：原「当前俱乐部」卡片不再展示，仅把群主可见的钻石池挪到资料卡 ID 下一行。
         const content = this.at("Main/我的/滚动区/view/content");
-        this.active("当前俱乐部",!!next.id,content);
+        this.active("当前俱乐部",false,content);
         const card = this.at("当前俱乐部",content);
+        const profileInfo = this.at("Main/我的/信息");
         this.text("名称",next.id ? next.name || "俱乐部 " + next.id : "暂无俱乐部",card);
         const nameNode = this.at("名称",card);
         const nameLabel = nameNode && nameNode.getComponent(cc.Label);
@@ -482,10 +483,11 @@ export default class ClubManagementView {
         this.active("俱乐部额度",showTopQuota,card);
         this.text("俱乐部额度",showTopQuota ? "额度：" + this.fenText(topQuotaFen) + " 元" : "",card);
         // 钻石池只给群主看；数据来自 查询_俱乐部_钻石流水 最新一条的 remark 后值。
+        // V10 整合后显示在「我的」资料卡 ID 下方一行，显示/隐藏与数值口径保持不变。
         const stonePool = Number(next.stonePool);
         const showStonePool = next.role === "owner";
-        this.active("钻石池",showStonePool,card);
-        this.text("钻石池",showStonePool ? "钻石池：" + (Number.isFinite(stonePool) ? stonePool : "--") : "",card);
+        this.active("钻石池",showStonePool,profileInfo);
+        this.text("钻石池",showStonePool ? "钻石池：" + (Number.isFinite(stonePool) ? stonePool : "--") : "",profileInfo);
         // 邀请码后面显示比例：代理=代理比例，盟主=盟主比例；普通玩家/大盟主/群主不显示。
         let ratioText = "";
         if(next.role === "agent" && Number.isFinite(Number(next.agentPercent)))
@@ -511,7 +513,6 @@ export default class ClubManagementView {
         // 左侧固定位显示俱乐部创建者（大盟主/盟主/群主）的真实头像；没有俱乐部时整块隐藏。
         this.active("俱乐部徽记",!!next.id,card);
         // V10 资料卡头像下方的身份小牌；成员也按设计显示身份。
-        const profileInfo = this.at("Main/我的/信息");
         const profileRole = !next.id ? "" :
             next.role === "owner" ? this.creatorRole(next) :
             next.role === "agent" ? "合伙人" :
@@ -590,6 +591,8 @@ export default class ClubManagementView {
         const clubTitle = next.id ? (next.name || "俱乐部 " + next.id) : "";
         const inviteText = next.id && next.inviteCode ? "（邀请码:" + next.inviteCode + "）" : "";
         this.text("俱乐部成员弹窗/面板/俱乐部信息",clubTitle + inviteText);
+        const memberPool = Number(next.stonePool);
+        this.text("俱乐部成员弹窗/面板/钻石池","钻石池：" + (Number.isFinite(memberPool) ? memberPool : "--"));
         this.syncDialogText(clubTitle + inviteText);
         this.syncProfileScroll(!!next.id,showUnionSection);
     }
@@ -608,35 +611,48 @@ export default class ClubManagementView {
         const view = this.at("Main/我的/滚动区/view");
         if(!content) return;
         const card = this.at("当前俱乐部",content);
+        const panelBg = this.at("功能面板底",content);
         const title = this.at("V10常用功能标题",content);
         const operation = this.at("操作",content);
-        // 俱乐部卡 → 常用功能标题 → 功能格 依次往下排；功能格是 4 列 Grid，行数随可见入口增减自动撑高。
-        const cardGap = 26,titleH = 36,titleGap = 10,bottomPad = 14;
-        let cursor = 0;
-        if(card) {
-            card.active = hasClub;
-            card.height = 215;
-            if(hasClub) {
-                card.setPosition(0,cursor - card.height / 2);
-                cursor -= card.height + cardGap;
-            }
-        }
+        // V10 新版：常用功能整组在一张玻璃面板内，标题居中置顶，功能格 4 列 × 171 行高；
+        // 面板高度随可见入口行数伸缩，超出 ScrollView 可视区时自然滚动。
+        const topPad = 34,titleH = 36,titleGap = -1,bottomPad = 19;
+        let cursor = -topPad;
+        if(card) card.active = false;
         if(title) {
             title.height = titleH;
             title.setPosition(0,cursor - titleH / 2);
-            // 「数据统计」入口贴在常用功能标题行右侧，随内容一起滚动。
             const boss = this.at("数据统计",content);
             if(boss) boss.setPosition(252,cursor - titleH / 2);
             cursor -= titleH + titleGap;
         }
         if(operation) {
+            // 4 列 Grid：宽 708/paddingLeft 26 → 列中心 x=127/301/475/649，与效果图一致。
+            // Layout 的 resize 模式不保证撑高容器，这里按可见按钮数显式算行高，确保内容高于可视区时 ScrollView 可滚动。
+            const cols = 4,cellH = 172;
+            let count = 0;
+            for(const child of operation.children) if(child.active) count++;
+            const rows = Math.max(1,Math.ceil(count / cols));
+            const gridH = rows * cellH;
+            operation.setContentSize(708,gridH);
             const layout = operation.getComponent(cc.Layout);
-            if(layout) layout.updateLayout();
-            operation.setPosition(0,cursor - operation.height / 2);
-            cursor -= operation.height;
+            if(layout) {
+                layout.paddingLeft = 21;
+                layout.paddingRight = 0;
+                layout.spacingX = 12.5;
+                layout.spacingY = 0;
+                layout.updateLayout();
+            }
+            operation.setPosition(0,cursor - gridH / 2);
+            cursor -= gridH;
         }
-        // 内容高度 = 实际排版高度；只有真正超出可视区时才产生滚动，短屏/入口变多时自动可滑动。
-        const need = -cursor + bottomPad;
+        const panelH = -cursor + bottomPad;
+        if(panelBg) {
+            panelBg.setContentSize(690,panelH);
+            panelBg.setPosition(0,-panelH / 2);
+        }
+        // 内容高度 = 实际排版高度；入口超出可视区时自动可滑动。
+        const need = panelH;
         if(Math.abs(content.height - need) > 0.5) content.height = need;
         if(view) content.setPosition(0,view.height / 2);
     }
@@ -646,7 +662,7 @@ export default class ClubManagementView {
         if(["管理关闭","管理成员","管理返回成员","管理申请","管理上一页","管理下一页",
             "管理第一页","管理最后一页","管理刷新","管理查询成员","管理重置成员搜索",
             "管理退出","管理解散","管理收益","创建联盟","加入联盟","入盟申请","盟友管理","联盟红利","管理取消","管理确认",
-            "玩家设置关闭","玩家设置复制ID","玩家设置赠送金币","玩家设置上下分","玩家设置调整分数","玩家设置踢出俱乐部",
+            "玩家设置关闭","玩家设置返回","玩家设置复制ID","玩家设置赠送金币","玩家设置上下分","玩家设置调整分数","玩家设置踢出俱乐部",
             "玩家设置调整比例","玩家设置代理开关","玩家设置取消代理",
             "玩家设置备注","玩家设置开通额度","玩家设置增加额度","玩家设置减少额度","玩家设置禁止游戏","玩家设置禁止账号",
             "玩家设置调整盟主比例","玩家设置调整暗扣","玩家IP复制",
@@ -662,7 +678,7 @@ export default class ClubManagementView {
         if(["玩家设置赠送金币","玩家设置代理开关","玩家设置取消代理"].indexOf(name) >= 0 &&
             this.isUnionLeaderPlayer()) return true;
         if(name === "玩家设置调整盟主比例" && !this.isUnionLeaderPlayer()) return true;
-        if(name === "玩家设置关闭") {
+        if(name === "玩家设置关闭" || name === "玩家设置返回") {
             this.active("俱乐部玩家设置弹窗",false);
             this.selectedPlayer = null;
             this.settingsDepth = 0;
@@ -1205,11 +1221,11 @@ export default class ClubManagementView {
         if(!panel) return;
         const bar = this.at("成员概况底板",panel);
         if(bar) bar.active = show;
-        // 概况条顶部 278、高 120（底边 398），列表贴到 410（留 12px）；撤掉汇总时提到 240。
+        // V10：概况条顶部 256、高 120（底边 376），列表贴到 392（留 16px）；撤掉汇总时提到 240。
         const barWidget = bar && bar.getComponent(cc.Widget);
-        const barTop = barWidget ? barWidget.top : 278;
+        const barTop = barWidget ? barWidget.top : 256;
         const barHeight = bar ? bar.height : 120;
-        const listTop = show ? barTop + barHeight + 12 : 240;
+        const listTop = show ? barTop + barHeight + 16 : 240;
         for(const name of ["成员列表底板","列表"]) {
             const listNode = this.at(name,panel);
             const widget = listNode && listNode.getComponent(cc.Widget);
@@ -1219,9 +1235,9 @@ export default class ClubManagementView {
             }
         }
         const empty = this.at("空状态",panel);
-        // 空态落在列表可视区的垂直中心（列表底边距面板底部固定 108）。
+        // 空态落在列表可视区的垂直中心（列表底边距面板底部固定 130，给分页条留位）。
         const panelHeight = panel.height > 0 ? panel.height : 1624;
-        const listBottom = 108;
+        const listBottom = 130;
         const emptyY = panelHeight / 2 - (listTop + panelHeight - listBottom) / 2;
         if(empty && Math.abs(empty.y - emptyY) > 0.5) empty.y = emptyY;
     }
@@ -1429,7 +1445,7 @@ export default class ClubManagementView {
             ["玩家IP底","玩家IP","玩家IP值","玩家IP复制"],
             ["最后登录底","最后登录","最后登录值"],
         ];
-        let y = 132;
+        let y = 190;
         let shown = 0;
         for(const row of rows) {
             const anchor = this.at(row[0],panel);
@@ -1438,15 +1454,15 @@ export default class ClubManagementView {
                 const node = this.at(name,panel);
                 if(node) node.y = y;
             }
-            y -= 74;
+            y -= 82;
             ++shown;
         }
-        // 内容卡高度跟着实际行数走，避免固定 700 高时下方留一大片空板。
+        // V10：行底板 676×74、行距 82；成员设置底已停用，尺寸仅保留兼容。
         const body = this.at("成员设置底",panel);
         if(body) {
-            const h = Math.max(268,32 + shown * 60 + Math.max(0,shown - 1) * 14);
-            body.setContentSize(634,h);
-            body.setPosition(0,178 - h / 2);
+            const h = Math.max(74,shown * 74 + Math.max(0,shown - 1) * 8);
+            body.setContentSize(676,h);
+            body.setPosition(0,190 - Math.max(0,shown - 1) * 41);
         }
     }
     /**
@@ -1651,13 +1667,81 @@ export default class ClubManagementView {
         const isSelf = String(item.id) === String(context.accountId || "");
         this.text("姓名",this.displayName(item,!isSelf),row);
         this.text("玩家ID","ID: "+item.id,row);
-        const avatar = this.at("头像",row);
-        const avatarSprite = avatar && avatar.getComponent(cc.Sprite);
-        if(avatarSprite) ImageManager.getInstance().BindPlayerListAvatar(item.id,avatarSprite);
         const identity = this.memberIdentity(item,context);
         const isAgent = this.isAgentPlayer(item);
-        this.rowText(row,["身份"],identity);
-        this.active("盟主底色",identity === "盟主" || identity === "大盟主",row);
+        const special = identity !== "成员";
+        const specialRow = special || isAgent;
+        const v10Row = !!this.at("身份牌底",row);
+        const placeLabel = (name:string,x:number,y:number,w:number,fs:number)=>{
+            const node = this.at(name,row);
+            if(!node) return;
+            node.setPosition(x,y);
+            node.setContentSize(w,24);
+            const label = node.getComponent(cc.Label);
+            if(label) {
+                label.fontSize = fs;
+                label.lineHeight = 24;
+                label.overflow = cc.Label.Overflow.SHRINK;
+                label.horizontalAlign = cc.Label.HorizontalAlign.LEFT;
+            }
+        };
+        // V10 我的成员：姓名/ID/团队人数/积分统一左对齐；行高加大后纵向重新排布，避免挤压右侧列。
+        if(v10Row) {
+            placeLabel("姓名",-240,specialRow ? 46 : 40,170,26);
+            placeLabel("玩家ID",-240,specialRow ? 20 : 12,170,20);
+            placeLabel("团队人数",-240,specialRow ? -34 : -16,84,19);
+            placeLabel("团队人数值",-146,specialRow ? -34 : -16,80,20);
+            placeLabel("余额",-240,specialRow ? -58 : -46,44,19);
+            placeLabel("积分值",-190,specialRow ? -58 : -46,120,20);
+            const rightY = specialRow ? [44,12,-20] : [40,8,-24];
+            for(let ci=0;ci<3;ci++) {
+                placeLabel(["今日输赢","昨日输赢","总输赢"][ci],-38,rightY[ci],80,20);
+                placeLabel(["今日输赢值","昨日输赢值","总输赢值"][ci],46,rightY[ci],100,22);
+                placeLabel(["今日贡献","昨日贡献","总贡献"][ci],162,rightY[ci],80,20);
+                placeLabel(["今日贡献值","昨日贡献值","总贡献值"][ci],253,rightY[ci],90,22);
+            }
+            const identityNode = this.at("身份",row);
+            if(identityNode) identityNode.setPosition(-295,-24);
+        }
+        const avatar = this.at("头像",row);
+        if(v10Row && avatar) avatar.setPosition(-295,28);
+        const avatarSprite = avatar && avatar.getComponent(cc.Sprite);
+        if(avatarSprite) ImageManager.getInstance().BindPlayerListAvatar(item.id,avatarSprite);
+        this.rowText(row,["身份"],identity === "成员" ? "玩家" : identity);
+        this.active("盟主底色",false,row);
+        // V10：群主/管理员/代理等特殊身份显示胶囊身份牌，状态胶囊跟在右侧；普通成员状态胶囊在头像下。
+        const tagBg = this.at("身份牌底",row);
+        const tagLabel = this.at("身份牌",row);
+        if(tagBg && tagLabel) {
+            tagBg.active = special;
+            tagLabel.active = special;
+            if(special) {
+                const tagText = identity;
+                const tagW = tagText.length >= 4 ? 88 : tagText.length === 3 ? 72 : 54;
+                tagBg.setContentSize(tagW,26);
+                tagBg.setPosition(-240 + tagW / 2,-4);
+                tagLabel.setContentSize(tagW,24);
+                tagLabel.setPosition(-240 + tagW / 2,-4);
+                this.text("身份牌",tagText,row);
+            }
+            const statusBgNode = this.at("状态底",row);
+            const statusLabelNode = this.at("状态",row);
+            let sx = -295;
+            let sy = -56;
+            if(special) {
+                const tagW = tagBg.width;
+                sx = -240 + tagW + 8 + 42;
+                sy = -4;
+            }
+            if(statusBgNode) {
+                statusBgNode.setContentSize(84,30);
+                statusBgNode.setPosition(sx,sy);
+            }
+            if(statusLabelNode) {
+                statusLabelNode.setContentSize(78,26);
+                statusLabelNode.setPosition(sx,sy);
+            }
+        }
         this.metricText(row,"团队人数",item.teamCount);
         this.metricText(row,"积分",item.clubGold !== undefined ? item.clubGold : item.points);
         // 代理有代理比例；盟主/大盟主默认有联盟比例（盟主虚拟行 is_agent=0，也必须显示）。
@@ -1665,6 +1749,10 @@ export default class ClubManagementView {
         this.active("比例",showPercent,row);
         this.active("比例值",showPercent,row);
         if(showPercent) {
+            if(v10Row) {
+                placeLabel("比例",-38,-48,70,20);
+                placeLabel("比例值",36,-48,74,22);
+            }
             this.text("比例","比例",row);
             this.text("比例值",this.percentText(item),row);
         }
@@ -1675,11 +1763,13 @@ export default class ClubManagementView {
         this.metricText(row,"今日贡献",item.todayContribution);
         this.metricText(row,"昨日贡献",item.yesterdayContribution);
         this.metricText(row,"总贡献",item.totalContribution,item.contribSim);
-        this.rowText(row,["状态"],this.status(item));
+        const rowStatus = this.status(item);
+        const rowOnline = rowStatus === "在线";
+        this.rowText(row,["状态"],rowOnline ? "● " + rowStatus : rowStatus);
         // V10：在线绿、离线/游戏中暖橙，与状态徽章底色区分。
         const statusNode = this.at("状态",row);
-        if(statusNode) statusNode.color = this.status(item) === "在线" ?
-            new cc.Color(143,216,168) : new cc.Color(228,174,159);
+        if(statusNode) statusNode.color = rowOnline ?
+            new cc.Color(155,255,109) : new cc.Color(232,178,150);
         // Member cards are intentionally read-only. Keep old serialized
         // nodes hidden for prefab compatibility; avatar is the only entry
         // point for player settings.
@@ -1689,6 +1779,10 @@ export default class ClubManagementView {
         }
         // 行尾「对话」：群主/盟主/代理可以找同俱乐部成员开聊，自己那行不显示。
         this.bindDirectChat(row,item,context);
+        if(v10Row) {
+            const chatBtn = this.at("对话",row);
+            if(chatBtn) chatBtn.setPosition(294,-56);
+        }
         // 行尾「添加到分组」：只有注入过入口的独立弹窗 + 小BOSS 才显示。
         this.bindGroupAdd(row,item);
     }
@@ -1833,26 +1927,45 @@ export default class ClubManagementView {
         if(!content) return;
         const template = content.getChildByName("行模板");
         if(!template) return;
-        const rowHeight = template.height;
-        const pitch = this.kind === "members" ? rowHeight + 12 : 200;
-        const firstY = this.kind === "members" ? -rowHeight / 2 : -100;
+        const isMembers = this.kind === "members";
         const view = this.at("列表/view",this.panel());
-        content.height = Math.max(view ? view.height : 0,items.length*pitch);
+        const context = {...this.context};
+        const memberHeights:number[] = [];
+        let totalHeight = 0;
+        if(isMembers) {
+            items.forEach(item=>{
+                const identity = this.memberIdentity(item,this.context);
+                const special = identity !== "成员" || this.isAgentPlayer(item);
+                const h = special ? 168 : 156;
+                memberHeights.push(h);
+                totalHeight += h + 8;
+            });
+            totalHeight = Math.max(0,totalHeight - 8);
+        } else {
+            totalHeight = items.length * 200;
+        }
+        content.height = Math.max(view ? view.height : 0,totalHeight);
         // content uses a top anchor. Re-center its top edge after the view is
         // stretched by Widget on tall phones, otherwise rows stay at the old
         // 804px authored position and overlap the search area.
         if(view) content.setPosition(0,view.height / 2);
-        const context = {...this.context};
+        let cursorY = 0;
         items.forEach((item,index)=>{
             const row = cc.instantiate(template);
             row.name = "玩家_"+item.id; row.parent = content; row.active = true;
-            row.setPosition(0,firstY-index*pitch);
-            if(this.kind === "members") {
+            if(isMembers) {
+                const h = memberHeights[index];
+                row.setContentSize(692,h);
+                const hot = this.at("玩家热区",row);
+                if(hot) hot.setContentSize(390,h);
+                row.setPosition(0,-cursorY - h / 2);
+                cursorY += h + 8;
                 this.fillMemberRow(row,item);
                 // 自己那一行也能进玩家设置（里面只剩赠送/上下分），所以不再跳过绑定。
                 this.bindPlayerSettings(this.playerHotzone(row),item,context,0);
             }
             else {
+                row.setPosition(0,-100-index*200);
                 this.text("姓名",item.name || "玩家 "+item.id,row);
                 this.text("玩家ID","ID: "+item.id,row);
                 const avatar = this.at("头像",row);
@@ -1901,9 +2014,9 @@ export default class ClubManagementView {
         ++this.downlineToken;
         ++this.recordToken;
         this.active("俱乐部玩家设置弹窗",true);
-        this.text("玩家设置只读提示",readOnly && this.canSetDark() && this.isDarkTarget(item) ?
-            "跨级查看，仅暗扣可改" : "跨级查看，不能修改",panel);
-        this.active("玩家设置只读提示",readOnly,panel);
+        this.layoutPlayerCardDialog();
+        setTimeout(()=>{ if(cc.isValid(modal) && modal.active) this.layoutPlayerCardDialog(); },0);
+        this.active("玩家设置只读提示",false,panel);
         this.text("玩家姓名",this.displayName(item),panel);
         this.text("玩家ID","ID: "+item.id,panel);
         const isAgent = this.isAgentPlayer(item);
@@ -1921,8 +2034,8 @@ export default class ClubManagementView {
         this.text("比例值",(isAgent || identity === "盟主" || identity === "大盟主") ? this.percentText(item) : "未开通",panel);
         this.text("盟主比例值",this.percentText(item),panel);
         this.text("代理开关文字",isAgent ? "开" : "关",panel);
-        this.active("玩家设置代理开关/开",isAgent,panel);
-        this.active("玩家设置代理开关/关",!isAgent,panel);
+        this.active("玩家设置代理开关/开",false,panel);
+        this.active("玩家设置代理开关/关",false,panel);
         const avatar = this.at("头像",panel);
         const avatarSprite = avatar && avatar.getComponent(cc.Sprite);
         if(avatarSprite) ImageManager.getInstance().BindPlayerListAvatar(item.id,avatarSprite);
@@ -1937,13 +2050,14 @@ export default class ClubManagementView {
         // 盟主是联盟内另一家俱乐部的创建者，赠送与开通代理都不适用于该行。
         const unionLeader = this.isUnionLeaderPlayer();
         const canGift = !isSelf && !isOwner && !unionLeader;
-        this.active("玩家设置赠送金币",!readOnly && canGift,panel);
+        // V10 效果图只保留单个「上下分」按钮；赠送按钮视觉收起（保留兼容入口）。
+        this.active("玩家设置赠送金币",false,panel);
         // 上下分只有俱乐部创建者显示（含自己那行）；代理没有上下分。
         // 目前不允许踢出俱乐部，按钮保留但不显示。
         this.active("玩家设置踢出俱乐部",false,panel);
         this.active("玩家设置调整比例",canAgent && isAgent && canManageTarget,panel);
         this.active("玩家设置代理开关",canAgent && canManageTarget && !unionLeader,panel);
-        this.button("玩家设置赠送金币",!readOnly && canGift,panel);
+        this.button("玩家设置赠送金币",false,panel);
         this.button("玩家设置踢出俱乐部",false,panel);
         this.button("玩家设置调整比例",canAgent && isAgent && canManageTarget && !isOwner,panel);
         this.button("玩家设置代理开关",canAgent && canManageTarget && !isOwner && !unionLeader,panel);
@@ -1957,6 +2071,18 @@ export default class ClubManagementView {
         this.renderRecords(panel);
         this.showPlayerSettingsTab("member");
     }
+    /** V10：玩家信息按弹窗显示（不再整屏铺满），按画布尺寸等比缩放并居中，四周保留遮罩。 */
+    private layoutPlayerCardDialog():void {
+        const modal = this.at("俱乐部玩家设置弹窗");
+        if(!modal) return;
+        const panel = this.at("面板",modal);
+        if(!panel) return;
+        const w = modal.width || 750;
+        const h = modal.height || 1624;
+        const scale = Math.min(0.86,(w - 64) / 750,(h - 120) / 1534);
+        panel.scale = scale > 0 ? scale : 1;
+        panel.setPosition(0,0);
+    }
     private settingsMemberNodes():string[] {
         return ["备注","备注底","备注值","比例","比例底","比例值","玩家设置调整比例","代理","代理底",
             "代理开关文字","玩家设置代理开关"];
@@ -1964,21 +2090,29 @@ export default class ClubManagementView {
     private roleText(item:ClubPlayer):string {
         return this.roleDisplay(item && item.role);
     }
-    /** 身份牌是九宫格，按字数定宽；左边界固定，状态跟着右移，避免叠字。 */
+    /** V10：身份胶囊左界 x=-192、中心 y=497、高 44，按字数定宽；状态胶囊 104×44 跟在右侧。 */
     private layoutRole(text:string,panel:cc.Node):void {
-        const width = text.length >= 4 ? 104 : text.length === 3 ? 80 : 60;
+        const width = text.length >= 4 ? 128 : text.length === 3 ? 104 : 82;
+        const y = 490;
         for(const name of ["身份底","玩家身份"]) {
             const node = this.at(name,panel);
             if(!node) continue;
             node.active = true;
-            node.setContentSize(width,27);
-            node.setPosition(-193 + width / 2,402.5);
+            node.setContentSize(width,44);
+            node.setPosition(-192 + width / 2,y);
         }
-        const statusX = -69 + Math.max(0,width - 60) / 2;
+        const statusX = -192 + width + 16 + 52;
         const status = this.at("玩家状态",panel);
-        if(status) status.setPosition(statusX,402.5);
+        if(status) {
+            status.setContentSize(104,44);
+            status.setPosition(statusX,y);
+        }
         const statusBg = this.at("状态底",panel);
-        if(statusBg) { statusBg.active = true; statusBg.setContentSize(110,27); statusBg.setPosition(statusX,402.5); }
+        if(statusBg) {
+            statusBg.active = true;
+            statusBg.setContentSize(104,44);
+            statusBg.setPosition(statusX,y);
+        }
     }
     private showPlayerSettingsTab(tab:"member"|"downline"|"records"):void {
         const panel = this.at("面板",this.at("俱乐部玩家设置弹窗"));
@@ -2030,6 +2164,7 @@ export default class ClubManagementView {
             if(!this.recordRows.length && !this.recordLoading && !this.recordError)
                 this.loadRecords(this.recordPage);
         }
+        this.layoutPlayerCardDialog();
     }
     private selectRecordKind(kind:ClubRecordKind):void {
         if(this.settingsTab !== "records") this.showPlayerSettingsTab("records");
@@ -2127,11 +2262,13 @@ export default class ClubManagementView {
     private renderDownline(panel:cc.Node):void {
         const list = this.at("玩家设置下级列表",panel);
         if(!list) return;
-        const template = list.getChildByName("下级成员行模板");
+        const template = this.at("下级成员行模板",list);
         if(!template) return;
-        for(const row of list.children.slice()) if(row !== template && row.name.indexOf("下级玩家_") === 0) {
-            row.removeFromParent(); row.destroy();
-        }
+        const view = this.at("下级滚动/view",list);
+        const content = this.at("下级滚动/view/content",list);
+        if(!content) return;
+        for(const row of content.children.slice())
+            if(row.name.indexOf("下级玩家_") === 0) { row.removeFromParent(); row.destroy(); }
         const rows = this.selectedDownline || [];
         const empty = this.at("下级成员空状态",list);
         if(empty) {
@@ -2139,21 +2276,27 @@ export default class ClubManagementView {
             const label = empty.getComponent(cc.Label);
             if(label) label.string = this.downlineLoading ? "加载中…" : this.downlineError || "暂无直属成员";
         }
-        const pitch = list.height / this.downlinePageSize;
+        const viewHeight = view ? view.height : 800;
+        const pitch = 172;
+        content.height = Math.max(viewHeight,rows.length * pitch);
+        content.setPosition(0,viewHeight / 2);
         const context = this.context ? {...this.context} : null;
-        // 本列表属于当前弹窗玩家：点开的下一层再跨一级，除暗扣外只能查看。
         const depth = this.settingsDepth;
         rows.slice(0,this.downlinePageSize).forEach((item,index)=>{
             const row = cc.instantiate(template);
             row.name = "下级玩家_" + item.id;
-            row.parent = list;
+            row.parent = content;
             row.active = true;
-            row.setPosition(0,list.height / 2 - pitch / 2 - index * pitch);
+            row.setContentSize(620,164);
+            row.setPosition(0,-pitch / 2 - index * pitch);
             this.fillMemberRow(row,item);
             // 与成员列表一致：绑在「玩家热区」透明点击层上（含头像/姓名/ID 一块），
             // 点开后同一个弹窗换成该成员资料，可以继续往下看，但不再允许修改。
             if(context) this.bindPlayerSettings(this.playerHotzone(row),item,context,depth + 1);
         });
+        const scroll = this.at("下级滚动",list);
+        const scrollView = scroll && scroll.getComponent(cc.ScrollView);
+        if(scrollView) scrollView.scrollToTop(0);
         this.downlinePaging(panel);
     }
     private recordPages():number {

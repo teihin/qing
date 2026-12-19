@@ -1,0 +1,94 @@
+{
+  "pg_first": {
+    "uuid": "ed33816c-ed2d-4d26-a9e5-3bf29a1c8b40",
+    "sf": "d1382b8e-231f-42b3-9f79-fdf79ebc13d5"
+  },
+  "pg_prev": {
+    "uuid": "f56a9732-50cb-4ffd-96ff-49ac78946eb9",
+    "sf": "e8adc416-4e95-4d2d-aaaf-bbdf9e7bec84"
+  },
+  "pg_next": {
+    "uuid": "2443ff29-d2ff-4134-a92f-f43fbdeec7b5",
+    "sf": "e1f7579d-850d-4b58-9a79-d9b6e395c72b"
+  },
+  "pg_last": {
+    "uuid": "6b34aee1-6495-4e0f-85be-e7da4d9102b2",
+    "sf": "418dbfc1-36fe-4bb1-b4fd-1c75e99c4324"
+  },
+  "pg_pill": {
+    "uuid": "949ff736-9770-4a61-bcaa-c46d37630016",
+    "sf": "564bdf7c-656c-41e1-9dce-24a9529848f4"
+  },
+  "pill_role": {
+    "uuid": "3d129e1f-4a94-494d-be44-138949441a4d",
+    "sf": "55936d80-4d04-4a87-afc0-fc59681dc94d"
+  },
+  "pill_wide": {
+    "uuid": "18a4922a-c5d5-4bf7-a48b-c09542fea4e0",
+    "sf": "e80964a7-802c-4ca4-a78b-fa8928a52bb6"
+  },
+  "pi_updown_btn": {
+    "uuid": "ffd2cdc3-3daa-47a4-944c-8347ea431bc9",
+    "sf": "99380ca0-d8cd-469e-83c1-e59fdcee9acb"
+  },
+  "mem_chat_btn": {
+    "uuid": "4f59e6b7-7f3b-40ba-b343-590d0bb0c727",
+    "sf": "655a5088-7eac-452f-96eb-ef66e5af08a5"
+  },
+  "mem_row_bg": {
+    "uuid": "b737fcab-1887-4bab-94a6-6b952fb18eec",
+    "sf": "3577a440-8041-4994-84d0-eff0d8298b55"
+  },
+  "pi_row_bg": {
+    "uuid": "3905b5fa-8e80-47f1-8fd7-c81541f89bad",
+    "sf": "1a53c9e0-b31c-4516-b3a5-b3e511a13a98"
+  },
+  "hl_row_bg": {
+    "uuid": "f6ae2a35-b597-44aa-93f8-3165138043a4",
+    "sf": "2721808d-aba6-4de8-be70-d7f2f501c32c"
+  },
+  "hl_tab_on": {
+    "uuid": "64458c0d-a3a7-4d24-8a11-4fdf90855781",
+    "sf": "52f6d2ce-84da-4926-844f-05146ddeb9a1"
+  },
+  "mem_pool_pill": {
+    "uuid": "435ed2a4-6169-46a3-acdc-adaf81bc0720",
+    "sf": "c555454b-b0da-4cb2-ac12-5c1d6c7732b0"
+  },
+  "mem_plate": {
+    "uuid": "72082ee5-1399-4ffe-ac0b-ac1c3ec6ab7f",
+    "sf": "92341c28-b091-4635-873d-f297d354c1f1"
+  },
+  "pi_tab_member_on": {
+    "uuid": "98dc9890-bb25-42ef-8544-67fd707d502e",
+    "sf": "b270adfd-c9e3-4859-9f31-e9f16e4457b8"
+  },
+  "pi_tab_member_off": {
+    "uuid": "4e855c3f-3c41-494e-b9ee-abb7c9211b8f",
+    "sf": "7e6d4ae1-15a6-431a-8d60-90de0e7febb8"
+  },
+  "pi_tab_downline_on": {
+    "uuid": "42891c63-0ece-4213-bdbd-cf1eb1648cd9",
+    "sf": "ff2c8438-3673-4279-b5e3-5a66237a8331"
+  },
+  "pi_tab_downline_off": {
+    "uuid": "4146d942-39c2-4147-a68f-e4325b1ab2ee",
+    "sf": "87c3704d-c827-40c4-94dc-926558db0901"
+  },
+  "pi_tab_records_on": {
+    "uuid": "2b2aef80-9d88-47f7-bd8b-0a792345c234",
+    "sf": "2cab64b9-f15e-434c-913b-b9690ba0e424"
+  },
+  "pi_tab_records_off": {
+    "uuid": "ea6014a0-01d3-4a04-887b-3668c1d9abf7",
+    "sf": "dfe8eeef-b91f-4ad2-b86f-c84a3964e9cd"
+  },
+  "pi_plate": {
+    "uuid": "ef7fac81-9ed9-462c-a130-4a2cc2be40ca",
+    "sf": "c6314931-721d-426c-9002-459927e6fa69"
+  },
+  "hl_plate": {
+    "uuid": "f10f273b-7706-4b59-889e-73dcede84f2f",
+    "sf": "f4349426-4be5-44f9-816e-3daf30223e75"
+  }
+}
