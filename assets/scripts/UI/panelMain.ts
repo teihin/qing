@@ -2696,7 +2696,7 @@ export default class panelMain extends UIPanelViewBase {
         this.antiTheftToggle.interactable = !this.antiTheftBusy;
         this.antiTheftSyncing = false;
         this.antiTheftStatus.string = message != "" ? message : (enabled ? "已开启：仅当前绑定设备可登录" : "未开启：可在其他设备使用账号密码登录");
-        this.antiTheftStatus.node.color = isError ? new cc.Color(218,187,112,255) : (enabled ? new cc.Color(66,204,190,255) : new cc.Color(139,161,171,255));
+        this.antiTheftStatus.node.color = isError ? new cc.Color(226,181,118,255) : (enabled ? new cc.Color(226,181,118,255) : new cc.Color(158,155,152,255));
     }
 
     private OnAntiTheftToggleChanged(toggle:cc.Toggle)

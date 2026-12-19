@@ -48,3 +48,12 @@
 - 未改 `yaoqing.json`、`yaoqing.atlas`、`.meta`、Prefab/Scene/脚本；Spine 骨骼、缩放、additive 发光与 `di2` 呼吸脉冲动画全部保持原样。改动像素严格限制在原 3 个 atlas 分区内。
 - 生成脚本与预览：`design-previews/效果图V10-new/_source/31-一键邀请/build_invite_skin.py`、`design-previews/效果图V10-new/31-一键邀请/`。
 - 仅静态合成校验，待 Creator 重新导入贴图后实机确认。
+
+## 系统设置整页 V10 换皮
+
+- 按 851×1847 新设计图（黑红 NG 风格）重做 `panelMain.prefab`「设置」子树并覆盖/新增 `assets/V10/07-弹窗/settings/` 切图（均 2x）：`st_bg / st_topbar / st_panel(708×968) / st_row / st_row_exit(662×107) / st_hline(654×2) / st_title / st_title_panel / st_sw_on / st_sw_off(108×45) / st_n_*` 文字图，以及奶油金 `st_ic_login/trade/voice/audio/security/logout/gear/chevron/back` 图标（由 V7 图标去饱和调暖生成，新 UUID）。
+- 布局：顶部栏高 108、牌匾 424×149（top148）；主面板 top365 高 968（1334 画布底 1333 不溢出），5 行 top 487/613/737/860/984，切换行 top1190，状态文字 top752；全部主要面板/行使用 Widget 顶对齐+水平居中，根背景与 item 四边拉伸。
+- 保留脚本依赖节点名/路径与组件引用：`列表/item/聊天语音/聊天语音`、`游戏音效/游戏音效`、`防盗号/防盗号开关`（Toggle）、`防盗号状态`（Label）及 `修改登陆密码/交易密码/切换账号` 按钮；Prefab 初始状态文字改为设计稿文案。
+- `panelMain.ts` 防盗号状态文字颜色改用新主题：启用/错误金色 `(226,181,118)`，未启用灰 `(158,155,152)`。
+- 生成/更新脚本：`design-previews/效果图V10-new/_source/32-系统设置/build_settings_v10.py`；静态合成预览：`design-previews/效果图V10-new/32-系统设置/01-系统设置-实机渲染预览.png`（按 Prefab 节点/Widget 渲染，含 1334 兼容核对：面板底 1333）。仅静态与 Prefab 引用检查，待 Creator 重新导入资源后实机确认。
+- 注：工作时 Creator 自动改动 `assets/resources/project.manifest`、`version.manifest`（版本 8.0.70→8.0.71）非本次脚本写入，未纳入本次改动。
