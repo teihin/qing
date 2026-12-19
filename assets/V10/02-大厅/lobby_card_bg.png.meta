@@ -9,7 +9,7 @@
   "genMipmaps": false,
   "packable": true,
   "width": 710,
-  "height": 908,
+  "height": 802,
   "platformSettings": {},
   "subMetas": {
     "lobby_card_bg": {
@@ -25,9 +25,9 @@
       "trimX": 0,
       "trimY": 0,
       "width": 710,
-      "height": 908,
+      "height": 802,
       "rawWidth": 710,
-      "rawHeight": 908,
+      "rawHeight": 802,
       "borderTop": 0,
       "borderBottom": 0,
       "borderLeft": 0,
