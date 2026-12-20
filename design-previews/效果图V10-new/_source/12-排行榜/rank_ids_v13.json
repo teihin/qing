@@ -1,0 +1,316 @@
+{
+  "ids": {
+    "topbar_rank": {
+      "uuid": "c8896b46-b11c-597b-b41b-20b0cce01a73",
+      "sf": "2e699e9d-8aaa-54c0-9e33-207795fe74e5",
+      "w": 750,
+      "h": 132,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_info_bg": {
+      "uuid": "8af5b94e-1454-57be-ab36-55174e816822",
+      "sf": "bc23060b-0de4-5188-b8de-5081febef188",
+      "w": 821,
+      "h": 236,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_table_bg": {
+      "uuid": "166ad42e-bce2-516c-903a-5880f6d2e186",
+      "sf": "51bfe939-b88f-5ade-bc09-901565e4d644",
+      "w": 825,
+      "h": 1198,
+      "border": [
+        115,
+        170,
+        34,
+        34
+      ]
+    },
+    "rank_tier1_on": {
+      "uuid": "1b259a6f-bb93-54f3-a69e-677d7890c3c6",
+      "sf": "489a27a3-c45a-59f7-886d-e83d59bd8056",
+      "w": 296,
+      "h": 154,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_tier1_off": {
+      "uuid": "e3970154-0086-5574-bd51-a13d409e4575",
+      "sf": "150dc559-6241-531c-af81-12b74c5be7b8",
+      "w": 296,
+      "h": 154,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_tier2_on": {
+      "uuid": "9ea8b3c2-a3b7-52f5-81c5-6a84b44df12d",
+      "sf": "926056f1-f63e-5298-bd25-67f95930fefc",
+      "w": 296,
+      "h": 154,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_tier2_off": {
+      "uuid": "98bf88e9-dcc0-5b3b-92d6-5adda6bec044",
+      "sf": "7a530295-33be-527b-bd26-7c3aeca02845",
+      "w": 296,
+      "h": 154,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_tier3_on": {
+      "uuid": "a349781b-1104-5af3-828f-e05b98f71c7d",
+      "sf": "3b361f9a-1dee-51e5-8992-dba784c9893e",
+      "w": 296,
+      "h": 154,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_tier3_off": {
+      "uuid": "df9fd421-7d5d-5fb9-a725-df19c352e4ea",
+      "sf": "f77a7b2b-063e-589c-9c92-448e19e4b3e6",
+      "w": 296,
+      "h": 154,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_tier4_on": {
+      "uuid": "54651fa9-547f-5e20-8f55-9f33ec130084",
+      "sf": "a87018a1-70af-50a4-b0fb-0f692c8af031",
+      "w": 296,
+      "h": 154,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_tier4_off": {
+      "uuid": "fd8b4381-bb36-5dff-a109-fa7aeb780a47",
+      "sf": "b73a3882-f038-55a1-9b1f-3f7f7d8bd6ef",
+      "w": 296,
+      "h": 154,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_tier5_on": {
+      "uuid": "4ed8ae4a-cb5f-5b6c-b7cc-6adabf0deb83",
+      "sf": "0df6d654-a83c-505d-aed7-c1a5b4833339",
+      "w": 296,
+      "h": 154,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_tier5_off": {
+      "uuid": "e8566893-dbcb-5b29-a9ef-c9b0b1cc3f2b",
+      "sf": "bd4f8aed-0d8a-52a3-a358-81cf5d7dee20",
+      "w": 296,
+      "h": 154,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "bg_rank": {
+      "uuid": "591a51c5-79e2-5267-8e75-71c69c50bca1",
+      "sf": "593434cf-e699-5239-8264-0e547d2a639e",
+      "w": 750,
+      "h": 1624,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "tab_on": {
+      "uuid": "477a36f6-576d-551f-825e-f38db19b48d1",
+      "sf": "0e789b77-71a5-593d-9518-5fd64921dada",
+      "w": 136,
+      "h": 68,
+      "border": [
+        24,
+        24,
+        24,
+        24
+      ]
+    },
+    "tab_off": {
+      "uuid": "dbafff4d-a8a8-5bb0-a3e4-76b80cebbf71",
+      "sf": "2e39bdbd-b318-5008-bac9-d2f6bc49d92a",
+      "w": 136,
+      "h": 68,
+      "border": [
+        24,
+        24,
+        24,
+        24
+      ]
+    },
+    "rank_row_normal": {
+      "uuid": "f38bb326-6cd3-53a8-a3d0-977d68666c3a",
+      "sf": "e8f40231-3ec9-5642-afe6-d9ca358e5ea8",
+      "w": 128,
+      "h": 96,
+      "border": [
+        26,
+        26,
+        26,
+        26
+      ]
+    },
+    "rank_row_gold": {
+      "uuid": "b62c2781-68e0-5a34-a56d-cd72a62dbe54",
+      "sf": "c9fde9dc-94d2-546a-97a1-de49295d1132",
+      "w": 128,
+      "h": 96,
+      "border": [
+        26,
+        26,
+        26,
+        26
+      ]
+    },
+    "rank_row_silver": {
+      "uuid": "f96aa335-6b42-5902-bc97-bd9cd4a8a1bc",
+      "sf": "6eb537eb-ee84-5a78-9c87-f68b31080637",
+      "w": 128,
+      "h": 96,
+      "border": [
+        26,
+        26,
+        26,
+        26
+      ]
+    },
+    "rank_row_bronze": {
+      "uuid": "cc65a3f5-db23-5160-b01c-fc70c60e8a9c",
+      "sf": "2a353a1b-105f-5c75-9ae0-7ca1311cd7fe",
+      "w": 128,
+      "h": 96,
+      "border": [
+        26,
+        26,
+        26,
+        26
+      ]
+    },
+    "rank_tab_hand_on": {
+      "uuid": "3da045c3-4dba-5bbc-9a2d-2fdc95af54b7",
+      "sf": "fb470a67-b51f-57fb-b1de-bca7f1329425",
+      "w": 408,
+      "h": 152,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_tab_hand_off": {
+      "uuid": "b45a3191-bfeb-5db9-a947-ade5d6e9ffb2",
+      "sf": "e482744e-d527-5f89-bce5-73c080f561a8",
+      "w": 408,
+      "h": 152,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_tab_score_on": {
+      "uuid": "4ad009e8-0ccd-5018-ac5a-b3c0e3c7299b",
+      "sf": "a9e4b9bc-95a1-58a0-b4eb-13bd7d9adce7",
+      "w": 408,
+      "h": 152,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_tab_score_off": {
+      "uuid": "1720877f-e81f-5679-9d7c-8caded88b7d5",
+      "sf": "4c190096-a8b5-5e12-b362-03ca16bcae60",
+      "w": 408,
+      "h": 152,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_tab_proxy_on": {
+      "uuid": "0e676e24-e4f3-532c-abe2-2f514cb545e1",
+      "sf": "9ae1594a-f805-5779-9135-420cea9ff066",
+      "w": 408,
+      "h": 152,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rank_tab_proxy_off": {
+      "uuid": "e828fbaf-8283-5853-ae69-7fd81bd23c6b",
+      "sf": "e75051d7-f992-580a-9ecb-14d8b4d54b83",
+      "w": 408,
+      "h": 152,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

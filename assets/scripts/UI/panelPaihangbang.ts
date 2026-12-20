@@ -375,14 +375,21 @@ export default class panelPaihangbang extends UIPanelViewBase {
         this.ensureTitleVisible();
         if (this.probing || this.statusPending) return;
         let first: Board = null;
+        let visibleCount = 0;
         const trace: string[] = [];
         BOARDS.forEach(board => {
             const visible = this.boardVisible(RANK_TYPES[board]);
             const toggle = this.tabNode(board);
             trace.push(board + "=" + (visible ? "on" : "off") + (toggle ? "" : "[无节点]"));
             if (toggle) toggle.active = visible;
-            if (visible && !first) first = board;
+            if (visible) {
+                visibleCount++;
+                if (!first) first = board;
+            }
         });
+        // 新效果图只保留手数胶囊；仅当确实有多个榜可切时才露出榜切换行，单榜/无榜时整行隐藏。
+        const condNode = this.node.getChildByName("条件");
+        if (condNode) condNode.active = visibleCount > 1;
         cc.log("[排行榜] 榜单开关 " + trace.join(" ") + " 结果:" + JSON.stringify(this.probeResult));
         if (!first) {
             this.listReady = true;
@@ -415,6 +422,8 @@ export default class panelPaihangbang extends UIPanelViewBase {
 
     /** 回落到全平台榜时把三个 tab 恢复出来（大厅榜没有开关）。 */
     private restoreAllBoards() {
+        const condNode = this.node.getChildByName("条件");
+        if (condNode) condNode.active = this.mode === "hall";
         BOARDS.forEach(board => {
             const toggle = this.tabNode(board);
             if (toggle) toggle.active = true;

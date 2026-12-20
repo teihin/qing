@@ -8,7 +8,7 @@
   "premultiplyAlpha": false,
   "genMipmaps": false,
   "packable": false,
-  "width": 96,
+  "width": 128,
   "height": 96,
   "platformSettings": {},
   "subMetas": {
@@ -24,14 +24,14 @@
       "offsetY": 0,
       "trimX": 0,
       "trimY": 0,
-      "width": 96,
+      "width": 128,
       "height": 96,
-      "rawWidth": 96,
+      "rawWidth": 128,
       "rawHeight": 96,
-      "borderTop": 16,
-      "borderBottom": 16,
-      "borderLeft": 16,
-      "borderRight": 16,
+      "borderTop": 26,
+      "borderBottom": 26,
+      "borderLeft": 26,
+      "borderRight": 26,
       "subMetas": {}
     }
   }

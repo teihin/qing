@@ -1,5 +1,9 @@
 # qing 当前状态
 
+## 2026-12-20 排行榜 V13 新美术 1:1 落地
+- 按最新效果图重做排行榜：独立切图 `topbar_rank`、含 NG logo 的 `rank_info_bg`、九宫格 `rank_table_bg`、10 张 `rank_tierN_on/off` 与暗红 `rank_row_*`；保留原 UUID，未把效果图当整屏背景。
+- `排行榜.prefab`/`排行榜对象.prefab` 按 750×1624（1334 兼容 Widget+九宫格）重排；动态 Label 加同色 LabelOutline 0.6/0.8 加粗并修正组件顺序。`panelPaihangbang.ts` 的 `条件` 单榜/无榜时隐藏，仅多榜显示。第2轮：面板/列表拉到底(10/30)、清 V9 残留行+关 content Widget 修滚动、三榜 TAB 换 `rank_tab_*_{on,off}.png` 为与手数胶囊同高同风格胶囊体(节点204×76/胶囊体172×54)，下方整体下移60。PIL 预览 `12-排行榜-V13/`；待 Creator/真机确认，未提交。见[交接](handoffs/2026-12-20-rank-v13.md)。
+
 ## 2026-12-20 桌面 LOGO 独立透明贴图层
 - 新增 `assets/resources/zuotype/logo/table_logo_1~5.png`（500×162 RGBA 透明贴图，按桌面材质分 5 色）；复用 `panelGameView.prefab`/`drh8.fire` 的 `BK/img` 节点为独立叠加层（250×81，Widget `_top=959.5` 居中，默认引用 logo_1，预制体 pos y=-333）；`panelGameView.ts` `UpdateTableImg()` 随桌面 1~5 切换 `zuotype/logo/table_logo_N`。位置/缩放/透明度可在编辑器直接改；预览见 `design-previews/效果图V10-new/53-桌面LOGO/`，待 Creator/真机验收，未提交。见[交接](handoffs/2026-12-20-table-logo.md)。
 
