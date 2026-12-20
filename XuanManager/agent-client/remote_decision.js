@@ -114,11 +114,34 @@ function decideRemote(options) {
     };
     const startedAt = Date.now();
     let settled = false;
+    let timedOut = false;
+    let lateKillTimer = null;
     const done = (result) => {
       if (settled) return;
       settled = true;
       result.latencyMs = Date.now() - startedAt;
       resolve(result);
+    };
+    const finishPayload = (res, chunks) => {
+      let parsed = null;
+      try { parsed = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (error) { parsed = null; }
+      const status = Number(res.statusCode) || 0;
+      if (status !== 200) {
+        let code = 'http_' + status;
+        let message = '';
+        if (parsed && parsed.error) { code = String(parsed.error.code || code); message = String(parsed.error.message || ''); }
+        return { ok: false, code: code, httpStatus: status, message: message };
+      }
+      const result = validateDecisionResponse(parsed, {
+        requestId: payload.request_id,
+        roomId: payload.room_id,
+        expectedRoundId: payload.expected_round_id,
+        playerId: payload.player_id,
+        state: payload.expected_state,
+        policyVersionExpected: payload.policy_version_expected,
+      }, status);
+      if (result.ok) { result.httpStatus = status; return result; }
+      return result;
     };
     const lib = url.protocol === 'https:' ? https : http;
     let req;
@@ -144,27 +167,13 @@ function decideRemote(options) {
         });
         res.on('error', (error) => done({ ok: false, code: 'network', message: String(error && error.message || error) }));
         res.on('end', () => {
-          if (settled) return;
-          let parsed = null;
-          try { parsed = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (error) { parsed = null; }
-          const status = Number(res.statusCode) || 0;
-          if (status !== 200) {
-            let code = 'http_' + status;
-            let message = '';
-            if (parsed && parsed.error) { code = String(parsed.error.code || code); message = String(parsed.error.message || ''); }
-            done({ ok: false, code: code, httpStatus: status, message: message });
-            return;
+          if (lateKillTimer) { clearTimeout(lateKillTimer); lateKillTimer = null; }
+          const result = finishPayload(res, chunks);
+          if (!settled) { done(result); return; }
+          // 已超时后迟到到达的响应：只回传给调用方做 fallback/mismatch 审计，绝不再作为提交依据。
+          if (timedOut && typeof opts.onLateResponse === 'function') {
+            try { opts.onLateResponse(result, { receivedAt: Date.now(), latencyMs: Date.now() - startedAt }); } catch (error) { /* ignore */ }
           }
-          const result = validateDecisionResponse(parsed, {
-            requestId: payload.request_id,
-            roomId: payload.room_id,
-            expectedRoundId: payload.expected_round_id,
-            playerId: payload.player_id,
-            state: payload.expected_state,
-            policyVersionExpected: payload.policy_version_expected,
-          }, status);
-          if (result.ok) { result.httpStatus = status; done(result); return; }
-          done(result);
         });
       });
     } catch (error) {
@@ -172,8 +181,17 @@ function decideRemote(options) {
       return;
     }
     req.setTimeout(timeoutMs, () => {
-      try { req.destroy(new Error('timeout')); } catch (error) { /* ignore */ }
+      if (settled) return;
+      timedOut = true;
+      // 先判超时（客户端立即走本地保命兜底）；底下的连接留一个很短的迟到窗口用于审计迟到响应，
+      // 迟到响应只会回调 onLateResponse，绝不会再触发游戏命令。
       done({ ok: false, code: 'timeout', message: '决策服务超时 ' + timeoutMs + 'ms' });
+      const lateGraceMs = Math.max(1000, Math.min(4000, timeoutMs * 3));
+      lateKillTimer = setTimeout(() => {
+        lateKillTimer = null;
+        try { req.destroy(new Error('late timeout')); } catch (error) { /* ignore */ }
+      }, lateGraceMs);
+      if (lateKillTimer && typeof lateKillTimer.unref === 'function') lateKillTimer.unref();
     });
     req.on('error', (error) => done({ ok: false, code: 'network', message: String(error && error.message || error) }));
     try { req.write(body); req.end(); } catch (error) {

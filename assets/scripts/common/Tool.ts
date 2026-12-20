@@ -96,14 +96,21 @@ export default class Tool extends cc.Component{
             return item;
         }
     }
-    //牌背编号：可用资源为 zuotype/牌背0(蓝)、牌背1(红，默认)、牌背2(绿)
-    //历史界面选项为 1/2/3，旧值 3(深色款)现已无对应资源，统一迁移到默认红色 1
+    //牌背编号：可用资源为 zuotype/牌背0(黑色，默认)、牌背1(灰黑黑桃)、牌背2(绿色)
     public static GetCardBackIndex():string
     {
         let strItem = cc.sys.localStorage.getItem("牌背");
+        // 默认牌背改为黑色(0)；老版本默认会自动写入 1，首次升级且仍为旧默认 1 时迁移到 0
+        if(cc.sys.localStorage.getItem("牌背默认黑色") !== "1")
+        {
+            if(strItem == null || strItem === "1" || ["0","1","2"].indexOf(strItem) < 0)
+                strItem = "0";
+            cc.sys.localStorage.setItem("牌背默认黑色","1");
+            cc.sys.localStorage.setItem("牌背",strItem);
+        }
         if(strItem == null || ["0","1","2"].indexOf(strItem) < 0)
         {
-            strItem = "1";
+            strItem = "0";
             cc.sys.localStorage.setItem("牌背",strItem);
         }
         return strItem;

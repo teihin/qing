@@ -5393,8 +5393,9 @@ export default class panelMain extends UIPanelViewBase {
     private ApplyLeaderboardEntry(show:boolean):void
     {
         const node = Tool.GetChild(this.node,"Main/发现/排行榜");
-        if(node && node.active !== show)
-            node.active = show;
+        // 大厅顶部排行榜入口常驻显示
+        if(node && !node.active)
+            node.active = true;
     }
 
     /**
@@ -5700,8 +5701,9 @@ export default class panelMain extends UIPanelViewBase {
                     this.RequestClubUnionStatus(clubId,false);
             }
         }
-        if(entry.active !== show)
-            entry.active = show;
+        // 大厅顶部牌局设置入口常驻显示
+        if(!entry.active)
+            entry.active = true;
     }
 
     private IsClubCreator(clubId:string):boolean

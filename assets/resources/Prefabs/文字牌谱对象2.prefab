@@ -283,7 +283,7 @@
       "__uuid__": "91a8a316-b937-42b1-9cfb-adf6707f2a68"
     },
     "_type": 0,
-    "_sizeMode": 2,
+    "_sizeMode": 0,
     "_fillType": 0,
     "_fillCenter": {
       "__type__": "cc.Vec2",

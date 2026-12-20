@@ -17,6 +17,14 @@ const rd = require('./remote_decision');
         setTimeout(() => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{}'); }, 600);
         return;
       }
+      if (mode === 'late_ok') {
+        const b = lastReq.body;
+        setTimeout(() => {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ schema_version: 'decision.v1', request_id: b.request_id, policy_version: 'candidate_linear_v3', action: 'show', showlist: [[1, 2], [3, 4], [1, 9], [3, 8]], target_delay_ms: 100, room_id: b.room_id, round_id: b.expected_round_id, player_id: b.player_id, state: b.expected_state, turn_id: 't-late', snapshot_version: 's-late' }));
+        }, 450);
+        return;
+      }
       const b = lastReq.body;
       const resp = {
         schema_version: 'decision.v1', request_id: b.request_id, policy_version: 'candidate_linear_v3',
@@ -58,6 +66,13 @@ const rd = require('./remote_decision');
   mode = 'err'; r = await rd.decideRemote(base); assert.strictEqual(r.code, 'snapshot_stale'); assert.strictEqual(r.httpStatus, 409);
   mode = 'slow'; const t = Date.now(); r = await rd.decideRemote(base);
   assert.strictEqual(r.code, 'timeout'); assert(Date.now() - t < 550);
+  // 超时后迟到响应只回调 onLateResponse，不改变主结果
+  mode = 'late_ok';
+  let lateGot = null;
+  r = await rd.decideRemote(Object.assign({}, base, { timeoutMs: 200, onLateResponse: (res) => { lateGot = res; } }));
+  assert.strictEqual(r.code, 'timeout');
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  assert(lateGot && lateGot.ok && lateGot.decision && lateGot.decision.action === 'show');
   srv.close();
   console.log('remote_decision.test.js: OK');
 })().catch((error) => { console.error(error); process.exit(1); });

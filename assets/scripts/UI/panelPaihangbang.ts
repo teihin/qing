@@ -117,8 +117,15 @@ export default class panelPaihangbang extends UIPanelViewBase {
         });
     }
 
+    /** 顶部标题栏（美术字「排行榜」）始终显示，不受榜单开关/空状态影响。 */
+    private ensureTitleVisible() {
+        const title = this.node.getChildByName("title");
+        if (title && !title.active) title.active = true;
+    }
+
     /** 打开/重连时的首屏复位：清掉 Prefab 预览行和上次残留的行与头部，避免状态探测空窗期显示不存在的数据。 */
     private resetView() {
+        this.ensureTitleVisible();
         BOARDS.forEach(board => {
             if (this.lists[board]) this.lists[board].clearPage();
         });
@@ -135,6 +142,7 @@ export default class panelPaihangbang extends UIPanelViewBase {
         this.statusPending = false;
         // 上一次可能把没开的榜 tab 藏了，重新打开先全部恢复，再由这次探测决定隐藏哪些。
         this.restoreAllBoards();
+        this.ensureTitleVisible();
         // 状态接口回包前不会 selectBoard/clearPage，这里先清干净，
         // 否则首屏会露出 Prefab 里的 V9 预览行和写死的开始/截止时间。
         this.resetView();
@@ -364,6 +372,7 @@ export default class panelPaihangbang extends UIPanelViewBase {
     /** 按探测结果隐藏未开启的榜；当前选中的榜被关掉时自动切到第一个开着的榜。 */
     private applyBoardVisibility() {
         if (this.mode !== "club" || !this.node.activeInHierarchy) return;
+        this.ensureTitleVisible();
         if (this.probing || this.statusPending) return;
         let first: Board = null;
         const trace: string[] = [];

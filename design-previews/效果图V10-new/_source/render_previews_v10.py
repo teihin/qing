@@ -120,10 +120,10 @@ class Renderer:
         # 行高
         lh = lb.get('_lineHeight', fs + 4)
         lines = s.split('\n')
-        overflow = lb.get('_overflow', 0)
+        overflow = lb.get('_N$overflow', lb.get('_overflow', 0))
         w = n['_contentSize']['width']; h = n['_contentSize']['height']
         ax = n.get('_anchorPoint', {}).get('x', 0.5); ay = n.get('_anchorPoint', {}).get('y', 0.5)
-        align = lb.get('_horizontalAlign', 1)
+        align = lb.get('_N$horizontalAlign', lb.get('_horizontalAlign', 1))
         tmp = Image.new('RGBA', (8, 8))
         dr = ImageDraw.Draw(tmp)
         # 字体宽度

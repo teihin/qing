@@ -18342,7 +18342,7 @@
       "__id__": 111
     },
     "_children": [],
-    "_active": false,
+    "_active": true,
     "_components": [
       {
         "__id__": 489
@@ -18367,7 +18367,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 176,
+      "width": 211,
       "height": 90
     },
     "_anchorPoint": {
@@ -18379,8 +18379,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        277,
-        604,
+        257.5,
+        550.5,
         0,
         0,
         0,
@@ -18420,7 +18420,8 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "2cefca8f-f2d1-574f-a94c-a13dcae846e3"
+      "__uuid__": "1685ce3b-3099-4e35-a4c0-d40856cf4c10",
+      "__expectedType__": "cc.SpriteFrame"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -18434,7 +18435,8 @@
     "_fillRange": 0,
     "_isTrimmedMode": false,
     "_atlas": null,
-    "_id": ""
+    "_id": "",
+    "_trim": true
   },
   {
     "__type__": "cc.Button",
@@ -18514,10 +18516,10 @@
     "_enabled": true,
     "alignMode": 1,
     "_target": null,
-    "_alignFlags": 9,
-    "_left": 564,
-    "_right": 0,
-    "_top": 18,
+    "_alignFlags": 33,
+    "_left": 0,
+    "_right": 12,
+    "_top": 71.5,
     "_bottom": 0,
     "_verticalCenter": 0,
     "_horizontalCenter": 273,
@@ -18527,7 +18529,7 @@
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 176,
+    "_originalWidth": 211,
     "_originalHeight": 90,
     "_id": ""
   },
@@ -19174,7 +19176,7 @@
       "__id__": 111
     },
     "_children": [],
-    "_active": false,
+    "_active": true,
     "_components": [
       {
         "__id__": 509
@@ -19211,8 +19213,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        164,
-        604,
+        99,
+        550.5,
         0,
         0,
         0,
@@ -19252,7 +19254,8 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "2908a0ec-a834-4959-b37c-13f3629f66a5"
+      "__uuid__": "587f7a6d-e0a4-416d-9d77-18763333878b",
+      "__expectedType__": "cc.SpriteFrame"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -19266,7 +19269,8 @@
     "_fillRange": 0,
     "_isTrimmedMode": false,
     "_atlas": null,
-    "_id": ""
+    "_id": "",
+    "_trim": true
   },
   {
     "__type__": "cc.Button",
@@ -19348,10 +19352,10 @@
     "_enabled": true,
     "alignMode": 1,
     "_target": null,
-    "_alignFlags": 9,
-    "_left": 494,
-    "_right": 0,
-    "_top": 18,
+    "_alignFlags": 33,
+    "_left": 0,
+    "_right": 231,
+    "_top": 71.5,
     "_bottom": 0,
     "_verticalCenter": 0,
     "_horizontalCenter": 172,

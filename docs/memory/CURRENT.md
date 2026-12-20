@@ -1,8 +1,14 @@
 # qing 当前状态
 
 
+## 2026-12-20 牌局回顾 / 文字牌谱 V11 1:1 落地
+- 按 IMG_5162/5163 参考图重做切图（半透红霓虹面板/暖灰细边/粗体标题/56×44 徽章/64 头像环）与 Prefab/脚本/`drh8.fire`；文字牌谱顶268宽599、行高60；回顾分数下注居中 670.5、翻牌 122×60。预览 `design-previews/效果图V10-new/34-牌局回顾V10/`。待 Creator/真机确认，未提交。见[交接](handoffs/2026-12-20-review-v11.md)。
+
+## 2026-12-20 实时战绩 V11 1:1 落地
+- 按参考图 849×1851 逐像素量测重做 `assets/V10/19-实时战绩/record_*_v10.png` 13 张切图（半透黑玻璃 580×1492、标题+黑桃+红线、表头 544×58、行 544×66/距 9、分隔 544×54、围观卡 544×144、接牌+102×40 开关），改 `panelGameView.prefab`/`带入记录.prefab`/`观战对象.prefab`/`drh8.fire` 与 `panelGameView.ts`（分隔行/分数色/滑块/已结算行）。已出 1624/1334 预览，待 Creator/真机确认；未提交。见[交接](handoffs/2026-12-20-realtime-record-v11.md)。
+
 ## 2026-12-20 玩家信息 / 表情弹窗 V11 1:1 落地
-- 按确认的两版效果图重建牌局玩家信息弹窗并新增表情道具弹窗：`assets/V10/21-玩家信息弹窗/userinfo_v11_*` 16 张切图；重建 `assets/resources/UI/panelUserInfo.prefab`、新增 `panelEmote.prefab`；重写 `panelUserInfo.ts`、新增 `panelEmote.ts`。参考图 3:4 按 S=0.6 适配 750 宽（主面板 732×792 居中 y=-30，表情面板 723×858），根/遮罩/面板及子节点加 `cc.Widget` 兼容 1334/1624；按钮补透明 Sprite 保点击。4 性格随机切换图标/雷达/标题/底部高亮；统计未解锁 `**`/`-`，扣钻解锁后更新；「表情」Tab 关闭资料卡后打开 `panelEmote`，6 个道具价格读 `CONSUME_PROP`，沿用 `@@道具@@` 发送与扣钻流程。已做 Prefab 静态渲染合成与 TS 语法校验，待 Creator 导入/编译与真机 1334/1624 点击回归。见[交接](handoffs/2026-12-20-playerinfo-emote-v11.md)。
+- 按两版效果图重建 `panelUserInfo.prefab`、新增 `panelEmote.prefab` 及对应脚本（`userinfo_v11_*` 16 张切图；Widget 兼容 1334/1624；4 性格随机、表情 Tab 开道具弹窗并接扣钻流程），待 Creator/真机验证。见[交接](handoffs/2026-12-20-playerinfo-emote-v11.md)。
 
 ## 2026-12-20 牌局回顾背景半透明
 - 游戏内右上角「牌局回顾」全屏底板 `牌局回顾/BG2` 的 `_opacity` 255→120，`drh8.fire` 与 `panelGameView.prefab` 同步；底图 `review_bg_ingame_v10.png` 不改，回顾列表/文字牌谱共用该半透明底板，可透出后方牌桌，行卡与文字保持原样。待 Creator 确认；未提交。

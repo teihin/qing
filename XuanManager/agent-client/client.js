@@ -14,6 +14,7 @@ const http = require('http');
 const https = require('https');
 const readline = require('readline');
 const vm = require('vm');
+const crypto = require('crypto');
 
 // 每个机器人一份「原始游戏消息」日志：排查问题时直接看这个文件，不用再靠截图。
 // 目录可用 XUAN_GAME_LOG_DIR 覆盖；按账号 + 日期分文件，老文件不自动删（运营自己清理）。
@@ -3792,10 +3793,12 @@ function humanTurnDelay(tuning, role) {
 }
 
 // ---- 外部决策器（locator.v1）接入 ----
-// 文档：服务器文档整理/传销扯旋客户端出牌决策器-客户端接口文档.md
-// 远程模式只上报 locator；完整局面由决策服务从游戏服只读快照取。本地模式/兜底仍走原 strategy+policy。
+// 文档：服务器文档整理/传销扯旋客户端出牌决策器-客户端接口文档.md（最新版 §5.5 回退纪律）
+// 远程模式只上报 locator；完整局面由决策服务从游戏服只读快照取。本地模式仍走原 strategy+policy；
+// 远程失败时只走“本地保命兜底”，并在日志里与 server_final 严格区分（fallback_reason / submitted_matches_service_final）。
 const remoteRttSamples = [];
 let remotePending = null;
+let lastRemoteAudit = null;
 
 function monoMs() {
   try {
@@ -3824,6 +3827,11 @@ function cancelRemotePending() {
   remotePending = null;
 }
 
+function stateHashOf(turnKey) {
+  try { return crypto.createHash('sha1').update(String(turnKey || '')).digest('hex').slice(0, 16); }
+  catch (error) { return ''; }
+}
+
 function remoteDecisionToLocal(decision) {
   const action = String(decision && decision.action || '');
   if (action === 'fold') return { action: 'diu', amount: null, reason: '远程决策 fold' };
@@ -3836,20 +3844,154 @@ function remoteDecisionToLocal(decision) {
   return null;
 }
 
-// 远程不可用/超时/非法响应/版本不符/倒计时不足时的本地合法兜底：沿用现有本地决策流程（自带 role 合法性校验）。
-function localFallbackDecision(account, role, capture, turnKey, reason) {
-  if (state.actedTurnKey === turnKey) return;
-  state.actedTurnKey = turnKey;
-  const fallbackRole = String(role || '丢休敲大不不');
-  try {
-    const ctx = strategyContext(fallbackRole);
-    const decision = safeDecide(ctx);
-    terminalLog('warn', '远程决策兜底(' + reason + ')，改用本地决策：' + (ACTION_NAMES[decision.action] || decision.action || '-'));
-    submitAction(account, decision, capture, ctx.role);
-  } catch (error) {
-    terminalLog('warn', '远程决策兜底异常(' + reason + ' / ' + (error && error.message) + ')，过牌');
-    try { submitAction(account, { action: 'diu', reason: '本地合法兜底过牌' }, capture, fallbackRole); } catch (e2) { /* ignore */ }
+function newRemoteAudit(turnKey, requestId, receivedMono, startedMono) {
+  return {
+    request_id: requestId || null,
+    state_hash: stateHashOf(turnKey),
+    policy_version: null,
+    turn_id: null,
+    snapshot_version: null,
+    state_started_monotonic: Math.round(receivedMono * 1000) / 1000,
+    service_request_started: Math.round(startedMono * 1000) / 1000,
+    response_received: null,
+    service_latency_ms: null,
+    final_candidate: null,
+    action_source: null,
+    submitted_at: null,
+    submitted_showlist: null,
+    submitted_matches_service_final: false,
+    fallback_used: false,
+    fallback_reason: null,
+    // 额外诊断字段
+    state: String(state.stateText || ''),
+    timeout_ms: null,
+    service_action: null,
+    service_amount: null,
+    service_showlist: null,
+    submitted_action: null,
+    submitted_amount: null,
+  };
+}
+
+function logRemoteAudit(audit) {
+  if (!audit) return;
+  try { log('info', '远程决策审计 ' + JSON.stringify(audit)); } catch (error) { /* 审计失败不能影响出牌 */ }
+}
+
+function cloneAudit(audit) {
+  return Object.assign({}, audit || {});
+}
+
+function normalizeSubmittedShowlist(cards) {
+  if (!Array.isArray(cards) || cards.length !== 4) return null;
+  try { return cards.map((card) => [Number(card[0]), Number(card[1])]); } catch (error) { return null; }
+}
+
+// Show 紧急本地兜底：只按自己手里 4 张的合法分组，选“保命优先”（两门较小值最大，其次较大值最大）。
+// 不调用本地模型、不按 model_top_candidate、不冒充服务 final。
+function emergencyShowFallback() {
+  let cards = Array.isArray(state.hand) ? state.hand.filter((c) => Array.isArray(c) && Number(c[1]) > 0) : [];
+  if (cards.length < 4 && Array.isArray(state.turnHand)) {
+    cards = state.turnHand.filter((c) => Array.isArray(c) && Number(c[1]) > 0);
   }
+  if (cards.length < 4) return null;
+  cards = cards.slice(0, 4);
+  const shapes = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
+  let best = null;
+  for (const shape of shapes) {
+    const a = [cards[shape[0][0]], cards[shape[0][1]]];
+    const b = [cards[shape[1][0]], cards[shape[1][1]]];
+    const fa = strategy.pairFen(a[0], a[1], {});
+    const fb = strategy.pairFen(b[0], b[1], {});
+    const lo = Math.min(fa, fb);
+    const hi = Math.max(fa, fb);
+    if (!best || lo > best.lo || (lo === best.lo && hi > best.hi)) {
+      best = { lo: lo, hi: hi, cards: [a[0], a[1], b[0], b[1]] };
+    }
+  }
+  return best ? normalizeSubmittedShowlist(best.cards) : null;
+}
+
+// 非 Show 的本地保命兜底顺序（文档 §5.5）：丢 → 休 → 跟 → 敲 → 最小合法大。
+// 只按当前本地已确认的 role/金额档位；无法确定合法集合时返回 null（不猜动作）。
+function emergencySimpleFallback(role) {
+  let usable = String(role || '');
+  if (!usable || usable.includes('等待') || usable.includes('排队') || usable.includes('扯') || usable.includes('分牌')) {
+    usable = String(state.role || '');
+  }
+  if (!usable || usable.includes('等待') || usable.includes('排队') || usable.includes('扯') || usable.includes('分牌')) return null;
+  let diu = false, xiu = false, qiao = false, da = false, gen = false;
+  if (usable === '敲牌') {
+    diu = true; qiao = true;
+  } else if (usable.length >= 6) {
+    diu = usable[0] !== '不';
+    xiu = usable[1] !== '不';
+    qiao = usable[2] !== '不';
+    da = usable[3] !== '不';
+    gen = usable[4] !== '不';
+  } else {
+    return null;
+  }
+  if (diu) return { action: 'diu', amount: null, reason: '本地保命兜底(丢)' };
+  if (xiu) return { action: 'xiu', amount: null, reason: '本地保命兜底(休)' };
+  if (gen) return { action: 'gen', amount: null, reason: '本地保命兜底(跟)' };
+  if (qiao) return { action: 'qiao', amount: null, reason: '本地保命兜底(敲)' };
+  if (da) {
+    const myBet = Number(state.myBet) || 0;
+    const money = Math.max(0, Number(state.money) || 0);
+    const units = (Array.isArray(state.betUnits) ? state.betUnits : []).map(Number)
+      .filter((v) => Number.isFinite(v) && v > 0).sort((a, b) => a - b);
+    for (const target of units) {
+      if (target > myBet && target - myBet <= money + 1e-9) {
+        return { action: 'da', amount: Math.trunc(target), reason: '本地保命兜底(最小大)' };
+      }
+    }
+  }
+  return null;
+}
+
+function requestFullStateSync() {
+  try { requestRoomGameInfo(player()); } catch (error) { /* 请求失败就等下一次状态推送 */ }
+}
+
+// 远程失败/超时/倒计时不足/看牌 Show 回包非法时只允许走本地保命兜底；必须带审计四元组并明确标记 fallback。
+function emergencyFallbackDecision(account, role, capture, turnKey, reason, audit, wantsShow) {
+  const a = audit || newRemoteAudit(turnKey, null, monoMs(), monoMs());
+  a.fallback_used = true;
+  a.fallback_reason = String(reason || 'unknown');
+  a.submitted_matches_service_final = false;
+  if (state.actedTurnKey === turnKey) return;
+  cancelRemotePending();
+  state.actedTurnKey = turnKey;
+  state.pendingActionAt = 0;
+  const isShow = !!wantsShow || String(role || '').includes('扯') || String(role || '').includes('分牌')
+    || String(state.stateText || '').includes('扯牌') || String(state.stateText || '').includes('分牌');
+  let chosen = null;
+  if (isShow) {
+    const cards = emergencyShowFallback();
+    if (cards) chosen = { action: 'show', cards: cards, amount: null, reason: '本地保命兜底(Show)' };
+  } else {
+    chosen = emergencySimpleFallback(role);
+  }
+  if (!chosen) {
+    a.submitted_at = null;
+    a.submitted_showlist = null;
+    a.submitted_action = null;
+    a.submitted_amount = null;
+    a.legal_set_unknown = true;
+    terminalLog('warn', '远程决策本地保命兜底失败(' + a.fallback_reason + ')：无法确定本地合法集合，不猜动作，只请求状态同步');
+    logRemoteAudit(a);
+    requestFullStateSync();
+    return;
+  }
+  a.submitted_at = Math.round(monoMs() * 1000) / 1000;
+  a.submitted_action = chosen.action;
+  a.submitted_amount = chosen.action === 'da' ? chosen.amount : null;
+  a.submitted_showlist = chosen.action === 'show' ? normalizeSubmittedShowlist(chosen.cards) : null;
+  terminalLog('warn', '远程决策本地保命兜底(' + a.fallback_reason + ')：' + (ACTION_NAMES[chosen.action] || chosen.action)
+    + (chosen.action === 'da' ? ' ' + chosen.amount : '') + '，提交结果非服务final');
+  logRemoteAudit(a);
+  submitAction(account, chosen, capture, role, true);
 }
 
 function scheduleRemoteDecision(role, retry) {
@@ -3860,32 +4002,59 @@ function scheduleRemoteDecision(role, retry) {
     log('debug', '这个决策窗口已经出过牌（' + turnKey + '），跳过');
     return;
   }
-  if (remotePending && remotePending.turnKey === turnKey) return;
+  if (state.remoteNoActionKey === turnKey) return; // 409 not_your_turn / stale 等待下一可行动状态
+  if (remotePending && remotePending.turnKey === turnKey) return; // 同一状态最多一个在途请求
   const account = player();
   if (!account) return;
   const roomId = Number(state.roomId) || 0;
   const playerId = String(state.guuid || '');
   const roundId = Number(state.roomRound) || 0;
   const expectedState = String(state.stateText || '');
+  const wantsShow = String(role || '').includes('扯') || String(role || '').includes('分牌');
   if (!roomId || !playerId || !roundId || !expectedState) {
-    localFallbackDecision(account, role, state.captureId, turnKey, 'locator_missing');
+    // locator 缺字段时无法请求权威快照：不猜动作、不发命令，只记审计并请求状态同步/等下一次状态。
+    const a0 = newRemoteAudit(turnKey, null, monoMs(), monoMs());
+    a0.fallback_used = true;
+    a0.fallback_reason = 'locator_missing';
+    a0.submitted_matches_service_final = false;
+    state.remoteNoActionKey = turnKey;
+    state.pendingActionAt = 0;
+    logRemoteAudit(a0);
+    terminalLog('warn', '远程决策缺少 locator 字段(room/player/round/state)，不发命令，等待状态同步');
+    requestFullStateSync();
     return;
   }
   // 新回合/新窗口：作废旧的远程等待或响应
   cancelRemotePending();
   const receivedMono = Number(state.stateReceivedMono) || monoMs();
+  const startedMono = monoMs();
+  const tuning = strategyOptions().tuning;
+  const windowMs = Math.max(1000, Number(tuning.decideTimeoutMs) || 6000);
+  const reserveStart = Math.max(800, 2 * remoteP99RttMs()) + 100;
+  const availableStart = windowMs - (startedMono - receivedMono) - reserveStart;
   const requestId = remoteDecision.newRequestId(cfg.botId, roomId, roundId, expectedState);
+  const audit = newRemoteAudit(turnKey, requestId, receivedMono, startedMono);
+  if (availableStart <= 0) {
+    // 只剩不足以完成一次请求的合法倒计时：不发起请求，直接本地保命兜底。
+    audit.timeout_ms = 0;
+    emergencyFallbackDecision(account, role, state.captureId, turnKey, 'countdown_low', audit, wantsShow);
+    return;
+  }
+  const baseTimeout = Math.max(50, Number(cfg.decisionTimeoutMs) || 500);
+  const timeoutMs = Math.max(50, Math.min(baseTimeout, availableStart));
+  audit.timeout_ms = Math.round(timeoutMs);
   const pending = {
     turnKey, requestId, role: String(role || ''), cancelled: false, timer: null,
-    capture: state.captureId, roomId, roundId, playerId, expectedState, receivedMono,
+    capture: state.captureId, roomId, roundId, playerId, expectedState, receivedMono, startedMono,
+    wantsShow: wantsShow, audit: audit,
   };
   remotePending = pending;
-  const startedMono = monoMs();
+  lastRemoteAudit = { turnKey: turnKey, audit: audit };
   terminalLog('debug', '远程决策请求 ' + requestId + ' room=' + roomId + ' round=' + roundId
-    + ' player=' + playerId + ' state=' + expectedState);
+    + ' player=' + playerId + ' state=' + expectedState + ' timeout=' + Math.round(timeoutMs) + 'ms');
   remoteDecision.decideRemote({
     baseUrl: cfg.decisionUrl,
-    timeoutMs: cfg.decisionTimeoutMs,
+    timeoutMs: timeoutMs,
     requestId,
     botId: cfg.botId,
     roomId,
@@ -3893,28 +4062,98 @@ function scheduleRemoteDecision(role, retry) {
     expectedState,
     expectedRoundId: roundId,
     policyVersionExpected: cfg.decisionPolicyVersion,
+    onLateResponse: (lateResult, lateMeta) => {
+      // 超时后底层连接短暂保留，只为记录迟到的服务 final；绝不据此再次提交游戏命令。
+      const late = cloneAudit(pending.audit);
+      late.late_service_response = true;
+      late.response_received = Math.round(monoMs() * 1000) / 1000;
+      if (lateResult && lateResult.ok && lateResult.decision) {
+        const ld = lateResult.decision;
+        late.policy_version = String(ld.policy_version || '');
+        late.turn_id = String(ld.turn_id || '');
+        late.snapshot_version = String(ld.snapshot_version || '');
+        late.service_latency_ms = ld.service_latency_ms != null ? Number(ld.service_latency_ms) : null;
+        late.final_candidate = ld.final_candidate != null ? String(ld.final_candidate) : null;
+        late.action_source = ld.action_source != null ? String(ld.action_source) : null;
+        late.service_action = String(ld.action || '');
+        late.service_amount = ld.amount != null ? Number(ld.amount) : null;
+        late.service_showlist = ld.showlist != null ? normalizeSubmittedShowlist(ld.showlist) : null;
+      } else {
+        late.late_response_error = lateResult ? String(lateResult.code || 'invalid') : 'invalid';
+      }
+      late.submitted_matches_service_final = false;
+      logRemoteAudit(late);
+      terminalLog('warn', '远程决策服务响应迟到，已走本地保命兜底，忽略迟到结果 request=' + requestId);
+    },
   }).then((result) => {
-    remoteRttSamples.push(Math.max(0, monoMs() - startedMono));
-    if (remoteRttSamples.length > 50) remoteRttSamples.shift();
-    if (pending.cancelled || remotePending !== pending) return;
+    const receivedAt = monoMs();
+    // 只把真正拿到 HTTP 响应的样本计入 p99_rtt；超时/网络异常不污染 reserve。
+    if (result && (result.ok || result.httpStatus)) {
+      remoteRttSamples.push(Math.max(0, receivedAt - startedMono));
+      if (remoteRttSamples.length > 50) remoteRttSamples.shift();
+    }
+    // 迟到响应（已超时走本地保命兜底后到达）：不得覆盖/再次提交，只审计标记 mismatch。
+    if (pending.cancelled || remotePending !== pending) {
+      if (result && result.ok && pending.audit && pending.audit.fallback_used) {
+        const late = cloneAudit(pending.audit);
+        late.late_service_response = true;
+        late.response_received = Math.round(receivedAt * 1000) / 1000;
+        late.policy_version = String(result.decision.policy_version || '');
+        late.turn_id = String(result.decision.turn_id || '');
+        late.snapshot_version = String(result.decision.snapshot_version || '');
+        late.service_latency_ms = result.decision.service_latency_ms != null ? Number(result.decision.service_latency_ms) : null;
+        late.final_candidate = result.decision.final_candidate != null ? String(result.decision.final_candidate) : null;
+        late.action_source = result.decision.action_source != null ? String(result.decision.action_source) : null;
+        late.service_action = String(result.decision.action || '');
+        late.service_amount = result.decision.amount != null ? Number(result.decision.amount) : null;
+        late.service_showlist = result.decision.showlist != null ? normalizeSubmittedShowlist(result.decision.showlist) : null;
+        late.submitted_matches_service_final = false;
+        logRemoteAudit(late);
+        terminalLog('warn', '远程决策服务响应迟到，已走本地保命兜底，忽略迟到结果 request=' + requestId);
+      }
+      return;
+    }
+    if (result && result.httpStatus) pending.audit.response_received = Math.round(receivedAt * 1000) / 1000;
     if (!result.ok) {
+      pending.cancelled = true;
+      remotePending = null;
       const code = String(result.code || 'failed');
-      // 409 snapshot_stale/not_your_turn（及响应上下文不再匹配）：丢弃结果，等待新状态，不补发动作
-      if (code === 'snapshot_stale' || code === 'not_your_turn' || code === 'context_mismatch') {
-        pending.cancelled = true;
-        remotePending = null;
-        state.actedTurnKey = turnKey;
+      // 409 not_your_turn：仅表示尚未到可行动时点（如搓牌/等待转换），不得发游戏命令、不得启动兜底计时。
+      if (code === 'not_your_turn') {
+        state.remoteNoActionKey = turnKey;
         state.pendingActionAt = 0;
+        pending.audit.fallback_used = false;
+        pending.audit.fallback_reason = 'not_your_turn';
+        logRemoteAudit(pending.audit);
+        terminalLog('info', '远程决策 not_your_turn（尚未到行动点），不发命令，等待下一真实可行动状态 request=' + requestId);
+        return;
+      }
+      // snapshot_stale/context_mismatch：状态已推进/上下文不匹配，丢弃结果等待新状态，不补发。
+      if (code === 'snapshot_stale' || code === 'context_mismatch') {
+        state.remoteNoActionKey = turnKey;
+        state.pendingActionAt = 0;
+        pending.audit.fallback_used = false;
+        pending.audit.fallback_reason = code;
+        logRemoteAudit(pending.audit);
         terminalLog('info', '远程决策丢弃(' + code + ')，等待新状态 request=' + requestId);
         return;
       }
-      remotePending = null;
       const why = code + (result.httpStatus ? '/' + result.httpStatus : '');
       terminalLog('warn', '远程决策失败(' + why + ') request=' + requestId + (result.message ? ' ' + result.message : ''));
-      localFallbackDecision(account, role, pending.capture, turnKey, why);
+      emergencyFallbackDecision(account, role, pending.capture, turnKey, why, pending.audit, wantsShow);
       return;
     }
     const decision = result.decision;
+    pending.audit.policy_version = String(decision.policy_version || '');
+    pending.audit.turn_id = String(decision.turn_id || '');
+    pending.audit.snapshot_version = String(decision.snapshot_version || '');
+    pending.audit.response_received = Math.round(receivedAt * 1000) / 1000;
+    pending.audit.service_latency_ms = decision.service_latency_ms != null ? Number(decision.service_latency_ms) : null;
+    pending.audit.final_candidate = decision.final_candidate != null ? String(decision.final_candidate) : null;
+    pending.audit.action_source = decision.action_source != null ? String(decision.action_source) : null;
+    pending.audit.service_action = String(decision.action || '');
+    pending.audit.service_amount = decision.amount != null ? Number(decision.amount) : null;
+    pending.audit.service_showlist = decision.showlist != null ? normalizeSubmittedShowlist(decision.showlist) : null;
     const stillCurrent = () => !pending.cancelled && remotePending === pending
       && state.turnKey === turnKey && state.stage === 'room' && !state.paused && !state.stopping
       && Number(state.roomId) === roomId && Number(state.roomRound) === roundId
@@ -3923,21 +4162,30 @@ function scheduleRemoteDecision(role, retry) {
     if (!stillCurrent()) {
       pending.cancelled = true;
       remotePending = null;
+      pending.audit.fallback_used = false;
+      pending.audit.fallback_reason = 'stale_after_response';
+      logRemoteAudit(pending.audit);
       terminalLog('info', '远程决策结果已过期，丢弃 request=' + requestId);
       return;
     }
-    const tuning = strategyOptions().tuning;
-    const windowMs = Math.max(1000, Number(tuning.decideTimeoutMs) || 6000);
-    const reserveMs = Math.max(800, 2 * remoteP99RttMs()) + 100;
-    const elapsed = monoMs() - receivedMono;
-    const available = windowMs - elapsed - reserveMs;
+    // Show 态成功响应必须是 action=show + 合法 showlist（validateDecisionResponse 已校验四项格式），否则按非法响应走保命兜底。
+    if (wantsShow && decision.action !== 'show') {
+      pending.cancelled = true;
+      remotePending = null;
+      terminalLog('warn', '远程决策 Show 态返回非 show(' + decision.action + ')，不采用 request=' + requestId);
+      emergencyFallbackDecision(account, role, pending.capture, turnKey, 'invalid_show_final', pending.audit, wantsShow);
+      return;
+    }
     const target = Math.max(0, Number(decision.target_delay_ms) || 0);
+    const elapsed = receivedAt - receivedMono;
+    const reserveMs = Math.max(800, 2 * remoteP99RttMs()) + 100;
+    const available = windowMs - elapsed - reserveMs;
     const wait = Math.min(Math.max(0, target - elapsed), Math.max(0, available));
     if (available <= 0) {
       pending.cancelled = true;
       remotePending = null;
-      terminalLog('warn', '远程决策倒计时不足，改本地兜底 request=' + requestId);
-      localFallbackDecision(account, role, pending.capture, turnKey, 'countdown_low');
+      terminalLog('warn', '远程决策倒计时不足，改本地保命兜底 request=' + requestId);
+      emergencyFallbackDecision(account, role, pending.capture, turnKey, 'countdown_low', pending.audit, wantsShow);
       return;
     }
     terminalLog('debug', '远程决策返回 request=' + requestId + ' action=' + decision.action
@@ -3951,6 +4199,9 @@ function scheduleRemoteDecision(role, retry) {
       if (!stillCurrent()) {
         pending.cancelled = true;
         remotePending = null;
+        pending.audit.fallback_used = false;
+        pending.audit.fallback_reason = 'stale_before_submit';
+        logRemoteAudit(pending.audit);
         terminalLog('info', '远程决策等待期间状态已变化，丢弃 request=' + requestId);
         return;
       }
@@ -3959,8 +4210,8 @@ function scheduleRemoteDecision(role, retry) {
       if (windowMs - elapsedNow - reserveNow <= 0) {
         pending.cancelled = true;
         remotePending = null;
-        terminalLog('warn', '远程决策发送前倒计时不足，改本地兜底 request=' + requestId);
-        localFallbackDecision(account, role, pending.capture, turnKey, 'countdown_low');
+        terminalLog('warn', '远程决策发送前倒计时不足，改本地保命兜底 request=' + requestId);
+        emergencyFallbackDecision(account, role, pending.capture, turnKey, 'countdown_low', pending.audit, wantsShow);
         return;
       }
       const dedupeKey = String(decision.turn_id) + '|' + String(decision.snapshot_version);
@@ -3972,14 +4223,26 @@ function scheduleRemoteDecision(role, retry) {
       }
       const converted = remoteDecisionToLocal(decision);
       if (!converted) {
+        pending.cancelled = true;
         remotePending = null;
-        localFallbackDecision(account, role, pending.capture, turnKey, 'invalid_action');
+        emergencyFallbackDecision(account, role, pending.capture, turnKey, 'invalid_action', pending.audit, wantsShow);
         return;
       }
       state.remoteLastActedKey = dedupeKey;
       pending.cancelled = true;
       remotePending = null;
       state.actedTurnKey = turnKey;
+      pending.audit.submitted_at = Math.round(monoMs() * 1000) / 1000;
+      pending.audit.submitted_action = converted.action;
+      pending.audit.submitted_amount = converted.action === 'da' ? converted.amount : null;
+      pending.audit.submitted_showlist = converted.action === 'show' ? normalizeSubmittedShowlist(converted.cards) : null;
+      // 只有服务 final 原样提交才允许 true；Show 必须是同一 showlist（原样 reqShow，不重排/不重算）。
+      pending.audit.submitted_matches_service_final = converted.action === 'show'
+        ? JSON.stringify(pending.audit.submitted_showlist) === JSON.stringify(pending.audit.service_showlist)
+        : true;
+      pending.audit.fallback_used = false;
+      pending.audit.fallback_reason = null;
+      logRemoteAudit(pending.audit);
       terminalLog('info', '远程决策：' + decision.action + (decision.action === 'raise' ? ' ' + decision.amount : '')
         + '（policy ' + decision.policy_version + '，latency ' + decision.service_latency_ms
         + 'ms，target ' + target + 'ms，wait ' + Math.round(elapsedNow) + '/' + Math.round(wait) + 'ms，request=' + requestId + '）');
@@ -3992,9 +4255,10 @@ function scheduleRemoteDecision(role, retry) {
     pending.timer = setTimeout(doSend, Math.max(1, Math.round(wait)));
   }).catch((error) => {
     if (pending.cancelled || remotePending !== pending) return;
+    pending.cancelled = true;
     remotePending = null;
-    terminalLog('warn', '远程决策异常(' + (error && error.message) + ')，改本地兜底');
-    localFallbackDecision(account, role, pending.capture, turnKey, 'exception');
+    terminalLog('warn', '远程决策异常(' + (error && error.message) + ')，改本地保命兜底');
+    emergencyFallbackDecision(account, role, pending.capture, turnKey, 'exception', pending.audit, wantsShow);
   });
 }
 
@@ -4722,8 +4986,21 @@ setInterval(() => {
   state.pendingActionAt = 0;
   const account = player();
   if (!account) return;
-  // 分牌（看牌/扯牌）阶段服务端不接受过牌，这里必须重发 reqShow，否则会一直空转到超时。
   const phaseText = String(state.stateText || '');
+  const watchdogTurnKey = state.turnKey || ('watchdog:' + state.roomId + ':' + state.roomRound + ':' + state.captureId);
+  if (isRemoteDecisionMode()) {
+    // 远程模式最后一道兜底也必须走“本地保命兜底”，并取消在途请求、记录 fallback 审计（不可当作服务final）。
+    if (state.actedTurnKey === watchdogTurnKey) return;
+    const showPhase = (phaseText.includes('看牌') || phaseText.includes('扯牌') || phaseText.includes('分牌')) && state.hand.length >= 4;
+    const roleForWatchdog = showPhase ? '扯牌' : String(state.role || '丢休敲大跟不');
+    const pendingAudit = (remotePending && remotePending.turnKey === watchdogTurnKey) ? remotePending.audit
+      : ((lastRemoteAudit && lastRemoteAudit.turnKey === watchdogTurnKey) ? lastRemoteAudit.audit : null);
+    const auditForWatchdog = pendingAudit || newRemoteAudit(watchdogTurnKey, null, monoMs(), monoMs());
+    terminalLog('warn', showPhase ? '分牌 9.5 秒没推进，改本地保命兜底' : '轮到我 9.5 秒还没出牌，改本地保命兜底');
+    emergencyFallbackDecision(account, roleForWatchdog, state.captureId, watchdogTurnKey, 'watchdog_9_5s', auditForWatchdog, showPhase);
+    return;
+  }
+  // 本地模式保持原逻辑：分牌（看牌/扯牌）阶段服务端不接受过牌，重发 reqShow。
   if ((phaseText.includes('看牌') || phaseText.includes('扯牌')) && state.hand.length >= 4) {
     terminalLog('warn', '分牌 9.5 秒没推进，重发 reqShow（手牌 ' + JSON.stringify(state.hand) + '）');
     try { submitAction(account, safeDecide(strategyContext('扯牌')), state.captureId, '扯牌'); } catch (error) { /* 忽略 */ }
