@@ -43,8 +43,6 @@ export default class panelGameView extends UIPanelViewBase {
     configMainRows5Frame:cc.SpriteFrame = null;
 
     private configMainRows4Frame:cc.SpriteFrame = null;
-    /** 菜单顶边在 panelGameView 坐标系里的 y，改高度时保持顶边不动。 */
-    private configMainTopY:number = null;
 
     /** 安全卫士弹窗（仅展示后台「封号管理」里配置的封禁人数与封禁名单）。 */
     private securityGuardRoot:cc.Node = null;
@@ -1452,16 +1450,21 @@ export default class panelGameView extends UIPanelViewBase {
         }
         let rows = Math.max(1,Math.ceil(count / columns));
 
-        // 首次进来节点上就是 4 行版：顺手把底板图和顶边缓存下来。
+        // 每次先按当前父节点尺寸重新对齐 Widget，避免首次在工具栏位置还没校正时缓存旧顶边，
+        // 导致第二次点开菜单时用旧 topY 把菜单往下带一截。
+        let widget = menu.getComponent(cc.Widget);
+        if(widget != null)
+            widget.updateAlignment();
+        let topY = menu.y + menu.height / 2;
+
+        // 首次进来节点上就是 4 行版：把底板图缓存下来。
         if(this.configMainRows4Frame == null)
             this.configMainRows4Frame = sprite.spriteFrame;
-        if(this.configMainTopY == null)
-            this.configMainTopY = menu.y + menu.height / 2;
 
         let cellH = layout.cellSize.height;
         let height = layout.paddingTop + rows * cellH + Math.max(0,rows - 1) * layout.spacingY + layout.paddingBottom;
         menu.height = height;
-        menu.y = this.configMainTopY - height / 2;
+        menu.y = topY - height / 2;
         // 短屏（如 750×1334）显示 9 个按钮的 5 行底板时整体上移，保证底边不超出屏幕。
         let bottomY = menu.y - height / 2;
         let minBottomY = -this.node.height / 2 + 16;
@@ -2137,18 +2140,21 @@ export default class panelGameView extends UIPanelViewBase {
             
             arrayParam.push(player);
 
-            // if (player.playerPos == PlayerPos.self && GameDataManager.getAccount().guuid == this.gameLogic.GetPlayerCtlByID(0).info.strUserID)
-            // {
-            //     UIManager.getInstance().showPanel("panelTalk",ShowPanelMode.Cover,"",arrayParam)
-            // }
-            // else
-            // {
+            // 点击自己头像：弹出表情弹窗（原左侧「表情」入口）；点其他人保持原有资料卡逻辑。
+            let isSelfAvatar = player != null && player.playerPos == PlayerPos.self && player.info != null
+                && player.info.strUserID == GameDataManager.getAccount().guuid;
+            if(isSelfAvatar)
+            {
+                UIManager.getInstance().showPanel("panelTalk",ShowPanelMode.Cover);
+            }
+            else
+            {
                 // 配置了管理范围的账号看全屏玩家数据（首个页签是代理链）；其余仍是原来的资料卡。
                 if(GameDataManager.HasManageScope())
                     UIManager.getInstance().showPanel("panelBossPlayerInfo",ShowPanelMode.Cover,"",arrayParam)
                 else
                     UIManager.getInstance().showPanel("panelUserInfo",ShowPanelMode.Cover,"",arrayParam)
-            //}
+            }
 
             let strParam = "{\"header\":\"提交_玩家_信息\",\"action\":\"点击头像\",\"content\":\""+player.info.strUserID+"\"}";
             GameDataManager.getAccount().reqHallCommand(strParam, "P@提交_玩家_信息");

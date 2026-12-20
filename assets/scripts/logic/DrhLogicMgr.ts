@@ -1103,6 +1103,12 @@ export default class DrhLogicMgr extends cc.Component {
             
             UIManager.getInstance().showPanel("panelRecordInfo",ShowPanelMode.Cover,strRoomID);
         }
+        // 切牌入口仅在本局游戏进行中且自己已入座时可见；旁观/等待/结算阶段一律收起。
+        const cutCardBtn = Tool.GetChild(this.node, "RoomFrame/切牌");
+        if (cutCardBtn != null && (this.strGameState != "running" || strSelfID != this.GetPlayerCtlByID(0).info.strUserID))
+        {
+            cutCardBtn.active = false;
+        }
         this.RequestBettingSpotlightRefresh();
     }
 

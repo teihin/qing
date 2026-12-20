@@ -1,6 +1,22 @@
 # qing 当前状态
 
 
+## 2026-12-20 牌局回顾背景半透明
+- 游戏内右上角「牌局回顾」全屏底板 `牌局回顾/BG2` 的 `_opacity` 255→120，`drh8.fire` 与 `panelGameView.prefab` 同步；底图 `review_bg_ingame_v10.png` 不改，回顾列表/文字牌谱共用该半透明底板，可透出后方牌桌，行卡与文字保持原样。待 Creator 确认；未提交。
+
+## 2026-12-20 牌局菜单紧凑版 1:1 落地
+- 按用户确认的紧凑版效果图重做 `assets/V10/13-牌局菜单/menu/`：`menu_panel_4/5.png` 改为黑玻璃+红色霓虹描边、居中标题，右上角不设关闭按钮（1087×1548 / 1087×1842）；9 个 `btn_*.png` 改为 290×290 圆形玻璃按钮（含三角色 `解散房间`）；同名覆盖并更新 `.meta` 宽高，UUID 不变。
+- `drh8.fire` 与 `panelGameView.prefab` 的 `ConfigMain` 同步：按确认效果图整体放大 1.4 倍，可见面板 448×658（节点 497.42×708.38，含外发光透明边，Widget left -11.71 / top 74.83 保持面板可见左缘 13、顶缘 100）；Layout GRID cell 132.71、左 padding 101.16 / 右 98.16（右侧留 3px 余量，防浮点边界把 2 列折成 1 列）、上 119.44、下 52.63、列距 162.4、行距 134.54；按钮节点 132.71×132.71，`红点` 移到 [46.2,43.4]、28×28/fs26；保留全部节点名、隐藏 `解散房间`、按钮事件与 8/9 按钮动态 4/5 行底板切换逻辑。另修 `RefreshConfigMainSize()`：每次先 `widget.updateAlignment()` 再取 `topY`，删除 `configMainTopY` 旧缓存，避免 750×1624 实机首次缓存设计态旧 y、第二次点左上角按钮时菜单下移一截。仅静态/PIL 合成校验，待 Creator 导入与真机确认；未提交。
+
+## 2026-12-20 牌背替换为 H1~H3
+- 按 H1→牌背0、H2→牌背1、H3→牌背2 顺序，将 `assets/resources/zuotype/牌背0~2.png` 与 `搓背0~2.png` 替换为 600×828 RGBA（沿用原 alpha 圆角蒙版；H1 裁掉底部黑边后缩放，H3 清理角部白底）；同步更新 `assets/V10/15-牌局设置/pset_card_blue/red/green_v10.png` 缩略图；保留原 `.meta`/UUID；待 Creator 导入与真机确认。
+
+## 2026-12-20 牌桌 HUD 调整
+- `drh8.fire`/`panelGameView.prefab`：隐藏 `RoomFrame/表情`；`切牌` 移到左侧（-324,-469，Widget bottom 155.5/left 8.5，与右侧盾牌同 y）并默认隐藏，`label` 移到图标上方（0,56）不再重叠；`安全卫士入口` 与 `盾牌` 104→85 并右/底对齐（right 8.5、bottom 155.5、y -469）。`DrhLogicMgr.ts` 玩家列表刷新时仅在 running 且自己已入座才保留切牌入口，旁观/等待/结算收起；`panelGameView.ts` 自己头像弹 `panelTalk`，其他人保持原逻辑。待 Creator/真机确认。
+
+## 2026-12-20 游戏内桌面背景替换
+- 按 b1~b5 顺序替换 `assets/resources/zuotype/1~5`：1 黑皮金边、2 沙滩、3 冰雪、4 绿绒、5 红绒；1~3 由 png 转 jpg（保留并改名 `.meta`/UUID，更新宽高），全部 JPEG q95 4:4:4，总体积约 3.1MB→2.0MB；同步重做 `assets/V10/15-牌局设置/pset_table_*_v10.png` 与 `settings_table_*.png` 五个入口缩略图；待 Creator 导入与真机确认。
+
 ## 2026-12-20 我的页背景框/资料卡修复
 - `my_panel_clean.png` 重建为完整圆角上下边框的 9-slice 底板（原图底边被截断），meta 尺寸改为 1380×600、borderTop/Bottom/Left/Right=240/96/80/80，Prefab `功能面板底` Sprite 改 SLICED；`syncProfileScroll` bottomPad 19→33，按入口行数动态伸缩且完整显示。
 - `V10底部装饰` Widget bottom 127.86→314（y=-263），与效果图底部对齐；`滚动区` Widget top 434→489（y=-172.5, height701）。
