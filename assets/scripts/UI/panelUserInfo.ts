@@ -10,16 +10,34 @@ import WebLoadingManager from "../common/WebLoadingManager";
 import MobileManager from "../mobile/MobileManager";
 import ConfigManager from "../logic/ConfigManager";
 import { normalizeRoomClubId, resolveMyRoomClubId } from "../logic/RoomClubContext";
+
 var KBEngine = require("kbengine");
 const {ccclass, property} = cc._decorator;
+
+interface PersonalityDef {
+    key:string;
+    label:string;
+    title:string;
+    r:number;
+    g:number;
+    b:number;
+}
+
+/** 4 种性格：当前口径先随机展示一种，文案/配色/图标/雷达图随性格切换。 */
+const PERSONALITIES:PersonalityDef[] = [
+    {key:"冷静", label:"冷静", title:"冷静玩家", r:86, g:170, b:255},
+    {key:"冷酷", label:"冷酷", title:"冷酷玩家", r:196, g:108, b:255},
+    {key:"进取", label:"进取", title:"进取玩家", r:255, g:160, b:64},
+    {key:"热血", label:"热血", title:"热血玩家", r:255, g:82, b:90},
+];
 
 @ccclass
 export default class panelUserInfo extends UIPanelViewBase {
 
     private player:DrhPlayerLogic = null;
-    private bIsVip:boolean = false
-    /** 输赢统计默认遮住，玩家确认扣钻后才显示本次面板内的 6 项数据。 */
-    private statsUnlocked:boolean = false
+    private bIsVip:boolean = false;
+    /** 输赢统计默认遮住，玩家确认扣钻后才显示本次面板内的统计数据。 */
+    private statsUnlocked:boolean = false;
 
     /** 牌局里的俱乐部以玩家自己的结算俱乐部为准；联盟共享房不能读房间归属的 club_id。 */
     private CurrentRoomClubId():string
@@ -42,201 +60,125 @@ export default class panelUserInfo extends UIPanelViewBase {
 
     onLoad () {
         super.onLoad();
-
         KBEngine.Event.register("onHallCommand", this, "onHallCommand");
 
-        this.node.getChildByName("msk").on(cc.Node.EventType.TOUCH_START,()=>{
-            UIManager.getInstance().closePanelByName(this.node.name,ClosePanelMode.Normal);
-        },this);
+        let msk = Tool.GetChild(this.node,"msk");
+        if(msk != null)
+        {
+            msk.on(cc.Node.EventType.TOUCH_START,()=>{
+                UIManager.getInstance().closePanelByName(this.node.name,ClosePanelMode.Normal);
+            },this);
+        }
     }
 
     start () {
-        if(this.arrayEx.length>0)
-        {
-            this.player = this.arrayEx[0];
-            const roomClubId = this.TargetClubId();
-
-            if(this.player.info.strUserID == GameDataManager.getAccount().guuid) //自己显示充值
-            {
-                Tool.GetChild(this.node,"数据/赠送").active = false;
-                // 俱乐部房间没有平台金币充值入口，积分不足应联系代理上分。
-                Tool.GetChild(this.node,"数据/充值").active = roomClubId === "";
-            }
-            else
-            {
-                Tool.GetChild(this.node,"数据/赠送").active = roomClubId !== "";
-                Tool.GetChild(this.node,"数据/充值").active = false;
-            }
-        }
-        else
+        if(this.arrayEx.length <= 0 || !this.arrayEx[0])
         {
             UIManager.getInstance().closePanelByName(this.node.name,ClosePanelMode.Normal);
+            return;
         }
+        this.player = this.arrayEx[0];
 
-        Tool.GetChild(this.node,"数据/id").getComponent(cc.Label).string = this.player.info.strUserID;
-        Tool.GetChild(this.node,"数据/name").getComponent(cc.Label).string = this.player.info.strUserName;
-        this.RefreshCopyIdPosition();
-        this.scheduleOnce(()=>this.RefreshCopyIdPosition(),0);
-        let img = Tool.GetChild(this.node,"数据/头像/mask/img").getComponent(cc.Sprite);
-        if (!ImageManager.getInstance().GetImageByName(this.player.info.strUserID, this.player.info.strPhoto, img))
+        let nameLabel = Tool.GetChild(this.node,"面板/name");
+        if(nameLabel != null)
+            nameLabel.getComponent(cc.Label).string = this.player.info.strUserName;
+        let idLabel = Tool.GetChild(this.node,"面板/id");
+        if(idLabel != null)
+            idLabel.getComponent(cc.Label).string = "ID: " + this.player.info.strUserID;
+
+        let img = Tool.GetChild(this.node,"面板/头像/mask/img");
+        if(img != null)
         {
-            ImageManager.getInstance().AddWaitFreshImage2Catch(this.player.info.strUserID, img);
+            let sprite = img.getComponent(cc.Sprite);
+            if (!ImageManager.getInstance().GetImageByName(this.player.info.strUserID, this.player.info.strPhoto, sprite))
+            {
+                ImageManager.getInstance().AddWaitFreshImage2Catch(this.player.info.strUserID, sprite);
+            }
         }
 
-        Tool.GetChild(this.node,"数据/屏蔽语音").getComponent(cc.Toggle).isChecked = this.player.gameLogic.CheckNoAudio(this.player.info.strUserID)
+        // 资产胶囊：钻石与金币取目标玩家数据。
+        let diamondLabel = Tool.GetChild(this.node,"面板/钻石数");
+        if(diamondLabel != null)
+        {
+            let nDiamond = Number(this.player.info.nDiamondNum);
+            diamondLabel.getComponent(cc.Label).string = Number.isFinite(nDiamond) ? String(nDiamond) : "0";
+        }
+        let goldLabel = Tool.GetChild(this.node,"面板/金币数");
+        if(goldLabel != null)
+        {
+            let nGold = Number(this.player.info.nGoldNum);
+            goldLabel.getComponent(cc.Label).string = Number.isFinite(nGold) ? String(nGold) : "0";
+        }
+
+        const personality = PERSONALITIES[Math.floor(Math.random() * PERSONALITIES.length)];
+        this.ApplyPersonality(personality);
+
         this.UpdateInfo();
         this.RefreshViewButton();
-
-        this.RefreshPropPriceLabels();
-        this.GetVipInfo()
+        this.GetVipInfo();
     }
 
-    /**
-     * 十个道具按钮下面的价签：Prefab 里写死的是「0.1」（原金币元价），
-     * 道具改成扣钻石后必须按后台配置刷新，否则显示的价格与实际扣费对不上。
-     * 面板每次打开都会新建，进大厅时价格已下发，所以这里刷一次就够。
-     */
-    private RefreshPropPriceLabels()
+    /** 切换性格：标题/图标/雷达图/底部四项高亮同步。 */
+    private ApplyPersonality(p:PersonalityDef)
     {
-        let nCost = ConfigManager.getInstance().GetConsumeStone(ConfigManager.CONSUME_PROP);
-        let box = Tool.GetChild(this.node,"数据/道具");
-        if(box == null)
-            return;
-        for(let one of box.children)
+        for(let def of PERSONALITIES)
         {
-            let priceNode = Tool.GetChild(one,"label copy");
-            let label = priceNode == null ? null : priceNode.getComponent(cc.Label);
-            if(label != null)
-                label.string = String(nCost);
-        }
-    }
+            let icon = Tool.GetChild(this.node,"面板/性格图标_" + def.label);
+            if(icon != null)
+                icon.active = def.key === p.key;
+            let radar = Tool.GetChild(this.node,"面板/雷达图_" + def.label);
+            if(radar != null)
+                radar.active = def.key === p.key;
 
-    /** 复制图标跟随动态 ID 文本宽度（长 ID 不重叠）。 */
-    private RefreshCopyIdPosition()
-    {
-        let idNode = Tool.GetChild(this.node,"数据/id");
-        let copyNode = Tool.GetChild(this.node,"数据/复制ID");
-        if(idNode == null || copyNode == null)
-            return;
-        copyNode.x = idNode.x + Math.max(idNode.width, 0) + 17;
-    }
-
-    // update (dt) {}
-    public onButtonClick(button:cc.Button)
-    {
-        if(button.node.name === "关闭")
-        {
-            UIManager.getInstance().closePanelByName(this.node.name,ClosePanelMode.Normal);
-        }
-        else if(button.node.name === "复制ID")
-        {
-            let strID = Tool.GetChild(this.node,"数据/id").getComponent(cc.Label).string.trim();
-            if(strID === "")
+            let item = Tool.GetChild(this.node,"面板/性格_" + def.label);
+            if(item != null)
             {
-                UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,"玩家ID为空，暂时无法复制！");
-                return;
-            }
-            let copied = MobileManager.getInstance().CopyToPhone(strID);
-            UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,copied ? "玩家ID复制成功！" : "玩家ID复制失败，请稍后重试！");
-        }
-        else if(button.node.name === "查看")
-        {
-            this.OnClickViewStats();
-        }
-        else if(button.node.parent.name === "道具")
-        {
-            let nCost = ConfigManager.getInstance().GetConsumeStone(ConfigManager.CONSUME_PROP);
-            if(Number(GameDataManager.getAccount().stone) < nCost)
-            {
-                UIManager.getInstance().showPanel("panelMsgView", ShowPanelMode.Cover, "钻石不足，无法使用道具!");
-                return;
-            }
-
-            let strParam = ConfigManager.getInstance().BuildConsumeStoneParam(ConfigManager.CONSUME_PROP);
-            GameDataManager.getAccount().reqGameCommand(strParam, "玩家_消费_命令");
-            GameDataManager.getAccount().reqSay("@@道具@@" + button.node.name + "@" + this.player.info.strUserID, GameDataManager.getInstance().nSelfPlayerSit);
-
-            UIManager.getInstance().closePanelByName(this.node.name);
-        }
-        else if(button.node.name === "赠送")
-        {
-            const clubId = this.TargetClubId();
-            if(clubId === "")
-                return;
-            const userData = JSON.stringify({userId:this.player.info.strUserID,clubId});
-            UIManager.getInstance().showPanel("panelGivePad",ShowPanelMode.Cover,userData);
-        }
-        else if(button.node.name === "语音回放")
-        {
-            let strMsg = this.player.gameLogic.GetPlayerLastSay(this.player.info.strUserID);
-            if(strMsg != "")
-            {
-                Debug.Log("开始回放"+strMsg);
-                //替换座位号
-                let json = JSON.parse(strMsg);
-                let oldSit = json["number"];
-                json["number"] = this.player.info.nSitNum;
-                let temp:string = json["word"];
-                temp = temp.replace(oldSit+":@@",this.player.info.nSitNum+":@@");
-                json["word"] = temp;
-                strMsg = JSON.stringify(json);
-                Debug.Log("处理后"+strMsg);
-                this.player.gameLogic.OnPlayerSay(strMsg);
-                UIManager.getInstance().closePanelByName(this.node.name);
-            }
-            else
-            {
-                UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,"没有语音!");
-            }
-        }
-        else if(button.node.name == "屏蔽语音")
-        {
-
-        }
-        else if(button.node.name === "充值")
-        {
-            WebLoadingManager.loadBlockingRes("Prefabs/钱包","正在加载钱包",(err,obj)=>{
-                if(err)
+                const active = def.key === p.key;
+                let dot = item.getChildByName("点");
+                if(dot != null)
                 {
-                    cc.error(err.message || err);
-                    Debug.Log("错误！！！！！！！！！");
-                    return null;
+                    dot.opacity = active ? 255 : 150;
+                    dot.scale = active ? 1.1 : 0.92;
                 }
-                if(this.node == null)
-                    return;
-                let node = cc.instantiate(obj);
-                node.active = true;
-                node.name = "钱包";
-                node.parent =this.node.parent;
-            });
+                let txt = item.getChildByName("文");
+                if(txt != null)
+                {
+                    let label = txt.getComponent(cc.Label);
+                    if(label != null)
+                    {
+                        if(active)
+                            txt.color = new cc.Color(p.r,p.g,p.b);
+                        else
+                            txt.color = new cc.Color(178,178,188);
+                    }
+                }
+            }
         }
-        else if(button.node.name == "开通VIP")
+        let titleNode = Tool.GetChild(this.node,"面板/性格名");
+        if(titleNode != null)
         {
-            UIManager.getInstance().showPanel("panelVipInfo",ShowPanelMode.Cover)
+            let label = titleNode.getComponent(cc.Label);
+            if(label != null)
+            {
+                label.string = p.title;
+                titleNode.color = new cc.Color(p.r,p.g,p.b);
+            }
         }
     }
-    public onToggleClick(toggle:cc.Toggle)
-    {
-        if(toggle.node.name === "屏蔽语音" && toggle.isChecked)
-        {
-            this.player.gameLogic.AddNoAudio(this.player.info.strUserID);
-        }
-    }
+
     public UpdateInfo()
     {
-        // 未付费时用香槟金四角星遮住 6 项数值，避免先看到真实输赢。
+        // 未付费时遮住数值，避免先看到真实输赢。
         if(!this.statsUnlocked)
         {
-            this.SetStatsLockState(true);
-            this.SetStatLabel("总手数","**");
-            this.SetStatLabel("总胜率","**");
-            this.SetStatLabel("摊牌率","**");
-            this.SetStatLabel("胜利","-");
-            this.SetStatLabel("平局","-");
-            this.SetStatLabel("失败","-");
+            this.SetStatLabel("数值_总手数","**");
+            this.SetStatLabel("数值_总胜率","**");
+            this.SetStatLabel("数值_翻牌率","**");
+            this.SetStatLabel("数值_胜","-");
+            this.SetStatLabel("数值_平","-");
+            this.SetStatLabel("数值_负","-");
             return;
         }
-        this.SetStatsLockState(false);
 
         let strParam:string = this.player.info.remark;
         if (strParam == "")
@@ -246,46 +188,21 @@ export default class panelUserInfo extends UIPanelViewBase {
         let nWin = Number(arrayParam[0]);
         let nLose = Number(arrayParam[1]);
         let nHe = Number(arrayParam[2]);
-        let nRu = Number(arrayParam[6]); //入池次数
-
         let nTotle = nWin + nLose + nHe;
         let nFanPer = nTotle > 0 ? Number(arrayParam[3]) * 100 / nTotle : 0;
         let nWinPer = nTotle > 0 ? nWin * 100 / nTotle : 0;
-        let nFanWin = Number(arrayParam[3])>0?Number(arrayParam[5])*100/Number(arrayParam[3]):0;
 
-        let nRuChi = nTotle > 0 ? nRu * 100 / nTotle : 0;
-
-        this.SetStatLabel("总手数",nTotle.toString());
-        this.SetStatLabel("总胜率",nWinPer.toFixed(0).toString()+"%");
-        this.SetStatLabel("摊牌率",nFanPer.toFixed(0).toString()+"%");
-        this.SetStatLabel("胜利",nWin.toString());
-        this.SetStatLabel("平局",nHe.toString());
-        this.SetStatLabel("失败",nLose.toString());
-
-        // 以下三项在 Prefab 里隐藏，保留原有 VIP 逻辑，后续启用时直接显示。
-        this.SetStatLabel("入池率",this.bIsVip?(nRuChi.toFixed(0).toString()+"%"):"*");
-        this.SetStatLabel("翻牌率",this.bIsVip?(nFanPer.toFixed(0).toString()+"%"):"*");
-        this.SetStatLabel("翻牌胜率",this.bIsVip?(nFanWin.toFixed(0).toString()+"%"):"*");
+        this.SetStatLabel("数值_总手数",nTotle.toString());
+        this.SetStatLabel("数值_总胜率",nWinPer.toFixed(1) + "%");
+        this.SetStatLabel("数值_翻牌率",nFanPer.toFixed(1) + "%");
+        this.SetStatLabel("数值_胜",nWin.toString());
+        this.SetStatLabel("数值_平",nHe.toString());
+        this.SetStatLabel("数值_负",nLose.toString());
     }
 
-    /** 锁定态隐藏 6 个数值、显示四角星；解锁态相反。 */
-    private SetStatsLockState(locked:boolean)
+    private SetStatLabel(strNodeName:string,strValue:string)
     {
-        const names = ["总手数","总胜率","摊牌率","胜利","平局","失败"];
-        for(let name of names)
-        {
-            let node = Tool.GetChild(this.node,"数据/统计/" + name);
-            if(node != null)
-                node.active = !locked;
-            let star = Tool.GetChild(this.node,"数据/统计/锁_" + name);
-            if(star != null)
-                star.active = locked;
-        }
-    }
-
-    private SetStatLabel(strName:string,strValue:string)
-    {
-        let node = Tool.GetChild(this.node,"数据/统计/" + strName);
+        let node = Tool.GetChild(this.node,"面板/" + strNodeName);
         let label = node == null ? null : node.getComponent(cc.Label);
         if(label != null)
             label.string = strValue;
@@ -294,29 +211,40 @@ export default class panelUserInfo extends UIPanelViewBase {
     /** 按钮文案跟随后台「看数据」价格；已查看后切成「已解锁」并禁用点击，避免重复扣费。 */
     private RefreshViewButton()
     {
-        let btn = Tool.GetChild(this.node,"数据/统计/查看");
+        let btn = Tool.GetChild(this.node,"面板/查看");
         if(btn == null)
             return;
-        btn.active = true;
-        let bgSprite = btn.getComponent(cc.Sprite);
-        if(bgSprite != null)
-            bgSprite.enabled = !this.statsUnlocked;
-        let labelNode = btn.getChildByName("V8文字");
-        if(labelNode != null)
-            labelNode.active = !this.statsUnlocked;
-        let unlockedNode = btn.getChildByName("V10已解锁");
-        if(unlockedNode != null)
-            unlockedNode.active = this.statsUnlocked;
         let button = btn.getComponent(cc.Button);
-        if(button != null)
-            button.interactable = !this.statsUnlocked;
+        let titleNode = btn.getChildByName("查看标题");
+        let priceNode = btn.getChildByName("查看价格");
+        let gemNode = btn.getChildByName("查看钻石");
         if(this.statsUnlocked)
+        {
+            if(priceNode != null) priceNode.active = false;
+            if(gemNode != null) gemNode.active = false;
+            if(titleNode != null)
+            {
+                titleNode.active = true;
+                titleNode.getComponent(cc.Label).string = "已解锁";
+                titleNode.color = new cc.Color(190,190,200);
+            }
+            if(button != null)
+                button.interactable = false;
             return;
-        let label = labelNode == null ? null : labelNode.getComponent(cc.Label);
-        if(label == null)
-            return;
+        }
+        if(priceNode != null) priceNode.active = true;
+        if(gemNode != null) gemNode.active = true;
+        if(titleNode != null)
+        {
+            titleNode.active = true;
+            titleNode.getComponent(cc.Label).string = "查看胜率";
+            titleNode.color = new cc.Color(245,245,247);
+        }
+        if(button != null)
+            button.interactable = true;
         let nCost = ConfigManager.getInstance().GetConsumeStone(ConfigManager.CONSUME_LOOK_DATA);
-        label.string = nCost > 0 ? "查看（扣除 " + nCost + " 钻石）" : "查看输赢统计";
+        if(priceNode != null)
+            priceNode.getComponent(cc.Label).string = nCost > 0 ? ("/ " + nCost + "钻石") : "/ 免费查看";
     }
 
     private OnClickViewStats()
@@ -355,6 +283,61 @@ export default class panelUserInfo extends UIPanelViewBase {
         }
     }
 
+    public onButtonClick(button:cc.Button)
+    {
+        let btnName = button.node.name;
+        if(btnName === "关闭")
+        {
+            UIManager.getInstance().closePanelByName(this.node.name,ClosePanelMode.Normal);
+        }
+        else if(btnName === "复制ID")
+        {
+            let idNode = Tool.GetChild(this.node,"面板/id");
+            let strID = idNode == null ? "" : idNode.getComponent(cc.Label).string.trim();
+            strID = strID.replace(/^ID:\s*/,"").trim();
+            if(strID === "")
+            {
+                UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,"玩家ID为空，暂时无法复制！");
+                return;
+            }
+            let copied = MobileManager.getInstance().CopyToPhone(strID);
+            UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,copied ? "玩家ID复制成功！" : "玩家ID复制失败，请稍后重试！");
+        }
+        else if(btnName === "查看")
+        {
+            this.OnClickViewStats();
+        }
+        else if(btnName === "表情")
+        {
+            // 点击「表情」切到独立的互动道具弹窗，保留同一目标玩家。
+            let target = this.player;
+            if(target == null)
+                return;
+            UIManager.getInstance().closePanelByName(this.node.name,ClosePanelMode.Normal);
+            UIManager.getInstance().showPanel("panelEmote",ShowPanelMode.Cover,"",[target]);
+        }
+        else if(btnName === "赠送")
+        {
+            const account:any = GameDataManager.getAccount();
+            const isSelf = !!(this.player && this.player.info && account && this.player.info.strUserID == account.guuid);
+            if(isSelf)
+                return;
+            const clubId = this.TargetClubId();
+            if(clubId === "")
+                return;
+            const userData = JSON.stringify({userId:this.player.info.strUserID,clubId});
+            UIManager.getInstance().showPanel("panelGivePad",ShowPanelMode.Cover,userData);
+        }
+        else if(btnName === "全部")
+        {
+            return;
+        }
+    }
+
+    public onToggleClick(toggle:cc.Toggle)
+    {
+    }
+
     public GetVipInfo()
     {
         //更新vip信息
@@ -368,18 +351,10 @@ export default class panelUserInfo extends UIPanelViewBase {
         {
             if (nCode == 0x200)
             {
-                //更新vip信息
                 let msg = JSON.parse(param);
                 let data = msg["result"];
-                if(data["is_vip"] == 1)
-                {
-                    this.bIsVip = true
-                }
-                else
-                {
-                    this.bIsVip = false
-                }
-                this.UpdateInfo()
+                this.bIsVip = data["is_vip"] == 1;
+                this.UpdateInfo();
             }
             else
             {
@@ -387,7 +362,6 @@ export default class panelUserInfo extends UIPanelViewBase {
                 let data = msg["result"];
                 UIManager.getInstance().showPanel("panelMsgView", ShowPanelMode.Cover, data["error"]);
             }
-            
         }
     }
 }

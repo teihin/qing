@@ -1,6 +1,9 @@
 # qing 当前状态
 
 
+## 2026-12-20 玩家信息 / 表情弹窗 V11 1:1 落地
+- 按确认的两版效果图重建牌局玩家信息弹窗并新增表情道具弹窗：`assets/V10/21-玩家信息弹窗/userinfo_v11_*` 16 张切图；重建 `assets/resources/UI/panelUserInfo.prefab`、新增 `panelEmote.prefab`；重写 `panelUserInfo.ts`、新增 `panelEmote.ts`。参考图 3:4 按 S=0.6 适配 750 宽（主面板 732×792 居中 y=-30，表情面板 723×858），根/遮罩/面板及子节点加 `cc.Widget` 兼容 1334/1624；按钮补透明 Sprite 保点击。4 性格随机切换图标/雷达/标题/底部高亮；统计未解锁 `**`/`-`，扣钻解锁后更新；「表情」Tab 关闭资料卡后打开 `panelEmote`，6 个道具价格读 `CONSUME_PROP`，沿用 `@@道具@@` 发送与扣钻流程。已做 Prefab 静态渲染合成与 TS 语法校验，待 Creator 导入/编译与真机 1334/1624 点击回归。见[交接](handoffs/2026-12-20-playerinfo-emote-v11.md)。
+
 ## 2026-12-20 牌局回顾背景半透明
 - 游戏内右上角「牌局回顾」全屏底板 `牌局回顾/BG2` 的 `_opacity` 255→120，`drh8.fire` 与 `panelGameView.prefab` 同步；底图 `review_bg_ingame_v10.png` 不改，回顾列表/文字牌谱共用该半透明底板，可透出后方牌桌，行卡与文字保持原样。待 Creator 确认；未提交。
 
