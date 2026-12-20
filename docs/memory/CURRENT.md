@@ -1,6 +1,20 @@
 # qing 当前状态
 
 
+## 2026-12-20 我的页背景框/资料卡修复
+- `my_panel_clean.png` 重建为完整圆角上下边框的 9-slice 底板（原图底边被截断），meta 尺寸改为 1380×600、borderTop/Bottom/Left/Right=240/96/80/80，Prefab `功能面板底` Sprite 改 SLICED；`syncProfileScroll` bottomPad 19→33，按入口行数动态伸缩且完整显示。
+- `V10底部装饰` Widget bottom 127.86→314（y=-263），与效果图底部对齐；`滚动区` Widget top 434→489（y=-172.5, height701）。
+- `my_profile_card.png` 清除烘焙残留的 49561/3090 数字残影；`gold`/`stone` 文案改白色，垂直居中到胶囊内（y=98/40）。
+- 背景板/资料卡左右补齐设计稿外发光边（裁剪从 x30..720 扩到 x20..730，宽 690→710）；`my_panel_clean.png` 重新按完整外框生成 710 宽 9-slice 模板（meta 1420×600，borderTop/Bottom/Left/Right=200/96/80/80），Prefab `信息`/`功能面板底` 宽 710，`syncProfileScroll` 同步设宽 710。
+- 资料卡与 NG POKER 标题间距过近：Prefab `信息` y 378.845→360.845、`数据` y 375.812→357.812，且两节点的 `cc.Widget._top` 常驻生效必须同步 +18（150.155→168.155、153.188→171.188），整体下移 18，高度/锚点/子节点不变；待 Creator 验证。
+- 资料卡底角两次局部贴图仍与旧边错位且角落为不透明黑块：改为从设计稿完整重建 `my_profile_card.png`（logical x20..730, y181..443 → 1420×552 RGBA），清除名字/ID/群主/金币钻石数字/五项统计数值等烘焙动态字，卡体外部做透明圆角+外发光 alpha；尺寸 1420×552、Prefab `信息` 710×276 不变，待 Creator 导入后实机确认。
+
+## 2026-12-20 大厅筛选条修复
+- 大厅筛选条「全/小/中/大」：重做 `lobby_tabs_bg.png`（去除烘焙文字/选中胶囊）与 `lobby_tab_on.png`（纯红胶囊无文字），Prefab 四个 `*文字` Label 恢复显示，避免选中态双层文字与花边。未提交，待 Creator 验证。
+
+## 2026-12-20 大厅房间卡文案调整
+- 去掉房间卡「剩余 X 分钟」显示（`剩余` 节点隐藏）；`30分钟 · 3/8人` 拆为两行 `30分钟` / `3/8人`，`ScrollItem.ts` 与 `panelMain.prefab` 的 `时长人数` 同步（高44、行高22）。房间信息整体下移：`时长人数` y=10，`玩法` 三行 y=-54.7 / 两行 y=-40。未提交，待 Creator 验证。
+
 ## 2026-12-19 「我的」整页新版 V10（确认效果图 1:1 落地）
 - 按确认效果图重做 `assets/V10/04-我的/`（新背景、新黑玻璃资料卡底板、新增 `my_panel.png`/`my_bottom_deco.png`、标题条与 11 个圆形图标）并重排 `panelMain.prefab`「我的」页与 `ClubManagementView.syncProfileScroll()`；保留 `钻石池` 在 ID 下一行（仅群主可见）、隐藏 `当前俱乐部` 卡片。PIL 合成预览对照通过，待 Creator 导入/编译/真机验证；未提交未推送。见[交接](handoffs/2026-12-19-v10-batch52-three-pages.md)。
 

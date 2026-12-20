@@ -103,10 +103,10 @@ export default class ScrollItem extends ScrollItemBase {
         const rawPi = String(game_pi == null ? "" : game_pi).replace("底皮","").replace("局数","").trim();
         const piPart = rawPi.split("/")[0].trim();
         setText("底皮",piPart === "" ? "--" : (piPart.charAt(piPart.length - 1) === "皮" ? piPart : piPart + "皮"));
-        // V10-new 大厅卡片：时长与人数单行，中间用圆点分隔（如 30分钟 · 2/8人）。
-        setText("时长人数",(game_time || "--") + " · " + plays + "/" + max_plays + "人");
+        // V10-new 大厅卡片：时长与人数分两行显示（30分钟 / 3/8人）。
+        setText("时长人数",(game_time || "--") + "\n" + plays + "/" + max_plays + "人");
         setText("玩法",isDiJiuWang ? "标准局\n可休\n地九王" : "标准局\n可休");
-        // V10-new 三行玩法：字号 22 / 行高 24，三行居中 y=-36.7，两行居中 y=-21。
+        // V10-new 三行玩法：字号 22 / 行高 24，三行居中 y=-54.7，两行居中 y=-40（整体下移，填满卡片下半部）。
         const playNode = this.node.getChildByName("玩法");
         const playLabel = playNode == null ? null : playNode.getComponent(cc.Label);
         if(playLabel != null)
@@ -114,15 +114,13 @@ export default class ScrollItem extends ScrollItemBase {
             playLabel.fontSize = 22;
             playLabel.lineHeight = 24;
         }
-        if(playNode != null) playNode.setPosition(0,isDiJiuWang ? -36.7 : -21);
-        // V10-new 重新显示剩余时长：剩余 {remark}分钟。
+        if(playNode != null) playNode.setPosition(0,isDiJiuWang ? -54.7 : -40);
+        // 房间卡不再显示「剩余 X 分钟」。
         const remainNode = this.node.getChildByName("剩余");
         if(remainNode != null)
         {
-            remainNode.active = true;
-            const rawRemark = remark.trim();
-            const remainText = rawRemark === "" ? "--" : (rawRemark.replace(/分钟$/,"") + "分钟");
-            setText("剩余","剩余 " + remainText);
+            remainNode.active = false;
+            setText("剩余","");
         }
 
         const privateNode = this.node.getChildByName("私密");

@@ -616,7 +616,7 @@ export default class ClubManagementView {
         const operation = this.at("操作",content);
         // V10 新版：常用功能整组在一张玻璃面板内，标题居中置顶，功能格 4 列 × 171 行高；
         // 面板高度随可见入口行数伸缩，超出 ScrollView 可视区时自然滚动。
-        const topPad = 34,titleH = 36,titleGap = -1,bottomPad = 19;
+        const topPad = 34,titleH = 36,titleGap = -1,bottomPad = 33;
         let cursor = -topPad;
         if(card) card.active = false;
         if(title) {
@@ -648,7 +648,7 @@ export default class ClubManagementView {
         }
         const panelH = -cursor + bottomPad;
         if(panelBg) {
-            panelBg.setContentSize(690,panelH);
+            panelBg.setContentSize(710,panelH);
             panelBg.setPosition(0,-panelH / 2);
         }
         // 内容高度 = 实际排版高度；入口超出可视区时自动可滑动。
