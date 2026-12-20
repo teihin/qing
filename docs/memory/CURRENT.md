@@ -13,6 +13,7 @@
 
 ## 2026-12-20 牌局回顾 / 文字牌谱 V11 1:1 落地
 - 按 IMG_5162/5163 参考图重做切图（半透红霓虹面板/暖灰细边/粗体标题/56×44 徽章/64 头像环）与 Prefab/脚本/`drh8.fire`；文字牌谱顶268宽599、行高60；回顾分数下注居中 670.5、翻牌 122×60。预览 `design-previews/效果图V10-new/34-牌局回顾V10/`。2026-12-20 修复文字牌谱第二/三轮不可见：去掉折叠逻辑，所有有数据轮次始终展开；修复 `回顾对象`/`文字牌谱对象`/`panelGameView`/`drh8.fire` LabelOutline/LabelShadow 与 Label 销毁顺序避免 `_renderFlag` 报错；修复 `Paipu()` 重复 destroy（第三轮前重置 `arrayDel`）。待 Creator 刷新编译/真机确认，未提交。见[交接](handoffs/2026-12-20-review-v11.md)。
+- 2026-12-20 搓牌窗口「看牌」按钮改 `cuo_confirm_btn_v13.png` 新风格，待确认。
 
 ## 2026-12-20 实时战绩 V11 1:1 落地
 - 按参考图 849×1851 逐像素量测重做 `assets/V10/19-实时战绩/record_*_v10.png` 13 张切图（半透黑玻璃 580×1492、标题+黑桃+红线、表头 544×58、行 544×66/距 9、分隔 544×54、围观卡 544×144、接牌+102×40 开关），改 `panelGameView.prefab`/`带入记录.prefab`/`观战对象.prefab`/`drh8.fire` 与 `panelGameView.ts`（分隔行/分数色/滑块/已结算行）。已出 1624/1334 预览，待 Creator/真机确认；未提交。见[交接](handoffs/2026-12-20-realtime-record-v11.md)。
