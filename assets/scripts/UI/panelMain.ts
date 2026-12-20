@@ -875,17 +875,9 @@ export default class panelMain extends UIPanelViewBase {
             item.setContentSize(104,104);
             let col = (index - 1) % 5;
             let row = Math.floor((index - 1) / 5);
-            item.setPosition((col - 2) * 124,165 - row * 110);
+            // V12 黑红风格：5列×4行，列距121.5、行距112.7，整体位于头像选择面板上半部
+            item.setPosition((col - 2) * 121.5,169 - row * 112.7);
             listNode.addChild(item);
-
-            let base = item.addComponent(cc.Graphics);
-            base.fillColor = cc.color(10,8,5,245);
-            base.circle(0,0,50);
-            base.fill();
-            base.lineWidth = 2;
-            base.strokeColor = cc.color(126,79,31,230);
-            base.circle(0,0,49);
-            base.stroke();
 
             let imageNode = new cc.Node("头像");
             imageNode.setContentSize(90,90);
@@ -893,24 +885,22 @@ export default class panelMain extends UIPanelViewBase {
             let sprite = imageNode.addComponent(cc.Sprite);
             sprite.sizeMode = cc.Sprite.SizeMode.CUSTOM;
 
+            // 普通金边+暗红光晕（资源位于 resources/UI/avatar_edit）
+            let ringNode = new cc.Node("边框");
+            ringNode.setContentSize(104,104);
+            let ringSprite = ringNode.addComponent(cc.Sprite);
+            ringSprite.sizeMode = cc.Sprite.SizeMode.CUSTOM;
+            Tool.LoadImg(ringSprite,"UI/avatar_edit/ae_slot_ring");
+            item.addChild(ringNode);
+
+            // 选中：红色霓虹发光光环
             let selectedNode = new cc.Node("选中");
-            selectedNode.setContentSize(104,104);
+            selectedNode.setContentSize(114,114);
             selectedNode.active = false;
+            let selectedSprite = selectedNode.addComponent(cc.Sprite);
+            selectedSprite.sizeMode = cc.Sprite.SizeMode.CUSTOM;
+            Tool.LoadImg(selectedSprite,"UI/avatar_edit/ae_slot_ring_sel");
             item.addChild(selectedNode);
-            let selected = selectedNode.addComponent(cc.Graphics);
-            selected.lineWidth = 5;
-            selected.strokeColor = cc.color(248,204,112,255);
-            selected.circle(0,0,50);
-            selected.stroke();
-            selected.fillColor = cc.color(238,187,82,255);
-            selected.circle(38,38,13);
-            selected.fill();
-            selected.lineWidth = 3;
-            selected.strokeColor = cc.color(42,24,7,255);
-            selected.moveTo(32,38);
-            selected.lineTo(37,33);
-            selected.lineTo(45,43);
-            selected.stroke();
 
             let button = item.addComponent(cc.Button);
             button.transition = cc.Button.Transition.SCALE;
@@ -931,7 +921,8 @@ export default class panelMain extends UIPanelViewBase {
     {
         let visibleHeight = cc.view.getVisibleSize().height;
         let layoutHeight = Math.max(editNode.height,visibleHeight);
-        listNode.setPosition(0,layoutHeight/2-542-215);
+        // 20 个头像槽位网格中心在 750×1624 标准坐标中距顶部 769px
+        listNode.setPosition(0,layoutHeight/2-769);
     }
 
     private RefreshEditAvatarBatch(editNode:cc.Node)

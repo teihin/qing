@@ -1212,9 +1212,18 @@ export default class panelGameView extends UIPanelViewBase {
         let strName = Tool.GetConfigString("桌面","1");
         let img = Tool.GetChild(this.node,"BK").getComponent(cc.Sprite);
         Tool.LoadImg(img,"zuotype/"+strName);
-        // //修改LOGO
-        // let imgLogo = Tool.GetChild(this.node,"BK/img").getComponent(cc.Sprite);
-        // Tool.LoadImg(imgLogo,"zuotype/"+strName+"a");
+        // 桌面 LOGO：独立透明贴图层，叠在桌面图上，位置由 BK/img 节点 Widget 控制
+        let imgLogo = Tool.GetChild(this.node,"BK/img");
+        if (imgLogo != null)
+        {
+            imgLogo.active = true;
+            let logoSprite = imgLogo.getComponent(cc.Sprite);
+            if (logoSprite != null)
+            {
+                let logoName = (strName == "2" || strName == "3" || strName == "4" || strName == "5") ? strName : "1";
+                Tool.LoadImg(logoSprite,"zuotype/logo/table_logo_" + logoName);
+            }
+        }
 
         //修改图标
         // if(strName == "4")
@@ -3859,7 +3868,6 @@ export default class panelGameView extends UIPanelViewBase {
             for (const round of ["1", "2", "3"])
                 Tool.GetChild(root,"文字牌谱/view/content/" + round + "/list").removeAllChildren();
             this.paipuCounts = [0, 0, 0];
-            this.paipuExpanded = [false, false, false];
             this.RefreshPaipuLayout();
         }
     }
@@ -4030,35 +4038,6 @@ export default class panelGameView extends UIPanelViewBase {
         }, 0);
     }
 
-    private paipuExpanded:boolean[] = [true, false, false];
-
-    private BindPaipuHeaders():void
-    {
-        const root = Tool.GetChild(this.node,"牌局回顾");
-        if (root == null)
-            return;
-        const content = Tool.GetChild(root,"文字牌谱/view/content");
-        if (content == null)
-            return;
-        for (let i = 0; i < 3; i++)
-        {
-            const group = content.getChildByName((i + 1).toString());
-            if (group == null)
-                continue;
-            const head = group.getChildByName("标题");
-            if (head == null || head["_v11FoldBound"] === true)
-                continue;
-            head["_v11FoldBound"] = true;
-            const idx = i;
-            head.on(cc.Node.EventType.TOUCH_END, () => {
-                if (this.paipuCounts[idx] <= 0)
-                    return;
-                this.paipuExpanded[idx] = !this.paipuExpanded[idx];
-                this.RefreshPaipuLayout();
-            }, this);
-        }
-    }
-
     private UpdatePaipuLayoutNow():void
     {
         const root = Tool.GetChild(this.node,"牌局回顾");
@@ -4077,7 +4056,9 @@ export default class panelGameView extends UIPanelViewBase {
                 if (list == null)
                     continue;
                 const count = list.childrenCount;
-                const expanded = this.paipuExpanded[i] && count > 0;
+                // 本轮没有数据时不显示该轮标题，避免出现空的第二轮/第三轮
+                group.active = count > 0;
+                const expanded = count > 0;
                 list.active = expanded;
                 const listH = expanded ? count * 60 : 0;
                 const groupH = 56 + listH;
@@ -6468,6 +6449,7 @@ export default class panelGameView extends UIPanelViewBase {
         {
             item.destroy();
         }
+        arrayDel = [];
         for(let i=jCurCount[3];i<completShow[3].childrenCount;i++)
         {
             arrayDel.push(completShow[3].children[i]);
@@ -6477,17 +6459,7 @@ export default class panelGameView extends UIPanelViewBase {
             item.destroy();
         }
         this.paipuCounts = [Number(jCurCount[1]) || 0, Number(jCurCount[2]) || 0, Number(jCurCount[3]) || 0];
-        // 默认只展开第一个有数据的轮次，其余折叠
-        this.paipuExpanded = [false, false, false];
-        for (let i = 0; i < 3; i++)
-        {
-            if (this.paipuCounts[i] > 0)
-            {
-                this.paipuExpanded[i] = true;
-                break;
-            }
-        }
-        this.BindPaipuHeaders();
+        // 所有有数据的轮次始终展开显示，避免第二轮/第三轮数据不可见
         this.RefreshPaipuLayout();
     }
     public setPaiPuItem(objNew:cc.Node,one:any)

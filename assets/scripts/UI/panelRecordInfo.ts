@@ -1117,6 +1117,7 @@ export default class panelRecordInfo extends UIPanelViewBase {
         {
             item.destroy();
         }
+        arrayDel = [];
         for(let i=jCurCount[3];i<completShow[3].childrenCount;i++)
         {
             arrayDel.push(completShow[3].children[i]);

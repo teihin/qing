@@ -100,10 +100,10 @@
     "_active": true,
     "_components": [
       {
-        "__id__": 3
+        "__id__": 16
       },
       {
-        "__id__": 16
+        "__id__": 3
       }
     ],
     "_prefab": {
@@ -318,10 +318,10 @@
     "_active": true,
     "_components": [
       {
-        "__id__": 9
+        "__id__": 17
       },
       {
-        "__id__": 17
+        "__id__": 9
       }
     ],
     "_prefab": {
@@ -429,10 +429,10 @@
     "_active": true,
     "_components": [
       {
-        "__id__": 12
+        "__id__": 18
       },
       {
-        "__id__": 18
+        "__id__": 12
       }
     ],
     "_prefab": {
