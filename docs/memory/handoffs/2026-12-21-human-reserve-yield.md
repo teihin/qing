@@ -110,3 +110,10 @@
   - 继续保留前次修复：有效 200 service final 的 desiredWait > maxSafeWait → wait=0 立即提交；不再因提交前固定窗口余量不足触发 countdown_low。
 - 部署：`client.js` md5 `75c77a2bf85620cedbac221e2764f583`（备份 `client.js.bak-remaining2-20261221`）；逐节点滚动重启 srv-02 15:31:38 → srv-01 15:32:02 → srv-04 15:32:26，3 agents / 34 clients。
 - 实测线上审计已出现：`"timeout_ms":1500 "window_ms":15000 "window_source":"game_remaining_ms" "remaining_ms_actual":15000`；倒计时日志带 `实际剩余窗口 15000ms`。
+
+## 修复：结算期间 PlayerList 的真人/机器人 status=init 被过滤，导致有人也不触发让座（2026-12-21 16:24）
+
+- 现象：819231 有真人 856233（a1）和 6 台机器人，只剩 1 空位，用户和机器人打了好多轮没有机器人让座，之后 worker035 因丢座后重新占座检查 `5/5 已满` 才离开。
+- 根因：`roomReserveOccupancy()` 里用 `holding=['leave','ready','running','sit','sited','play','playing']` 过滤 status，把 status='init' 的真实在座玩家（结算/重新带入过渡期间 PlayerList 对真实 id 也会发 status=init，如 981050 日志）全部忽略 → occ.humans=0, occ.robots=0, surplus=0，afterSettle 永不触发让座；直到 tryTakeSeat 重新检查时状态恢复 ready/running 才发现 5/5 已满。
+- 修复：`state.players` 已过滤掉 id=init 的空位占位，`roomReserveOccupancy` 不再按 status 过滤，统计所有非空 id（机器人按 robotGuuids 区分）。
+- 部署：`client.js` md5 `339cb8750e4b51e8144675a6d022eb40`（备份 `client.js.bak-occinit-20261221`）；逐节点滚动重启 srv-02 16:22:28 → srv-01 16:22:52 → srv-04 16:23:16，3 agents / 34 clients。

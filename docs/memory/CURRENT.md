@@ -28,11 +28,17 @@
 ## 2026-12-21 游戏内回座按钮
 - `assets/ImagesLuck/游戏内/回座.png` 换新素材 3x 582×192。未提交。
 
+## 2026-12-21 延时按钮
+- 新增 340×340 圆钮金钟带指针切图 `hud_icon_delay.png`；Prefab/场景延时节点 85×85，x=324 对齐盾牌上方、间距 14（底锚定）。待 Creator/真机确认，未提交。见[交接](handoffs/2026-12-21-delay-btn.md)。
+
+## 2026-12-21 切牌确认弹窗
+- 隐藏 `RoomFrame/切牌/label` 价签；`panelGameView.prefab`/`drh8.fire` 新增 `切牌确认弹窗`（新切图 `assets/V10/62-切牌确认弹窗/cut_confirm_popup_bg_v21.png`，1020×720，擦除正文；PingFF 40# 粗体动态显示「是否消耗{N}钻石，开启本次切牌？」；透明按钮 `切牌取消`/`切牌确认`）；`panelGameView.ts` 点击切牌先弹窗、确认后才发 `玩家_切牌_命令`/`玩家_消费_命令`。预览 `62-切牌确认弹窗/`；16:13 修正弹窗组件 `_node`→`node`，Creator 已导入；待进房实测及真机确认，未提交。见[交接](handoffs/2026-12-21-cut-confirm-popup.md)。
+
 ## 2026-12-21 玩家信息查看胜率
 - `panelUserInfo` 的 `查看` 换 `assets/V10/60-玩家信息-V20/user_winrate_btn_v20.png`；旧钻石/标题隐藏，`查看价格` 显示价格/已解锁。未提交。
 
-## 2026-12-21 牌局回顾翻页组件 / 翻牌提示 V13 新美术落地
-- 新增 `assets/V10/20-牌局回顾与文字牌谱/review_{pg_*_v13,page_pill_v13,flip_tip_v13,flip_btn_v13,flip_gem_v13}.png`（3x 直裁，圆形/胶囊蒙版去黑雾白雾，胶囊占位「8 / 8」与按钮内文已擦除）；`panelGameView.prefab`、`drh8.fire` 同步：分页收进 646 面板并整体 0.91 缩放、旧 `V10页脚装饰` 隐藏、`翻牌提示` 改烘焙图 Sprite、`翻牌` 补「翻牌」标题与 16px 钻标；`panelGameView.ts` 价格 x 改 12.7。新增已翻牌态深红底图 `review_flip_btn_opened_v13.png`（擦除错字「以翻牌」、保留烘焙「翻牌」+分隔菱形），`V10资源/翻牌已翻` 缓存贴图，`RefreshReviewFlipButton` 已翻态切底图、藏标题/钻标、副文案「已翻牌」fs17 (249,231,200)、按钮 opacity 200；预览 `34-牌局回顾V10/01~04-*V13*`；待 Creator/真机确认，未提交。见[交接](handoffs/2026-12-21-review-v13.md)。
+## 2026-12-21 牌局回顾翻页组件 / 翻牌提示 V13
+- 新增 `assets/V10/20-牌局回顾与文字牌谱/review_*_v13.png` 等 3x 切图；Prefab/场景/脚本同步分页 0.91 缩放、翻牌提示与已翻牌态、价格 x 12.7。待 Creator/真机确认，未提交。见[交接](handoffs/2026-12-21-review-v13.md)。
 
 ## 2026-12-20 更换头像界面 V12 1:1 + 王者荣耀头像替换
 - 新增 `assets/resources/UI/avatar_edit/` 10 张切图并重排 `panelMain.prefab`/`panelMain.ts` 槽位；`头像01~20` 替换为王者荣耀英雄头像（保留 UUID）。预览 `03-头像V12/`；待 Creator/真机确认，未提交。见[交接](handoffs/2026-12-20-avatar-edit-v12.md)。
@@ -41,8 +47,8 @@
 ## 2026-12-20 牌局回顾 / 文字牌谱 V11 1:1 落地
 - 重做切图与 Prefab/脚本/`drh8.fire`；修文字牌谱展开与 Label 销毁顺序、`Paipu()` 重复 destroy；搓牌「看牌」按钮改 `cuo_confirm_btn_v13.png`。预览 `34-牌局回顾V10/`；待 Creator/真机确认，未提交。见[交接](handoffs/2026-12-20-review-v11.md)。
 
-## 2026-12-20 实时战绩 V11 1:1 落地
-- 按参考图 849×1851 逐像素量测重做 `assets/V10/19-实时战绩/record_*_v10.png` 13 张切图（半透黑玻璃 580×1492、标题+黑桃+红线、表头 544×58、行 544×66/距 9、分隔 544×54、围观卡 544×144、接牌+102×40 开关），改 `panelGameView.prefab`/`带入记录.prefab`/`观战对象.prefab`/`drh8.fire` 与 `panelGameView.ts`（分隔行/分数色/滑块/已结算行）。已出 1624/1334 预览，待 Creator/真机确认；未提交。见[交接](handoffs/2026-12-20-realtime-record-v11.md)。
+## 2026-12-20 实时战绩 V11
+- 重做 `assets/V10/19-实时战绩/record_*_v10.png` 13 张切图并改 `panelGameView`/场景与脚本。待 Creator/真机确认；未提交。见[交接](handoffs/2026-12-20-realtime-record-v11.md)。
 
 ## 2026-12-20 玩家信息 / 表情弹窗 V11 1:1 落地
 - 按两版效果图重建 `panelUserInfo.prefab`、新增 `panelEmote.prefab` 及对应脚本（`userinfo_v11_*` 16 张切图；Widget 兼容 1334/1624；4 性格随机、表情 Tab 开道具弹窗并接扣钻流程），待 Creator/真机验证。见[交接](handoffs/2026-12-20-playerinfo-emote-v11.md)。

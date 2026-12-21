@@ -316,6 +316,9 @@ export default class panelGameView extends UIPanelViewBase {
         this.delayUsedCount++;
     }
 
+    /** 切牌确认弹窗当前待确认的钻石数（-1 表示弹窗未打开）。 */
+    private cutConfirmCost:number = -1;
+
     /**
      * 牌桌三个消费按钮的价签（切牌 / 强制秀牌 / 看剩余牌）。
      * 场景里原来写死的是金币元价：切牌 1、强秀 5、看剩余牌 0.1；
@@ -323,11 +326,93 @@ export default class panelGameView extends UIPanelViewBase {
      */
     public RefreshConsumePriceLabels()
     {
-        this.SetConsumePriceLabel("RoomFrame/切牌/label", ConfigManager.CONSUME_CUT_CARD);
+        // 切牌按钮不再显示价签数字，改由点击后的确认弹窗展示动态钻石数。
+        let cutPrice = Tool.GetChild(this.node,"RoomFrame/切牌/label");
+        if(cutPrice != null)
+            cutPrice.active = false;
         this.SetConsumePriceLabel("cmd6/强制秀牌/label", ConfigManager.CONSUME_FORCE_SHOW);
         this.SetConsumePriceLabel("cmd6/看剩余牌/label copy", ConfigManager.CONSUME_LOOK_NEXT);
         this.RefreshCuoSqueezePriceLabel();
         this.RefreshReviewFlipButton();
+    }
+
+    /** 打开切牌确认弹窗，按后台「切牌」钻石价动态拼第一行文案。 */
+    public ShowCutConfirmPopup(nCost:number):void
+    {
+        let popup = this.node == null ? null : this.node.getChildByName("切牌确认弹窗");
+        if(popup == null)
+            return;
+
+        let line1 = Tool.GetChild(popup,"面板/文案第1行");
+        let left = line1 == null ? null : line1.getChildByName("文案左");
+        let num = line1 == null ? null : line1.getChildByName("文案数量");
+        let right = line1 == null ? null : line1.getChildByName("文案右");
+        if(left == null || num == null || right == null)
+            return;
+
+        let numLabel = num.getComponent(cc.Label);
+        if(numLabel != null)
+            numLabel.string = String(nCost);
+
+        // 字体 40#：「是否消耗」(4 汉字) + 动态数字 + 「钻石，」(3 汉字) 水平居中。
+        const nFontSize = 40;
+        const leftW = 4 * nFontSize;
+        const rightW = 3 * nFontSize;
+        const numW = String(nCost).length * nFontSize * 0.6;
+        const startX = -(leftW + numW + rightW) / 2;
+        left.x = startX;
+        num.x = startX + leftW;
+        right.x = startX + leftW + numW;
+
+        let line2 = Tool.GetChild(popup,"面板/文案第2行");
+        let line2Label = line2 == null ? null : line2.getComponent(cc.Label);
+        if(line2Label != null)
+            line2Label.string = "开启本次切牌？";
+
+        this.cutConfirmCost = nCost;
+        popup.active = true;
+    }
+
+    public CloseCutConfirmPopup():void
+    {
+        this.cutConfirmCost = -1;
+        let popup = this.node == null ? null : this.node.getChildByName("切牌确认弹窗");
+        if(popup != null)
+            popup.active = false;
+    }
+
+    /** 切牌确认弹窗点「切牌」：重新校验后发送切牌与扣费协议。 */
+    private ConfirmCutCard():void
+    {
+        if(this.gameLogic == null || this.cutConfirmCost < 0)
+        {
+            this.CloseCutConfirmPopup();
+            return;
+        }
+
+        let strUserID = GameDataManager.getAccount().guuid;
+        if(strUserID != this.gameLogic.GetPlayerCtlByID(0).info.strUserID)
+        {
+            this.CloseCutConfirmPopup();
+            UIManager.getInstance().showPanel("panelMsgView", ShowPanelMode.Cover, "未参与牌局不能切牌!");
+            return;
+        }
+
+        let nCost = ConfigManager.getInstance().GetConsumeStone(ConfigManager.CONSUME_CUT_CARD);
+        if (Number(GameDataManager.getAccount().stone) < nCost)
+        {
+            this.CloseCutConfirmPopup();
+            UIManager.getInstance().showPanel("panelMsgView", ShowPanelMode.Cover, "钻石不足" + nCost + "，无法切牌!");
+            return;
+        }
+
+        this.CloseCutConfirmPopup();
+
+        let strParam = "{\"header\":\"玩家_切牌_命令\"}";
+        GameDataManager.getAccount().reqGameCommand(strParam, "玩家_切牌_命令");
+        strParam = ConfigManager.getInstance().BuildConsumeStoneParam(ConfigManager.CONSUME_CUT_CARD);
+        GameDataManager.getAccount().reqGameCommand(strParam, "玩家_消费_命令");
+        UIManager.getInstance().showPanel("panelMsgView", ShowPanelMode.Cover, "已发起切牌！");
     }
 
     /** 搓一次牌扣多少钻（后台「钻石消费价格」的「搓牌」项）；0 = 免费。 */
@@ -2422,14 +2507,15 @@ export default class panelGameView extends UIPanelViewBase {
                 return;
             }
 
-            let strParam = "{\"header\":\"玩家_切牌_命令\"}";
-            GameDataManager.getAccount().reqGameCommand(strParam, "玩家_切牌_命令");
-
-            strParam = ConfigManager.getInstance().BuildConsumeStoneParam(ConfigManager.CONSUME_CUT_CARD);
-            GameDataManager.getAccount().reqGameCommand(strParam, "玩家_消费_命令");
-
-            UIManager.getInstance().showPanel("panelMsgView", ShowPanelMode.Cover, "已发起切牌！");
-            
+            this.ShowCutConfirmPopup(nCost);
+        }
+        else if(button.node.name == "切牌取消")
+        {
+            this.CloseCutConfirmPopup();
+        }
+        else if(button.node.name == "切牌确认")
+        {
+            this.ConfirmCutCard();
         }
         else if(button.node.name == "确认芒果")
         {

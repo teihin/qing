@@ -2673,13 +2673,13 @@ function roomReserveOccupancy() {
   let humans = 0;
   let robots = 0;
   let occupied = 0;
-  const holding = ['leave', 'ready', 'running', 'sit', 'sited', 'play', 'playing'];
+  // state.players 已经把空位占位（id=init）过滤掉了，这里每一项都是真实在座玩家。
+  // 注意：真实在座玩家在结算/重新带入期间 status 也可能是 "init"（实测 PlayerList 如此），
+  // 不能再按 status 过滤，否则结算后让座检查会把全桌算成 0 人、永远不触发让座。
   for (const item of players) {
     if (!item) continue;
     const id = String(item.id || '');
     if (id === '' || id === 'init') continue;
-    const st = String(item.status || '').toLowerCase();
-    if (st && holding.indexOf(st) < 0) continue;
     occupied += 1;
     if (known.has(id)) robots += 1; else humans += 1;
   }
