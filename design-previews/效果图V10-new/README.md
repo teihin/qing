@@ -423,3 +423,9 @@ V10 没有「我的成员」子页设计稿，本页按 `03-俱乐部` 的视觉
 - 产出：`51-筹码V10/01-牌桌筹码-实机效果图.png`（750×1624，牌桌界面 4 处原 BF 筹码按原位替换为 NG POKER 筹码，直径 42px，附红色微光；已去掉用户手绘绿色标注圈，保留头像绿色圆环）；`02-筹码细节展示与替换对比.png`（大图筹码 + 顶部玩家放大落位 + 替换前后对比 + 42/64/88 缩略）；`筹码透明底-640.png`。
 - 素材/脚本：`_source/51-筹码V10/ref_chip.png`、`ref_game_screenshot.png`、`make_chip_preview.py`（参考图圆心 642,559 / 半径 316 圆形裁切去云雾底，截图裁剪 750×1624）。
 - 已按用户确认落地游戏：`_source/51-筹码V10/make_game_chip_asset.py` 将透明底筹码制作为 256×256 并覆盖 `assets/V10/18-桌面元素/bf_chip.png`（保留原 `.meta`/UUID，未改 Prefab/Scene 布局与脚本），`panelGameView.prefab`、`drh8.fire`、`coin.prefab`、`panelTalk.prefab` 引用自动生效；仅静态校验，待 Creator 导入/构建与真机确认，未提交。
+
+### 70-玩家赠送V27（2026-12-21，已实施到游戏，待 Creator/真机验证）
+
+- 需求：游戏内玩家信息弹窗点击「赠送」按 851×1849 效果图 1:1 实现；参考图与 V17 赠送金币相同。
+- 改动：`panelGivePad.prefab` 改用 `assets/V10/57-赠送金币-V17/` 7 张切图，新增 `assets/V10/70-玩家赠送V27/ud_avatar_inner_v27.png`（144×144 圆形内层剪影）；保留全部脚本节点路径与动态头像加载。
+- 预览：`70-玩家赠送V27/01-对比-玩家赠送-左参考右预览.png`、`preview_givepad_1624.png`；脚本 `_source/70-玩家赠送V27/`；见[交接](../../docs/memory/handoffs/2026-12-21-player-give-v27.md)。
