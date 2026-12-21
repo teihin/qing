@@ -1093,9 +1093,10 @@ export default class ClubManagementView {
         const template = content.getChildByName("行模板");
         if(!template) return;
         // 盟友行比申请行多一条盟主比例，行高和行距一起放大；底板是九宫格，可直接拉高。
-        const pitch = 236;
+        const pitch = 232;
+        const topPad = 12;
         const view = this.at("列表/view",this.panel());
-        content.height = Math.max(view ? view.height : 0,items.length * pitch);
+        content.height = Math.max(view ? view.height : 0,items.length * pitch + topPad);
         if(view) content.setPosition(0,view.height / 2);
         const icon = this.unionIconFrame();
         const accountId = String(this.context && this.context.accountId || "");
@@ -1105,7 +1106,8 @@ export default class ClubManagementView {
             row.name = "盟友_" + item.clubId;
             row.parent = content;
             row.active = true;
-            row.setPosition(0,-100 - index * pitch);
+            // 行高 220，首行中心下移半行 + 顶部留白，避免压住列表背景框上沿。
+            row.setPosition(0,-(topPad + 110) - index * pitch);
             // 群主 ID 缺失时用当前俱乐部 ID 兜底，避免把自己的俱乐部当成盟主行。
             const isOwnClub = (!!item.ownerId && item.ownerId === accountId) ||
                 (!!ownClubId && item.clubId === ownClubId);
@@ -1169,10 +1171,13 @@ export default class ClubManagementView {
             if(label) label.overflow = cc.Label.Overflow.SHRINK;
         }
         // 复用行内两个按钮：左「减少额度」（蓝）、右「增加额度」（金）。
-        for(const pair of [["管理拒绝","减少额度"],["管理同意","增加额度"]]) {
+        // 这两颗按钮在入盟申请行里烘焙的是「拒绝 / 同意」美术字，盟友行改用对应的额度美术字。
+        for(const pair of [["管理拒绝","减少额度","美术字_减少额度"],["管理同意","增加额度","美术字_增加额度"]]) {
             const button = this.at(pair[0],row);
             if(!button) continue;
             button.active = true;
+            this.active("美术字",false,button);
+            this.active(pair[2],true,button);
             this.text("文字",pair[1],button);
         }
         const avatar = this.at("头像",row);
@@ -2443,6 +2448,18 @@ export default class ClubManagementView {
             if(roomId) this.text("房间","房间号:" + roomId,row);
         }
     }
+    /** 输入弹窗按标题切换美术框：增加联盟额度 / 调整盟主比例用烘焙美术字整框，其余标题走通用框+标题 Label。 */
+    private applyInputFrame(panel:cc.Node,title:string):void {
+        if(!panel) return;
+        const quotaFrame = panel.getChildByName("面板_额度");
+        const percentFrame = panel.getChildByName("面板_比例");
+        const titleLabel = panel.getChildByName("玩家设置输入标题");
+        const isQuota = title === "增加联盟额度";
+        const isPercent = title === "调整盟主比例";
+        if(quotaFrame) quotaFrame.active = isQuota;
+        if(percentFrame) percentFrame.active = isPercent;
+        if(titleLabel) titleLabel.active = !isQuota && !isPercent;
+    }
     /** 盟友管理 → 指定俱乐部额度调整：输入元，发送授信_联盟_额度（正数划拨、负数收回）。 */
     private openUnionQuotaInput(member:ClubUnionMember,mode:"increase"|"decrease"):void {
         if(!member || !this.canReviewUnion()) return;
@@ -2460,6 +2477,7 @@ export default class ClubManagementView {
         const prompt = clubName + "：" + (mode === "increase" ?
             "输入增加额度（元），从联盟池划拨" : "输入减少额度（元），退回联盟池");
         this.text("玩家设置输入标题",title,panel);
+        this.applyInputFrame(panel,title);
         this.text("玩家设置输入提示",prompt,panel);
         this.text("提示","请输入额度",input);
         edit.inputMode = cc.EditBox.InputMode.DECIMAL;
@@ -2484,6 +2502,7 @@ export default class ClubManagementView {
             (!!this.context.id && member.clubId === this.context.id));
         const percent = this.unionPercentValue(member,isOwnClub);
         this.text("玩家设置输入标题","调整盟主比例",panel);
+        this.applyInputFrame(panel,"调整盟主比例");
         this.text("玩家设置输入提示",clubName + "：请输入 0-100 的整数比例（100=不抽）",panel);
         this.text("提示","0-100",input);
         edit.inputMode = cc.EditBox.InputMode.NUMERIC;
@@ -2588,6 +2607,7 @@ export default class ClubManagementView {
             (mode === "quotaDecrease" ? "请输入减少额度（元），支持两位小数" : "请输入增加额度（元），支持两位小数") :
             "请输入备注（最多 " + ClubManagementView.NOTE_MAX + " 字，留空可清空）";
         this.text("玩家设置输入标题",title,panel);
+        this.applyInputFrame(panel,title);
         this.text("玩家设置输入提示",prompt,panel);
         // EditBox 会把框内标签强制成单行 CLAMP，长句会被截断；完整说明留在上方提示，框内只放短占位。
         this.text("提示",mode === "ratio" ? prompt : mode === "dark" ? "0-20" :

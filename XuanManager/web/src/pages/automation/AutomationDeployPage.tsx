@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError, jsonBody } from "../../api";
 import { Button, EmptyState, Field, FormActions, LoadingBlock, Modal, PageHeader } from "../../components/ui";
 import { RobotDeployConfigModal } from "./AutomationRobotModals";
+import { RobotClubGoldModal } from "./AutomationRobotsPage";
 import {
   AutomationBadge,
   DemoNote,
@@ -87,6 +88,7 @@ interface DeployRobotItem {
   workerId: number | null;
   workerName: string;
   dispatchNote: string;
+  clubGold: number | null;
 }
 
 interface DeployDetail {
@@ -250,6 +252,7 @@ function DeployClubDetail({ clubId, can, notify, onBack }: {
   const [drainBusy, setDrainBusy] = useState(false);
   const [drainError, setDrainError] = useState("");
   const [drainResult, setDrainResult] = useState<BatchResponse | null>(null);
+  const [clubGoldTarget, setClubGoldTarget] = useState<{ ids: number[]; action: "add" | "subtract" } | null>(null);
 
   const load = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true);
@@ -312,6 +315,7 @@ function DeployClubDetail({ clubId, can, notify, onBack }: {
 
   const club = data?.club;
   const canManage = can("automation.deploy.manage") || can("automation.robot.operate");
+  const canAdjustGold = can("automation.robot.operate");
   const canEditRobot = can("automation.robot.update");
   const robots = data?.robots ?? [];
   const selected = robots.filter((robot) => selectedIds.includes(robot.id));
@@ -420,12 +424,14 @@ function DeployClubDetail({ clubId, can, notify, onBack }: {
           <div><span className="eyebrow">DEPLOYED ROBOTS</span><h2>已投放机器人</h2></div>
           <div className="automation-header-actions">
             <span>{data.robots.length} 台</span>
+            {canAdjustGold && <Button variant="secondary" disabled={selected.length === 0} onClick={() => setClubGoldTarget({ ids: selected.map((robot) => robot.id), action: "add" })}>批量上分{selected.length > 0 ? `（${selected.length}）` : ""}</Button>}
+            {canAdjustGold && <Button variant="secondary" disabled={selected.length === 0} onClick={() => setClubGoldTarget({ ids: selected.map((robot) => robot.id), action: "subtract" })}>批量下分{selected.length > 0 ? `（${selected.length}）` : ""}</Button>}
             {canManage && <Button variant="secondary" disabled={selected.length === 0} onClick={openDrain}>批量测回{selected.length > 0 ? `（${selected.length}）` : ""}</Button>}
           </div>
         </header>
         {data.robots.length === 0 ? <EmptyState title="这个俱乐部还没有机器人" description="点击右上角「投放机器人」，用邀请码投放。" /> : <div className="table-wrap">
           <table className="automation-table">
-            <thead><tr><th className="automation-checkbox-cell"><input type="checkbox" checked={allSelected} onChange={toggleSelectAll} aria-label="全选本俱乐部机器人" /></th><th>机器人</th><th>组 / 策略</th><th>智力</th><th>房间 / 座位</th><th>状态</th><th>加入</th><th>Worker</th><th>今日</th><th>周期净分</th><th>操作</th></tr></thead>
+            <thead><tr><th className="automation-checkbox-cell"><input type="checkbox" checked={allSelected} onChange={toggleSelectAll} aria-label="全选本俱乐部机器人" /></th><th>机器人</th><th>组 / 策略</th><th>智力</th><th>房间 / 座位</th><th>状态</th><th>加入</th><th>Worker</th><th>今日</th><th>周期净分</th><th>俱乐部积分</th><th>操作</th></tr></thead>
             <tbody>{data.robots.map((robot) => <tr key={robot.id}>
               <td className="automation-checkbox-cell"><input type="checkbox" checked={selectedIds.includes(robot.id)} onChange={() => toggleSelect(robot.id)} aria-label={`选择 ${robot.account}`} /></td>
               <td><div className="robot-name-cell"><span className="robot-avatar-chip">{robot.avatar}</span><div><button type="button" className="link-button" onClick={() => setConfiguring(robot)}>{robot.nickname || robot.account}</button><small className="cell-subtitle">{robot.account} · {robot.terminalNo}</small></div></div></td>
@@ -442,8 +448,11 @@ function DeployClubDetail({ clubId, can, notify, onBack }: {
               </td>
               <td>{robot.todayRounds} 局<small className={`cell-subtitle${robot.todayNet < 0 ? " automation-warn-text" : ""}`}>{formatSigned(robot.todayNet)}</small></td>
               <td className={robot.periodNet < 0 ? "automation-warn-text" : ""}>{formatSigned(robot.periodNet)}</td>
+              <td className={robot.clubGold !== null && robot.clubGold <= 0 ? "automation-warn-text" : ""}>{robot.clubGold === null || robot.clubGold === undefined ? "—" : robot.clubGold.toLocaleString()}</td>
               <td><div className="row-actions">
                 <button type="button" onClick={() => setConfiguring(robot)}>配置 / 日志</button>
+                {canAdjustGold && <button type="button" onClick={() => setClubGoldTarget({ ids: [robot.id], action: "add" })}>上分</button>}
+                {canAdjustGold && <button type="button" onClick={() => setClubGoldTarget({ ids: [robot.id], action: "subtract" })}>下分</button>}
                 {canManage && (robot.joinStatus !== "joined"
                   ? <button type="button" disabled={busyId === robot.id} onClick={() => void retryJoin(robot)}>{busyId === robot.id ? "加入中…" : "重试加入"}</button>
                   : <button type="button" disabled={busyId === robot.id || robot.roomId !== null} onClick={() => void act(robot, robot.enabled ? "disable" : "enable")}>{robot.enabled ? "停用" : "启用"}</button>)}
@@ -462,6 +471,16 @@ function DeployClubDetail({ clubId, can, notify, onBack }: {
       canManage={canEditRobot}
       onClose={() => setConfiguring(null)}
       onSaved={(message) => { setConfiguring(null); notify(message); void load(true); }}
+    />}
+    {clubGoldTarget && <RobotClubGoldModal ids={clubGoldTarget.ids} action={clubGoldTarget.action}
+      fixedClubId={club?.clubId || clubId} fixedClubName={club?.name || ""}
+      onClose={() => setClubGoldTarget(null)}
+      onDone={(result) => {
+        setClubGoldTarget(null);
+        setSelectedIds([]);
+        notify(result.message || "俱乐部积分调整完成", (result.failed ?? 0) > 0 ? "error" : "success");
+        void load(true);
+      }}
     />}
     {releasing && <ReleaseModal robot={releasing} onClose={() => setReleasing(null)} onDone={(message) => { setReleasing(null); notify(message); void load(true); }} />}
     {draining && <Modal title="批量测回" eyebrow="BATCH RECALL" onClose={() => setDraining(false)} wide>

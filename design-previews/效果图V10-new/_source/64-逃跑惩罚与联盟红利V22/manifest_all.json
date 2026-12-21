@@ -1,0 +1,164 @@
+{
+ "ep_titlebar": {
+  "uuid": "ca37d434-1a4c-49ab-9621-9e7ca1a2a467",
+  "sf": "63237cd2-5831-4221-96c0-091fb799f7c8",
+  "w": 850,
+  "h": 200
+ },
+ "ep_summary": {
+  "uuid": "07ac8878-f675-4470-aca5-d4a580abc9ce",
+  "sf": "ad39c9cf-db90-4ba2-bafd-476b238ddc87",
+  "w": 850,
+  "h": 167
+ },
+ "ep_header": {
+  "uuid": "919d09f2-23fd-4258-aa65-cb06bcde3b7d",
+  "sf": "72450edc-1af5-4a41-8407-a4b07e2a0d05",
+  "w": 850,
+  "h": 110
+ },
+ "ep_pager": {
+  "uuid": "fcfd4669-bb83-403c-b2a1-f173c9169042",
+  "sf": "5acb97c9-ea59-4e2e-9a34-1e7d1da44007",
+  "w": 850,
+  "h": 213
+ },
+ "ep_bg": {
+  "uuid": "ae6f5eb2-d633-40c9-a158-50232f8906e9",
+  "sf": "7d51ad4d-3d9f-49fc-894d-09516f82f02e",
+  "w": 750,
+  "h": 1624
+ },
+ "qg_titlebar": {
+  "uuid": "ae9f0026-788f-4776-95ec-ad9bb38b3b1c",
+  "sf": "42131fbe-1a04-4906-b8d0-f1d30de73ceb",
+  "w": 850,
+  "h": 162
+ },
+ "qg_banner": {
+  "uuid": "a16ac9be-e40a-48b9-aef9-e0a080684ad4",
+  "sf": "2e08322c-c98d-4fc1-9d22-be0176ed2118",
+  "w": 850,
+  "h": 352
+ },
+ "qg_section": {
+  "uuid": "24a60334-c742-4ac1-afff-5d6e362fe6d3",
+  "sf": "86a7ba30-6b29-47d9-95f7-7716194c2c37",
+  "w": 850,
+  "h": 77
+ },
+ "qg_header": {
+  "uuid": "a45a94f4-6912-4725-a2b0-d070e7a609c7",
+  "sf": "e32e8a28-c94f-48df-9193-fa53e5241dfa",
+  "w": 850,
+  "h": 117
+ },
+ "qg_pager": {
+  "uuid": "e5043de5-719e-4f46-8651-2f2e094a1957",
+  "sf": "0e5bdd8d-d292-40bf-aa10-08fc0cd0ea28",
+  "w": 850,
+  "h": 213
+ },
+ "qg_bg": {
+  "uuid": "f7781729-a613-4b51-aee3-68dbda386ce2",
+  "sf": "481816a3-e590-41f5-a90e-0899db8d66af",
+  "w": 750,
+  "h": 1624
+ },
+ "hl_header": {
+  "uuid": "6a818c8f-71a1-47fc-961e-a06177b1dd62",
+  "sf": "6ecfafe6-d28a-444c-9e79-fa9329a6ab20",
+  "w": 850,
+  "h": 208
+ },
+ "hl_card_today": {
+  "uuid": "bea251d3-1859-45ec-bd2e-2e82049752f8",
+  "sf": "2e1dbf2a-d3b1-4b66-8b6b-503ea5aaafbd",
+  "w": 274,
+  "h": 176
+ },
+ "hl_card_yesterday": {
+  "uuid": "ab7bb7ea-68b7-4b27-a44e-95170b4e2101",
+  "sf": "1345bd2b-72e8-49e3-8720-8dbb570e512c",
+  "w": 274,
+  "h": 176
+ },
+ "hl_card_total": {
+  "uuid": "2bdbb140-2c00-4ac1-94d8-fda6389fe03d",
+  "sf": "dd06934a-4fed-4cad-b648-02c41fadcf4d",
+  "w": 272,
+  "h": 176
+ },
+ "hl_strip": {
+  "uuid": "eda1c6cb-02ea-47b3-bdde-8e05c6ccdeb2",
+  "sf": "a4d56557-a47e-42b9-85d8-08e10cf12c7e",
+  "w": 826,
+  "h": 140
+ },
+ "hl_panel": {
+  "uuid": "d15186d8-3246-4746-9f14-462711b29250",
+  "sf": "84d8236d-3a14-4230-9ceb-20545062b586",
+  "w": 826,
+  "h": 1059
+ },
+ "hl_empty": {
+  "uuid": "c0fb023f-c654-4422-9ade-52e3da8c18c5",
+  "sf": "31611ab7-f65b-4aae-a115-667139270188",
+  "w": 350,
+  "h": 248
+ },
+ "hl_pager": {
+  "uuid": "aa0dcfd0-fed0-45d9-9363-de655cadba66",
+  "sf": "d198009d-35af-4177-86c4-84370be84202",
+  "w": 850,
+  "h": 211
+ },
+ "hl_bg": {
+  "uuid": "58331d5c-4887-41f3-86d9-b5e837080c0c",
+  "sf": "0e9e9aff-fd40-4456-b6bf-7c74dda2a205",
+  "w": 750,
+  "h": 1624
+ },
+ "dlg_panel_base": {
+  "uuid": "18ab1ba8-71d3-4ccf-a054-b6030b89d6e3",
+  "sf": "f6b20d83-a6bf-4328-a0a9-9a80c6f9e9a9",
+  "w": 1120,
+  "h": 900
+ },
+ "dlg_panel_quota": {
+  "uuid": "bdecaa20-3b09-4fe7-8a0b-d1a4c9f396a1",
+  "sf": "d449eec7-0a9d-4f2d-8890-433d8592c751",
+  "w": 1120,
+  "h": 900
+ },
+ "dlg_panel_percent": {
+  "uuid": "84c13a5e-47ce-476e-852d-bff8715179c4",
+  "sf": "782e5a1a-e74c-4cad-a644-31d9d36ba40f",
+  "w": 1120,
+  "h": 900
+ },
+ "ep_row": {
+  "uuid": "1848fce1-598e-4855-aa7f-66767f32ca32",
+  "sf": "d2e169ad-249e-4d85-89f4-0995d655e896",
+  "w": 702,
+  "h": 96
+ },
+ "qg_row_new": {
+  "uuid": "b0e70161-2cf9-4834-8359-53044612be31",
+  "sf": "0147e269-913a-4023-8dc2-f8835164689c",
+  "w": 702,
+  "h": 96
+ },
+ "hl_row": {
+  "uuid": "8fa4b54c-03ed-4d20-bdcf-054c8d3efcba",
+  "sf": "54164767-af61-47d1-98e9-68ca971c1951",
+  "w": 700,
+  "h": 76
+ },
+ "row_sep": {
+  "uuid": "083a69e2-6a0a-4175-bf5b-c54d5948b644",
+  "sf": "6d0e7ca9-4237-4dc7-a331-79467d30f869",
+  "w": 9,
+  "h": 56
+ }
+}

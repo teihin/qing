@@ -117,3 +117,17 @@
 - 根因：`roomReserveOccupancy()` 里用 `holding=['leave','ready','running','sit','sited','play','playing']` 过滤 status，把 status='init' 的真实在座玩家（结算/重新带入过渡期间 PlayerList 对真实 id 也会发 status=init，如 981050 日志）全部忽略 → occ.humans=0, occ.robots=0, surplus=0，afterSettle 永不触发让座；直到 tryTakeSeat 重新检查时状态恢复 ready/running 才发现 5/5 已满。
 - 修复：`state.players` 已过滤掉 id=init 的空位占位，`roomReserveOccupancy` 不再按 status 过滤，统计所有非空 id（机器人按 robotGuuids 区分）。
 - 部署：`client.js` md5 `339cb8750e4b51e8144675a6d022eb40`（备份 `client.js.bak-occinit-20261221`）；逐节点滚动重启 srv-02 16:22:28 → srv-01 16:22:52 → srv-04 16:23:16，3 agents / 34 clients。
+
+## 投放管理：已投放机器人列表增加俱乐部积分与上下分（2026-12-21 17:30）
+
+- 需求：后台「投放管理」查看俱乐部的已投放机器人列表中，增加机器人在当前俱乐部的积分展示，并提供单台上分/下分和批量上分/下分。
+- 后端：`deployRobotItem` 新增 `clubGold *int64`；`queryDeployRobots` 扫描完机器人后用 `loadRobotClubGoldTargets(ctx, ids, clubID)` 查 `kbedm.third_marketing_info → kbedm.tbl_Account.sm_club_gold/sm_club_gold2`，填当前俱乐部积分（无记录为 null）。上下分复用既有 `POST /api/automation/robots/club-gold`（权限 `automation.robot.operate`，1~100 台、需 reason/confirm，上分用 `异步_发放_玩家_奖励`，下分用 `添加_俱乐部_成员_积分` 负数并回读余额；只改俱乐部积分，不改牌桌筹码，需重新带入生效；下分不能超过当前积分）。
+- 前端：`AutomationDeployPage.tsx` 的 `DeployRobotItem` 加 `clubGold: number|null`；明细表新增「俱乐部积分」列；行操作加「上分」「下分」；表头操作区加「批量上分」「批量下分」（用现有勾选）。`AutomationRobotsPage.tsx` 导出 `RobotClubGoldModal` 并支持 `fixedClubId/fixedClubName`（投放详情固定当前俱乐部，不再走俱乐部下拉）。
+- 验证/部署：`go test ./internal/api` 通过；`npm run build` 通过。`xuanmanager` md5 `fc5d1026335fe7909562d51d52bed0cf`（备份 `xuanmanager.bak-deploygold-20261221`）重启 health 200；web 新 dist（备份 `web.bak-deploygold`），bundle 已含「俱乐部积分/批量上分/批量下分」。
+
+## 修复：tryTakeSeat 把 PlayerList 里的自己算成已占机器人位，导致 187211 5/6 误判已满去空房（2026-12-21 17:32）
+
+- 现象：截图 187211 显示 5 台机器人（目标6），worker022 17:28:35 在房内尝试入座却 17:28:41 打「同桌机器人 6/6 已满」离开；随后 17:28:42 房列表无可用房，17:28:42 选新空房 602751（1台机器人）。worker015 17:29:59 同样在 187211 打 6/6 已满离开。
+- 根因：`roomReserveOccupancy()` 统计 `state.players` 时包含了自己（PlayerList 对尚未入座/留座中的机器人也会有自己的一行，id 为真实 guuid）；`tryTakeSeat` 用 `max(seatedRobotsInRoom(), occ.robots)` 判断，5 个其他机器人+自己=6≥目标6 → 误判已满，把自己赶走。
+- 修复：`roomReserveOccupancy(includeSelf=true)` 支持排除自己；`tryTakeSeat` 入座前检查改用 `roomReserveOccupancy(false)`，`afterSettle` 让座检查仍用默认（含自己）统计机器人实际在座数。`seatedRobotsInRoom()` 本身已排除自己。
+- 部署：`client.js` md5 `89080e57fbfbef08d9e3ec35d1780b42`（备份 `client.js.bak-selfcount-20261221`）；逐节点滚动重启 srv-02 17:31:04 → srv-01 17:31:28 → srv-04 17:31:52，3 agents / 34 clients。

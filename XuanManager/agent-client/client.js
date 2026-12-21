@@ -2161,7 +2161,7 @@ function tryTakeSeat() {
   // 同桌目标机器人数：按“总座位 - 真人数 - 每桌预留空位”计算；空桌只放种子数。
   // 达到目标就不再抢座、直接换房，避免多台同时看到缺口后一起挤进同一桌。
   {
-    const occ = roomReserveOccupancy();
+    const occ = roomReserveOccupancy(false);
     const seated = Math.max(seatedRobotsInRoom(), occ.robots);
     const cap = occ.maxSeats ? occ.target : Math.max(1, Number(cfg.maxRobotsPerRoom) || 5);
     if (seated >= cap) {
@@ -2667,19 +2667,23 @@ function queueRoomRedirect(input) {
 
 // 当前房间“真人 / 机器人 / 目标机器人 / 超出目标需让座人数”。
 // 只把占座状态的人算在内；机器人按后台下发的 guuid 清单识别，不在清单的算真人。
-function roomReserveOccupancy() {
+function roomReserveOccupancy(includeSelf = true) {
   const players = Array.isArray(state.players) ? state.players : [];
   const known = robotGuuidSet();
+  const selfId = String(state.guuid || '');
   let humans = 0;
   let robots = 0;
   let occupied = 0;
-  // state.players 已经把空位占位（id=init）过滤掉了，这里每一项都是真实在座玩家。
-  // 注意：真实在座玩家在结算/重新带入期间 status 也可能是 "init"（实测 PlayerList 如此），
+  // state.players 已经把空位占位（id=init）过滤掉了，这里每一项都是真实玩家。
+  // 注意：真实玩家在结算/重新带入期间 status 也可能是 "init"（实测 PlayerList 如此），
   // 不能再按 status 过滤，否则结算后让座检查会把全桌算成 0 人、永远不触发让座。
+  // includeSelf=false 用于尚未入座的机器人检查本房名额：PlayerList 可能已包含自己的 init/leave 行，
+  // 不能把自己算成“已有一位机器人”导致 5/6 的房间误判 6/6 已满而放弃入座。
   for (const item of players) {
     if (!item) continue;
     const id = String(item.id || '');
     if (id === '' || id === 'init') continue;
+    if (!includeSelf && selfId && id === selfId) continue;
     occupied += 1;
     if (known.has(id)) robots += 1; else humans += 1;
   }

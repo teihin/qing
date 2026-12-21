@@ -80,6 +80,8 @@ type deployRobotItem struct {
 	WorkerID       *int64 `json:"workerId"`
 	WorkerName     string `json:"workerName"`
 	DispatchNote   string `json:"dispatchNote"` // 当前卡在哪个环节，直接给界面显示
+	// ClubGold 是这台机器人在当前投放俱乐部里的积分（kbedm.tbl_Account.sm_club_gold / sm_club_gold2）。
+	ClubGold *int64 `json:"clubGold"`
 }
 
 type deployHistory struct {
@@ -539,6 +541,28 @@ ORDER BY r.id`, clubID)
 	}
 	if err := rows.Err(); err != nil {
 		return err
+	}
+	_ = rows.Close()
+	// 机器人在当前俱乐部的积分（用于投放详情展示 + 单台/批量上下分）。
+	if len(detail.Robots) > 0 {
+		ids := make([]int64, 0, len(detail.Robots))
+		for _, robot := range detail.Robots {
+			ids = append(ids, robot.ID)
+		}
+		if targets, goldErr := s.loadRobotClubGoldTargets(ctx, ids, clubID); goldErr == nil {
+			byID := make(map[int64]robotClubGoldTarget, len(targets))
+			for _, target := range targets {
+				byID[target.robotID] = target
+			}
+			for i := range detail.Robots {
+				if target, ok := byID[detail.Robots[i].ID]; ok && target.hasCurrent {
+					value := target.current
+					detail.Robots[i].ClubGold = &value
+				}
+			}
+		} else if s.logger != nil {
+			s.logger.Warn("query deploy robot club gold failed", "clubId", clubID, "error", goldErr)
+		}
 	}
 	sort.Slice(order, func(i, j int) bool {
 		return strategyCount[order[i]].RobotCount > strategyCount[order[j]].RobotCount

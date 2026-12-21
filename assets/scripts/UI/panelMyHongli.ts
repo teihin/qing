@@ -172,7 +172,12 @@ export default class panelMyHongli extends UIPanelViewBase {
         const hint = Tool.GetChild(this.node, "提示");
         if(!hint) return;
         hint.active = text !== "";
-        this.setLabel("提示", text);
+        // 联盟模式空态插画+美术字作为整体显示；其余加载/错误提示仍走 Label。
+        const emptyArt = hint.getChildByName("空态图");
+        const showEmptyArt = this.isUnion() && text === "暂无联盟红利明细" && !!emptyArt;
+        if(emptyArt) emptyArt.active = showEmptyArt;
+        const label = hint.getComponent(cc.Label);
+        if(label) label.string = showEmptyArt ? "" : text;
     }
 
     /** 接口里的红利单位为分，展示成元。 */

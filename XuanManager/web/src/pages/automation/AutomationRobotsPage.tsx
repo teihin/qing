@@ -594,9 +594,11 @@ function RobotClubCell({ robot }: { robot: AutomationRobotItem }) {
 
 // RobotClubGoldModal：批量给机器人的**俱乐部积分**上分 / 下分。
 // 规则（用户确认）：没加入俱乐部的机器人不能上分；属于多个俱乐部的必须选一个俱乐部。
-function RobotClubGoldModal({ ids, action, onClose, onDone }: {
+export function RobotClubGoldModal({ ids, action, fixedClubId, fixedClubName, onClose, onDone }: {
   ids: number[];
   action: "add" | "subtract";
+  fixedClubId?: string;
+  fixedClubName?: string;
   onClose: () => void;
   onDone: (result: BatchResponse) => void;
 }) {
@@ -609,6 +611,11 @@ function RobotClubGoldModal({ ids, action, onClose, onDone }: {
   const label = action === "add" ? "上分" : "下分";
 
   useEffect(() => {
+    if (fixedClubId) {
+      setOptions([{ clubId: fixedClubId, name: fixedClubName || fixedClubId, robots: ids.length }]);
+      setClubId(fixedClubId);
+      return;
+    }
     let cancelled = false;
     void (async () => {
       try {
@@ -626,7 +633,7 @@ function RobotClubGoldModal({ ids, action, onClose, onDone }: {
       }
     })();
     return () => { cancelled = true; };
-  }, [ids]);
+  }, [ids, fixedClubId, fixedClubName]);
 
   const submit = async () => {
     const value = Number(amount);
