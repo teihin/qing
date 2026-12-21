@@ -2382,6 +2382,15 @@ export default class panelGameView extends UIPanelViewBase {
             button.node.parent.active = false;
             this.ConsumeAndFlipReviewCards();
         }
+        else if(button.node.name === "翻牌取消")
+        {
+            this.CloseFlipReviewConfirmPopup();
+        }
+        else if(button.node.name === "翻牌确认")
+        {
+            this.CloseFlipReviewConfirmPopup();
+            this.ConsumeAndFlipReviewCards();
+        }
         else if(button.node.name == "强制秀牌")
         {
             let nCost = ConfigManager.getInstance().GetConsumeStone(ConfigManager.CONSUME_FORCE_SHOW);
@@ -4421,9 +4430,32 @@ export default class panelGameView extends UIPanelViewBase {
             this.ShowMsg("钻石不足" + nCost + "，翻牌失败！");
             return;
         }
-        this.ShowCostConfirm(nCost > 0
+        this.ShowFlipReviewConfirmPopup(nCost > 0
             ? "确认消耗" + nCost + "钻石翻开本局所有牌吗？"
-            : "确认翻开本局所有牌吗？", "确认翻牌");
+            : "确认翻开本局所有牌吗？");
+    }
+
+    /** 牌局回顾翻牌确认弹窗：独立 V24 美术，取消关闭、确定后翻牌。 */
+    private ShowFlipReviewConfirmPopup(strMsg:string)
+    {
+        const dialog = this.node == null ? null : this.node.getChildByName("翻牌确认弹窗");
+        if (dialog == null)
+            return;
+        const msg = dialog.getChildByName("msg");
+        if (msg != null)
+        {
+            const lb = msg.getComponent(cc.Label);
+            if (lb != null)
+                lb.string = strMsg;
+        }
+        dialog.active = true;
+    }
+
+    private CloseFlipReviewConfirmPopup()
+    {
+        const dialog = this.node == null ? null : this.node.getChildByName("翻牌确认弹窗");
+        if (dialog != null)
+            dialog.active = false;
     }
 
     private ConsumeAndFlipReviewCards()
@@ -5191,9 +5223,10 @@ export default class panelGameView extends UIPanelViewBase {
             let legacySprite = this.roomInviteEntryNode.getComponent(cc.Sprite);
             if(legacySprite != null)
                 legacySprite.enabled = true;
-            this.roomInviteEntryLabel.node.active = true;
-            this.roomInviteGlowNode.active = true;
-            this.roomInviteRingNode.active = true;
+            // V25 一键邀请整图已包含文字和光环，缺 Spine 时不再叠加旧文字/蓝光环，避免重影。
+            this.roomInviteEntryLabel.node.active = false;
+            this.roomInviteGlowNode.active = false;
+            this.roomInviteRingNode.active = false;
         }
         // 节点在场景里默认隐藏，部分Creator版本不会让基类遍历到隐藏按钮，
         // 因此这里显式绑定一次，并先移除可能由基类添加的同目标监听，避免重复发送。

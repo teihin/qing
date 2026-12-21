@@ -1,5 +1,12 @@
 # qing 当前状态
 
+## 2026-12-21 牌桌按钮 V25：强制秀牌 / 看剩余牌 / 一键邀请
+- 新增 `assets/V10/68-牌桌按钮V25/` 三张透明切图（from 图1 左右圆钮、图2 圆形邀请）；`panelGameView.prefab`/`drh8.fire` 的 `cmd6/强制秀牌`、`看剩余牌` 改 108×108 + 新 Sprite UUID（价位 label 保留）；`一键邀请` 根旧蓝光环 Sprite 换新图并禁用，Spine 动画子节点保留。
+- 原地改写 `assets/动画/邀请/yaoqing.png`：仅替换 `di` 区为图2按钮、清空 `font` 区，`q` 光环与 `di2` 脉冲及 `yaoqing.json/atlas` 未动；`panelGameView.ts` 缺 Spine 回退分支不再启用旧文字/光环/呼吸节点。预览见 `design-previews/效果图V10-new/68-牌桌按钮V25/`，静态校验通过，待 Creator 导入与真机验证，未提交。见[交接](handoffs/2026-12-21-table-buttons-v25.md)。
+
+## 2026-12-21 牌局回顾翻牌确认弹窗 V24 1:1 落地
+- 新增 `assets/V10/66-翻牌确认弹窗V24/` 切图（圆角框/红发光/角括号/温馨提示/取消确定按钮烘焙，正文擦除透明底）；`panelGameView.prefab`、`drh8.fire` 新增 `翻牌确认弹窗`（遮罩+585×398面板+msg+PingFF 32#两行动态文案+透明`翻牌取消`/`翻牌确认`命中按钮）；`panelGameView.ts` 点「翻牌」改开新弹窗，确定后 `ConsumeAndFlipReviewCards`，取消仅关闭。静态引用校验通过，PIL 预览见 `design-previews/效果图V10-new/67-翻牌确认弹窗V24/`；待 Creator 导入、TS 编译与真机验证，未提交。见[交接](handoffs/2026-12-21-flip-confirm-v24.md)。
+
 ## 2026-12-21 带入积分弹窗 V23 1:1 落地
 - 按 1111×1416 效果图新增 `assets/V10/65-带入积分V23/` 10 张切图（底图烘焙标题/关闭/固定美术字并擦动态区、金额框、落座胶囊、汇总卡、取消/确认、滑杆底/填充/旋钮、钻石前缀），同步改造 `panelGameView.prefab` 与 `drh8.fire` 的 `带入窗口`，重排动态 Label/滑块/按钮并加 LabelOutline；`BuyinDisplay.ts` 钻石余额/落座钻石 Label 改为仅输出数字（前缀烘焙进切图）。JSON/引用静态校验通过，PIL 预览见 `design-previews/效果图V10-new/66-带入积分V23/`；滑块 Fill 已改左端对齐滑轨并加深圆头切图（SLICED），待 Creator 导入、TS 编译与真机确认，未提交。见[交接](handoffs/2026-12-21-buyin-v23.md)。
 
