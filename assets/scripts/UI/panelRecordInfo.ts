@@ -75,7 +75,9 @@ export default class panelRecordInfo extends UIPanelViewBase {
     /** V19 结算回顾/文字牌谱：标题、标签与方向箭头贴图缓存（取自已隐藏的 V19资源 节点）。 */
     private reviewV19Frames:{[k:string]:cc.SpriteFrame} = {};
     /** V19 文字牌谱三轮手风琴展开状态：默认第一轮展开。 */
-    private paipuExpanded:boolean[] = [true, false, false];
+    private paipuExpanded:boolean[] = [true, true, true];
+    /** 同步切换回顾/文字牌谱 Toggle 时禁止重入：工程兼容脚本开启了 isChecked 变更也派发 toggle 事件。 */
+    private syncingReviewTab:boolean = false;
 
     onLoad () {
         super.onLoad();
@@ -157,21 +159,7 @@ export default class panelRecordInfo extends UIPanelViewBase {
 
     public onButtonClick(button:cc.Button)
     {
-        if(button.node.name === "标题")
-        {
-            let pp = Tool.GetChild(this.node,"牌局回顾/文字牌谱");
-            let group = button.node.parent;
-            if(pp != null && pp.active && group != null && group.parent != null && group.parent.name === "content")
-            {
-                let idx = Number(group.name) - 1;
-                if(idx >= 0 && idx < 3)
-                {
-                    this.paipuExpanded[idx] = !this.paipuExpanded[idx];
-                    this.RefreshPaipuLayout();
-                }
-                return;
-            }
-        }
+        // 文字牌谱三轮固定全部展开，不支持收起
         if(button.node.name === "关闭" || button.node.name === "关闭上上层")
         {
             // 浏览别人的历史局：这里没有"当前房间"可退，关掉自己就完事。
@@ -207,11 +195,23 @@ export default class panelRecordInfo extends UIPanelViewBase {
         else if(button.node.name === "牌局回顾")
         {
             this.node.getChildByName("牌局回顾").active = true;
+            Tool.GetChild(this.node,"牌局回顾/回顾列表").active = true;
+            Tool.GetChild(this.node,"牌局回顾/文字牌谱").active = false;
             Tool.GetChild(this.node,"牌局回顾/title/地九王").active = this.strPlayMode === "地方"?true:false;
-            Tool.GetChild(this.node,"牌局回顾/操作/牌局回顾").getComponent(cc.Toggle).isChecked = true;
+            let hgToggle = Tool.GetChild(this.node,"牌局回顾/操作/牌局回顾");
             let ppToggle = Tool.GetChild(this.node,"牌局回顾/操作/文字牌谱");
-            if(ppToggle != null && ppToggle.getComponent(cc.Toggle) != null)
-                ppToggle.getComponent(cc.Toggle).isChecked = false;
+            this.syncingReviewTab = true;
+            try
+            {
+                if(hgToggle != null && hgToggle.getComponent(cc.Toggle) != null)
+                    hgToggle.getComponent(cc.Toggle).isChecked = true;
+                if(ppToggle != null && ppToggle.getComponent(cc.Toggle) != null)
+                    ppToggle.getComponent(cc.Toggle).isChecked = false;
+            }
+            finally
+            {
+                this.syncingReviewTab = false;
+            }
             this.ApplyReviewModeVisual(false);
             this.ShowHistoryInfo(1);
         }
@@ -289,19 +289,21 @@ export default class panelRecordInfo extends UIPanelViewBase {
 
     public onToggleClick(toggle:cc.Toggle)
     {
+        if(this.syncingReviewTab)
+            return;
         if(toggle.node.name === "牌局回顾" || toggle.node.name === "文字牌谱")
         {
-            let arrayAll = Tool.GetChild(this.node,"牌局回顾/操作").getComponentsInChildren(cc.Toggle);
-            for(let item of arrayAll)
+            let ops = Tool.GetChild(this.node,"牌局回顾/操作");
+            let arrayAll = ops != null ? ops.getComponentsInChildren(cc.Toggle) : [];
+            this.syncingReviewTab = true;
+            try
             {
-                if(item.node.name == toggle.node.name)
-                {
-                    item.isChecked = true;
-                }
-                else
-                {
-                    item.isChecked = false;
-                }
+                for(let item of arrayAll)
+                    item.isChecked = (item.node.name == toggle.node.name);
+            }
+            finally
+            {
+                this.syncingReviewTab = false;
             }
             if(toggle.node.name === "牌局回顾")
             {
@@ -831,7 +833,7 @@ export default class panelRecordInfo extends UIPanelViewBase {
            if (strShowScore.indexOf("-") >= 0)
                scoreNode.color = cc.color(80, 225, 125, 255);
            else if (strShowScore.indexOf("+") >= 0)
-               scoreNode.color = cc.color(255, 222, 130, 255);
+               scoreNode.color = cc.color(255, 74, 84, 255);
            else
                scoreNode.color = cc.color(252, 248, 242, 255);
 
@@ -1159,7 +1161,7 @@ export default class panelRecordInfo extends UIPanelViewBase {
         if(data == null)
             return;
         let jList = data["Paipu"];
-        this.paipuExpanded = [true, false, false];
+        this.paipuExpanded = [true, true, true];
         let jCurCount = [0,0,0,0]
 
         let completShow = [];
@@ -1247,5 +1249,13 @@ export default class panelRecordInfo extends UIPanelViewBase {
         {
             objNew.setSiblingIndex(0)
         }
+        // 行可能是异步实例化后才挂进 list，挂入后重算所属轮次盒与 content 高度。
+        let group = objNew.parent != null ? objNew.parent.parent : null;
+        if(group != null && group.name !== "牌局回顾")
+            group.active = true;
+        this.scheduleOnce(() => {
+            if(cc.isValid(this.node))
+                PanelGameView.LayoutSettlePaipu(this.node.getChildByName("牌局回顾"), this.paipuExpanded);
+        }, 0);
     }
 }

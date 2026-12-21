@@ -87,3 +87,26 @@
 - 根因：`roomReserveOccupancy` 的 `maxSeats` 回退为 `Math.max(8, occupied + 2)`；重启/恢复房间时 `roomMeta.maxSeats=0`，7 台机器人时算成 9 座 → target=min(7,9-0-2=7)=7、surplus=0，`afterSettle` 永远不进入让座；选房列表阶段却按真实 8 座算 target6，形成“新人不进、里面 7 台不让”的卡死。
 - 修复：`maxSeats` 回退顺序 roomMeta.maxSeats → roomSetting「N人」→ 默认 8，不再用 occupied+2。
 - 部署：`client.js` md5 `4dfcb00819803198dcefc5f9e5ee2f2a`（同时包含前面的 local fallback 兜底修复；备份 `client.js.bak-maxseats-20261221`）；这次采用**逐节点滚动重启**（srv-02 14:31:25 → srv-01 14:31:49 → srv-04 14:32:13，各隔 24 秒），3 agents / 34 clients 恢复；14:33 DB 625793=6（5 playing+1 seated），558853=6、852590=6，shortage=2。
+
+## 远程决策等待逻辑整改：有效 200 final 放不下 target_delay 时立即提交（2026-12-21 15:07）
+
+- 服务器整改要求：收到正确的 200 service final 后，若 target_delay_ms 在安全窗口内放不下，应在状态仍一致时立即提交该 service final；不能先等待到窗口不足再因 countdown_low 丢弃改本地兜底；fallback 审计字段保持真实。
+- `client.js` `scheduleRemoteDecision` 修改：
+  - 收到响应计算 `remaining = windowMs - elapsed`、`maxSafeWait = max(0, remaining - reserveMs)`、`desiredWait = max(0, target - elapsed)`；
+  - 若 `desiredWait > maxSafeWait` → `wait = 0`（记录 `target_delay_shortened=true`，info 日志「远程决策返回有效 final，target_delay=…ms 放不下…立即提交服务 final」），立即走 `doSend`；
+  - 删除响应到达后 `available <= 0 → countdown_low 本地兜底` 的分支；
+  - 删除 `doSend` 内提交前的 `windowMs - elapsedNow - reserveNow <= 0 → countdown_low` 分支；仍保留 `stillCurrent()` 状态一致性校验、去重、`invalid_show_final/invalid_action` 的本地保命兜底（这些 fallback 仍写 `fallback_used=true`、`fallback_reason`、`submitted_matches_service_final=false`）。
+  - 审计新增 `target_delay_ms`、`schedule_wait_ms`、`target_delay_shortened`；正常提交服务 final 时 `fallback_used=false/fallback_reason=null`，Show 的 `submitted_matches_service_final` 仍严格比较提交 showlist 与 service_showlist。
+- 部署：`client.js` md5 `8948675655ce641720d79bb765dfe6c3`（备份 `client.js.bak-waitlogics-20261221`），逐节点滚动重启 srv-02 15:05:31 → srv-01 15:05:55 → srv-04 15:06:19，3 agents / 34 clients 在线。
+
+## 远程决策窗口改用游戏实际 remaining_ms + RPC 超时 1500ms（2026-12-21 15:33）
+
+- 服务器新整改要求：用实际 remaining_ms 计算窗口，而不是固定 decideTimeoutMs；target_delay 放不下时立即提交有效 service final；可选把 RPC timeout 临时提到约 1500ms。
+- `client.js`：
+  - 新增 `extractDecisionRemainingMs(payload)`：优先 `remaining_ms/remainingMs/remain_ms`，其次 `countdown` 秒数×1000；`rememberDecisionRemaining` 在收到 `决策_倒计时_消息` 及所有决策状态起点时记录 `state.decisionRemainingMs/decisionRemainingAt`。
+  - `scheduleRemoteDecision`：`windowMs = 实际 remaining_ms（2.5s 内新鲜）否则 configWindowMs`；若「轮到我」状态消息先于倒计时广播到达，最多等约 480ms（60ms×8）让真实窗口到达后再发远程请求，不再用固定 6000ms 直接算。
+  - `cfg.decisionTimeoutMs` 默认 500→1500ms（`XUAN_DECISION_TIMEOUT_MS` 可覆盖；仍受 `availableStart` 裁剪）。
+  - 审计新增 `window_ms`、`window_source`（`game_remaining_ms`/`config_fallback`）、`remaining_ms_actual`；保留 `timeout_ms` 以及前次新增 `target_delay_ms/schedule_wait_ms/target_delay_shortened`。
+  - 继续保留前次修复：有效 200 service final 的 desiredWait > maxSafeWait → wait=0 立即提交；不再因提交前固定窗口余量不足触发 countdown_low。
+- 部署：`client.js` md5 `75c77a2bf85620cedbac221e2764f583`（备份 `client.js.bak-remaining2-20261221`）；逐节点滚动重启 srv-02 15:31:38 → srv-01 15:32:02 → srv-04 15:32:26，3 agents / 34 clients。
+- 实测线上审计已出现：`"timeout_ms":1500 "window_ms":15000 "window_source":"game_remaining_ms" "remaining_ms_actual":15000`；倒计时日志带 `实际剩余窗口 15000ms`。

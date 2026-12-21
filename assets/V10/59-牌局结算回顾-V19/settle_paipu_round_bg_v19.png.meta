@@ -8,8 +8,8 @@
   "premultiplyAlpha": false,
   "genMipmaps": false,
   "packable": false,
-  "width": 2112,
-  "height": 480,
+  "width": 704,
+  "height": 160,
   "platformSettings": {},
   "subMetas": {
     "settle_paipu_round_bg_v19": {
@@ -24,14 +24,14 @@
       "offsetY": 0,
       "trimX": 0,
       "trimY": 0,
-      "width": 2112,
-      "height": 480,
-      "rawWidth": 2112,
-      "rawHeight": 480,
-      "borderTop": 84,
-      "borderBottom": 84,
-      "borderLeft": 108,
-      "borderRight": 108,
+      "width": 704,
+      "height": 160,
+      "rawWidth": 704,
+      "rawHeight": 160,
+      "borderTop": 40,
+      "borderBottom": 40,
+      "borderLeft": 36,
+      "borderRight": 36,
       "subMetas": {}
     }
   }

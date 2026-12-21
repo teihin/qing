@@ -1346,6 +1346,9 @@ export default class panelGameView extends UIPanelViewBase {
         }
     }
 
+    /** 同步切换回顾/文字牌谱 Toggle 时禁止重入：工程兼容脚本开启了 isChecked 变更也派发 toggle 事件。 */
+    private syncingReviewTab:boolean = false;
+
     public onToggleClick(toggle:cc.Toggle)
     {
         if(toggle.node.name.indexOf("桌面")>=0)
@@ -1406,17 +1409,19 @@ export default class panelGameView extends UIPanelViewBase {
         }
         else if(toggle.node.name === "牌局回顾" || toggle.node.name === "文字牌谱")
         {
-            let arrayAll = Tool.GetChild(this.node,"牌局回顾/操作").getComponentsInChildren(cc.Toggle);
-            for(let item of arrayAll)
+            if(this.syncingReviewTab)
+                return;
+            let ops = Tool.GetChild(this.node,"牌局回顾/操作");
+            let arrayAll = ops != null ? ops.getComponentsInChildren(cc.Toggle) : [];
+            this.syncingReviewTab = true;
+            try
             {
-                if(item.node.name == toggle.node.name)
-                {
-                    item.isChecked = true;
-                }
-                else
-                {
-                    item.isChecked = false;
-                }
+                for(let item of arrayAll)
+                    item.isChecked = (item.node.name == toggle.node.name);
+            }
+            finally
+            {
+                this.syncingReviewTab = false;
             }
             if(toggle.node.name === "牌局回顾")
             {
@@ -2109,7 +2114,21 @@ export default class panelGameView extends UIPanelViewBase {
             // Reopen on the card view even when the previous visit ended on text.
             Tool.GetChild(this.node,"牌局回顾/回顾列表").active = true;
             Tool.GetChild(this.node,"牌局回顾/文字牌谱").active = false;
-            Tool.GetChild(this.node,"牌局回顾/操作/牌局回顾").getComponent(cc.Toggle).isChecked = true;
+            let opsNode = Tool.GetChild(this.node,"牌局回顾/操作");
+            let hgToggleNode = opsNode != null ? opsNode.getChildByName("牌局回顾") : null;
+            let ppToggleNode = opsNode != null ? opsNode.getChildByName("文字牌谱") : null;
+            this.syncingReviewTab = true;
+            try
+            {
+                if(hgToggleNode != null && hgToggleNode.getComponent(cc.Toggle) != null)
+                    hgToggleNode.getComponent(cc.Toggle).isChecked = true;
+                if(ppToggleNode != null && ppToggleNode.getComponent(cc.Toggle) != null)
+                    ppToggleNode.getComponent(cc.Toggle).isChecked = false;
+            }
+            finally
+            {
+                this.syncingReviewTab = false;
+            }
 
             this.ShowHistoryInfo(Number(this.gameLogic.round_count) - 1);
 
@@ -4088,7 +4107,8 @@ export default class panelGameView extends UIPanelViewBase {
             group.active = count > 0;
             if (!group.active)
                 continue;
-            const exp = expanded != null && expanded[i] != null ? expanded[i] : (i === 0);
+            // 结算页文字牌谱：三轮固定全部展开，不支持收起
+            const exp = true;
             const headH = exp ? 62 : 64;
             const listH = exp ? count * 57.7 : 0;
             const padB = exp ? 20 : 0;
@@ -4591,7 +4611,7 @@ export default class panelGameView extends UIPanelViewBase {
            if (strShowScore.indexOf("-") >= 0)
                scoreNode.color = cc.color(100, 235, 168, 255);
            else if (strShowScore.indexOf("+") >= 0)
-               scoreNode.color = cc.color(255, 216, 128, 255);
+               scoreNode.color = cc.color(255, 74, 84, 255);
            else
                scoreNode.color = cc.color(255, 242, 216, 255);
 

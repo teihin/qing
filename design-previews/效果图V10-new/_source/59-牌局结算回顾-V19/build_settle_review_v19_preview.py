@@ -33,14 +33,13 @@ def paste(cv, name, cx, cy, w, h, src=A):
 
 
 def paste_9slice(cv, im, cx, cy, w, h, border_x, border_y):
-    """border 为 1x 像素；源图按比例缩放为 3x。"""
+    """border 为 1x 设计像素（贴图本身也是 1x）；输出按 S 倍绘制，与 Cocos 9 宫格一致。"""
     sw, sh = im.size
-    k = sw / (w * 3.0) if False else 3.0
-    bx = int(border_x * 3); by = int(border_y * 3)
-    # 源图本身 3x，目标用 3x 预算尺寸
-    tw = int(round(w * 3)); th = int(round(h * 3))
+    bx_src = int(border_x); by_src = int(border_y)
+    bx = int(round(border_x * S)); by = int(round(border_y * S))
+    tw = int(round(w * S)); th = int(round(h * S))
     out = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
-    xs_src = [0, bx, sw - bx, sw]; ys_src = [0, by, sh - by, sh]
+    xs_src = [0, bx_src, sw - bx_src, sw]; ys_src = [0, by_src, sh - by_src, sh]
     xs_dst = [0, bx, tw - bx, tw]; ys_dst = [0, by, th - by, th]
     for iy in range(3):
         for ix in range(3):
@@ -51,8 +50,7 @@ def paste_9slice(cv, im, cx, cy, w, h, border_x, border_y):
             part = im.crop((xs_src[ix], ys_src[iy], xs_src[ix + 1], ys_src[iy + 1]))
             part = part.resize((max(1, dw), max(1, dh)), Image.LANCZOS)
             out.alpha_composite(part, (xs_dst[ix], ys_dst[iy]))
-    out2 = out.resize((int(round(w * S)), int(round(h * S))), Image.LANCZOS)
-    cv.alpha_composite(out2, (int(round((cx - w / 2) * S)), int(round((cy - h / 2) * S))))
+    cv.alpha_composite(out, (int(round((cx - w / 2) * S)), int(round((cy - h / 2) * S))))
 
 
 def text(cv, x, y, s, sz, col, anchor="mm", bold=False, shadow=None):
@@ -134,7 +132,7 @@ def draw_review(cv, H, page="1 / 83"):
             for px, txt in zip([375 - 84.5, 375 + 84], row["ptypes"]):
                 paste(layer, "settle_review_paixing_bg_v19", px, rc_y - 64.5, 88, 34)
                 text(layer, px, rc_y - 64.5, txt, 20, (255, 246, 225, 255), bold=True)
-        scol = (80, 225, 125, 255) if row["score"].startswith("-") else ((255, 222, 130, 255) if row["score"].startswith("+") else (252, 248, 242, 255))
+        scol = (80, 225, 125, 255) if row["score"].startswith("-") else ((255, 74, 84, 255) if row["score"].startswith("+") else (252, 248, 242, 255))
         text(layer, 705, rc_y - 18, row["score"], 48, scol, anchor="rm", bold=True)
         text(layer, 705, rc_y + 30, row["bet"], 22, (195, 188, 183, 255), anchor="rm")
         crop = layer.crop((0, int(max(0, view_top) * S), W * S, int(min(H, view_bottom) * S)))
@@ -180,7 +178,7 @@ def draw_paipu(cv, H, page="2 / 85"):
     g1_top = 278
     head_h = 62; row_h = 57.7
     g1_h = head_h + 7 * row_h + 20
-    paste_9slice(layer, round_bg, 375, g1_top + g1_h / 2, 704, g1_h, 36, 28)
+    paste_9slice(layer, round_bg, 375, g1_top + g1_h / 2, 704, g1_h, 36, 40)
     paste_img(layer, arrow_down, 66, g1_top + 31 + 2, 38, 40)
     text(layer, 96, g1_top + 31 + 2, "第一轮", 30, (255, 252, 246, 255), anchor="lm", bold=True, shadow=(0, 1, (10, 4, 4, 160)))
     text(layer, 719, g1_top + 31 - 3, "剩余钻石", 21, (238, 228, 214, 255), anchor="rm")
@@ -192,13 +190,25 @@ def draw_paipu(cv, H, page="2 / 85"):
         text(layer, 540, rcy, act, 24, (248, 246, 240, 255))
         text(layer, 660, rcy, rem, 24, (248, 246, 240, 255))
         paste_img(layer, sep, 375, rtop + row_h, 645, 1)
-    # groups 2/3 collapsed
+    # groups 2/3 固定全部展开（不支持收起）
     g2_top = g1_top + g1_h + 16
-    for k, title in [(0, "第二轮"), (1, "第三轮")]:
-        gt = g2_top + k * 80
-        paste_9slice(layer, round_bg, 375, gt + 32, 704, 64, 36, 28)
-        paste_img(layer, arrow_right, 66, gt + 32 + 2, 38, 40)
-        text(layer, 96, gt + 32 + 2, title, 30, (255, 252, 246, 255), anchor="lm", bold=True, shadow=(0, 1, (10, 4, 4, 160)))
+    cur_top = g2_top
+    for k, (title, nrows) in enumerate([("第二轮", 5), ("第三轮", 4)]):
+        gh = head_h + nrows * row_h + 20
+        paste_9slice(layer, round_bg, 375, cur_top + gh / 2, 704, gh, 36, 40)
+        paste_img(layer, arrow_down, 66, cur_top + 31 + 2, 38, 40)
+        text(layer, 96, cur_top + 31 + 2, title, 30, (255, 252, 246, 255), anchor="lm", bold=True, shadow=(0, 1, (10, 4, 4, 160)))
+        text(layer, 719, cur_top + 31 - 3, "剩余钻石", 21, (238, 228, 214, 255), anchor="rm")
+        paste_img(layer, sep, 375, cur_top + 62, 645, 1)
+        for i in range(nrows):
+            nm, dec, act, rem = PAIPU_ROWS[i % len(PAIPU_ROWS)]
+            rtop = cur_top + 62 + i * row_h; rcy = rtop + row_h / 2
+            text(layer, 58, rcy, nm, 24, (248, 246, 240, 255), anchor="lm")
+            paste_img(layer, badge_img(dec), 420.5, rcy, 58, 36)
+            text(layer, 540, rcy, act, 24, (248, 246, 240, 255))
+            text(layer, 660, rcy, rem, 24, (248, 246, 240, 255))
+            paste_img(layer, sep, 375, rtop + row_h, 645, 1)
+        cur_top += gh + 16
     crop = layer.crop((0, int(view_top * S), W * S, int(min(H, view_bottom) * S)))
     cv.alpha_composite(crop, (0, int(view_top * S)))
     # 底部 tabs

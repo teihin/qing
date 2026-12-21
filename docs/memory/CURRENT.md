@@ -21,8 +21,18 @@
 ## 2026-12-21 房间维护改用俱乐部 / V2 联盟实时房间新查询（已部署正式）
 - 后端新增 `GET /api/game/room-maintenance/rooms`（`server/internal/api/club_rooms.go`），调用游戏服 `查询_俱乐部_房间_信息`、固定 `is_zip_result='0'`，直接解析 `ret_result` 房间字典数组；`scope=union` 先按 `club_union_info.club_guuid`（`status='used'`）解析 owner 俱乐部，保留游戏服排序、不分页；旧 `/clubs` 聚合路由/页面已移除。前端 `RoomMaintenancePage.tsx` 改为输入 6 位俱乐部/联盟 ID 查询，支持仅看有空位，展示新字段；失败清空列表。`go test ./...`、改动文件 eslint、`npm run build` 通过；正式服集成探针 club 565107 / union 500215 均返回 2 房。13:03:40 已部署正式 8891（二进制 sha256 `48f3416d…`，JS `index-D1zlmCh8.js` / CSS `index-xgroWCG-.css`），health 200、新路由未登录 401；未做管理员登录态浏览器实点，未提交。见[交接](handoffs/2026-12-21-room-maintenance-club-query.md)。
 
+## 2026-12-21 结算页牌局回顾 / 文字牌谱 V19 1:1 落地
+- 按两张参考图切出 25 张 3x 贴图（`assets/V10/59-牌局结算回顾-V19/`）及 4 张决策徽章（`resources/other/牌谱V19/`）；重建 `panelRecordInfo.prefab` 的 `牌局回顾`（背景/标题/徽标/信息条/回顾列表/文字牌谱/分页，Widget 兼容 1334/1624），重做 `回顾对象2.prefab` 与 `文字牌谱对象2.prefab`。
+- `panelRecordInfo.ts` 增加 V19 双态视觉切换、牌谱手风琴、信息条刷新与徽章路径；`panelGameView.ts` 增加结算行状态文字/手牌布局/`LayoutSettlePaipu`。轮次盒 `settle_paipu_round_bg_v19.png` 改为 1x 704×160 九宫格（meta border 40/40/36/36，保留原图左右红边/圆角/底部红光，擦净“▶ 第二轮”）；Cocos 2.4 SLICED 按逻辑像素用 border，3x/2x 贴图配同倍率 border 会放大圆角，故改 1x。文字牌谱三轮固定全展开。游戏内（`panelGameView`）文字牌谱轮次框 `assets/V10/20-牌局回顾与文字牌谱/review_round_bg_v10.png` 同样由 2x 1198×240 改 1x 599×120（border 26/27），修复运行时圆角放大。赢家正分颜色改为红色 `(255,74,84)`。待 Creator 导入与实机确认；未提交。见[交接](handoffs/2026-12-21-settle-review-v19.md)。
+
+## 2026-12-21 游戏内回座按钮
+- `assets/ImagesLuck/游戏内/回座.png` 换新素材 3x 582×192。未提交。
+
+## 2026-12-21 玩家信息查看胜率
+- `panelUserInfo` 的 `查看` 换 `assets/V10/60-玩家信息-V20/user_winrate_btn_v20.png`；旧钻石/标题隐藏，`查看价格` 显示价格/已解锁。未提交。
+
 ## 2026-12-21 牌局回顾翻页组件 / 翻牌提示 V13 新美术落地
-- 新增 `assets/V10/20-牌局回顾与文字牌谱/review_{pg_*_v13,page_pill_v13,flip_tip_v13,flip_btn_v13,flip_gem_v13}.png`（3x 直裁，圆形/胶囊蒙版去黑雾白雾，胶囊占位「8 / 8」与按钮内文已擦除）；`panelGameView.prefab`、`drh8.fire` 同步：分页收进 646 面板并整体 0.91 缩放、旧 `V10页脚装饰` 隐藏、`翻牌提示` 改烘焙图 Sprite、`翻牌` 补「翻牌」标题与 16px 钻标；`panelGameView.ts` 价格 x 改 12.7。底图原烘焙金菱形已擦除（仅留动态钻标，修「已翻开」与残留菱形重合）；新增已翻牌态深红底图 `review_flip_btn_opened_v13.png`（擦除错字「以翻牌」、保留烘焙「翻牌」+分隔菱形），`V10资源/翻牌已翻` 缓存贴图，`RefreshReviewFlipButton` 已翻态切底图、藏标题/钻标、副文案「已翻牌」fs17 (249,231,200)、按钮 opacity 200；预览 `34-牌局回顾V10/01~04-*V13*`；待 Creator/真机确认，未提交。见[交接](handoffs/2026-12-21-review-v13.md)。
+- 新增 `assets/V10/20-牌局回顾与文字牌谱/review_{pg_*_v13,page_pill_v13,flip_tip_v13,flip_btn_v13,flip_gem_v13}.png`（3x 直裁，圆形/胶囊蒙版去黑雾白雾，胶囊占位「8 / 8」与按钮内文已擦除）；`panelGameView.prefab`、`drh8.fire` 同步：分页收进 646 面板并整体 0.91 缩放、旧 `V10页脚装饰` 隐藏、`翻牌提示` 改烘焙图 Sprite、`翻牌` 补「翻牌」标题与 16px 钻标；`panelGameView.ts` 价格 x 改 12.7。新增已翻牌态深红底图 `review_flip_btn_opened_v13.png`（擦除错字「以翻牌」、保留烘焙「翻牌」+分隔菱形），`V10资源/翻牌已翻` 缓存贴图，`RefreshReviewFlipButton` 已翻态切底图、藏标题/钻标、副文案「已翻牌」fs17 (249,231,200)、按钮 opacity 200；预览 `34-牌局回顾V10/01~04-*V13*`；待 Creator/真机确认，未提交。见[交接](handoffs/2026-12-21-review-v13.md)。
 
 ## 2026-12-20 更换头像界面 V12 1:1 + 王者荣耀头像替换
 - 新增 `assets/resources/UI/avatar_edit/` 10 张切图并重排 `panelMain.prefab`/`panelMain.ts` 槽位；`头像01~20` 替换为王者荣耀英雄头像（保留 UUID）。预览 `03-头像V12/`；待 Creator/真机确认，未提交。见[交接](handoffs/2026-12-20-avatar-edit-v12.md)。

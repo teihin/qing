@@ -255,29 +255,41 @@ save(tg_img, "settle_review_paixing_bg_v19", "牌型胶囊底 88x34（字已擦�
 # =========================================================
 # 7) 文字牌谱：轮次盒 9 宫格 + 箭头 + 分隔线 + 4 个决策徽章
 # =========================================================
-# 7.1 轮次盒：取第 2 轮盒 (x23..727, y781..846) 704x65，按“白/金字 vs 红光”抠文字并 inpaint，保留红光边框
-box_roi = (23, 781, 727, 846)
-box3 = crop3(PP3, *box_roi).convert("RGB")
-box_ar = np.asarray(box3).copy()
-# 参考盒 704x65：上 14px 边框红光与下 9px 红光保留，中间文字区用干净横条 profile 填平
-box_ar[20:174, 30:2082] = np.array([6, 1, 2], np.uint8)
-# 中间整块压成干净暗红，上下边框红光保留；接缝轻羽化
-box_ar[24:170, 34:2078] = np.array([6, 1, 2], np.uint8)
-box_ar = cv2.GaussianBlur(box_ar, (0, 0), 1.0)
-top = box_ar[:28 * K]
-bot = box_ar[-28 * K:]
-mid_row = np.full((1, box_ar.shape[1], 3), [6, 1, 2], np.uint8)
-mid = np.repeat(mid_row, 104 * K, axis=0)
-g9 = np.concatenate([top, mid, bot], axis=0).astype(np.uint8)
-g9_img = Image.fromarray(g9)
-m = rounded_mask(704, 160, 16, K)
-g9_img.putalpha(m)
-save(g9_img, "settle_paipu_round_bg_v19", "轮次盒 9 宫格 704x160 (border 28/28/36/36)", design=(704, 160))
+# 7.1 轮次盒：取第 2 轮盒，输出 1x 设计像素 704x160 九宫格（border 40/40/36/36）。
+# 注意：Cocos 2.4 SLICED 直接把 border 当节点逻辑像素用，3x 贴图 + 3x border 会导致圆角被放大 3 倍；
+# 因此轮次盒必须保持 1x 贴图，border 用设计像素（36/40），运行时圆角才与效果图一致。
+box_img = PP.crop((22, 784, 729, 855)).resize((704, 70), Image.LANCZOS)
+box_ar = np.asarray(box_img.convert("RGB")).astype(np.float32)
+# 擦掉“▶ 第二轮”文字与箭头（x30..194, y14..56），左右干净列逐行线性插值 + 轻微平滑，保留边框与底部红光
+x0, x1, y0, y1 = 30, 194, 14, 56
+L = box_ar[:, x0 - 4:x0 - 1].mean(1)
+R = box_ar[:, x1 + 1:x1 + 3].mean(1)
+tt = np.linspace(0, 1, x1 - x0, dtype=np.float32)[None, :, None]
+orig_strip = box_ar[y0:y1, x0:x1].copy()
+box_ar[y0:y1, x0:x1] = L[y0:y1, None, :] * (1 - tt) + R[y0:y1, None, :] * tt
+smooth = cv2.GaussianBlur(box_ar[y0:y1, x0:x1].astype(np.float32), (0, 0), 0.8)
+alpha = np.ones((y1 - y0, x1 - x0, 1), np.float32)
+for i in range(3):
+    a_ = (i + 1) / 4.0
+    alpha[i, :, :] = a_; alpha[-i - 1, :, :] = a_
+    alpha[:, i, :] = np.minimum(alpha[:, i, :], a_)
+    alpha[:, -i - 1, :] = np.minimum(alpha[:, -i - 1, :], a_)
+box_ar[y0:y1, x0:x1] = smooth * alpha + orig_strip * (1 - alpha)
+clean = np.clip(box_ar, 0, 255).astype(np.uint8)
+out1x = np.zeros((160, 704, 3), np.uint8)
+out1x[:40] = clean[:40]
+r_top = clean[39].astype(np.float32); r_bot = clean[30].astype(np.float32)
+for i in range(80):
+    t_ = i / 79.0
+    out1x[40 + i] = np.clip(r_top * (1 - t_) + r_bot * t_, 0, 255).astype(np.uint8)
+out1x[120:160] = clean[30:70]
+g9 = np.dstack([out1x, np.full((160, 704), 255, np.uint8)])
+save(Image.fromarray(g9, "RGBA"), "settle_paipu_round_bg_v19", "轮次盒 9 宫格 1x 704x160 (border 40/40/36/36，保留左右红边与原始圆角)", design=(704, 160))
 mp = os.path.join(OUT, "settle_paipu_round_bg_v19.png.meta")
 meta = json.load(open(mp, encoding="utf-8"))
 for k, v in meta["subMetas"].items():
-    v["borderTop"] = 28 * K; v["borderBottom"] = 28 * K
-    v["borderLeft"] = 36 * K; v["borderRight"] = 36 * K
+    v["borderTop"] = 40; v["borderBottom"] = 40
+    v["borderLeft"] = 36; v["borderRight"] = 36
 json.dump(meta, open(mp, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 
 # 7.2 箭头：展开▼（第一轮 x57..75,y305..318）；收起▶（第二轮 x~57..76,y~803..823）

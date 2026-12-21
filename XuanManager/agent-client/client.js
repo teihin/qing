@@ -152,7 +152,8 @@ const cfg = {
   // local=保留原来的本地 strategy/policy 决策流程，策略配置可一键切换。
   decisionMode: String(env('XUAN_DECISION_MODE', 'remote')).trim().toLowerCase() === 'local' ? 'local' : 'remote',
   decisionUrl: String(env('XUAN_DECISION_URL', 'http://127.0.0.1:18092')).trim() || 'http://127.0.0.1:18092',
-  decisionTimeoutMs: Math.max(50, Number(env('XUAN_DECISION_TIMEOUT_MS', '500')) || 500),
+  // RPC 超时：服务端整改建议临时提高到约 1500ms（仍在合法倒计时内；实际超时还受剩余窗口裁剪）。
+  decisionTimeoutMs: Math.max(50, Number(env('XUAN_DECISION_TIMEOUT_MS', '1500')) || 1500),
   decisionPolicyVersion: String(env('XUAN_DECISION_POLICY_VERSION', '')).trim(),
   botId: String(env('XUAN_BOT_ID', '')).trim(),
   // 配牌 click（多人代打接口 §2.3）：0 不申请；1~8 软模式、11~18 严格、98/99 最大。
@@ -3342,6 +3343,31 @@ function refreshPublicTable() {
   state.table = out;
 }
 
+
+// 从游戏消息里取真实决策剩余时间（毫秒）：优先 remaining_ms，其次 countdown 秒数。
+// 这是服务端实际下发的窗口，不能用固定策略值 decideTimeoutMs 代替。
+function extractDecisionRemainingMs(payload) {
+  if (!payload || typeof payload !== 'object') return 0;
+  for (const key of ['remaining_ms', 'remainingMs', 'remain_ms']) {
+    const value = Number(payload[key]);
+    if (Number.isFinite(value) && value > 0) return Math.round(value);
+  }
+  if (payload.countdown !== undefined && payload.countdown !== null) {
+    const seconds = parseFloat(String(payload.countdown));
+    if (Number.isFinite(seconds) && seconds > 0) return Math.round(seconds * 1000);
+  }
+  return 0;
+}
+
+function rememberDecisionRemaining(payload) {
+  const ms = extractDecisionRemainingMs(payload);
+  if (ms > 0) {
+    state.decisionRemainingMs = ms;
+    state.decisionRemainingAt = monoMs();
+  }
+  return ms;
+}
+
 function onServerPlay(payload) {
   // 不能因为本地 seated=false 就把消息全丢掉：预坐留座、带入确认期间 seated 可能还是 false，
   // 但服务端已经在给我们发「轮到你」。是否需要动作由下面的 mine 判断决定。
@@ -3482,8 +3508,10 @@ function onServerPlay(payload) {
   // is_action 那条万一丢了/晚了，靠这条也能把动作排上。
   if (msg === '决策_倒计时_消息') {
     state.lastDecisionAt = Date.now(); state.stateReceivedMono = monoMs();
+    rememberDecisionRemaining(payload);
     state.pendingActionAt = Date.now();
-    terminalLog('info', '收到我的决策倒计时（' + String(payload.countdown || '') + 's）：' + String(payload.state || ''));
+    terminalLog('info', '收到我的决策倒计时（' + String(payload.countdown || '') + 's）：' + String(payload.state || '')
+      + '，实际剩余窗口 ' + String(state.decisionRemainingMs || 0) + 'ms');
     // 不覆盖 turnKey（is_action 那条已经设好），只负责把这一手的动作排上。
     if (state.actedTurnKey !== state.turnKey) scheduleAction(String(payload.role || state.role || ''));
     return;
@@ -3655,6 +3683,7 @@ function onServerPlay(payload) {
   }
   const now = Date.now();
   state.lastDecisionAt = now; state.stateReceivedMono = monoMs();
+  rememberDecisionRemaining(payload);
   if (now - state.lastTurnAt >= 2000) {
     state.lastTurnAt = now;
     emit('TurnStarted', {
@@ -3673,6 +3702,7 @@ function onServerPlay(payload) {
     || String(payload.state || '').includes('分牌');
   if (isAction && needsSplit) {
     state.lastDecisionAt = Date.now(); state.stateReceivedMono = monoMs();
+    rememberDecisionRemaining(payload);
     state.pendingActionAt = Date.now();
     nextTurnSeq();
     state.turnKey = [String(state.roomRound), String(state.turnSeq), String(state.captureId), String(payload.state || ''), String(payload.counter ?? payload.count_times ?? ''), String(payload.player_number || ''), String(state.genScore), String(state.beicount), 'split'].join('|');
@@ -3723,6 +3753,7 @@ function onServerPlay(payload) {
     // 「决策_看牌_状态」= 搓牌窗口。真实客户端点「看牌」发的是
     // reqGameCommand({"header":"玩家_搓牌_事件"})，不是 reqPass —— 照抄这一条。
     state.lastDecisionAt = Date.now(); state.stateReceivedMono = monoMs();
+    rememberDecisionRemaining(payload);
     state.pendingActionAt = Date.now();
     nextTurnSeq();
     state.turnKey = [String(state.roomRound), String(state.turnSeq), String(state.captureId), String(payload.state || ''), String(payload.count_times ?? ''), String(payload.player_number || ''), String(payload.role || ''), String(state.genScore), String(state.beicount)].join('|');
@@ -3795,12 +3826,14 @@ function onServerPlay(payload) {
   if (isAction && (String(payload.state || '').includes('搓牌_决策')
     || String(payload.state || '').includes('搓牌_等待'))) {
     state.lastDecisionAt = Date.now(); state.stateReceivedMono = monoMs();
+    rememberDecisionRemaining(payload);
     return;
   }
   if (isAction) {
     // 轮到我 = 决策窗口从现在开始算；之前只在「决策_信息_消息」里记时间，
     // 第二圈（摸第三张牌后）服务端不一定再发那条消息，会把窗口判成已超时而不再出牌。
     state.lastDecisionAt = Date.now(); state.stateReceivedMono = monoMs();
+    rememberDecisionRemaining(payload);
     state.stateText = String(payload.state || state.stateText || '');
     // 兜底用：轮到我之后 3 秒还没出牌就强制过牌（见下面的定时器）。
     state.pendingActionAt = Date.now();
@@ -4489,7 +4522,29 @@ function scheduleRemoteDecision(role, retry) {
   const receivedMono = Number(state.stateReceivedMono) || monoMs();
   const startedMono = monoMs();
   const tuning = strategyOptions().tuning;
-  const windowMs = Math.max(1000, Number(tuning.decideTimeoutMs) || 6000);
+  const configWindowMs = Math.max(1000, Number(tuning.decideTimeoutMs) || 6000);
+  // 优先用游戏消息实际下发的 remaining_ms / countdown 秒数；只有拿不到真实剩余时间才退回策略固定窗口。
+  const hasActualRemaining = Number(state.decisionRemainingMs) > 0 && Number(state.decisionRemainingAt) > 0
+    && (monoMs() - Number(state.decisionRemainingAt) < 2500);
+  if (!hasActualRemaining) {
+    // 「轮到我」的状态消息可能先于「决策_倒计时_消息」到达；远程请求不要马上用固定窗口发出，
+    // 最多等约 480ms 让真实 remaining_ms/countdown 到达后再算窗口，避免实际 15s/30s 被当成 6s。
+    const waitKey = String(turnKey);
+    if (state.remoteRemainingWaitKey !== waitKey) {
+      state.remoteRemainingWaitKey = waitKey;
+      state.remoteRemainingWaitTries = 0;
+    }
+    if ((Number(state.remoteRemainingWaitTries) || 0) < 8) {
+      state.remoteRemainingWaitTries = (Number(state.remoteRemainingWaitTries) || 0) + 1;
+      later(60, () => {
+        if (state.stopping || state.paused) return;
+        if (String(state.turnKey || '') !== String(turnKey)) return;
+        scheduleRemoteDecision(role, retry);
+      });
+      return;
+    }
+  }
+  const windowMs = hasActualRemaining ? Number(state.decisionRemainingMs) : configWindowMs;
   const reserveStart = Math.max(800, 2 * remoteP99RttMs()) + 100;
   const availableStart = windowMs - (startedMono - receivedMono) - reserveStart;
   const requestId = remoteDecision.newRequestId(cfg.botId, roomId, roundId, expectedState);
@@ -4500,9 +4555,12 @@ function scheduleRemoteDecision(role, retry) {
     emergencyFallbackDecision(account, role, state.captureId, turnKey, 'countdown_low', audit, wantsShow);
     return;
   }
-  const baseTimeout = Math.max(50, Number(cfg.decisionTimeoutMs) || 500);
+  const baseTimeout = Math.max(50, Number(cfg.decisionTimeoutMs) || 1500);
   const timeoutMs = Math.max(50, Math.min(baseTimeout, availableStart));
   audit.timeout_ms = Math.round(timeoutMs);
+  audit.window_ms = Math.round(windowMs);
+  audit.window_source = hasActualRemaining ? 'game_remaining_ms' : 'config_fallback';
+  audit.remaining_ms_actual = hasActualRemaining ? Math.round(Number(state.decisionRemainingMs)) : null;
   const pending = {
     turnKey, requestId, role: String(role || ''), cancelled: false, timer: null,
     capture: state.captureId, roomId, roundId, playerId, expectedState, receivedMono, startedMono,
@@ -4639,14 +4697,21 @@ function scheduleRemoteDecision(role, retry) {
     const target = Math.max(0, Number(decision.target_delay_ms) || 0);
     const elapsed = receivedAt - receivedMono;
     const reserveMs = Math.max(800, 2 * remoteP99RttMs()) + 100;
-    const available = windowMs - elapsed - reserveMs;
-    const wait = Math.min(Math.max(0, target - elapsed), Math.max(0, available));
-    if (available <= 0) {
-      pending.cancelled = true;
-      remotePending = null;
-      terminalLog('warn', '远程决策倒计时不足，改本地保命兜底 request=' + requestId);
-      emergencyFallbackDecision(account, role, pending.capture, turnKey, 'countdown_low', pending.audit, wantsShow);
-      return;
+    // 已拿到正确的 200 service final：target_delay 放得下就按服务节奏等；
+    // 放不下（剩余窗口扣掉安全余量后不够等满 target）就直接立即提交该 service final，
+    // 不能先等到窗口耗尽再丢 final 走本地兜底。
+    const remaining = windowMs - elapsed;
+    const maxSafeWait = Math.max(0, remaining - reserveMs);
+    const desiredWait = Math.max(0, target - elapsed);
+    const shortenDelay = desiredWait > maxSafeWait;
+    const wait = shortenDelay ? 0 : desiredWait;
+    pending.audit.target_delay_ms = Math.round(target);
+    pending.audit.schedule_wait_ms = Math.round(wait);
+    pending.audit.target_delay_shortened = shortenDelay;
+    if (shortenDelay) {
+      terminalLog('info', '远程决策返回有效 final，target_delay=' + Math.round(target)
+        + 'ms 放不下（剩余 ' + Math.round(Math.max(0, remaining)) + 'ms，保留 ' + Math.round(reserveMs)
+        + 'ms），立即提交服务 final request=' + requestId);
     }
     terminalLog('debug', '远程决策返回 request=' + requestId + ' action=' + decision.action
       + (decision.action === 'raise' ? ' amount=' + decision.amount : '')
@@ -4666,14 +4731,8 @@ function scheduleRemoteDecision(role, retry) {
         return;
       }
       const elapsedNow = monoMs() - receivedMono;
-      const reserveNow = Math.max(800, 2 * remoteP99RttMs()) + 100;
-      if (windowMs - elapsedNow - reserveNow <= 0) {
-        pending.cancelled = true;
-        remotePending = null;
-        terminalLog('warn', '远程决策发送前倒计时不足，改本地保命兜底 request=' + requestId);
-        emergencyFallbackDecision(account, role, pending.capture, turnKey, 'countdown_low', pending.audit, wantsShow);
-        return;
-      }
+      // 这里不再因倒计时窗口余量不足丢弃已经拿到的有效 service final：
+      // 状态仍一致（stillCurrent 通过）就直接提交；等待时长在收到响应时已按安全余量决定（放不下则立即发）。
       const dedupeKey = String(decision.turn_id) + '|' + String(decision.snapshot_version);
       if (state.remoteLastActedKey === dedupeKey) {
         pending.cancelled = true;

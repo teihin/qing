@@ -208,7 +208,7 @@ export default class panelUserInfo extends UIPanelViewBase {
             label.string = strValue;
     }
 
-    /** 按钮文案跟随后台「看数据」价格；已查看后切成「已解锁」并禁用点击，避免重复扣费。 */
+    /** 按钮文案跟随后台「看数据」价格；新美术已烘焙「查看胜率」标题与钻石，价格/已解锁由下方文字显示。 */
     private RefreshViewButton()
     {
         let btn = Tool.GetChild(this.node,"面板/查看");
@@ -218,33 +218,40 @@ export default class panelUserInfo extends UIPanelViewBase {
         let titleNode = btn.getChildByName("查看标题");
         let priceNode = btn.getChildByName("查看价格");
         let gemNode = btn.getChildByName("查看钻石");
+        // 新美术整图已包含标题与钻石，旧标题 Label / 旧钻石图标保持隐藏，避免叠字。
+        if(titleNode != null) titleNode.active = false;
+        if(gemNode != null) gemNode.active = false;
         if(this.statsUnlocked)
         {
-            if(priceNode != null) priceNode.active = false;
-            if(gemNode != null) gemNode.active = false;
-            if(titleNode != null)
+            if(priceNode != null)
             {
-                titleNode.active = true;
-                titleNode.getComponent(cc.Label).string = "已解锁";
-                titleNode.color = new cc.Color(190,190,200);
+                priceNode.active = true;
+                let label = priceNode.getComponent(cc.Label);
+                if(label != null)
+                {
+                    label.string = "已解锁";
+                    label.fontSize = 16;
+                }
+                priceNode.color = new cc.Color(190,190,200);
             }
             if(button != null)
                 button.interactable = false;
             return;
         }
-        if(priceNode != null) priceNode.active = true;
-        if(gemNode != null) gemNode.active = true;
-        if(titleNode != null)
+        let nCost = ConfigManager.getInstance().GetConsumeStone(ConfigManager.CONSUME_LOOK_DATA);
+        if(priceNode != null)
         {
-            titleNode.active = true;
-            titleNode.getComponent(cc.Label).string = "查看胜率";
-            titleNode.color = new cc.Color(245,245,247);
+            priceNode.active = true;
+            let label = priceNode.getComponent(cc.Label);
+            if(label != null)
+            {
+                label.string = nCost > 0 ? ("/ " + nCost + "钻石") : "/ 免费查看";
+                label.fontSize = 14;
+            }
+            priceNode.color = new cc.Color(232,232,236);
         }
         if(button != null)
             button.interactable = true;
-        let nCost = ConfigManager.getInstance().GetConsumeStone(ConfigManager.CONSUME_LOOK_DATA);
-        if(priceNode != null)
-            priceNode.getComponent(cc.Label).string = nCost > 0 ? ("/ " + nCost + "钻石") : "/ 免费查看";
     }
 
     private OnClickViewStats()

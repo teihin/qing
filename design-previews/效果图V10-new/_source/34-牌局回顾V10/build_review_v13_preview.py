@@ -175,28 +175,25 @@ def circle_ring(cv, cx, cy, color, size=64):
 
 
 def draw_round_box(cv, x, y, w, h):
+    """review_round_bg_v10 现为 1x 599x120，border 26/27；按 S 倍输出模拟引擎 9 宫格。"""
     src = A("review_round_bg_v10")
-    cap = 54; lcap = 52
-    W2, H2 = int(w * S), int(h * S)
+    cap_y = 27; cap_x = 26
+    W2, H2 = int(round(w * S)), int(round(h * S))
     out = Image.new("RGBA", (W2, H2), (0, 0, 0, 0))
-    top = src.crop((0, 0, src.width, cap))
-    bot = src.crop((0, src.height - cap, src.width, src.height))
-    mid = src.crop((0, cap, src.width, src.height - cap))
-
-    def stretch_h(im, outw):
-        a = im.crop((0, 0, lcap, im.height)); b = im.crop((lcap, 0, im.width - lcap, im.height)); c = im.crop((im.width - lcap, 0, im.width, im.height))
-        r = Image.new("RGBA", (outw, im.height), (0, 0, 0, 0))
-        r.paste(a, (0, 0))
-        if outw > 2 * lcap:
-            r.paste(b.resize((outw - 2 * lcap, im.height), Image.LANCZOS), (lcap, 0))
-        r.paste(c, (outw - lcap, 0))
-        return r
-
-    out.paste(stretch_h(top, W2), (0, 0))
-    if H2 > 2 * cap:
-        out.paste(stretch_h(mid, W2).resize((W2, H2 - 2 * cap), Image.LANCZOS), (0, cap))
-    out.paste(stretch_h(bot, W2), (0, H2 - cap))
-    cv.alpha_composite(out, (int(x * S), int(y * S)))
+    xs_src = [0, cap_x, src.width - cap_x, src.width]
+    ys_src = [0, cap_y, src.height - cap_y, src.height]
+    xs_dst = [0, cap_x * S, W2 - cap_x * S, W2]
+    ys_dst = [0, cap_y * S, H2 - cap_y * S, H2]
+    for iy in range(3):
+        for ix in range(3):
+            cw = xs_src[ix + 1] - xs_src[ix]; ch = ys_src[iy + 1] - ys_src[iy]
+            dw = xs_dst[ix + 1] - xs_dst[ix]; dh = ys_dst[iy + 1] - ys_dst[iy]
+            if cw <= 0 or ch <= 0 or dw <= 0 or dh <= 0:
+                continue
+            part = src.crop((xs_src[ix], ys_src[iy], xs_src[ix + 1], ys_src[iy + 1]))
+            part = part.resize((max(1, int(round(dw))), max(1, int(round(dh)))), Image.LANCZOS)
+            out.alpha_composite(part, (int(round(xs_dst[ix])), int(round(ys_dst[iy]))))
+    cv.alpha_composite(out, (int(round(x * S)), int(round(y * S))))
 
 
 def draw_paipu(cv, H):

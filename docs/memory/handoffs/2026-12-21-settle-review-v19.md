@@ -1,0 +1,21 @@
+# 2026-12-21 结算页牌局回顾 / 文字牌谱 V19
+
+- 分支/目录：`codex/club-ui`，`/Volumes/SSD/qing`，Cocos Creator 2.4.13（macOS 本地）。
+- 参考：`design-previews/效果图V10-new/_source/59-牌局结算回顾-V19/{ref_huigu.jpg,ref_paipu.jpg}`（849×1853）。
+- 目标：`panelRecordInfo.prefab` 的 `牌局回顾` 子树（结算/战绩详情共用回顾+文字牌谱）；未改牌桌内 `panelGameView.prefab` 的 V13 那套。
+- 改动：
+  - `assets/V10/59-牌局结算回顾-V19/` 25 张 3x 切图（背景净化去残影、标题双态、模式徽标双态、信息条保留冒号、轮次盒 9 宫格 border 108/108/84/84、状态胶囊、行底、Tab、分页、箭头、分隔线等）；`assets/resources/other/牌谱V19/{休,丢,大,敲}.png` 统一 174×108。
+  - `panelRecordInfo.prefab`：重建 `牌局回顾`（根 750×1624 全向 Widget；`title` top0；`信息条` top216；`回顾列表` top311/bottom424；`文字牌谱` top268/bottom424；`操作` bottom277；`分页` bottom155；两态在脚本里切坐标/贴图），保留脚本路径 `牌局回顾/{title,回顾列表,文字牌谱,操作,分页,V19资源}`。
+  - `回顾对象2.prefab`：706×200 宽行，头像/环(-270,+27) 98/116，庄印(-315,+62)46，状态胶囊(-268,-30)100×42 并加 `state_txt`，名字(-268,-70)fs26，手牌 75×101、牌组 ±84（有牌型上移 -9.5），分数(+330,+18)fs48，下注(+330,-30)fs22。
+  - `文字牌谱对象2.prefab`：704×58 行，决策徽章切 `other/牌谱V19/`，分隔线/名字/操作/剩余重新对齐。
+  - `panelRecordInfo.ts`：V19 帧缓存与 `ApplyReviewModeVisual`（标题/徽标/Tab/操作/分页/圆点两态），`onButtonClick` 手风琴与打开回顾重置、`setItemInfo` 开牌不显示状态胶囊/配色、`RefreshReviewExtra` 奖池芒池、`Paipu` 三组手风琴与异步行挂入后重排、`setPaiPuItem` 徽章路径（休/丢/大/敲）。
+  - `panelGameView.ts`：`ApplyReviewRowVisual` 写 `state_txt`；`ApplyReviewHandLayout` 宽行分支；新增静态 `LayoutSettlePaipu`。
+  - 脚本：`_source/59-牌局结算回顾-V19/{gen_settle_review_v19.py,build_settle_review_v19.py,build_settle_review_v19_preview.py}`；gen 重跑会刷新 UUID，需同步 `settle_review_v19_ids.json`。9 宫格 border 已在 gen 中补 `json.dump` 并写入现有 meta。
+- 静态校验：三 prefab 对象/引用/新增 sprite uuid 检查通过；`settle_paipu_round_bg_v19` meta border=108/108/84/84；预览 `design-previews/效果图V10-new/34-牌局回顾V10/{05,06,07,08}-*V19*`。
+- 未完成/待验证：TS 类型与运行时未跑 Creator/真机；`Widget.updateAlignment` 在未激活节点的行为、异步牌谱/回顾实例化后的布局、手风琴点击、两态 Tab/分页位置需实机确认。另有更早 V13 交接 `2026-12-21-review-v13.md`。
+- 后续调整：赢家正分颜色由橙金改红色 `cc.color(255,74,84,255)`（`panelRecordInfo.ts` 回顾行、`panelGameView.ts` 牌桌回顾行同改），预览已重生成。
+- 修复点文字牌谱刷屏：`assets/migration/use_v2.1-2.2.1_cc.Toggle_event.js` 开启 `cc.Toggle._triggerEventInScript_isChecked=true`，脚本里互斥设置 `isChecked` 会再次派发 `toggle` 造成两个 Tab 互相递归、重复发 `查询_房间_玩家_战绩_信息`；已在 `panelRecordInfo.ts` 与 `panelGameView.ts` 增加 `syncingReviewTab` 重入保护，并在打开回顾时静默重置两个 Toggle。
+- 二次修正：`settle_paipu_round_bg_v19.png` 重新从参考第 2 轮盒取图，保留左右红色竖边+四角圆弧（旧版中间填充把左右边裁掉了），9 宫格 borderTop/Bottom=120、Left/Right=108，已同步 gen 脚本；文字牌谱三轮固定全部展开，取消手风琴点击（`panelRecordInfo.ts` 默认 `paipuExpanded=[true,true,true]`、`panelGameView.LayoutSettlePaipu` 强制展开、Prefab 组 2/3 初始展开且表头 Button 禁用）；预览 `06-文字牌谱V19-1624.png` 已更新。
+- 未提交（若仓库状态变化以用户指令为准）。
+- 三次修正（圆角过大）：截图为 3x 2112×480 贴图 + meta border 120/108，但 Cocos 2.4 `sliced.js` 直接把 `insetLeft/Top` 当节点逻辑像素（不按贴图 3x 缩放），运行时圆角被放大 3 倍；已把 `settle_paipu_round_bg_v19.png` 重做为 **1x 704×160**（从 `ref_paipu.jpg` 第 2 轮盒裁 800×79→704×70，线性插值擦掉文字/箭头，top40+渐变中段80+bottom40），meta 改为 width/height=704/160、borderLeft/Right=36、borderTop/Bottom=40，UUID 保持不变。已同步 `gen_settle_review_v19.py` 7.1 节与 `build_settle_review_v19_preview.py` 的 `paste_9slice`（按 1x 贴图+S 倍输出模拟引擎 9 宫格），重生成 `06-文字牌谱V19-1624.png`。其余 V19 贴图均为 SIMPLE 拉伸（节点尺寸恰为贴图 1/3），不受影响。
+- 四次修正（游戏内文字牌谱同问题）：`panelGameView.prefab` 文字牌谱 `1/2/3` 使用的 `assets/V10/20-牌局回顾与文字牌谱/review_round_bg_v10.png` 也是 2x 贴图 1198×240 + border 52/54 被引擎当逻辑像素 → 圆角放大 2 倍；已重采样为 1x 599×120，meta width/height=599/120、borderLeft/Right=26、borderTop/Bottom=27（UUID 不变），并同步 `design-previews/效果图V10-new/_source/34-牌局回顾V10/build_review_v13_preview.py` 的 `draw_round_box` 为 1x 9 宫格模拟，重生成 `01/02-*V13*` 预览。
