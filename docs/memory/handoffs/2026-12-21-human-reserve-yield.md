@@ -131,3 +131,10 @@
 - 根因：`roomReserveOccupancy()` 统计 `state.players` 时包含了自己（PlayerList 对尚未入座/留座中的机器人也会有自己的一行，id 为真实 guuid）；`tryTakeSeat` 用 `max(seatedRobotsInRoom(), occ.robots)` 判断，5 个其他机器人+自己=6≥目标6 → 误判已满，把自己赶走。
 - 修复：`roomReserveOccupancy(includeSelf=true)` 支持排除自己；`tryTakeSeat` 入座前检查改用 `roomReserveOccupancy(false)`，`afterSettle` 让座检查仍用默认（含自己）统计机器人实际在座数。`seatedRobotsInRoom()` 本身已排除自己。
 - 部署：`client.js` md5 `89080e57fbfbef08d9e3ec35d1780b42`（备份 `client.js.bak-selfcount-20261221`）；逐节点滚动重启 srv-02 17:31:04 → srv-01 17:31:28 → srv-04 17:31:52，3 agents / 34 clients。
+
+## 房间维护在桌明细：补齐所有在座真人（2026-12-21 17:58）
+
+- 需求：房间维护展开的「在桌玩家与输赢」列表原来只显示机器人，需要把所有在座位上的人都显示（真人+机器人）。
+- 后端 `server/internal/api/club_rooms.go` `mergeClubRoomParticipants`：以游戏服实时 `player_list` 为权威，除了从 usr_total_score/usr_round_score 和自动化机器人档案构建参与者，还对 `player_list` 中每个 numeric guuid（或非数字昵称）检查是否已存在；不存在则补建 `clubRoomParticipant{PlayerID/PlayerName, IsRobot: robotGuuids[id]}`。这样没有 score 记录/不在机器人档案里的在座真人也会出现在 players[]；`robotCount` 仍只数机器人，`players` 总数含真人。
+- 前端 `RoomMaintenancePage` 原本就遍历 room.players 渲染全部（机器人显示终端/账号与调度按钮，非机器人显示「真人玩家」、无勾选框），无需改前端。
+- 验证：`go test ./internal/api` 通过；构建 `xuanmanager` md5 `b3c7237fc51d5d141d934e28c2bb62b8`（备份 `xuanmanager.bak-roomplayers-20261221`）；重启 health 200。

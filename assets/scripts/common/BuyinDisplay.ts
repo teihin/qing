@@ -108,13 +108,13 @@ export default class BuyinDisplay extends cc.Component {
             costRow.active = show;
         const label = this.stone != null ? this.stone : (row == null ? null : row.getComponent(cc.Label));
         if (label != null)
-            label.string = "钻石余额：" + this.format(show && Number.isFinite(value) ? value : 0);
+            label.string = this.format(show && Number.isFinite(value) ? value : 0);
         const costNode = costRow == null ? null : costRow.getChildByName("扣钻石数");
         const costLabel = this.stoneCost != null
             ? this.stoneCost
             : (costNode != null ? costNode.getComponent(cc.Label) : (costRow == null ? null : costRow.getComponent(cc.Label)));
         if (costLabel != null)
-            costLabel.string = "落座钻石：" + this.format(show ? this.currentStoneCost() : 0);
+            costLabel.string = this.format(show ? this.currentStoneCost() : 0);
     }
 
     private currentStoneCost():number {
@@ -145,7 +145,7 @@ export default class BuyinDisplay extends cc.Component {
         this.fill.progress = this.slider.progress;
         this.amount.string = this.formatScaled(this.currentAmount);
         if (this.stoneCost != null)
-            this.stoneCost.string = "落座钻石：" + this.format(this.currentStoneCost());
+            this.stoneCost.string = this.format(this.currentStoneCost());
     }
 
     private formatScaled(value: number): string {

@@ -738,16 +738,35 @@ func mergeClubRoomParticipants(rooms []clubRoomItem, records []clubRoomRobotReco
 		seatedIDs := map[string]bool{}
 		seatedNames := map[string]bool{}
 		hasSeatedID := false
+		// 以游戏服实时 PlayerList 为权威：在座的人即使没有 usr_total_score / usr_round_score 记录
+		// （例如刚坐下的真人、没有自动化机器人档案的玩家），也要补进参与者列表。
+		roomAcc := getRoom(rooms[index].RoomID)
 		for _, raw := range rooms[index].PlayerList {
 			value := strings.TrimSpace(raw)
-			if value == "" {
+			if value == "" || value == "init" {
 				continue
 			}
 			if numericString(value) {
 				seatedIDs[value] = true
 				hasSeatedID = true
+				if _, exists := roomAcc.byID[value]; !exists {
+					roomAcc.byID[value] = &clubRoomParticipant{PlayerID: value, IsRobot: robotGuuids[value]}
+					roomAcc.order = append(roomAcc.order, value)
+				}
 			} else {
 				seatedNames[value] = true
+				found := false
+				for _, key := range roomAcc.order {
+					if roomAcc.byID[key] != nil && roomAcc.byID[key].PlayerName == value {
+						found = true
+						break
+					}
+				}
+				if !found {
+					key := "name:" + value
+					roomAcc.byID[key] = &clubRoomParticipant{PlayerName: value, IsRobot: false}
+					roomAcc.order = append(roomAcc.order, key)
+				}
 			}
 		}
 		isSeated := func(player clubRoomParticipant) bool {

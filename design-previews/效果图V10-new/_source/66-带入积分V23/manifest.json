@@ -1,0 +1,62 @@
+{
+  "buyin_v23_panel": {
+    "w": 1111,
+    "h": 1416,
+    "sprite": "26124421-aa5d-4419-b224-43d25a049b40",
+    "texture": "22b35c97-155b-4f3e-9941-fbaeb2be9ee5"
+  },
+  "buyin_v23_amount_box": {
+    "w": 886,
+    "h": 206,
+    "sprite": "0ed07f75-fb89-46db-9b57-c23a46a872e6",
+    "texture": "ede2379b-5e60-4f6f-af71-a223559563c8"
+  },
+  "buyin_v23_stone_pill": {
+    "w": 586,
+    "h": 124,
+    "sprite": "0a194e6d-7417-4f81-8501-56f40c57a5b8",
+    "texture": "5739d253-4559-4112-8123-5f19514120de"
+  },
+  "buyin_v23_summary_card": {
+    "w": 944,
+    "h": 212,
+    "sprite": "253049f0-530d-42b5-b55d-1fcc84742679",
+    "texture": "68c66aa0-533c-4d6f-b618-a84c62e0c6d3"
+  },
+  "buyin_v23_btn_cancel": {
+    "w": 482,
+    "h": 158,
+    "sprite": "39bf2109-6285-4bcc-a867-9fb3962e3a47",
+    "texture": "a39d98cd-30c0-4312-ba61-eca2514d1ac9"
+  },
+  "buyin_v23_btn_confirm": {
+    "w": 484,
+    "h": 158,
+    "sprite": "1e824624-f23f-4061-ae4e-281340c23a81",
+    "texture": "180198aa-a0d3-453b-8da6-497fc58c8f39"
+  },
+  "buyin_v23_handle": {
+    "w": 80,
+    "h": 80,
+    "sprite": "f415d86d-13db-458c-bcdd-497af8c254e0",
+    "texture": "95d92a8e-9a46-402d-8b4a-3c123293db1d"
+  },
+  "buyin_v23_slider_track": {
+    "w": 878,
+    "h": 74,
+    "sprite": "cfe21efd-e292-480a-91c7-2b777b7e1817",
+    "texture": "bfe30ca4-7434-4146-a549-d298e00996c4"
+  },
+  "buyin_v23_slider_fill": {
+    "w": 852,
+    "h": 42,
+    "sprite": "4fbc5396-1d44-4da6-b43a-f2af0f0ba406",
+    "texture": "2fd617d5-72e5-4fe9-b885-deb87c202230"
+  },
+  "buyin_v23_diamond_prefix": {
+    "w": 346,
+    "h": 74,
+    "sprite": "9fe04d36-b28a-48d3-94f7-863b00a853aa",
+    "texture": "8bf5e108-2628-4981-a698-4566c9ee1d6c"
+  }
+}
