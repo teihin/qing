@@ -1,0 +1,208 @@
+{
+  "ids": {
+    "bg_record_v14": {
+      "uuid": "1f091719-8bcb-5205-8718-481f1bc80adf",
+      "sf": "47fecafc-7789-55d5-8017-c88a962d489c",
+      "w": 750,
+      "h": 1624,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "topbar_record_v14": {
+      "uuid": "0491fab6-a0cf-5058-9d4c-dd01e9685c6d",
+      "sf": "afcd2c7d-2339-5adc-b25c-ee295fc5e440",
+      "w": 750,
+      "h": 114,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "panel_record_v14": {
+      "uuid": "f785fe64-e9b3-539d-a3a4-c7bb5f0c6c31",
+      "sf": "e838c4ca-0664-5630-b016-24baf9a0c589",
+      "w": 1420,
+      "h": 2894,
+      "border": [
+        100,
+        180,
+        100,
+        100
+      ]
+    },
+    "sweep_record_v14": {
+      "uuid": "0947def5-ab1d-5707-80f7-8c2516cd585b",
+      "sf": "4930220f-5e3a-5743-aec5-488b5c3787d0",
+      "w": 660,
+      "h": 400,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "hero_record_v14": {
+      "uuid": "646645d3-ad21-5b34-8624-235018db6c75",
+      "sf": "7851196c-a5e0-57c8-ae89-14956639b2dd",
+      "w": 1404,
+      "h": 472,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "stats_record_v14": {
+      "uuid": "0888fdd6-e0e2-5d65-a142-e731678ad512",
+      "sf": "669d56f1-b093-5eed-ad89-4546a92c8021",
+      "w": 1292,
+      "h": 204,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "tab_off_record_v14": {
+      "uuid": "532071ad-a3ba-5b5b-a06c-04c63b26a787",
+      "sf": "b0632144-ceab-54ac-81b3-fabe44fc6244",
+      "w": 432,
+      "h": 152,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "tab_on_record_v14": {
+      "uuid": "228b3e78-6e40-5c46-80df-b374a52e6eeb",
+      "sf": "14abe1dc-4493-5493-b634-a9700545f4e3",
+      "w": 432,
+      "h": 152,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "table_head_record_v14": {
+      "uuid": "496cfdfa-dc10-5124-aefd-155012981902",
+      "sf": "bf3d5f60-231d-5749-8453-26d036537b90",
+      "w": 1416,
+      "h": 148,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "row_bg_record_v14": {
+      "uuid": "9a907147-211a-5a50-9eb9-d6daa88dc4a4",
+      "sf": "ecf5051a-aa7b-5a52-8211-8048afff570e",
+      "w": 1416,
+      "h": 168,
+      "border": [
+        96,
+        96,
+        96,
+        96
+      ]
+    },
+    "col_line_record_v14": {
+      "uuid": "23079f78-03af-5bdf-abed-cb4c1e03986a",
+      "sf": "cde6a911-6ea9-5fa9-9587-b6dcaad8bac5",
+      "w": 6,
+      "h": 88,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "play_icon_record_v14": {
+      "uuid": "213a4adf-9b90-56ac-a9c2-aee660b468dc",
+      "sf": "396697c9-e0cc-5602-9d29-b8c194323e92",
+      "w": 96,
+      "h": 96,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "page_pill_record_v14": {
+      "uuid": "78fa7e47-eb28-567b-9ff8-c2578ae22aad",
+      "sf": "aa4f1db2-4d0f-5b5f-879b-748682cfa72a",
+      "w": 368,
+      "h": 136,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "page_first_record_v14": {
+      "uuid": "11995a30-a056-5cd1-b98c-270680f13373",
+      "sf": "af7fc594-f3f0-5437-8e32-1c1280496e28",
+      "w": 184,
+      "h": 136,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "page_prev_record_v14": {
+      "uuid": "ae4bda5d-7aa2-59e4-9df2-1a6d05974b73",
+      "sf": "baf72ef8-1ac9-55db-ac9c-a342f4f1ad1c",
+      "w": 184,
+      "h": 136,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "page_next_record_v14": {
+      "uuid": "8e9d291f-c555-57dd-9c35-4e3373206823",
+      "sf": "7a86f3b9-37c3-5678-836f-593077ba4949",
+      "w": 184,
+      "h": 136,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "page_last_record_v14": {
+      "uuid": "247d6611-0816-5bd2-9b1c-44fab6b96030",
+      "sf": "0a2b83a4-8c3d-55c0-9b61-a3ae39aca249",
+      "w": 184,
+      "h": 136,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

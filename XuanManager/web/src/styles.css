@@ -298,6 +298,10 @@ td strong { color: #294149; }
 .balance-change-preview i { color: #62aaa4; font-style: normal; }
 .balance-change-preview.is-subtract { border-color: #f0d4d8; background: #fff6f7; }
 .balance-change-preview.is-subtract strong { color: #b94a57; }
+.club-gold-sync { align-items: flex-start; padding: 12px 14px; border: 1px solid #d3e7e3; border-radius: 10px; background: #f4faf9; }
+.club-gold-sync > span { display: grid; gap: 3px; }
+.club-gold-sync strong { color: #294b52; font-size: 13px; }
+.club-gold-sync small { color: #758b90; font-size: 11px; line-height: 1.6; }
 .confirm-check { display: flex; align-items: flex-start; gap: 9px; color: #4d666d; font-size: 13px; line-height: 1.5; }
 .confirm-check input { width: 17px; height: 17px; flex: 0 0 17px; margin-top: 1px; accent-color: #128e84; }
 .password-reset-player { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 14px; margin-bottom: 14px; padding: 14px; border: 1px solid #deeaeb; border-radius: 12px; background: #f8fbfb; }
@@ -1201,6 +1205,8 @@ td strong { color: #294149; }
 .toast button { border: 0; color: #809498; background: transparent; font-size: 16px; }
 .toast--error { border-color: #f1cbd0; color: #934653; background: #fffafa; }
 .toast--error > span { background: #d55a68; }
+.toast--warning { border-color: #ead9ba; color: #795920; background: #fffcf4; }
+.toast--warning > span { background: #c7943f; }
 
 .configuration-status { display: inline-flex; min-height: 40px; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid #d8e4e5; border-radius: 999px; color: #677f85; background: #fff; font-size: 13px; font-weight: 750; }
 .configuration-status i { width: 7px; height: 7px; border-radius: 50%; background: #96a6aa; }
@@ -2589,52 +2595,90 @@ td strong { color: #294149; }
 .room-record-club { margin-top: 6px !important; color: #93b8ba !important; font-size: 12px !important; }
 .room-record-club strong { color: #d7f2ef; }
 
-/* 房间维护：按俱乐部聚合（只读） */
-.club-room-filter { display: grid; grid-template-columns: minmax(220px, .68fr) minmax(420px, 1.32fr); align-items: center; gap: 26px; padding: 20px 22px; border-color: #d8e8e7; background: linear-gradient(135deg, #fff, #f6fbfa); }
+/* 房间维护：按俱乐部 / V2 联盟查询（只读） */
+.room-maintenance-metrics article > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.club-room-filter { display: grid; grid-template-columns: minmax(220px, .62fr) minmax(520px, 1.38fr); align-items: center; gap: 26px; padding: 20px 22px; border-color: #d8e8e7; background: linear-gradient(135deg, #fff, #f6fbfa); }
 .club-room-filter__copy > span { color: #19988e; font-size: 9px; font-weight: 900; letter-spacing: .15em; }
 .club-room-filter__copy strong { display: block; margin-top: 5px; color: #294b52; font-family: Georgia, "Songti SC", serif; font-size: 19px; }
 .club-room-filter__copy p { margin-top: 6px; color: #7a8f94; font-size: 12px; line-height: 1.6; }
-.club-room-filter form { display: flex; align-items: end; gap: 10px; }
-.club-room-filter form > label { flex: 1; min-width: 0; }
+.club-room-picker { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
 .club-room-filter label > span { display: block; margin-bottom: 6px; color: #6f858a; font-size: 11px; font-weight: 750; }
-.club-room-filter input { width: 100%; height: 42px; padding: 0 11px; border: 1px solid #d3e2e3; border-radius: 8px; color: #34535a; background: #fff; font-size: 13px; }
-.club-room-filter input:focus { border-color: #67b9b2; box-shadow: 0 0 0 3px rgba(50,157,147,.1); outline: 0; }
+.club-room-filter__choice { flex: 1 1 360px; min-width: 0; }
+.club-room-filter select { width: 100%; height: 42px; padding: 0 11px; border: 1px solid #d3e2e3; border-radius: 8px; color: #34535a; background: #fff; font-size: 13px; text-overflow: ellipsis; cursor: pointer; }
+.club-room-filter select:focus { border-color: #67b9b2; box-shadow: 0 0 0 3px rgba(50,157,147,.1); outline: 0; }
+.club-room-filter select:disabled { color: #7d9196; cursor: wait; background: #f5f9f9; }
+.club-room-filter label.club-room-filter__check { height: 42px; display: flex; align-items: center; gap: 7px; padding: 0 4px; color: #526e74; font-size: 12px; font-weight: 750; white-space: nowrap; cursor: pointer; }
+.club-room-filter__check input { width: 16px; height: 16px; flex: 0 0 16px; margin: 0; accent-color: #168d84; }
+.club-room-filter label.club-room-filter__check > span { margin: 0; color: inherit; font-size: inherit; font-weight: inherit; }
+.club-room-picker__error { flex: 1 1 100%; margin: 0; }
+.club-room-picker__summary { flex-basis: 100%; margin: -2px 0 0; color: #82969a; font-size: 11px; line-height: 1.5; }
 .club-room-filter__actions { display: flex; gap: 7px; }
 .club-room-filter__actions button { height: 42px; padding: 0 14px; border: 1px solid #d4e1e2; border-radius: 8px; color: #657d82; background: #fff; font-size: 12px; font-weight: 800; white-space: nowrap; }
-.club-room-filter__actions button:last-child { border-color: #168d84; color: #fff; background: linear-gradient(135deg, #159b91, #087c74); }
+.club-room-filter__actions button:disabled { cursor: not-allowed; opacity: .55; }
 
 .club-room-panel { overflow: hidden; }
 .club-room-panel__header h2 { margin-top: 3px; color: #1b3942; font-size: 18px; }
 .club-room-panel__header > span { width: auto; padding: 0 11px; color: #58757b; background: #edf7f5; font-size: 12px; }
-.club-room-group-list { display: grid; background: #f6f9f9; }
-.club-room-group-list.is-loading { pointer-events: none; opacity: .58; }
-.club-room-group + .club-room-group { border-top: 1px solid #e4ecec; }
-.club-room-group__header { width: 100%; display: flex; align-items: center; gap: 12px; padding: 13px 16px; border: 0; background: #fff; text-align: left; cursor: pointer; }
-.club-room-group__header:hover { background: #f5fbfa; }
-.club-room-group__header:focus-visible { outline: 2px solid #57b4ac; outline-offset: -2px; }
-.club-room-group__toggle { width: 26px; height: 26px; flex: 0 0 26px; display: grid; place-items: center; border: 1px solid #cfe1df; border-radius: 7px; color: #1c7c73; background: #f1faf8; font-size: 16px; font-weight: 800; }
-.club-room-group__title { min-width: 0; display: grid; flex: 1; gap: 3px; }
-.club-room-group__title strong { color: #1c3f47; font-size: 15px; }
-.club-room-group__title small { overflow: hidden; color: #7d9297; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.club-room-group__stats { display: flex; flex-wrap: wrap; gap: 14px; color: #6f878c; font-size: 11px; }
-.club-room-group__stats b { color: #1d6f7e; font-family: Georgia, "Songti SC", serif; font-size: 15px; }
-.club-room-group__rooms { padding: 0 12px 12px 50px; background: #f6f9f9; }
-.club-room-table { min-width: 1020px; }
+.club-room-table-wrap { padding: 12px; background: #f6f9f9; }
+.club-room-table-wrap.is-loading { pointer-events: none; opacity: .58; }
+.club-room-table { min-width: 1160px; }
 .club-room-table td { vertical-align: top; }
 .club-room-status { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; color: #637b81; background: #eef3f3; font-size: 11px; font-weight: 800; white-space: nowrap; }
 .club-room-status.is-playing { color: #087b72; background: #e7f7f4; }
 .club-room-status.is-waiting { color: #5578aa; background: #edf3fb; }
-.club-room-status.is-dissolving { color: #b34755; background: #fff0f2; }
 .club-room-remark { display: block; max-width: 180px; overflow: hidden; color: #6f858b; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.club-room-players { display: block; max-width: 240px; color: #38575e; font-size: 12px; line-height: 1.55; word-break: break-word; }
+.club-room-row.is-expanded td { background: #f7fcfb; }
+.club-room-robot-toggle { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 10px; border: 1px solid #a9d9d3; border-radius: 999px; color: #14786f; background: #edf9f7; font-size: 12px; font-weight: 800; white-space: nowrap; cursor: pointer; transition: background .16s, border-color .16s, color .16s; }
+.club-room-robot-toggle b { font-family: Georgia, "Songti SC", serif; font-size: 14px; }
+.club-room-robot-toggle i { font-style: normal; font-size: 10px; }
+.club-room-robot-toggle:hover { border-color: #5eb8ad; background: #dff4f0; }
+.club-room-robot-toggle:focus-visible { outline: 2px solid #57b4ac; outline-offset: 2px; }
+.club-room-robot-toggle.is-open { border-color: #168d84; color: #fff; background: #168d84; }
+.club-room-robot-none { color: #93a4a8; font-size: 12px; }
+.club-room-robot-detail-row > td { padding: 0 !important; border-top: 0 !important; background: #f3f9f8; }
+.club-room-robot-detail { padding: 14px 16px 16px; border-left: 3px solid #1c9b90; background: #f5faf9; }
+.club-room-robot-detail__head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; }
+.club-room-robot-detail__head strong { display: block; color: #1d4c54; font-size: 14px; }
+.club-room-robot-detail__head small { display: block; margin-top: 3px; color: #7a9196; font-size: 11px; line-height: 1.5; }
+.club-room-robot-detail__head > span { color: #5d7980; font-size: 12px; white-space: nowrap; }
+.club-room-robot-detail__head > span b { margin-left: 4px; }
+.club-room-robot-table { min-width: 920px; overflow: hidden; border: 1px solid #dcebe9; border-radius: 10px; border-collapse: separate; border-spacing: 0; background: #fff; }
+.club-room-robot-table th, .club-room-robot-table td { padding: 10px 12px; border-bottom: 1px solid #e8f1f0; text-align: left; vertical-align: middle; }
+.club-room-robot-table th { color: #6f878c; background: #f4faf9; font-size: 11px; font-weight: 750; white-space: nowrap; }
+.club-room-robot-table td { color: #35565d; font-size: 12px; }
+.club-room-robot-table tbody tr:last-child td { border-bottom: 0; }
+.club-room-robot-status { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; color: #647b81; background: #eef3f3; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.club-room-robot-status.is-playing { color: #087b72; background: #e7f7f4; }
+.club-room-robot-status.is-seated { color: #28799a; background: #eaf5fb; }
+.club-room-robot-status.is-waiting { color: #8a6a25; background: #fbf3df; }
+.club-room-robot-status.is-danger { color: #b34755; background: #fff0f2; }
+.club-room-player-kind { display: inline-flex; align-items: center; padding: 4px 9px; border: 1px solid transparent; border-radius: 999px; font-size: 11px; font-weight: 850; white-space: nowrap; }
+.club-room-player-kind.is-robot { border-color: #f0cf93; color: #94570d; background: #fff2d9; }
+.club-room-player-kind.is-human { border-color: #bfe2dc; color: #176f67; background: #eaf7f4; }
+.club-room-robot-actions { justify-content: flex-start; flex-wrap: nowrap; }
+.club-room-select-cell { width: 36px; text-align: center !important; }
+.club-room-select-cell input { width: 16px; height: 16px; margin: 0; accent-color: #168d84; cursor: pointer; }
+.club-room-select-cell input:disabled { cursor: not-allowed; opacity: .45; }
+.club-room-robot-batch { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 0 0 10px; padding: 10px 12px; border: 1px solid #cfe6e2; border-radius: 10px; background: #edf8f6; }
+.club-room-robot-batch > span { color: #456a71; font-size: 12px; }
+.club-room-robot-batch > span b { color: #0f7a70; font-family: Georgia, "Songti SC", serif; font-size: 15px; }
+.club-room-robot-batch__actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.club-room-robot-batch__actions button { height: 32px; padding: 0 12px; border: 1px solid #c8dedd; border-radius: 8px; color: #4f7078; background: #fff; font-size: 12px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.club-room-robot-batch__actions button.is-primary { border-color: #168d84; color: #fff; background: linear-gradient(135deg, #159b91, #087c74); }
+.club-room-robot-batch__actions button.is-danger { border-color: #edc2c8; color: #ad4050; background: #fff3f4; }
+.club-room-robot-batch__actions button:disabled { cursor: not-allowed; opacity: .45; }
+.club-room-robot-actions button { border: 1px solid #cfe2e2; background: #f8fbfb; }
+.club-room-robot-actions button:first-child { color: #0d7b72; border-color: #a9d9d3; background: #eef9f7; }
+.club-room-robot-empty { margin: 0; padding: 14px; border: 1px dashed #c7dfdc; border-radius: 9px; color: #7d9397; background: #fbfdfd; font-size: 12px; }
 
 @media (max-width: 900px) {
   .club-room-filter { grid-template-columns: 1fr; }
-  .club-room-group__header { flex-wrap: wrap; }
-  .club-room-group__stats { width: 100%; padding-left: 38px; }
-  .club-room-group__rooms { padding-left: 12px; }
 }
 @media (max-width: 640px) {
-  .club-room-filter form { flex-direction: column; align-items: stretch; }
+  .club-room-picker { flex-direction: column; align-items: stretch; }
+  .club-room-filter__choice { width: 100%; flex: 1 1 auto; }
+  .club-room-filter label.club-room-filter__check { height: 28px; }
   .club-room-filter__actions { justify-content: flex-end; }
   .room-list-filter__actions { margin-left: 0; }
 }

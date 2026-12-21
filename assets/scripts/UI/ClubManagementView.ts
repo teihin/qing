@@ -378,45 +378,45 @@ export default class ClubManagementView {
             let panelHeight = panel.height;
             if(!panelHeight || panelHeight < 100) {
                 panelHeight = Math.max(820,parentHeight - 120);
-                panel.setContentSize(660,panelHeight);
+                panel.setContentSize(702,panelHeight);
             }
             const half = panelHeight / 2;
             // V10 弹窗文案与间距（标题头 76 高，顶边必须与面板顶边严丝合缝，否则会露出面板圆角形成重影）。
             place("标题底",0,half - 38);
-            place("管理关闭",289,half - 38);
-            place("俱乐部信息",0,half - 126);
-            place("管理返回成员",-190,half - 184);
+            place("管理关闭",300,half - 40);
+            place("俱乐部信息",0,half - 123);
+            place("管理返回成员",-208,half - 183);
             // 盟友模式隐藏统计，把空间让给列表（否则会压到第一行）。
             if(stat) stat.active = false;
             // 盟友管理里「返回成员」恒隐藏（见 syncDialogText），列表直接贴「俱乐部信息」下沿 12px。
-            const listTop = 158;
+            const listTop = 226;
             // 列表下沿固定留 101px 给「刷新列表」，顶部空隙由 listTop 决定。
             const listHeight = Math.max(420,panelHeight - listTop - 101);
             place("列表",0,half - listTop - listHeight / 2);
-            resize(list,590,listHeight);
-            resize(view,590,listHeight);
+            resize(list,678,listHeight);
+            resize(view,678,listHeight);
             if(view) view.setPosition(0,0);
             place("空状态",0,half - listTop - listHeight / 2);
-            place("管理刷新",0,-half + 64);
+            place("管理刷新",0,-half + 62);
         } else {
             if(widget) widget.enabled = false;
-            panel.setContentSize(660,940);
-            panel.setPosition(0,0);
-            place("标题底",0,432);
-            place("管理关闭",289,432);
-            place("俱乐部信息",0,344);
-            place("管理返回成员",-190,286);
+            panel.setContentSize(702,906);
+            panel.setPosition(0,20);
+            place("标题底",0,416);
+            place("管理关闭",300,413);
+            place("俱乐部信息",0,330);
+            place("管理返回成员",-208,270);
             if(stat) stat.active = true;
-            // 列表上边贴「返回成员 / 待审批申请」下沿 12px（y=246），下边贴翻页按钮上沿 12px（y=-298），高 544（940 面板）。
-            place("列表",0,-26);
-            resize(list,590,544);
-            resize(view,590,544);
+            // V15 弹窗：702×906，列表 664×498，翻页与刷新按钮贴底。
+            place("列表",0,-22);
+            resize(list,678,498);
+            resize(view,678,498);
             if(view) view.setPosition(0,0);
-            place("空状态",0,-26);
-            place("管理刷新",0,-406);
-            place("管理上一页",-200,-338);
-            place("管理下一页",200,-338);
-            place("页码",0,-338);
+            place("空状态",0,-24);
+            place("管理刷新",0,-391);
+            place("管理上一页",-218,-320);
+            place("管理下一页",218,-320);
+            place("页码",0,-320);
         }
     }
     private listRoot():cc.Node { return this.at(this.kind === "members" ? "俱乐部成员弹窗" : "俱乐部申请弹窗"); }
@@ -2090,10 +2090,31 @@ export default class ClubManagementView {
     private roleText(item:ClubPlayer):string {
         return this.roleDisplay(item && item.role);
     }
-    /** V10：身份胶囊左界 x=-192、中心 y=497、高 44，按字数定宽；状态胶囊 104×44 跟在右侧。 */
+    /** 玩家姓名/ID 统一左对齐：锚点移到左侧，同一左边界 x=-192，避免长短名字看起来一左一右。 */
+    private layoutPlayerHeader(panel:cc.Node):void {
+        const left = -192;
+        const name = this.at("玩家姓名",panel);
+        if(name) {
+            name.anchorX = 0;
+            name.setContentSize(360,name.height);
+            name.x = left;
+            const label = name.getComponent(cc.Label);
+            if(label) label.horizontalAlign = cc.Label.HorizontalAlign.LEFT;
+        }
+        const id = this.at("玩家ID",panel);
+        if(id) {
+            id.anchorX = 0;
+            id.setContentSize(260,id.height);
+            id.x = left;
+            const label = id.getComponent(cc.Label);
+            if(label) label.horizontalAlign = cc.Label.HorizontalAlign.LEFT;
+        }
+    }
+    /** V10：身份胶囊左界 x=-192、中心 y=522、高 44，按字数定宽；状态胶囊 104×44 跟在右侧，整体上移不再贴住积分条。 */
     private layoutRole(text:string,panel:cc.Node):void {
+        this.layoutPlayerHeader(panel);
         const width = text.length >= 4 ? 128 : text.length === 3 ? 104 : 82;
-        const y = 490;
+        const y = 522;
         for(const name of ["身份底","玩家身份"]) {
             const node = this.at(name,panel);
             if(!node) continue;

@@ -118424,8 +118424,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 566,
-      "height": 54
+      "width": 646,
+      "height": 112
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -118436,8 +118436,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        55,
-        -532.0,
+        52,
+        -559.0,
         0,
         0,
         0,
@@ -118495,8 +118495,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 54,
-      "height": 54
+      "width": 91.0,
+      "height": 91.0
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -118507,7 +118507,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -252.0,
+        -265.1103,
         0,
         0,
         0,
@@ -118756,8 +118756,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 54,
-      "height": 54
+      "width": 91.0,
+      "height": 91.0
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -118768,7 +118768,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -166.5,
+        -175.93030000000002,
         0,
         0,
         0,
@@ -119017,8 +119017,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 54,
-      "height": 54
+      "width": 91.0,
+      "height": 91.0
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -119029,7 +119029,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        166.5,
+        175.3297,
         0,
         0,
         0,
@@ -119278,8 +119278,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 54,
-      "height": 54
+      "width": 91.0,
+      "height": 91.0
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -119290,7 +119290,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        250.5,
+        264.81,
         0,
         0,
         0,
@@ -119531,15 +119531,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 250,
-      "g": 240,
-      "b": 224,
+      "r": 239,
+      "g": 204,
+      "b": 162,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 220,
-      "height": 44
+      "width": 200,
+      "height": 40
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -119551,7 +119551,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        0,
+        4.2497,
         0,
         0,
         0,
@@ -119592,8 +119592,8 @@
     "_dstBlendFactor": 771,
     "_string": "13 / 91",
     "_N$string": "13 / 91",
-    "_fontSize": 28,
-    "_lineHeight": 32,
+    "_fontSize": 33,
+    "_lineHeight": 37,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -119601,7 +119601,7 @@
     "_isSystemFontUsed": false,
     "_spacingX": 0,
     "_batchAsBitmap": false,
-    "_styleFlags": 0,
+    "_styleFlags": 1,
     "_underlineHeight": 0,
     "_N$horizontalAlign": 1,
     "_N$verticalAlign": 1,
@@ -119611,9 +119611,9 @@
     "_id": "",
     "_color": {
       "__type__": "cc.Color",
-      "r": 250,
-      "g": 240,
-      "b": 224,
+      "r": 239,
+      "g": 204,
+      "b": 162,
       "a": 255
     },
     "string": "1 / 1"
@@ -119692,11 +119692,11 @@
     "_enabled": true,
     "alignMode": 2,
     "_target": null,
-    "_alignFlags": 4,
-    "_left": 20,
-    "_right": 20,
+    "_alignFlags": 44,
+    "_left": 104,
+    "_right": 0,
     "_top": 0,
-    "_bottom": 108,
+    "_bottom": 52,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
     "_isAbsLeft": true,
@@ -122826,8 +122826,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 122,
-      "height": 49
+      "width": 200,
+      "height": 96
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -122838,8 +122838,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        288,
-        -360.5,
+        260,
+        -363.0,
         0,
         0,
         0,
@@ -122883,15 +122883,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 246,
-      "b": 232,
+      "r": 247,
+      "g": 208,
+      "b": 94,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 100,
-      "height": 30
+      "width": 90,
+      "height": 28
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -122902,8 +122902,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        0,
-        8,
+        7.8,
+        15.0,
         0,
         0,
         0,
@@ -122942,10 +122942,10 @@
     ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
-    "_string": "",
-    "_N$string": "",
-    "_fontSize": 26,
-    "_lineHeight": 30,
+    "_string": "翻牌",
+    "_N$string": "翻牌",
+    "_fontSize": 23,
+    "_lineHeight": 28,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -122963,9 +122963,9 @@
     "_id": "",
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 246,
-      "b": 232,
+      "r": 247,
+      "g": 208,
+      "b": 94,
       "a": 255
     },
     "string": "翻牌"
@@ -123001,15 +123001,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 230,
-      "b": 190,
+      "r": 245,
+      "g": 202,
+      "b": 76,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 90,
-      "height": 22
+      "width": 100,
+      "height": 28
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -123020,8 +123020,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        3,
-        -8,
+        12.7,
+        -11.7,
         0,
         0,
         0,
@@ -123062,8 +123062,8 @@
     "_dstBlendFactor": 771,
     "_string": "500钻",
     "_N$string": "500钻",
-    "_fontSize": 18,
-    "_lineHeight": 22,
+    "_fontSize": 22,
+    "_lineHeight": 26,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -123081,9 +123081,9 @@
     "_id": "",
     "_color": {
       "__type__": "cc.Color",
-      "r": 255,
-      "g": 230,
-      "b": 190,
+      "r": 245,
+      "g": 202,
+      "b": 76,
       "a": 255
     },
     "string": "500钻"
@@ -123115,7 +123115,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "0abe1973-b5bf-4ae8-a1e3-904ca9761aaf"
+      "__uuid__": "5c71f10d-94c8-400a-a4a6-92204f87203c"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -123213,9 +123213,9 @@
     "_target": null,
     "_alignFlags": 36,
     "_left": 607,
-    "_right": 26,
+    "_right": 15,
     "_top": 1067,
-    "_bottom": 282,
+    "_bottom": 256,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
     "_isAbsLeft": true,
@@ -169567,7 +169567,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "246c1778-b3d4-4b6a-ae81-879c54828793"
+      "__uuid__": "506b2b8b-3b5f-442e-ba27-fff141864563"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -169599,7 +169599,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f85fa517-3c5b-499b-874c-3725e87a1889"
+      "__uuid__": "1a1db7aa-6926-45e5-a71e-30d8059d6a51"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -169631,7 +169631,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "a0c41fae-824e-4dc2-bf07-3dfde66e015f"
+      "__uuid__": "0f181ef1-fbef-4699-a3cd-f0902547b0ab"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -169663,7 +169663,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "cfe26f11-b7b4-4c40-8dde-206ea2cf86eb"
+      "__uuid__": "09adeb34-9944-4ccc-8cfb-d55d69eb8d3f"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -169717,8 +169717,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 238,
-      "height": 52
+      "width": 271.18,
+      "height": 108.5903
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -169729,8 +169729,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        0.0,
-        0,
+        0.3003,
+        -10.6197,
         0,
         0,
         0,
@@ -169770,7 +169770,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "da01ff00-d56b-4284-a405-d3f2803035bc"
+      "__uuid__": "c34f4f81-3e0c-4370-bdb7-41a15508ec4f"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -169825,6 +169825,9 @@
     "_children": [
       {
         "__id__": 4674
+      },
+      {
+        "__id__": 4844
       }
     ],
     "_active": false,
@@ -171258,8 +171261,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 9,
-      "height": 9
+      "width": 16,
+      "height": 16
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -171270,8 +171273,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -40,
-        -8,
+        -34.0,
+        -11.7,
         0,
         0,
         0,
@@ -171311,7 +171314,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "d0eb9a4b-deaa-43d7-b969-2bd0de759680"
+      "__uuid__": "de9df209-1beb-4f68-9a04-be3d5dc10354"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -171349,9 +171352,6 @@
     "_active": true,
     "_components": [
       {
-        "__id__": 4716
-      },
-      {
         "__id__": 4715
       },
       {
@@ -171364,15 +171364,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 238,
-      "g": 230,
-      "b": 218,
+      "r": 255,
+      "g": 255,
+      "b": 255,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 260,
-      "height": 28
+      "width": 343,
+      "height": 77
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -171383,8 +171383,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -99,
-        -360.0,
+        -82.80000000000001,
+        -360.8,
         0,
         0,
         0,
@@ -171409,7 +171409,7 @@
     "_id": ""
   },
   {
-    "__type__": "cc.Label",
+    "__type__": "cc.Sprite",
     "_name": "",
     "_objFlags": 0,
     "node": {
@@ -171423,33 +171423,22 @@
     ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
-    "_string": "翻牌可查看本局全部底牌",
-    "_N$string": "翻牌可查看本局全部底牌",
-    "_fontSize": 20,
-    "_lineHeight": 24,
-    "_enableWrapText": false,
-    "_N$file": {
-      "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
+    "_spriteFrame": {
+      "__uuid__": "9275f249-d28f-429b-ac96-a3122e430f72"
     },
-    "_isSystemFontUsed": false,
-    "_spacingX": 0,
-    "_batchAsBitmap": false,
-    "_styleFlags": 1,
-    "_underlineHeight": 0,
-    "_N$horizontalAlign": 0,
-    "_N$verticalAlign": 1,
-    "_N$fontFamily": "Arial",
-    "_N$overflow": 2,
-    "_N$cacheMode": 0,
-    "_id": "",
-    "string": "翻牌可查看本局全部底牌",
-    "_color": {
-      "__type__": "cc.Color",
-      "r": 238,
-      "g": 230,
-      "b": 218,
-      "a": 255
-    }
+    "_type": 0,
+    "_sizeMode": 0,
+    "_fillType": 0,
+    "_fillCenter": {
+      "__type__": "cc.Vec2",
+      "x": 0,
+      "y": 0
+    },
+    "_fillStart": 0,
+    "_fillRange": 0,
+    "_isTrimmedMode": true,
+    "_atlas": null,
+    "_id": ""
   },
   {
     "__type__": "cc.LabelShadow",
@@ -171458,7 +171447,7 @@
     "node": {
       "__id__": 4714
     },
-    "_enabled": true,
+    "_enabled": false,
     "_color": {
       "__type__": "cc.Color",
       "r": 16,
@@ -171485,10 +171474,10 @@
     "alignMode": 2,
     "_target": null,
     "_alignFlags": 12,
-    "_left": 146,
+    "_left": 120.7,
     "_right": 0,
     "_top": 1076,
-    "_bottom": 293,
+    "_bottom": 267.7,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
     "_isAbsLeft": true,
@@ -171657,7 +171646,7 @@
       "__id__": 3148
     },
     "_children": [],
-    "_active": true,
+    "_active": false,
     "_components": [
       {
         "__id__": 4724
@@ -176078,5 +176067,112 @@
     "_originalWidth": 250,
     "_originalHeight": 81,
     "_id": ""
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "翻牌已翻",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 4672
+    },
+    "_children": [],
+    "_active": true,
+    "_components": [
+      {
+        "__id__": 4845
+      }
+    ],
+    "_prefab": {
+      "__id__": 4846
+    },
+    "_opacity": 255,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_contentSize": {
+      "__type__": "cc.Size",
+      "width": 200,
+      "height": 96
+    },
+    "_anchorPoint": {
+      "__type__": "cc.Vec2",
+      "x": 0.5,
+      "y": 0.5
+    },
+    "_trs": {
+      "__type__": "TypedArray",
+      "ctor": "Float64Array",
+      "array": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "_eulerAngles": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_skewX": 0,
+    "_skewY": 0,
+    "_is3DNode": false,
+    "_groupIndex": 0,
+    "groupIndex": 0,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.Sprite",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 4844
+    },
+    "_enabled": true,
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_srcBlendFactor": 770,
+    "_dstBlendFactor": 771,
+    "_spriteFrame": {
+      "__uuid__": "0662652a-920b-421a-9bdb-0c6d129149de"
+    },
+    "_type": 0,
+    "_sizeMode": 0,
+    "_fillType": 0,
+    "_fillCenter": {
+      "__type__": "cc.Vec2",
+      "x": 0,
+      "y": 0
+    },
+    "_fillStart": 0,
+    "_fillRange": 0,
+    "_isTrimmedMode": true,
+    "_atlas": null,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 1
+    },
+    "asset": {
+      "__id__": 0
+    },
+    "fileId": "QKd2J27OTzW6VkWH+FwxbA",
+    "sync": false
   }
 ]

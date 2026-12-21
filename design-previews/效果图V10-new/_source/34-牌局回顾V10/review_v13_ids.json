@@ -1,0 +1,56 @@
+{
+  "review_pg_first_v13": {
+    "uuid": "527c984c-a0e6-4f1d-b1c4-f60567accd30",
+    "sf": "506b2b8b-3b5f-442e-ba27-fff141864563",
+    "w": 300,
+    "h": 300
+  },
+  "review_pg_prev_v13": {
+    "uuid": "e330916e-b511-45a0-ba49-132a0157de49",
+    "sf": "1a1db7aa-6926-45e5-a71e-30d8059d6a51",
+    "w": 300,
+    "h": 300
+  },
+  "review_pg_next_v13": {
+    "uuid": "c8d6ecd5-24da-4d48-8eb4-6274b24b1d3c",
+    "sf": "0f181ef1-fbef-4699-a3cd-f0902547b0ab",
+    "w": 300,
+    "h": 300
+  },
+  "review_pg_last_v13": {
+    "uuid": "e9a0c042-18e8-4634-ae8d-97cbc0f8c036",
+    "sf": "09adeb34-9944-4ccc-8cfb-d55d69eb8d3f",
+    "w": 300,
+    "h": 300
+  },
+  "review_page_pill_v13": {
+    "uuid": "f539b870-52f2-40a2-8c06-a95ac470e78b",
+    "sf": "c34f4f81-3e0c-4370-bdb7-41a15508ec4f",
+    "w": 894,
+    "h": 358
+  },
+  "review_flip_tip_v13": {
+    "uuid": "483ae5b5-70ef-4d15-b1ec-1a5d4ae28f02",
+    "sf": "9275f249-d28f-429b-ac96-a3122e430f72",
+    "w": 1029,
+    "h": 231
+  },
+  "review_flip_btn_v13": {
+    "uuid": "1b91ff6d-0deb-4583-875e-33a4d1c4a23a",
+    "sf": "5c71f10d-94c8-400a-a4a6-92204f87203c",
+    "w": 600,
+    "h": 288
+  },
+  "review_flip_gem_v13": {
+    "uuid": "6b921f83-df8d-4ada-901a-71b487948e89",
+    "sf": "de9df209-1beb-4f68-9a04-be3d5dc10354",
+    "w": 48,
+    "h": 48
+  },
+  "review_flip_btn_opened_v13": {
+    "uuid": "275474d3-a17a-455b-877a-3ceaa5749391",
+    "sf": "0662652a-920b-421a-9bdb-0c6d129149de",
+    "w": 600,
+    "h": 288
+  }
+}

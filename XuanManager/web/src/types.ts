@@ -213,6 +213,25 @@ export interface PlayerBalanceAdjustmentResult {
   message: string;
 }
 
+/** 玩家管理列表的俱乐部上下分：与客服上下分相同，改俱乐部积分并可选同步盟主额度。 */
+export interface PlayerClubGoldAdjustmentResult {
+  playerId: string;
+  playerName: string;
+  clubId: string;
+  clubName: string;
+  action: "up" | "down";
+  amount: number;
+  delta: number;
+  balanceBefore: number | null;
+  balance: number | null;
+  balanceVerified: boolean;
+  retCode: number;
+  syncUnionQuota: boolean;
+  quotaSyncError: string;
+  context: string;
+  message: string;
+}
+
 export interface PlayerStoneGrantResult {
   player: { playerId: string; name: string; stone: number; roomId: number };
   amount: number;
@@ -319,70 +338,113 @@ export interface PlayerSensitiveInfo {
   locationMessage: string;
 }
 
-export interface CurrentRoomItem {
+/** 房间内玩家（机器人或真人）；总输赢为本房已结算逐局 score 合计：正数赢、负数输。 */
+export interface ClubRoomParticipant {
+  playerId: string;
+  playerName: string;
+  isRobot: boolean;
+  robotId?: number;
+  terminalNo: string;
+  account: string;
+  seatNo: number | null;
+  status: string;
+  rounds: number;
+  netWin: number;
+}
+
+/** 房间维护：查询_俱乐部_房间_信息 的命名字段行，另附机器人与真人参与者明细。 */
+export interface ClubRoomItem {
   roomId: number;
-  roomType: string;
-  roomName: string;
+  unionName: string;
   roomStatus: string;
-  gameStatus: string;
   playMode: string;
   specialRule: string[];
   roundCount: number;
   gameRound: number;
-  playerCount: number;
-  watcherCount: number;
-  playerAndWatcherCount: number;
-  inholdCount: number;
-  maxNumber: number;
-  clubId: string;
-  clubName: string;
-  creatorGuuid: string;
-  creatorName: string;
-  createDatetime: string;
   remark: string;
+  playerAndWatcherCount: number;
+  maxNumber: number;
+  createDatetime: string;
+  creatorName: string;
+  creatorGuuid: string;
+  clubGuuid: string;
+  playerList: string[];
+  roomCount: number;
+  robotCount: number;
+  players: ClubRoomParticipant[];
 }
 
-export interface CurrentRoomsResponse {
-  available: boolean;
-  items: CurrentRoomItem[];
-  page: number;
-  pageSize: number;
-  total: number;
-  playerCount: number;
-  watcherCount: number;
-  inholdCount: number;
-  source: string;
-  message: string;
-  refreshedAt: string;
-}
-
-/** 房间维护：按俱乐部聚合的实时房间。 */
-export interface ClubRoomGroup {
+/** 房间维护：本次查询命中的俱乐部 / V2 联盟及其实际 club_id。 */
+export interface ClubRoomQueryTarget {
+  scope: "club" | "union";
+  queryId: string;
   clubId: string;
   clubName: string;
   creatorId: string;
   creatorName: string;
   creatorInviteCode: string;
-  roomCount: number;
-  playerCount: number;
-  watcherCount: number;
-  inholdCount: number;
-  rooms: CurrentRoomItem[];
+  unionId: string;
+  unionName: string;
 }
 
 export interface ClubRoomsResponse {
   available: boolean;
-  groups: ClubRoomGroup[];
-  page: number;
-  pageSize: number;
-  totalClubs: number;
-  totalRooms: number;
-  playerCount: number;
-  watcherCount: number;
-  inholdCount: number;
+  target: ClubRoomQueryTarget;
+  rooms: ClubRoomItem[];
+  total: number;
+  playerAndWatcherCount: number;
+  playingCount: number;
+  readyCount: number;
   source: string;
   message: string;
   refreshedAt: string;
+}
+
+/** 房间维护下拉选项：已生效 V2 联盟（含总群主俱乐部）。 */
+export interface RoomMaintenanceUnionOption {
+  unionId: string;
+  unionName: string;
+  ownerClubId: string;
+  ownerClubName: string;
+}
+
+/** 房间维护下拉选项：未加入联盟的启用俱乐部。 */
+export interface RoomMaintenanceClubOption {
+  clubId: string;
+  clubName: string;
+}
+
+export interface RoomMaintenanceOptionsResponse {
+  unions: RoomMaintenanceUnionOption[];
+  clubs: RoomMaintenanceClubOption[];
+}
+
+export interface RoomRobotRedirectResult {
+  queued: boolean;
+  commandNo: string;
+  action: "assign" | "rematch";
+  robotId: number;
+  currentRoomId: number;
+  targetRoomId: number;
+  message: string;
+}
+
+export interface RoomRobotBatchRedirectItem {
+  robotId: number;
+  ok: boolean;
+  commandNo?: string;
+  currentRoomId?: number;
+  code?: string;
+  message: string;
+}
+
+export interface RoomRobotBatchRedirectResult {
+  action: "assign" | "rematch";
+  targetRoomId: number;
+  requested: number;
+  queued: number;
+  failed: number;
+  results: RoomRobotBatchRedirectItem[];
 }
 
 export interface TransactionBlacklistItem {

@@ -100,6 +100,10 @@ type Server struct {
 	clubHistoryTimeMu      sync.Mutex
 	clubHistoryTimeChecked bool
 	clubHistoryTimeExpr    string
+
+	// 让座令牌：同一房间同一轮最多批准一台机器人让座（防止各自调度导致全员离桌）。
+	roomYieldMu     sync.Mutex
+	roomYieldTokens map[string]time.Time
 }
 
 type handlerFunc func(http.ResponseWriter, *http.Request, principal)
@@ -285,6 +289,7 @@ func (s *Server) routes() {
 	s.mux.Handle("GET /api/game/players/{playerId}/relations", s.authorized("game.player.view", false, s.handlePlayerRelations))
 	s.mux.Handle("POST /api/game/players/{playerId}/password", s.authorized("game.player.reset_password", true, s.handleResetPlayerPassword))
 	s.mux.Handle("POST /api/game/players/{playerId}/balance-adjustments", s.authorized("game.player.balance_adjust", true, s.handleAdjustPlayerBalance))
+	s.mux.Handle("POST /api/game/players/{playerId}/club-gold-adjustments", s.authorized("game.player.balance_adjust", true, s.handleAdjustPlayerClubGold))
 	s.mux.Handle("GET /api/game/players/stone-grants", s.authorized("game.player.grant_stone", false, s.handleListPlayerStoneGrants))
 	s.mux.Handle("POST /api/game/players/{playerId}/stone-grants", s.authorized("game.player.grant_stone", true, s.handleGrantPlayerStone))
 	s.mux.Handle("GET /api/game/players/manage-scope/options", s.authorized("game.player.manage_scope", false, s.handlePlayerManageScopeOptions))
@@ -430,7 +435,10 @@ func (s *Server) routes() {
 	s.mux.Handle("POST /api/game/ios-device-binding/unbind", s.authorized("game.anti_theft.unbind", true, s.handleUnbindAccountDeviceBinding))
 	s.mux.Handle("GET /api/admin/hall/rooms", s.superAuthorized("game.room_maintenance.view", false, s.handleListCurrentRooms))
 	s.mux.Handle("GET /api/game/room-maintenance", s.superAuthorized("game.room_maintenance.view", false, s.handleListCurrentRooms))
-	s.mux.Handle("GET /api/game/room-maintenance/clubs", s.superAuthorized("game.room_maintenance.view", false, s.handleListClubRooms))
+	s.mux.Handle("GET /api/game/room-maintenance/rooms", s.superAuthorized("game.room_maintenance.view", false, s.handleListClubRooms))
+	s.mux.Handle("GET /api/game/room-maintenance/options", s.superAuthorized("game.room_maintenance.view", false, s.handleRoomMaintenanceOptions))
+	s.mux.Handle("POST /api/game/room-maintenance/robots/{robotId}/redirect", s.superAuthorized("game.room_maintenance.view", true, s.handleRedirectRoomRobot))
+	s.mux.Handle("POST /api/game/room-maintenance/robots/redirect-batch", s.superAuthorized("game.room_maintenance.view", true, s.handleRedirectRoomRobotsBatch))
 	s.mux.Handle("GET /api/configuration/announcement", s.authorized("configuration.announcement.view", false, s.handleGetGameAnnouncement))
 	s.mux.Handle("PUT /api/configuration/announcement", s.authorized("configuration.announcement.update", true, s.handleUpdateGameAnnouncement))
 	s.mux.Handle("GET /api/configuration/notifications", s.authorized("configuration.notification.view", false, s.handleListGameNotifications))

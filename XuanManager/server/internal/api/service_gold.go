@@ -21,9 +21,40 @@ type serviceClubMemberGoldRequest struct {
 	Delta   int    `json:"delta"`
 	Actor   string `json:"actor"`
 	Context string `json:"context"`
-	// SyncUnionQuota 由客服上分弹窗的「同步增加盟主额度」勾选决定（默认勾选）。
-	// 仅在上分（Delta>0）时生效：额外调「授信_联盟_额度」把同等额度从联盟池划给该俱乐部。
+	// SyncUnionQuota 对应客服弹窗的「同步调整盟主额度」勾选（默认勾选）：
+	// 上分（Delta>0）同步增加、下分（Delta<0）同步扣减，统一调用后台_授信_盟主_额度。
 	SyncUnionQuota bool `json:"syncUnionQuota"`
+}
+
+type clubMemberGoldOutcome struct {
+	RetCode         int
+	RejectedMessage string
+	QuotaSyncError  string
+}
+
+func (outcome clubMemberGoldOutcome) Accepted() bool {
+	return outcome.RetCode == 512 || outcome.RetCode == 1280
+}
+
+// runClubMemberGoldChange 是客服托管上下分与后台玩家列表上下分的共用流程：
+// 调「添加_俱乐部_成员_积分」改俱乐部积分，成功后按需用「后台_授信_盟主_额度」同步联盟额度。
+func (s *Server) runClubMemberGoldChange(ctx context.Context, clubID, userID string, delta int64, operationContext string, syncUnionQuota bool) (clubMemberGoldOutcome, error) {
+	result, callErr := s.callGameCommand(ctx, "添加_俱乐部_成员_积分", map[string]any{
+		"club_id": clubID, "user_id": userID, "user_add_gold": delta,
+		"context": operationContext,
+	})
+	if callErr != nil {
+		return clubMemberGoldOutcome{}, callErr
+	}
+	outcome := clubMemberGoldOutcome{RetCode: result.RetCode}
+	if !outcome.Accepted() {
+		outcome.RejectedMessage = gameCommandErrorMessage(result, "上下分被游戏服务拒绝")
+		return outcome, nil
+	}
+	if syncUnionQuota && delta != 0 {
+		outcome.QuotaSyncError = s.syncClubUnionQuota(ctx, clubID, delta*100, operationContext)
+	}
+	return outcome, nil
 }
 
 func (s *Server) handleServiceClubMemberGold(w http.ResponseWriter, r *http.Request) {
@@ -57,10 +88,7 @@ func (s *Server) handleServiceClubMemberGold(w http.ResponseWriter, r *http.Requ
 		"clubId": clubID, "userId": userID, "delta": input.Delta,
 		"actor": actor, "context": operationContext, "syncUnionQuota": input.SyncUnionQuota,
 	}
-	result, callErr := s.callGameCommand(r.Context(), "添加_俱乐部_成员_积分", map[string]any{
-		"club_id": clubID, "user_id": userID, "user_add_gold": input.Delta,
-		"context": operationContext,
-	})
+	outcome, callErr := s.runClubMemberGoldChange(r.Context(), clubID, userID, int64(input.Delta), operationContext, input.SyncUnionQuota)
 	if callErr != nil {
 		s.logger.Error("service club member gold command failed", "error", callErr,
 			"clubId", clubID, "userId", userID, "actor", actor)
@@ -69,24 +97,16 @@ func (s *Server) handleServiceClubMemberGold(w http.ResponseWriter, r *http.Requ
 		writeError(w, http.StatusBadGateway, "GOLD_COMMAND_FAILED", "游戏服务未确认上下分成功")
 		return
 	}
-	if result.RetCode != 512 && result.RetCode != 1280 {
-		message := gameCommandErrorMessage(result, "上下分被游戏服务拒绝")
+	if !outcome.Accepted() {
+		message := outcome.RejectedMessage
 		s.audit(r.Context(), nil, "game.club.member_gold_adjust", "game_club_member", clubID+":"+userID,
 			auditRequest, nil, nil, 400, message, clientIP(r))
 		writeError(w, http.StatusBadRequest, "GOLD_REJECTED", message)
 		return
 	}
 
-	// 上分已成功：按勾选同步给该俱乐部盟主增加额度。第二步失败不回滚积分，
-	// 只把原因回给客服，避免「钱加了但客服不知道额度没跟上」。
-	quotaSyncError := ""
-	if input.SyncUnionQuota && input.Delta != 0 {
-		// 客服上/下分金额是「元/积分」，联盟额度池按「分」记账（界面上 1 元 = 100 分），
-		// 少乘这 100 会出现「上分 11 元、额度只加 0.11 元」（2026-11-26 用户发现）。
-		// 负数表示下分同步扣额度。
-		quotaSyncError = s.syncClubUnionQuota(r.Context(), clubID, int64(input.Delta)*100, operationContext)
-	}
-	auditAfter := map[string]any{"retCode": result.RetCode}
+	quotaSyncError := outcome.QuotaSyncError
+	auditAfter := map[string]any{"retCode": outcome.RetCode}
 	auditMessage := "客服托管上下分成功"
 	if quotaSyncError != "" {
 		auditAfter["quotaSyncError"] = quotaSyncError
@@ -95,7 +115,7 @@ func (s *Server) handleServiceClubMemberGold(w http.ResponseWriter, r *http.Requ
 	s.audit(r.Context(), nil, "game.club.member_gold_adjust", "game_club_member", clubID+":"+userID,
 		auditRequest, nil, auditAfter, 0, auditMessage, clientIP(r))
 	writeData(w, http.StatusOK, map[string]any{
-		"retCode": result.RetCode, "message": "上下分成功", "quotaSyncError": quotaSyncError,
+		"retCode": outcome.RetCode, "message": "上下分成功", "quotaSyncError": quotaSyncError,
 	})
 }
 

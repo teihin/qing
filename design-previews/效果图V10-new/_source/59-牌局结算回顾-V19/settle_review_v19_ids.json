@@ -1,0 +1,180 @@
+{
+  "K": 3,
+  "ids": {
+    "settle_review_bg_v19": {
+      "uuid": "d2c3de4e-ba9f-4ab0-bb31-2fd9e139e331",
+      "sf": "cf3b7b94-3ac0-478d-9617-af84b82e56bb",
+      "w": 750,
+      "h": 1624,
+      "note": "全屏黑底红光背景 1500x3248"
+    },
+    "settle_review_title_hg_v19": {
+      "uuid": "04bb1fb4-ab79-416b-b975-4c5f5f53aac3",
+      "sf": "b52bd87d-9219-4b57-a60d-3b065411a98d",
+      "w": 304,
+      "h": 106,
+      "note": "返回+牌局结算(金)+红底线"
+    },
+    "settle_review_title_pp_v19": {
+      "uuid": "13eef84b-c178-4c94-8265-b987c6405165",
+      "sf": "73397c78-abee-4f45-8ccd-b47cc0b02442",
+      "w": 304,
+      "h": 106,
+      "note": "返回+牌局结算(白)+红底线"
+    },
+    "settle_review_mode_badge_v19": {
+      "uuid": "963e097b-c00e-4769-a7ea-df1bc1d1f2c8",
+      "sf": "94dd1f71-f8a5-44e8-8215-548ea690ce51",
+      "w": 242,
+      "h": 78,
+      "note": "三点+地九王胶囊(回顾态 242x78)"
+    },
+    "settle_review_infobar_v19": {
+      "uuid": "a58db22c-3f42-4dfa-8ff3-3698d9550983",
+      "sf": "ae25ef8b-f3a4-48f1-b783-26ac2e9f6fa3",
+      "w": 708,
+      "h": 66,
+      "note": "底牌/尾飞/奖池 信息条（值已擦除）"
+    },
+    "settle_tab_hg_on_v19": {
+      "uuid": "8b911fc6-effb-4c1d-a97e-79c6574b4eb7",
+      "sf": "69a0be1e-e540-4429-8a13-c118a509c975",
+      "w": 326,
+      "h": 106,
+      "note": "牌局回顾 选中(金)"
+    },
+    "settle_tab_hg_off_v19": {
+      "uuid": "f4b6228b-4dd9-4607-abff-a8422370b587",
+      "sf": "807eac4d-36bd-485e-89f3-d276b3bd84a9",
+      "w": 338,
+      "h": 104,
+      "note": "牌局回顾 未选(红框)"
+    },
+    "settle_tab_pp_off_v19": {
+      "uuid": "3ba3b75a-dae1-47a2-abf1-1106ebc362e4",
+      "sf": "8f5f2d53-4471-4778-b31c-059fd9aa2116",
+      "w": 322,
+      "h": 108,
+      "note": "文字牌谱 未选(红框)"
+    },
+    "settle_tab_pp_on_v19": {
+      "uuid": "271a9a05-b477-4c4a-82b5-d3cfbe891b49",
+      "sf": "672790d3-4c35-4f28-a3f1-6cb5a72a6016",
+      "w": 332,
+      "h": 108,
+      "note": "文字牌谱 选中(金)"
+    },
+    "settle_pg_first_v19": {
+      "uuid": "a76068f8-a743-452a-8261-85aa7966f77b",
+      "sf": "7767600d-6289-4753-9e0b-99a5c2442f4d",
+      "w": 84,
+      "h": 84,
+      "note": "首页"
+    },
+    "settle_pg_prev_v19": {
+      "uuid": "34f7f454-a7e9-4dd7-a772-221deabd98d3",
+      "sf": "b68a25f8-bdd2-466d-ae22-9533930f0fc5",
+      "w": 84,
+      "h": 84,
+      "note": "上一页"
+    },
+    "settle_pg_next_v19": {
+      "uuid": "47e22d0e-9c42-415d-8c7c-dc756e7a05f1",
+      "sf": "90c5f136-a75c-427c-aa13-22c4bc2c5753",
+      "w": 84,
+      "h": 84,
+      "note": "下一页"
+    },
+    "settle_pg_last_v19": {
+      "uuid": "dfe379af-d3ed-4b27-a486-9378d6a009f4",
+      "sf": "e3585e9c-ace1-4ace-b2dd-b431ce3b5e32",
+      "w": 84,
+      "h": 84,
+      "note": "尾页"
+    },
+    "settle_page_pill_v19": {
+      "uuid": "b8535fa7-ebd9-4a2d-88d7-fbe5ea28e39d",
+      "sf": "a2db5521-f1f8-45a9-8cf7-7119666cebf5",
+      "w": 278,
+      "h": 76,
+      "note": "页码胶囊（数字已擦）"
+    },
+    "settle_page_dots_v19": {
+      "uuid": "095bd4f3-7352-436b-b7ad-327911f8ebae",
+      "sf": "fdc8aba0-3382-4c09-89a6-029f0534ae8e",
+      "w": 68,
+      "h": 24,
+      "note": "页脚三点（中红）"
+    },
+    "settle_row_bg_v19": {
+      "uuid": "84eb138d-481f-4083-b2fd-1b445d7237eb",
+      "sf": "9b3d6b0e-595a-413b-9894-17ef8610cf66",
+      "w": 706,
+      "h": 200,
+      "note": "招募行底 706x200（内部已净化）"
+    },
+    "settle_review_ring_v19": {
+      "uuid": "7d338885-300f-40af-9275-f6771bb2caec",
+      "sf": "42ac7ed8-422f-4469-9290-248d86105565",
+      "w": 116,
+      "h": 116,
+      "note": "头像金环 116x116（中空）"
+    },
+    "settle_review_dealer_v19": {
+      "uuid": "9b25df35-931f-4079-a6c5-00f38df28d16",
+      "sf": "eec14e1c-7bda-4634-b26c-4e77cfa2f86a",
+      "w": 46,
+      "h": 46,
+      "note": "庄印 46x46"
+    },
+    "settle_review_state_bg_v19": {
+      "uuid": "87ff42d1-d644-4ec1-9019-5bf658cb71f6",
+      "sf": "b2bf77e0-8604-4cbe-b653-bb4d945166f3",
+      "w": 100,
+      "h": 42,
+      "note": "状态胶囊底 100x42（字已擦）"
+    },
+    "settle_review_paixing_bg_v19": {
+      "uuid": "3dba1ed5-dd4f-417f-bbab-03bdf88a1349",
+      "sf": "63246f41-4e9c-401d-aa7e-d14f601bba5a",
+      "w": 88,
+      "h": 34,
+      "note": "牌型胶囊底 88x34（字已擦）"
+    },
+    "settle_paipu_round_bg_v19": {
+      "uuid": "0ba642b6-9023-47f2-bb94-b3d583c4223c",
+      "sf": "fe13bbbf-bb43-40b7-87a0-e8d939e52959",
+      "w": 704,
+      "h": 160,
+      "note": "轮次盒 9 宫格 704x160 (border 28/28/36/36)"
+    },
+    "settle_paipu_arrow_down_v19": {
+      "uuid": "bdb16087-b759-428d-90b3-6a01ac3def2e",
+      "sf": "fbc1640e-66ec-49c8-8916-f0a6d9fe53cb",
+      "w": 38,
+      "h": 40,
+      "note": "展开箭头 ▼"
+    },
+    "settle_paipu_arrow_right_v19": {
+      "uuid": "d5a24c1f-1891-45e4-ad89-715d43e316c4",
+      "sf": "bb9f7034-6b66-46b1-8d8b-a3482b82f49f",
+      "w": 38,
+      "h": 40,
+      "note": "收起箭头 ▶"
+    },
+    "settle_paipu_sep_v19": {
+      "uuid": "dd930dca-8bf9-4c69-92fd-66ea1d0ea1b5",
+      "sf": "2a762520-8cf2-474b-ad6e-9bb265a4f080",
+      "w": 645,
+      "h": 1,
+      "note": "牌谱行分隔线 645x1"
+    },
+    "settle_review_mode_badge_pp_v19": {
+      "uuid": "5c81713a-6c4f-43a9-b89b-49e3cae1863d",
+      "sf": "0a16b8d4-3a92-4f4f-8c1a-4a6d36807e1f",
+      "w": 242,
+      "h": 78,
+      "note": "三点+地九王胶囊(文字牌谱态 242x78)"
+    }
+  }
+}

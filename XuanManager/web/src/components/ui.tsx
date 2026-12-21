@@ -82,10 +82,10 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow: 
   );
 }
 
-export function Toast({ message, kind = "success", onClose }: { message: string; kind?: "success" | "error"; onClose: () => void }) {
+export function Toast({ message, kind = "success", onClose }: { message: string; kind?: "success" | "error" | "warning"; onClose: () => void }) {
   return (
     <div className={`toast toast--${kind}`} role="status">
-      <span>{kind === "success" ? "✓" : "!"}</span>
+      <span>{kind === "success" ? "✓" : kind === "warning" ? "△" : "!"}</span>
       <p>{message}</p>
       <button onClick={onClose} aria-label="关闭提示">×</button>
     </div>

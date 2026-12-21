@@ -92,6 +92,8 @@ export default class panelGameView extends UIPanelViewBase {
     private scrollHuiGu:ScrollViewEx = null;
     private paipuCounts:number[] = [0, 0, 0]; // 文字牌谱三轮各自条数（摘要统计用）
     private reviewCardBackFrame:cc.SpriteFrame = null; // 牌局回顾 V10 固定黑红金牌背
+    private reviewFlipBtnFrame:cc.SpriteFrame = null; // 翻牌按钮常态底图
+    private reviewFlipBtnDoneFrame:cc.SpriteFrame = null; // 翻牌按钮已翻牌态底图
 
     private GetReviewCardBackFrame():cc.SpriteFrame
     {
@@ -3978,6 +3980,12 @@ export default class panelGameView extends UIPanelViewBase {
             {
                 if (child.name.indexOf("state_") === 0)
                     child.active = child.name === key;
+                else if (child.name === "state_txt")
+                {
+                    const lb = child.getComponent(cc.Label);
+                    if (lb != null)
+                        lb.string = (strState == null || strState.length === 0) ? "开牌" : strState;
+                }
             }
         }
     }
@@ -4015,6 +4023,25 @@ export default class panelGameView extends UIPanelViewBase {
             g2.active = false;
             return;
         }
+        // 结算页 V19 宽行（706）：手牌 75×101、牌组 ±84，有牌型胶囊时整体上移让位
+        if (row._contentSize.width >= 650)
+        {
+            const px1 = hand.getChildByName("牌型1");
+            const px2 = hand.getChildByName("牌型2");
+            const hasPaixing = (px1 != null && px1.active) || (px2 != null && px2.active);
+            const handY = hasPaixing ? -9.5 : 8.5;
+            if (has2)
+            {
+                g1.setPosition(-84, handY);
+                g2.setPosition(84, handY);
+            }
+            else
+            {
+                g1.setPosition(-81.5, handY);
+                g2.active = false;
+            }
+            return;
+        }
         if (has2)
         {
             g1.setPosition(-73.5, 5);
@@ -4026,6 +4053,83 @@ export default class panelGameView extends UIPanelViewBase {
             g1.setPosition(-73.5, 5);
             g2.active = false;
         }
+    }
+
+    /** 结算页 V19 文字牌谱：手风琴展开/收起 + 704 宽轮次盒排版。 */
+    public static LayoutSettlePaipu(root:cc.Node, expanded:boolean[]):void
+    {
+        if (root == null || !cc.isValid(root))
+            return;
+        const content = Tool.GetChild(root, "文字牌谱/view/content");
+        if (content == null)
+            return;
+        const res = root.getChildByName("V19资源");
+        const getFrame = (nm:string):cc.SpriteFrame => {
+            if (res == null)
+                return null;
+            const n = res.getChildByName(nm);
+            if (n == null)
+                return null;
+            const sp = n.getComponent(cc.Sprite);
+            return sp == null ? null : sp.spriteFrame;
+        };
+        const frameDown = getFrame("箭头_展开");
+        const frameRight = getFrame("箭头_收起");
+        const roundNames = ["第一轮", "第二轮", "第三轮"];
+        for (let i = 0; i < 3; i++)
+        {
+            const group = content.getChildByName((i + 1).toString());
+            if (group == null)
+                continue;
+            const list = group.getChildByName("list");
+            if (list == null)
+                continue;
+            const count = list.childrenCount;
+            group.active = count > 0;
+            if (!group.active)
+                continue;
+            const exp = expanded != null && expanded[i] != null ? expanded[i] : (i === 0);
+            const headH = exp ? 62 : 64;
+            const listH = exp ? count * 57.7 : 0;
+            const padB = exp ? 20 : 0;
+            const groupH = headH + listH + padB;
+            group.setContentSize(704, groupH);
+            const head = group.getChildByName("标题");
+            if (head != null)
+            {
+                head.setContentSize(704, headH);
+                head.setPosition(0, -headH / 2);
+                const titleLabel = head.getChildByName("标题文字");
+                if (titleLabel != null && titleLabel.getComponent(cc.Label) != null)
+                    titleLabel.getComponent(cc.Label).string = roundNames[i];
+                const arrow = head.getChildByName("箭头");
+                if (arrow != null)
+                {
+                    const sp = arrow.getComponent(cc.Sprite);
+                    const want = exp ? frameDown : frameRight;
+                    if (sp != null && want != null && sp.spriteFrame !== want)
+                        sp.spriteFrame = want;
+                }
+                const sep = head.getChildByName("分隔线");
+                if (sep != null)
+                    sep.active = exp;
+                const rem = head.getChildByName("剩余标题");
+                if (rem != null)
+                    rem.active = exp;
+            }
+            list.active = exp;
+            list.setContentSize(704, listH);
+            list.setPosition(0, -headH);
+            if (exp)
+            {
+                const listLayout = list.getComponent(cc.Layout);
+                if (listLayout != null)
+                    listLayout.updateLayout();
+            }
+        }
+        const layout = content.getComponent(cc.Layout);
+        if (layout != null)
+            layout.updateLayout();
     }
 
     /** 文字牌谱动态行/分组的高度与摘要统计刷新（行节点可能异步加入，下一帧再排一次）。 */
@@ -4131,10 +4235,49 @@ export default class panelGameView extends UIPanelViewBase {
             && !panelGameView.HasFaceDownCards(content.children);
         const opened = bAllOpen || panelGameView.IsReviewRoundFlipped(GameDataManager.getAccount().roomID, this.nCurPage);
         const showGem = !opened && nCost > 0;
+        // 已翻牌态：切深红底图（烘焙「翻牌」+ 分隔线），隐藏标题/钻标，副文案改「已翻牌」并整体降色调。
+        const spr = button.getComponent(cc.Sprite);
+        if (spr != null)
+        {
+            if (this.reviewFlipBtnFrame == null)
+                this.reviewFlipBtnFrame = spr.spriteFrame;
+            if (this.reviewFlipBtnDoneFrame == null)
+            {
+                const res = Tool.GetChild(this.node,"牌局回顾/V10资源/翻牌已翻");
+                if (res != null)
+                {
+                    const rs = res.getComponent(cc.Sprite);
+                    if (rs != null)
+                        this.reviewFlipBtnDoneFrame = rs.spriteFrame;
+                }
+            }
+            const wantFrame = opened ? this.reviewFlipBtnDoneFrame : this.reviewFlipBtnFrame;
+            if (wantFrame != null && spr.spriteFrame !== wantFrame)
+                spr.spriteFrame = wantFrame;
+        }
+        const title = button.getChildByName("标题");
+        if (title != null)
+            title.active = !opened;
         if (label != null)
         {
-            label.getComponent(cc.Label).string = opened ? "已翻开" : (nCost > 0 ? nCost + "钻" : "免费");
-            label.x = showGem ? 2 : 0;
+            const lb = label.getComponent(cc.Label);
+            lb.string = opened ? "已翻牌" : (nCost > 0 ? nCost + "钻" : "免费");
+            if (opened)
+            {
+                lb.fontSize = 17;
+                lb.lineHeight = 22;
+                label.color = cc.color(249, 231, 200, 255);
+                label.x = 3.5;
+                label.y = -15.3;
+            }
+            else
+            {
+                lb.fontSize = 22;
+                lb.lineHeight = 26;
+                label.color = cc.color(245, 202, 76, 255);
+                label.x = showGem ? 12.7 : 0;
+                label.y = -11.7;
+            }
         }
         const gem = button.getChildByName("钻标");
         if (gem != null)
@@ -4142,7 +4285,7 @@ export default class panelGameView extends UIPanelViewBase {
         const comp = button.getComponent(cc.Button);
         if (comp != null)
             comp.interactable = !opened;
-        button.opacity = opened ? 160 : 255;
+        button.opacity = opened ? 200 : 255;
     }
 
     private HasFaceDownReviewCards():boolean

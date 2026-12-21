@@ -138,6 +138,14 @@ const cfg = {
   roomRetryMs: Number(env('XUAN_ROOM_RETRY_MS', '15000')),
   // 同一房间里已经坐下的机器人上限（策略中心可配，默认 5）：够了就不坐、直接换房
   maxRobotsPerRoom: Number(env('XUAN_MAX_ROBOTS_PER_ROOM', '5')) || 5,
+  // 每桌给真人预留的空位（策略 humanSeatReserve，默认 2）
+  humanSeatReserve: Math.max(0, Math.min(8, Number(env('XUAN_HUMAN_SEAT_RESERVE', '2')) || 0)),
+  // 空桌（0 真人）单独上限；0=不单独限制，按“总座位 - 真人 - 每桌预留空位”公式补到目标
+  emptySeedMaxRobots: Math.max(0, Math.min(20, Number(env('XUAN_EMPTY_SEED_MAX_ROBOTS', '0')) || 0)),
+  // 给真人让座后的换房冷却（避免马上回流）
+  yieldCooldownMs: Math.max(60000, Number(env('XUAN_YIELD_COOLDOWN_MS', '180000')) || 180000),
+  // 所有自动化机器人的游戏 guuid（由后台指派/心跳下发；逗号分隔）。用于区分机器人与真人占座。
+  robotGuuids: String(env('XUAN_ROBOT_GUUIDS', '')).trim(),
   sitTimeoutMs: Number(env('XUAN_SIT_TIMEOUT_MS', '12000')),
   autoAction: env('XUAN_AUTO_ACTION', '1') !== '0',
   // 出牌决策方式：remote=外部决策服务（默认，见 传销扯旋客户端出牌决策器-客户端接口文档）；
@@ -175,6 +183,16 @@ const cfg = {
   strategy: null,
 };
 
+// 机器人账号 guuid 清单：可来自启动环境 XUAN_ROBOT_GUUIDS，也可来自 xuanagent 的 config 热推送顶层字段。
+function applyRobotGuuidsOverride(input) {
+  if (!input || typeof input !== 'object') return;
+  if (Array.isArray(input.robotGuuids)) {
+    cfg.robotGuuids = input.robotGuuids.map((v) => String(v == null ? '' : v).trim()).filter(Boolean).join(',');
+  } else if (typeof input.robotGuuids === 'string') {
+    cfg.robotGuuids = input.robotGuuids.trim();
+  }
+}
+
 // 后台策略优先于独立环境变量：给了值就覆盖，没给就保持原样。
 // 策略只带「动作与智力」，进哪些房间、输赢目标由投放写进机器人配置，不从这里来。
 function applyStrategyOverrides(input) {
@@ -193,6 +211,13 @@ function applyStrategyOverrides(input) {
   if (Number.isFinite(Number(input.maxRobotsPerRoom)) && Number(input.maxRobotsPerRoom) > 0) {
     cfg.maxRobotsPerRoom = Math.max(1, Math.min(20, Number(input.maxRobotsPerRoom)));
   }
+  if (input.humanSeatReserve !== undefined && Number.isFinite(Number(input.humanSeatReserve))) {
+    cfg.humanSeatReserve = Math.max(0, Math.min(8, Math.trunc(Number(input.humanSeatReserve))));
+  }
+  if (input.emptySeedMaxRobots !== undefined && Number.isFinite(Number(input.emptySeedMaxRobots))) {
+    cfg.emptySeedMaxRobots = Math.max(0, Math.min(20, Math.trunc(Number(input.emptySeedMaxRobots))));
+  }
+  applyRobotGuuidsOverride(input);
   if (Number.isFinite(Number(input.stayBuyinTimes)) && Number(input.stayBuyinTimes) >= 0) {
     cfg.stayBuyinTimes = Number(input.stayBuyinTimes);
   }
@@ -367,6 +392,10 @@ const state = {
   stopping: false,
   // 排空：收到 drain 后打完手里这一局再退出，别在半局里离桌。
   draining: false,
+  // 后台房间调整：{mode:'room',roomId} 完成本局后去指定房；{mode:'find',roomId:0} 完成本局后退出重找。
+  pendingRoomChange: null,
+  // 后台指派的目标房：仅用于目标房满座时立即回退原自动找房流程，不改变普通进房逻辑。
+  adminTargetRoomId: 0,
   joinRequested: false,
   joinAttempts: 0,
   clubJoined: false,
@@ -754,6 +783,10 @@ function applyConfig(input) {
     stayBuyinTimes: cfg.stayBuyinTimes,
     allowWaitingRoom: cfg.allowWaitingRoom,
     decisionMode: cfg.decisionMode,
+    robotGuuidsCount: robotGuuidSet().size,
+    maxRobotsPerRoom: cfg.maxRobotsPerRoom,
+    humanSeatReserve: cfg.humanSeatReserve,
+    emptySeedMaxRobots: cfg.emptySeedMaxRobots,
   };
   if (typeof input.gps === 'string' && input.gps.trim()) cfg.gps = input.gps.trim();
   if (typeof input.profitMode === 'string') cfg.profitMode = input.profitMode.trim();
@@ -767,6 +800,8 @@ function applyConfig(input) {
   // 新节点把整份策略放在 strategy 里；旧节点把参数平铺在 config 上，两种都兼容。
   if (input.strategy && typeof input.strategy === 'object') {
     applyStrategyOverrides(input.strategy);
+    // xuanagent 的 config 顶层还带 robotGuuids（机器人账号清单）；input.strategy 存在时也必须应用它。
+    applyRobotGuuidsOverride(input);
   } else {
     applyStrategyOverrides(input);
   }
@@ -799,6 +834,10 @@ function applyConfig(input) {
   if (previous.roomAvoidMs !== cfg.roomAvoidMs) tuning.push('房间避让 ' + Math.round(cfg.roomAvoidMs / 60000) + ' 分钟');
   if (previous.stayBuyinTimes !== cfg.stayBuyinTimes) tuning.push('原房连输 ' + cfg.stayBuyinTimes + ' 次');
   if (previous.allowWaitingRoom !== cfg.allowWaitingRoom) tuning.push('进等待房 ' + (cfg.allowWaitingRoom ? '允许' : '禁止'));
+  if (previous.robotGuuidsCount !== robotGuuidSet().size) tuning.push('机器人账号清单 ' + robotGuuidSet().size + ' 个');
+  if (previous.maxRobotsPerRoom !== cfg.maxRobotsPerRoom) tuning.push('同桌机器人上限 ' + cfg.maxRobotsPerRoom);
+  if (previous.humanSeatReserve !== cfg.humanSeatReserve) tuning.push('每桌预留空位 ' + cfg.humanSeatReserve);
+  if (previous.emptySeedMaxRobots !== cfg.emptySeedMaxRobots) tuning.push('空桌机器人种子 ' + cfg.emptySeedMaxRobots);
   if (previous.decisionMode !== cfg.decisionMode) {
     tuning.push('出牌决策 ' + (cfg.decisionMode === 'local' ? '本地' : '远程'));
     // 切换后当前还在等的旧方式结果一律作废；若正处在自己的决策窗口，按新方式重新排一次。
@@ -920,6 +959,11 @@ function settleRound(delta) {
     } else {
       requestRoomGameInfo(player());
     }
+  }
+  // 后台改房/退出重找也要等这一局结算上报完：优先于排空和常规续入判断。
+  if (state.pendingRoomChange && !state.draining) {
+    applyPendingRoomChange('round-settled');
+    return;
   }
   // 排空请求等本局结算并上报完再退出：后台要看到最后一局的分数。
   if (state.draining) later(300, () => shutdown('drain'));
@@ -1706,6 +1750,8 @@ function parseRoom(room) {
       plays: Number(room[3]) || 0,
       maxPlays: Number(room[4]) || 0,
       pi: normalizePi(room[5]),
+      robotCount: -1,
+      humanCount: -1,
       raw: null,
     };
   }
@@ -1714,23 +1760,69 @@ function parseRoom(room) {
     ? room.special_rule
     : (room.special_rule ? [String(room.special_rule)] : []);
   const piRule = rules.find((rule) => String(rule).includes('底皮'));
-  // 满员判定只认真正坐在座位上的人：player_list 里 id=init 的是空位占位行，
-  // 把它们算进来会把「3 人 + 5 个空位」误判成满员，导致有空座的房被跳过。
-  const players = Array.isArray(room.player_list)
-    ? room.player_list.filter((item) => String(item && item.id) !== 'init').length
-    : 0;
+  // player_list 真实格式有两种：在座玩家 guuid 字符串数组 ["624298", ...]（后台查询实测），
+  // 或旧格式对象数组 [{id, ...}] 带 id=init 的空位占位。统一取出有效在座 guuid，过滤空位占位。
+  const playerIdOf = (item) => {
+    if (item == null) return '';
+    if (typeof item === 'string' || typeof item === 'number') return String(item).trim();
+    if (typeof item === 'object') {
+      if (item.id != null) return String(item.id).trim();
+      if (item.guuid != null) return String(item.guuid).trim();
+      if (item.player_id != null) return String(item.player_id).trim();
+    }
+    return '';
+  };
+  const hasPlayerList = Array.isArray(room.player_list);
+  const seatedIds = hasPlayerList
+    ? room.player_list.map(playerIdOf).filter((id) => id !== '' && id !== 'init')
+    : [];
+  const players = seatedIds.length;
+  // 房间里在座的机器人数量（按后台下发的机器人 guuid 清单比对）；没带 player_list 时返回 -1（未知）。
+  const knownRobots = robotGuuidSet();
+  let robotCount = -1;
+  if (hasPlayerList) {
+    robotCount = 0;
+    for (const id of seatedIds) {
+      if (knownRobots.has(id)) robotCount += 1;
+    }
+  }
+  // 有真实在座名单就用名单人数；名单为空/缺失才退回 player_and_watcher_count。
+  const occupiedTotal = players > 0 ? players : (Number(room.player_and_watcher_count) || 0);
+  const humanCount = robotCount >= 0 ? Math.max(0, occupiedTotal - robotCount) : -1;
+  // 创建时间：房间列表的 create_datetime（客户端原拼写）；找不到时为空串排最后。
+  const createText = String(room.create_datetime || room.create_time || room.created_at || '').trim();
   return {
     id: Number(room.room_id),
     status: room.room_status == null ? '' : String(room.room_status),
     plays: players || Number(room.player_and_watcher_count) || 0,
     maxPlays: Number(room.max_number) || 0,
     pi: normalizePi(piRule || room.game_pi || ''),
+    robotCount,
+    humanCount,
+    createAt: createText,
     raw: room,
   };
 }
 
+// 每桌目标机器人：真人越多目标越少；始终给真人留 humanSeatReserve 个空位。
+// 空桌（0 真人）再受 emptySeedMaxRobots 限制，避免整桌都是机器人。
+function targetRobotsForRoom(maxSeats, humanCount, robotCount) {
+  const M = Number(maxSeats) || 0;
+  if (M <= 0 || humanCount < 0 || robotCount < 0) return -1; // 房态未知时退回旧上限判断
+  const reserve = Math.max(0, Number(cfg.humanSeatReserve || 0));
+  const cap = Math.max(1, Number(cfg.maxRobotsPerRoom) || 5);
+  let target = Math.max(0, Math.min(cap, M - humanCount - reserve));
+  const seedCap = Math.max(0, Number(cfg.emptySeedMaxRobots || 0));
+  if (humanCount === 0 && seedCap > 0) {
+    // 仅当策略显式填了 >0 的“空桌机器人种子数”才额外限制；0 = 不限制，按空位公式补到目标。
+    target = Math.min(target, seedCap);
+  }
+  return target;
+}
+
 function pickRoom(rooms) {
   const usable = [];
+  const cap = Math.max(1, Number(cfg.maxRobotsPerRoom) || 5);
   for (const item of rooms || []) {
     const room = parseRoom(item);
     if (!room || !(room.id > 0)) continue;
@@ -1740,14 +1832,47 @@ function pickRoom(rooms) {
     if (room.maxPlays > 0 && room.plays >= room.maxPlays) continue;
     if (cfg.roomPi.length > 0 && !cfg.roomPi.includes(room.pi)) continue;
     // 余额不够这间房的最低带入就别进：宁可去低底皮房，也别进去干等补分。
-    const need = roomMinBuyin(room.raw || room);
-    if (need > 0 && availableFunds(player()).value < need) continue;
+    const needBuyin = roomMinBuyin(room.raw || room);
+    if (needBuyin > 0 && availableFunds(player()).value < needBuyin) continue;
     // 刚打完一轮的房在避让期内不进：优先别的桌，避让过期后自然会回来。
     if (isRoomAvoided(room.id)) continue;
-    usable.push(room);
+    let target = targetRobotsForRoom(room.maxPlays, room.humanCount, room.robotCount);
+    let need = 0;
+    if (target < 0) {
+      // 房间列表没带 player_list（旧格式）：退回上限判断，不知道房内机器人时按可尝试处理。
+      target = cap;
+      need = 1;
+    } else {
+      need = target - room.robotCount;
+      if (need <= 0) continue;
+    }
+    room.targetRobots = target;
+    room.needRobots = need;
+    // 权重：有真人的桌优先（陪真人凑桌）；缺口越大权重越大；空桌按种子目标低权重。
+    const weight = Math.max(1, need) * (room.humanCount > 0 ? 3 : 1);
+    usable.push({ room, weight });
   }
-  usable.sort((left, right) => roomRank(left.status) - roomRank(right.status));
-  return usable[0] || null;
+  if (usable.length === 0) return null;
+  // 严格优先级：
+  //   1) 有真人且还缺机器人的房间（已过滤满座、达到机器人进入目标的）；
+  //   2) 兼容旧格式无法识别真人/机器人数的房间；
+  //   3) 以上都没有，才去空房间放种子机器人。
+  // 同一档内按房间创建时间从早到晚（create_datetime 升序，时间相同按房号），
+  // 最早那间坐满/到机器人进入上限后自然轮到下一间；不再随机挑房。
+  const hosted = usable.filter((item) => item.room.humanCount > 0);
+  const unknown = usable.filter((item) => !(item.room.humanCount >= 0));
+  const pool = hosted.length > 0 ? hosted : (unknown.length > 0 ? unknown : usable);
+  pool.sort((left, right) => {
+    const lt = String(left.room.createAt || '');
+    const rt = String(right.room.createAt || '');
+    if (lt !== rt) {
+      if (lt === '') return 1;
+      if (rt === '') return -1;
+      return lt < rt ? -1 : 1;
+    }
+    return Number(left.room.id) - Number(right.room.id);
+  });
+  return pool[0].room;
 }
 
 function roomMinBuyin(room) {
@@ -1762,6 +1887,7 @@ function roomMinBuyin(room) {
 
 function enterRoom(account, room) {
   if (state.paused || state.stopping) return;
+  if (Number(room && room.id) !== Number(state.adminTargetRoomId || 0)) state.adminTargetRoomId = 0;
   // 不在俱乐部里房间一定进不去（服务端会拒），先回入会流程，绝不硬进。
   if (cfg.clubId && !clubJoined(account)) {
     state.stage = 'hall';
@@ -1854,6 +1980,7 @@ function enterRoom(account, room) {
 
 function leaveRoom(reason) {
   const account = player();
+  state.adminTargetRoomId = 0;
   cancelAction();
   resetTable('waiting', 'leave-room');
   state.roomMeta = null;
@@ -1937,53 +2064,79 @@ function freeSeats(players) {
     }
     used.add(num);
   }
-  if (seats.length === 0) {
-    // 房间座位数：优先用房间列表/房间信息的 maxSeats，取不到就从 roomSetting 的「8人」里读。
-    let maxSeats = Number(state.roomMeta && state.roomMeta.maxSeats) || 0;
-    if (maxSeats <= 0) {
-      const match = String(state.roomSetting || '').match(/([0-9]+)\s*人/);
-      if (match) maxSeats = Number(match[1]) || 0;
-    }
-    if (maxSeats <= 0) {
-      // 实在拿不到座位数：按 8 人房算（本项目房间上限就是 8），服务端会拒没这个座号/已占的，
-      // 逐个试由 badSeats 兜底，最多试一轮就换房。
-      maxSeats = 8;
-    }
-    // 座位号 0 基：0..maxSeats-1
-    for (let seat = 0; seat < maxSeats; seat += 1) {
-      if (!used.has(seat)) seats.push(seat);
-    }
+  // 座位数：优先用房间列表/房间信息的 maxSeats，取不到就从 roomSetting 的「8人」里读。
+  let maxSeats = Number(state.roomMeta && state.roomMeta.maxSeats) || 0;
+  if (maxSeats <= 0) {
+    const match = String(state.roomSetting || '').match(/([0-9]+)\s*人/);
+    if (match) maxSeats = Number(match[1]) || 0;
+  }
+  if (maxSeats <= 0) maxSeats = 8;
+  // 不能只信 PlayerList 里的 init 空位占位：名单可能滞后/漏项（实测某房显示 5/8 时
+  // 名单只给了一个 init 座 4，预坐 4 失败后就误判“没有可用空座”离房去坐空房）。
+  // 始终补齐 0..maxSeats-1 中已占座号之外的所有候选，让 badSeats 拒绝后还能继续试下一个。
+  for (let seat = 0; seat < maxSeats; seat += 1) {
+    if (!used.has(seat) && seats.indexOf(seat) < 0) seats.push(seat);
   }
   return seats.sort((left, right) => left - right);
 }
 
 // 在房间里主动找一个空座并预坐。进房、下桌、预坐失败都靠它推进，不必等下一次座位表广播。
-// 同桌机器人数量：统计本房已经坐下的人（排除自己）。
-// 后台「策略中心 → 同桌机器人上限」够数就换房，避免一桌全是机器人。
+// 同桌机器人数量：只统计本房里“确实是机器人账号”的占座者（排除自己）；真人不算。
+// 机器人 guuid 清单由后台按 mgr_automation_robot 账号映射下发（XUAN_ROBOT_GUUIDS / 心跳热更新）。
+let robotGuuidSetCacheRaw = null;
+let robotGuuidSetCache = new Set();
+function robotGuuidSet() {
+  const rawKey = Array.isArray(cfg.robotGuuids) ? cfg.robotGuuids.join(',') : String(cfg.robotGuuids || '');
+  if (rawKey === robotGuuidSetCacheRaw) return robotGuuidSetCache;
+  const set = new Set();
+  const raw = Array.isArray(cfg.robotGuuids) ? cfg.robotGuuids : String(cfg.robotGuuids || '').split(',');
+  for (const item of raw) {
+    const id = String(item == null ? '' : item).trim();
+    if (id !== '') set.add(id);
+  }
+  robotGuuidSetCacheRaw = rawKey;
+  robotGuuidSetCache = set;
+  return set;
+}
+
+let robotGuuidsWarned = false;
+
 function seatedRobotsInRoom() {
   const list = Array.isArray(state.players) ? state.players : [];
+  const known = robotGuuidSet();
+  if (known.size === 0 && !robotGuuidsWarned) {
+    robotGuuidsWarned = true;
+    terminalLog('warn', '未收到机器人账号清单（XUAN_ROBOT_GUUIDS），同桌机器人计数暂时退回统计全部占座者，可能把真人也算进去');
+  }
+  const isSeatHolding = (status) => ['ready', 'running', 'sit', 'sited', 'play', 'playing', 'leave'].indexOf(status) >= 0;
   let n = 0;
+  let totalSeated = 0;
   for (const item of list) {
     if (!item) continue;
-    if (String(item.id || '') === String(state.guuid || '')) continue;
-    const status = String(item.status || '').toLowerCase();
-    // ready/running/sit/sited/play/playing/leave 都算“占着座位”（leave = 留座未坐）
-    if (['ready', 'running', 'sit', 'sited', 'play', 'playing', 'leave'].indexOf(status) >= 0) n += 1;
+    const id = String(item.id || '');
+    if (id === String(state.guuid || '')) continue;
+    if (!isSeatHolding(String(item.status || '').toLowerCase())) continue;
+    totalSeated += 1;
+    // 清单存在时只统计清单内账号（真人 guuid 不在清单内 → 不计入）；清单为空才退回旧口径。
+    if (known.size === 0 || known.has(id)) n += 1;
   }
-  // players 为空时退回座位表
-  if (n === 0) {
+  // players 为空时退回座位表（只有 guuid 可用，同样按清单过滤）。
+  if (totalSeated === 0) {
     for (const seat of (state.tableSeats || [])) {
       if (!seat || seat.isSelf) continue;
-      if (Number(seat.seat) >= 0) n += 1;
+      if (Number(seat.seat) < 0) continue;
+      totalSeated += 1;
+      const id = String(seat.guuid || '');
+      if (known.size === 0 || known.has(id)) n += 1;
     }
   }
   return n;
 }
 
 // 本房机器人已满：记避让并换房。
-function leaveBecauseRoomFull(full) {
+function leaveBecauseRoomFull(full, cap) {
   const room = Number(state.roomId) || 0;
-  terminalLog('info', '同桌机器人 ' + full + '/' + cfg.maxRobotsPerRoom + ' 已满，换房（房间 '
+  terminalLog('info', '同桌机器人 ' + full + '/' + (cap || cfg.maxRobotsPerRoom) + ' 已满（按每桌预留空位/仅计机器人账号），换房（房间 '
     + room + '）');
   if (room > 0) state.avoidRooms.set(room, Date.now() + cfg.roomAvoidMs);
   state.badSeats.clear();
@@ -2004,12 +2157,14 @@ function tryTakeSeat() {
   // 余额不足：不抢座、不预坐，等观察器发现补分后再来。
   if (state.fundShortage) { watchFunds(); return; }
   if (state.stage !== 'room' || !state.roomId) return;
-  // 同桌机器人上限：已经够数就不再抢座，直接换房（默认 5，策略中心可改）。
+  // 同桌目标机器人数：按“总座位 - 真人数 - 每桌预留空位”计算；空桌只放种子数。
+  // 达到目标就不再抢座、直接换房，避免多台同时看到缺口后一起挤进同一桌。
   {
-    const seated = seatedRobotsInRoom();
-    const cap = Math.max(1, Number(cfg.maxRobotsPerRoom) || 5);
+    const occ = roomReserveOccupancy();
+    const seated = Math.max(seatedRobotsInRoom(), occ.robots);
+    const cap = occ.maxSeats ? occ.target : Math.max(1, Number(cfg.maxRobotsPerRoom) || 5);
     if (seated >= cap) {
-      leaveBecauseRoomFull(seated);
+      leaveBecauseRoomFull(seated, cap);
       return;
     }
   }
@@ -2074,7 +2229,11 @@ function tryTakeSeat() {
     // 满座但房里有人：先观战等空位，不要立刻离房。
     // 之前这里直接 leave，导致「人一走没人补位」；留一个观战机位，等人离桌就能补上。
     const waitElapsed = state.enterAt ? Date.now() - state.enterAt : 0;
-    if (state.players.length > 0 && waitElapsed < 180000) {
+    const assignedTargetFull = Number(state.adminTargetRoomId || 0) === Number(state.roomId);
+    if (assignedTargetFull && state.players.length > 0) {
+      terminalLog('info', '后台指派的目标房 ' + state.roomId + ' 当前没有空座位，结束目标房尝试，继续原自动找房流程');
+    }
+    if (!assignedTargetFull && state.players.length > 0 && waitElapsed < 180000) {
       if (!state.seatWaitAt || Date.now() - state.seatWaitAt > 4000) {
         state.seatWaitAt = Date.now();
         log('info', '房间 ' + state.roomId + ' 满座，先观战等空位（已等 ' + Math.round(waitElapsed / 1000) + ' 秒）');
@@ -2172,7 +2331,26 @@ function markFundShortage(gold, need) {
     emit('FundShortage', { gold, need: state.fundNeed, rejects: state.fundRejects, roomId: state.roomId, message });
     terminalLog('warn', message);
   }
+  // 已经坐在桌上/留座但筹码不足继续带入：不能一直“留座等倒计时”占着座位，
+  // 立即离桌把位置让出来，回到大厅等补分（补分到位后由 watchFunds/找房重新入座）。
+  if (state.stage === 'room' && state.roomId && (state.seated || state.seatLeft || state.needBuyin)) {
+    leaveRoomForEmptyStack(gold, state.fundNeed);
+    return;
+  }
   watchFunds();
+}
+
+// 筹码不足（输完/不够带入）：离桌让座，绝不留在座位上等倒计时。
+function leaveRoomForEmptyStack(gold, need) {
+  if (state.stopping || state.paused || !state.roomId) return;
+  const roomId = state.roomId;
+  state.needBuyin = false;
+  state.buyinAt = 0;
+  terminalLog('warn', '筹码不足（可用 ' + gold + '，最低带入 ' + need + '）：不留在座位等倒计时，立即离桌让位');
+  leaveRoom('fund-empty');
+  state.stage = 'hall';
+  emit('Waiting', { reason: '筹码不足离桌让位，等待补分后重新找房', retryInSeconds: Math.round(cfg.roomRetryMs / 1000) });
+  later(1200, () => requestRooms(player(), '筹码不足离桌后重新找房'));
 }
 
 // 带入候选：从小到大试，最高到全部余额。本地最小带入可能被解析小（房间串里有多处数字），
@@ -2233,6 +2411,10 @@ function watchFunds() {
     } else {
       terminalLog('info', reason);
     }
+    if (state.stage === 'hall') {
+      requestRooms(player(), '余额恢复，重新找房');
+      return;
+    }
     tryTakeSeat();
   };
   state.fundTimer = later(5000, tick);
@@ -2249,13 +2431,14 @@ function clearFundShortage() {
 // 留座（服务端已确认「已有留座位置/已经坐下」）但桌面没钱时，
 // sendSit 会被 seatConfirmed 守卫挡掉，导致永远补不上分。
 // 这里直接发「坐下_事件 + 带钱 + 申请」，专门用于留座补分。
-function sendApplyBuyin(account, why) {
+function sendApplyBuyin(account, why, force) {
   if (!account) return;
-  if (pendingBusy()) { later(600, () => sendApplyBuyin(account, why)); return; }
+  if (pendingBusy()) { later(600, () => sendApplyBuyin(account, why, force)); return; }
   if (state.paused || state.stopping) return;
   const minNow = currentMinBuyin();
-  // 桌面分够下一次带入就不用补；只剩零头（不够带入）也要补
-  if (Number(state.money) > 0 && (minNow <= 0 || Number(state.money) >= minNow)) {
+  // 桌面分够下一次带入就不用补；只剩零头（不够带入）也要补。
+  // force=true：服务端要求重新选带入（如 770「请先选择带入分数」），即使桌面有钱也必须带 money。
+  if (!force && Number(state.money) > 0 && (minNow <= 0 || Number(state.money) >= minNow)) {
     if (String(state.lastApplySkip || '') !== 'money:' + state.money) {
       state.lastApplySkip = 'money:' + state.money;
       terminalLog('info', '补分跳过：桌面还有 ' + state.money + ' 分（' + (why || '-') + '）');
@@ -2395,15 +2578,216 @@ function isRoomAvoided(roomId) {
 // 一轮结算完就离开这间房，去别的房开下一轮（房间本身不结束，人走就行）。
 // 刚离开的房间在 cfg.roomAvoidMs 内不再进；找不到别的房就一直等，
 // requestRooms 15 秒一轮，避让过期后自然会回到这间。
-function leaveAfterSettle(reason) {
+function leaveAfterSettle(reason, avoidOverrideMs) {
   if (state.stopping || !state.roomId) return;
   const roomId = state.roomId;
-  avoidRoom(roomId);
+  const avoidMs = Number(avoidOverrideMs) > 0 ? Number(avoidOverrideMs) : cfg.roomAvoidMs;
+  if (avoidMs > 0) state.avoidRooms.set(roomId, Date.now() + avoidMs);
   leaveRoom(reason);
   state.stage = 'hall';
-  terminalLog('info', '本轮结束，离开房间 ' + roomId + '（' + Math.round(cfg.roomAvoidMs / 60000) + ' 分钟内不再进）');
+  terminalLog('info', '本轮结束，离开房间 ' + roomId + '（' + Math.round(avoidMs / 60000) + ' 分钟内不再进）');
   emit('Waiting', { reason: '本轮结束，换房', retryInSeconds: Math.round(cfg.roomRetryMs / 1000) });
   later(1500, () => requestRooms(player(), '本轮已结束，找其他房间'));
+}
+
+// 后台改房指令：有进行中的牌局必须等本局结算；结算后才会调用这里真正离房。
+function applyPendingRoomChange(reason) {
+  const pending = state.pendingRoomChange;
+  if (!pending) return false;
+  state.pendingRoomChange = null;
+  if (state.stopping) return false;
+  const account = player();
+  if (!account) return false;
+  if (pending.mode === 'room') {
+    const target = Number(pending.roomId) || 0;
+    if (target <= 0) return false;
+    if (Number(state.roomId) === target) {
+      terminalLog('info', '后台指派：已经在目标房间 ' + target + '，无需切换');
+      return true;
+    }
+    const fromRoom = Number(state.roomId) || 0;
+    if (fromRoom > 0) leaveRoom('admin-assign');
+    else state.stage = 'hall';
+    emit('Waiting', { reason: '后台指派：前往房间 ' + target, roomId: target });
+    terminalLog('info', '后台指派：' + (fromRoom > 0 ? '离开房间 ' + fromRoom + '，' : '') + '前往房间 ' + target + '（' + reason + '）');
+    later(1500, () => {
+      if (state.stopping || state.paused) return;
+      const current = player();
+      if (!current) return;
+      state.adminTargetRoomId = target;
+      enterRoom(current, { id: target, maxPlays: 0, pi: '', status: '', raw: null });
+    });
+    return true;
+  }
+  if (state.roomId) {
+    leaveAfterSettle('admin-rematch');
+  } else {
+    state.stage = 'hall';
+    emit('Waiting', { reason: '后台指令：重新寻找房间' });
+    terminalLog('info', '后台指令：当前不在房间，重新找房（' + reason + '）');
+    later(1500, () => {
+      if (state.stopping || state.paused) return;
+      requestRooms(player(), '后台指令重新找房');
+    });
+  }
+  return true;
+}
+
+function queueRoomRedirect(input) {
+  if (state.stopping) return;
+  const mode = String((input && input.mode) || '').trim().toLowerCase();
+  const roomId = Number(input && input.roomId) || 0;
+  if (mode !== 'room' && mode !== 'find') {
+    terminalLog('warn', '忽略未知的后台改房指令');
+    return;
+  }
+  if (mode === 'room' && roomId <= 0) {
+    terminalLog('warn', '后台指派缺少目标房间');
+    return;
+  }
+  if (mode === 'room' && Number(state.roomId) === roomId) {
+    terminalLog('info', '后台指派：已经在目标房间 ' + roomId + '，无需切换');
+    return;
+  }
+  state.pendingRoomChange = { mode, roomId, requestedAt: Date.now() };
+  const label = mode === 'room' ? '指派到房间 ' + roomId : '退出房间重新找房';
+  const inRound = state.seated && state.roomRound > 0 && state.settledRound !== state.roomRound;
+  if (inRound) {
+    terminalLog('info', '收到后台指令：' + label + '，需要先完成当前第 ' + state.roomRound + ' 局');
+    return;
+  }
+  if (state.paused) {
+    terminalLog('info', '收到后台指令：' + label + '，机器人已暂停，恢复运行后执行');
+    return;
+  }
+  terminalLog('info', '收到后台指令：' + label + '，当前没有进行中的牌局，立即执行');
+  applyPendingRoomChange('admin-command');
+}
+
+// 当前房间“真人 / 机器人 / 目标机器人 / 超出目标需让座人数”。
+// 只把占座状态的人算在内；机器人按后台下发的 guuid 清单识别，不在清单的算真人。
+function roomReserveOccupancy() {
+  const players = Array.isArray(state.players) ? state.players : [];
+  const known = robotGuuidSet();
+  let humans = 0;
+  let robots = 0;
+  let occupied = 0;
+  const holding = ['leave', 'ready', 'running', 'sit', 'sited', 'play', 'playing'];
+  for (const item of players) {
+    if (!item) continue;
+    const id = String(item.id || '');
+    if (id === '' || id === 'init') continue;
+    const st = String(item.status || '').toLowerCase();
+    if (st && holding.indexOf(st) < 0) continue;
+    occupied += 1;
+    if (known.has(id)) robots += 1; else humans += 1;
+  }
+  // 房间总座位数：房间列表/断线恢复后的 roomMeta.maxSeats；缺失时不要用 occupied+2 反推
+  // （7 台机器人会被推成 9 座，目标变成 7，导致 7 台永远不触发让座）。默认按 8 座房。
+  let maxSeats = Number(state.roomMeta && state.roomMeta.maxSeats) || 0;
+  if (maxSeats <= 0) {
+    const seatMatch = String(state.roomSetting || '').match(/([0-9]+)\s*人/);
+    if (seatMatch) maxSeats = Number(seatMatch[1]) || 0;
+  }
+  if (maxSeats <= 0) maxSeats = 8;
+  const reserve = Math.max(0, Number(cfg.humanSeatReserve || 0));
+  const cap = Math.max(1, Number(cfg.maxRobotsPerRoom) || 5);
+  let target = Math.max(0, Math.min(cap, maxSeats - humans - reserve));
+  const seedCap = Math.max(0, Number(cfg.emptySeedMaxRobots || 0));
+  if (humans === 0 && seedCap > 0) target = Math.min(target, seedCap);
+  return { humans, robots, occupied, maxSeats, reserve, target, surplus: Math.max(0, robots - target) };
+}
+
+// 给真人让座的轻量令牌：向 XuanManager 申请，同一房间同一轮只批一台机器人。
+// 服务端/令牌不可用时退回确定性兜底：房内机器人按 hash(房号|局号|guuid) 排序，仅排第一的机器人本轮可让座，
+// 保证“各自调度”也不会一堆机器人同时离桌。
+function localYieldFallbackGrant(roomId, roundId) {
+  try {
+    const crypto = require('crypto');
+    const known = robotGuuidSet();
+    const ids = [];
+    const everyone = [];
+    const self = String(state.guuid || '');
+    for (const item of (Array.isArray(state.players) ? state.players : [])) {
+      const id = String(item && item.id != null ? item.id : '').trim();
+      if (id === '' || id === 'init') continue;
+      everyone.push(id);
+      if (known.has(id)) ids.push(id);
+    }
+    // 机器人清单为空/未下发时不能直接 false 把所有机器人锁死在“续入再打一轮”循环里：
+    // 退回按房内所有占座者（含自己）做同一套哈希，仍保证同一房间同一轮只选中一台。
+    let candidates = ids;
+    if (candidates.length === 0) {
+      if (self && everyone.indexOf(self) < 0) everyone.push(self);
+      candidates = everyone;
+    }
+    if (candidates.length === 0) return true;
+    const score = (id) => crypto.createHash('sha1').update(String(roomId) + '|' + String(roundId) + '|' + id).digest('hex');
+    candidates.sort((left, right) => {
+      const a = score(left); const b = score(right);
+      return a < b ? -1 : (a > b ? 1 : 0);
+    });
+    return String(candidates[0]) === self;
+  } catch (error) {
+    // 兜底再异常也不能让轮换永久卡死：允许本次离房（下一轮自然重新排队）。
+    return true;
+  }
+}
+
+function claimRoomYieldToken(roomId, roundId, callback) {
+  const base = String(env('XUAN_AGENT_SERVER', '')).trim();
+  let token = String(env('XUAN_AGENT_TOKEN', '')).trim();
+  const tokenFile = String(env('XUAN_AGENT_TOKEN_FILE', '')).trim();
+  if (tokenFile) {
+    try {
+      const fromFile = fs.readFileSync(tokenFile, 'utf8').trim();
+      if (fromFile) token = fromFile;
+    } catch (error) { /* 用 env token */ }
+  }
+  if (!base || !token) { callback(localYieldFallbackGrant(roomId, roundId), 'local'); return; }
+  let done = false;
+  const finish = (grant, source) => {
+    if (done) return;
+    done = true;
+    callback(!!grant, source);
+  };
+  let target;
+  try { target = new URL(base.replace(/\/+$/, '') + '/agent/v1/room/yield-claim'); }
+  catch (error) { finish(localYieldFallbackGrant(roomId, roundId), 'local'); return; }
+  const body = JSON.stringify({ room_id: roomId, round_id: roundId, robot_id: Number(cfg.robotId) || 0 });
+  const client = target.protocol === 'https:' ? https : http;
+  const req = client.request({
+    protocol: target.protocol,
+    hostname: target.hostname,
+    port: target.port || (target.protocol === 'https:' ? 443 : 80),
+    path: target.pathname + target.search,
+    method: 'POST',
+    timeout: 1200,
+    headers: {
+      'Content-Type': 'application/json',
+      'Content-Length': Buffer.byteLength(body),
+      'X-Agent-Token': token,
+    },
+  }, (res) => {
+    let text = '';
+    res.on('data', (chunk) => { if (text.length < 8192) text += chunk; });
+    res.on('end', () => {
+      try {
+        const parsed = JSON.parse(text);
+        const data = parsed && parsed.data ? parsed.data : parsed;
+        finish(!!(data && data.grant === true), 'server');
+      } catch (error) { finish(localYieldFallbackGrant(roomId, roundId), 'local'); }
+    });
+    res.on('error', () => finish(localYieldFallbackGrant(roomId, roundId), 'local'));
+  });
+  req.on('timeout', () => {
+    try { req.destroy(new Error('yield token timeout')); } catch (error) { /* ignore */ }
+    finish(localYieldFallbackGrant(roomId, roundId), 'local');
+  });
+  req.on('error', () => finish(localYieldFallbackGrant(roomId, roundId), 'local'));
+  try { req.write(body); req.end(); } catch (error) {
+    finish(localYieldFallbackGrant(roomId, roundId), 'local');
+  }
 }
 
 // 留在原房继续带入：人还在座位上（留座状态），桌面分已回身，
@@ -2435,11 +2819,12 @@ function tryBuyin(reason) {
           const enoughForSeat = Number(state.money) > 0
             && (minSeat <= 0 || Number(state.money) >= minSeat);
           if (enoughForSeat) {
+            // 不能只发 site：实测服务端回 770「请先选择带入分数」，随后预坐全被判失败导致离房。
+            // 统一走带 money 的「坐下_事件 type=申请」重新落座（桌面分的本地值不直接作为带入）。
             const acc = player();
-            if (acc && state.seatNo >= 0 && !pendingBusy()) {
-              setPending('坐下');
-              acc.reqRoomCommand(JSON.stringify({ header: '坐下_事件', site: state.seatNo }), '坐下_事件');
-              terminalLog('info', '留座但不在座（桌面 ' + state.money + '），发回座');
+            if (acc && !pendingBusy()) {
+              terminalLog('info', '留座但不在座（桌面 ' + state.money + '），按服务端要求带 money 重新申请坐下');
+              sendApplyBuyin(acc, 'resit-force', true);
             }
           } else {
             terminalLog('info', '补分受阻（留座中），直接申请补分：桌面 ' + state.money
@@ -2504,11 +2889,48 @@ function afterSettle(reason) {
     log('debug', '进房初期忽略结算信号（' + reason + '）');
     return;
   }
+  if (state.pendingRoomChange && !state.draining) {
+    applyPendingRoomChange('round-settled');
+    return;
+  }
   if (state.draining) { shutdown('drain'); return; }
   const now = Date.now();
   if (now - state.settleHandledAt < 5000) return;
   state.settleHandledAt = now;
 
+  // 每桌给真人留空位：真人多了导致机器人超过目标时，只让“本轮输钱”的机器人申请让座令牌；
+  // 同一房间同一轮只有一台能拿到（服务端令牌；不可用时本地按 hash 选唯一一台），
+  // 其余机器人本轮继续续入，下一轮再判断，避免一桌机器人同时离场。
+  const occ = roomReserveOccupancy();
+  const roundLost = Number(state.lastRoundDelta || 0) < 0;
+  if (occ.surplus > 0 && roundLost) {
+    const claimKey = String(state.roomId) + ':' + String(state.roomRound);
+    if (state.roomYieldClaimKey !== claimKey) {
+      state.roomYieldClaimKey = claimKey;
+      const claimRoom = Number(state.roomId) || 0;
+      const claimRound = Number(state.roomRound) || 0;
+      terminalLog('info', '真人优先让座：真人 ' + occ.humans + ' / 机器人 ' + occ.robots + ' / 目标 '
+        + occ.target + '（预留空位 ' + occ.reserve + '），本轮输钱，申请让座令牌');
+      claimRoomYieldToken(claimRoom, claimRound, (granted, source) => {
+        if (state.stopping || state.paused || state.stage !== 'room') return;
+        if (Number(state.roomId) !== claimRoom || Number(state.roomRound) !== claimRound) return;
+        if (granted) {
+          state.needBuyin = false;
+          terminalLog('info', '让座令牌批准（' + source + '）：不续入、离桌让出座位给真人');
+          leaveAfterSettle('human-reserve-yield', cfg.yieldCooldownMs);
+          return;
+        }
+        terminalLog('info', '让座令牌未批（' + source + '）：本轮已有机器人让座，继续留在原房');
+        afterSettleContinue(reason);
+      });
+      return;
+    }
+  }
+  afterSettleContinue(reason);
+}
+
+// 检查完真人预留/让座令牌后的原续入/换桌逻辑。
+function afterSettleContinue(reason) {
   const intent = strategy.profitIntent({
     target: cfg.profitTarget,
     net: currentNet(),
@@ -2526,6 +2948,12 @@ function afterSettle(reason) {
   // 本局赢 + 房里只剩自己：不续入也不换桌，留座等房间超时解散（真人赢家也这么干）。
   const stayTuning = strategy.mergeTuning(cfg.strategy);
   if (stayTuning.stayWhenLastWinner && Number(state.lastRoundDelta || 0) > 0 && onlyMeInRoom()) {
+    const stayMin = currentMinBuyin();
+    if (stayMin > 0 && availableFunds(player()).value < stayMin) {
+      terminalLog('warn', '本局赢但房里只剩我且筹码不足最低带入 ' + stayMin + '：不占桌，离房等补分');
+      leaveAfterSettle(reason);
+      return;
+    }
     terminalLog('info', '本局赢 +' + state.lastRoundDelta + ' 且房里只剩我：留座等房间解散（不续入不换桌）');
     state.needBuyin = false;
     return;
@@ -2547,8 +2975,40 @@ function afterSettle(reason) {
     tryBuyin('continue');
     return;
   }
-  terminalLog('info', '原房续入次数已用完（' + state.stayBuyinCount + '/' + cfg.stayBuyinTimes + '），离房换桌');
-  leaveAfterSettle(reason);
+  terminalLog('info', '原房续入次数已用完（' + state.stayBuyinCount + '/' + cfg.stayBuyinTimes + '），申请换桌令牌（每房每轮最多离桌一台）');
+  requestRotationLeave(reason);
+}
+
+// 原房续入次数用完后的自然轮换离桌：必须和“给真人让座”共用同一房间同一轮的离桌令牌，
+// 否则同批入房/同时打满次数的机器人会在同一秒集体离桌，把整桌打空。
+// 没拿到令牌的机器人继续续入再打一轮，下一轮再申请。
+function requestRotationLeave(reason) {
+  if (state.stopping || !state.roomId) return;
+  const roomId = Number(state.roomId) || 0;
+  const roundId = Number(state.roomRound) || 0;
+  const claimKey = String(roomId) + ':' + String(roundId);
+  if (state.roomRotationClaimKey === claimKey) {
+    // 同一轮已申请过（正常不会重复走到）：本轮先续入，避免死循环请求。
+    state.needBuyin = true;
+    state.buyinAt = 0;
+    tryBuyin('rotation-repeat');
+    return;
+  }
+  state.roomRotationClaimKey = claimKey;
+  claimRoomYieldToken(roomId, roundId, (granted, source) => {
+    if (state.stopping || state.paused || state.stage !== 'room') return;
+    if (Number(state.roomId) !== roomId || Number(state.roomRound) !== roundId) return;
+    if (granted) {
+      terminalLog('info', '换桌令牌批准（' + source + '）：离房换桌（房间 ' + roomId + '，第 ' + roundId + ' 局）');
+      leaveAfterSettle(reason);
+      return;
+    }
+    terminalLog('info', '换桌令牌未批（' + source + '）：本轮已有机器人离桌/让座，继续续入再打一轮');
+    state.needBuyin = true;
+    state.buyinAt = 0;
+    emit('Waiting', { reason: '同桌已有机器人离桌，本轮继续', roomId: state.roomId });
+    tryBuyin('rotation-wait');
+  });
 }
 
 // 服务端提示（PromptInfo / PromptInfo2，JSON {word, context}）。
@@ -4501,6 +4961,11 @@ function onEvent(name, args) {
         emit('Waiting', { reason, clubId: cfg.clubId, retryInSeconds: Math.round(cfg.roomRetryMs / 1000) });
         return;
       }
+      terminalLog('info', '选定房间 ' + room.id + '（底皮 ' + (room.pi || '-') + '，状态 ' + room.status
+        + '，创建 ' + (room.createAt || '未知') + '，在座 ' + room.plays + '/' + (room.maxPlays || '?')
+        + '，真人 ' + (room.humanCount >= 0 ? room.humanCount : '未知')
+        + '，机器人 ' + (room.robotCount >= 0 ? room.robotCount : '未知')
+        + '，目标 ' + (room.targetRobots != null ? room.targetRobots : '?') + '/' + cfg.maxRobotsPerRoom + '）');
       enterRoom(account, room);
       return;
     }
@@ -4547,6 +5012,10 @@ function onEvent(name, args) {
         // 座位表不一定主动下发，主动找一次空座。
         later(1500, tryTakeSeat);
       } else {
+        if (Number(state.adminTargetRoomId || 0) > 0) {
+          terminalLog('warn', '后台指派的目标房 ' + state.adminTargetRoomId + ' 进入失败（' + code + '），继续原自动找房流程');
+          state.adminTargetRoomId = 0;
+        }
         log('warn', '进入房间被拒：' + code + ' ' + errorText(code));
         state.stage = 'hall';
         state.enterOk = false;
@@ -4819,6 +5288,13 @@ function afterLogin(account) {
     return;
   }
   state.clubJoined = true;
+  if (state.pendingRoomChange) {
+    const inRound = state.seated && state.roomRound > 0 && state.settledRound !== state.roomRound;
+    if (!inRound) {
+      applyPendingRoomChange('resumed');
+      return;
+    }
+  }
   if (cfg.resumeRoomId > 0) {
     // 切换 Worker / 重启终端后优先回原房：服务端如果还留着座位，进房就能直接继续打。
     log('info', '尝试回到上次所在的房间 ' + cfg.resumeRoomId);
@@ -4880,6 +5356,9 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
       return;
     case 'drain':
       drainNow('drain');
+      return;
+    case 'redirect':
+      queueRoomRedirect(command);
       return;
     case 'pause':
       state.paused = true;
@@ -4945,7 +5424,8 @@ policy.init({
   logger: (level, message) => terminalLog(level, message),
 });
 
-log('info', '同桌机器人上限 ' + cfg.maxRobotsPerRoom + '（策略中心可改，超出即换房）');
+log('info', '同桌机器人上限 ' + cfg.maxRobotsPerRoom + '（只计机器人账号、不计真人；每桌预留空位 ' + cfg.humanSeatReserve
+  + '，空桌种子 ' + cfg.emptySeedMaxRobots + '；超出按公式换房），机器人账号清单 ' + robotGuuidSet().size + ' 个');
 log('info', '客户端启动 ' + cfg.account + ' @ ' + cfg.host + ':' + cfg.port + (cfg.wss ? ' (wss 代理)' : ' (ws 直连)')
   + (PAIR_CLICKS.has(cfg.pairClick) ? '，配牌 click=' + cfg.pairClick : '，未申请配牌')
   + (cfg.roomPi.length > 0 ? '，只进 ' + cfg.roomPi.join('、') : '，不限底皮')

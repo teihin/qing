@@ -72,6 +72,10 @@ export default class panelRecordInfo extends UIPanelViewBase {
     private queueButton:cc.Node = null;
     /** 牌局回顾标题行展示的「芒果」（奖池沿用 strOther9，与牌桌内那份同口径）。 */
     private strReviewMang:string = "";
+    /** V19 结算回顾/文字牌谱：标题、标签与方向箭头贴图缓存（取自已隐藏的 V19资源 节点）。 */
+    private reviewV19Frames:{[k:string]:cc.SpriteFrame} = {};
+    /** V19 文字牌谱三轮手风琴展开状态：默认第一轮展开。 */
+    private paipuExpanded:boolean[] = [true, false, false];
 
     onLoad () {
         super.onLoad();
@@ -89,6 +93,8 @@ export default class panelRecordInfo extends UIPanelViewBase {
         let flipEntry = Tool.GetChild(this.node,"牌局回顾/翻牌");
         if(flipEntry != null)
             flipEntry.active = false;
+        this.CacheReviewV19Frames();
+        this.ApplyReviewModeVisual(false);
         this.RefreshQueueButtonVisibility();
         KBEngine.Event.register("ClubRoomPlayedScore", this, "OnClubRoomPlayedScore");
         KBEngine.Event.register("RoundScore", this, "OnRoundScore");
@@ -151,6 +157,21 @@ export default class panelRecordInfo extends UIPanelViewBase {
 
     public onButtonClick(button:cc.Button)
     {
+        if(button.node.name === "标题")
+        {
+            let pp = Tool.GetChild(this.node,"牌局回顾/文字牌谱");
+            let group = button.node.parent;
+            if(pp != null && pp.active && group != null && group.parent != null && group.parent.name === "content")
+            {
+                let idx = Number(group.name) - 1;
+                if(idx >= 0 && idx < 3)
+                {
+                    this.paipuExpanded[idx] = !this.paipuExpanded[idx];
+                    this.RefreshPaipuLayout();
+                }
+                return;
+            }
+        }
         if(button.node.name === "关闭" || button.node.name === "关闭上上层")
         {
             // 浏览别人的历史局：这里没有"当前房间"可退，关掉自己就完事。
@@ -188,6 +209,10 @@ export default class panelRecordInfo extends UIPanelViewBase {
             this.node.getChildByName("牌局回顾").active = true;
             Tool.GetChild(this.node,"牌局回顾/title/地九王").active = this.strPlayMode === "地方"?true:false;
             Tool.GetChild(this.node,"牌局回顾/操作/牌局回顾").getComponent(cc.Toggle).isChecked = true;
+            let ppToggle = Tool.GetChild(this.node,"牌局回顾/操作/文字牌谱");
+            if(ppToggle != null && ppToggle.getComponent(cc.Toggle) != null)
+                ppToggle.getComponent(cc.Toggle).isChecked = false;
+            this.ApplyReviewModeVisual(false);
             this.ShowHistoryInfo(1);
         }
         else if(button.node.name === "排队")
@@ -282,13 +307,14 @@ export default class panelRecordInfo extends UIPanelViewBase {
             {
                 Tool.GetChild(this.node,"牌局回顾/回顾列表").active = true;
                 Tool.GetChild(this.node,"牌局回顾/文字牌谱").active = false;
-                
+                this.ApplyReviewModeVisual(false);
                 this.ShowHistoryInfo(this.nCurPage);
             }
             else
             {
                 Tool.GetChild(this.node,"牌局回顾/回顾列表").active = false;
                 Tool.GetChild(this.node,"牌局回顾/文字牌谱").active = true;  
+                this.ApplyReviewModeVisual(true);
                 this.ShowHistoryPaiPuInfo(this.nCurPage);
             }
         }
@@ -379,13 +405,13 @@ export default class panelRecordInfo extends UIPanelViewBase {
     public UpdateMainShowInfo()
     {
        //更新总体数据
-       Tool.GetChild(this.node,"基本/房间名").getComponent(cc.Label).string = "房间号:" + this.strRoomID;
+       Tool.GetChild(this.node,"基本/房间名").getComponent(cc.Label).string = "◆ 房间号:" + this.strRoomID;
        Tool.GetChild(this.node,"基本/时长").getComponent(cc.Label).string = this.strGameTime;
-       Tool.GetChild(this.node,"扩展/底皮").getComponent(cc.Label).string = "底皮:" + this.FormatBottomStake(this.strGameDipi);
+       Tool.GetChild(this.node,"扩展/底皮").getComponent(cc.Label).string = "◆ 底皮:" + this.FormatBottomStake(this.strGameDipi);
        Tool.GetChild(this.node,"扩展/总手数").getComponent(cc.Label).string = this.strRound;
        Tool.GetChild(this.node,"扩展/总带入").getComponent(cc.Label).string = this.nTotleIn.toString();
 
-       Tool.GetChild(this.node,"扩展/奖池").getComponent(cc.Label).string = "总奖池:" + this.strGameJiangChi;
+       Tool.GetChild(this.node,"扩展/奖池").getComponent(cc.Label).string = "◆ 总奖池:" + this.strGameJiangChi;
 
        //更新排行
        Tool.GetChild(this.node,"排行/土豪/name").getComponent(cc.Label).string = this.strMaxInName;
@@ -513,29 +539,37 @@ export default class panelRecordInfo extends UIPanelViewBase {
         if (bgGold != null)
             bgGold.enabled = false;
 
-        // 文本色：白名 / 分级 ID 色 / 金·冰蓝·古铜·珊瑚红分数
-        nameNode.color = cc.color(255, 253, 253, 255);
-        idNode.color = index === 0 ? cc.color(214, 190, 170, 255)
-            : (index < 3 ? cc.color(196, 178, 188, 255) : cc.color(166, 140, 152, 255));
-        let mainColor = index < 3 ? cc.color(255, 252, 252, 255) : cc.color(250, 244, 245, 255);
+        // 文本色：V18 牌局结算 —— 白名 / 灰 ID / 白色带入手数 / 盈利红、亏损绿
+        nameNode.color = cc.color(245, 245, 245, 255);
+        idNode.color = cc.color(150, 146, 145, 255);
+        let mainColor = cc.color(242, 242, 242, 255);
         bringNode.color = mainColor;
         handsNode.color = mainColor;
+
+        // V18 行卡与分值光效：盈利红（整卡红光 + 红胶囊），亏损绿（右下绿光），0 分均不亮
+        let winGlow = node.getChildByName("光_赢");
+        let loseGlow = node.getChildByName("光_输");
+        let redScoreBg = node.getChildByName("分值_红");
+        let greenScoreBg = node.getChildByName("分值_绿");
+        if (winGlow != null) winGlow.active = nScore > 0;
+        if (loseGlow != null) loseGlow.active = nScore < 0;
+        if (redScoreBg != null) redScoreBg.active = nScore > 0;
+        if (greenScoreBg != null) greenScoreBg.active = nScore < 0;
 
         if (nScore > 0)
         {
             scoreNode.getComponent(cc.Label).string = "+" + this.CheckSmallPlay(strScore);
-            scoreNode.color = index === 1 ? cc.color(210, 238, 255, 255)
-                : (index === 2 ? cc.color(255, 200, 154, 255) : cc.color(255, 222, 128, 255));
+            scoreNode.color = cc.color(255, 74, 84, 255);
         }
         else if (nScore < 0)
         {
             scoreNode.getComponent(cc.Label).string = this.CheckSmallPlay(strScore);
-            scoreNode.color = cc.color(255, 128, 124, 255);
+            scoreNode.color = cc.color(124, 244, 96, 255);
         }
         else
         {
             scoreNode.getComponent(cc.Label).string = this.CheckSmallPlay(strScore);
-            scoreNode.color = cc.color(255, 242, 216, 255);
+            scoreNode.color = cc.color(240, 235, 225, 255);
         }
 
         // 头像细环：冠军红金环 / 亚军冰青环 / 季军古铜环 / 其余香槟金环
@@ -780,23 +814,26 @@ export default class panelRecordInfo extends UIPanelViewBase {
 
            //刷新显示数据                    
            objNew.getChildByName("name").getComponent(cc.Label).string = strName;
-           objNew.getChildByName("id").getComponent(cc.Label).string = "ID:" + strID;
+           let idNode = objNew.getChildByName("id");
+           if(idNode != null)
+               idNode.active = false;
 
            //objNew.getChildByName("小家").active = (strPeiXiaoJia == "赔小家" ? true : false);
 
            objNew.getChildByName("庄").active = (strBank == "庄家");
-           objNew.getChildByName("state").active = (strState != "花牌" && strState != "关牌");
+           // V19 参考图：只有弃牌/休牌显示状态胶囊，开牌/花牌/关牌/空状态不显示
+           objNew.getChildByName("state").active = (strState === "弃牌" || strState === "休牌");
 
            let strShowScore = strScore.indexOf("-") >= 0 ? strScore : (strScore == "0" ? strScore : "+" + strScore);
            let scoreNode = objNew.getChildByName("score");
            scoreNode.active = true;
            scoreNode.getComponent(cc.Label).string = strShowScore;
            if (strShowScore.indexOf("-") >= 0)
-               scoreNode.color = cc.color(100, 235, 168, 255);
+               scoreNode.color = cc.color(80, 225, 125, 255);
            else if (strShowScore.indexOf("+") >= 0)
-               scoreNode.color = cc.color(255, 216, 128, 255);
+               scoreNode.color = cc.color(255, 222, 130, 255);
            else
-               scoreNode.color = cc.color(255, 242, 216, 255);
+               scoreNode.color = cc.color(252, 248, 242, 255);
 
            let arrayTxt = objNew.getChildByName("list").getComponentsInChildren(cc.Label);
            let nCur = 4;
@@ -811,7 +848,7 @@ export default class panelRecordInfo extends UIPanelViewBase {
                    one.node.active = false;
                    continue;
                }
-               one.node.color = one.node.name === "1" ? cc.color(255, 214, 150, 255) : cc.color(242, 224, 214, 255);
+               one.node.color = one.node.name === "1" ? cc.color(255, 214, 150, 255) : cc.color(195, 188, 183, 255);
                if (strTxt == "")
                {
                    one.string = "";
@@ -981,79 +1018,139 @@ export default class panelRecordInfo extends UIPanelViewBase {
     }
 
     /**
-     * 刷新牌局回顾标题行的「奖池」「芒果」—— 与牌桌内右上角那份牌局回顾一致：
-     * 奖池 >0 红、=0 白、<0 绿；芒果原样显示服务端字符串，没有就整块隐藏。
+     * 刷新结算页 V19 信息条的「奖池」「芒池」：左侧奖池值暖白，右侧芒果值金色；
+     * 信息条底图里「奖池:」字样已烘焙，两个数值始终显示，无数据回退 0。
      */
     private RefreshReviewExtra():void
     {
-        let title = Tool.GetChild(this.node,"牌局回顾/title");
-        if(title == null)
+        let bar = Tool.GetChild(this.node,"牌局回顾/信息条");
+        if(bar == null)
             return;
-
-        let jackpotTitle = title.getChildByName("奖池标题");
-        let jackpotValue = title.getChildByName("奖池");
-        let strJackpot = String(this.strOther9 == null ? "" : this.strOther9).trim();
-        let showJackpot = strJackpot.length > 0;
-        if(jackpotTitle != null)
-            jackpotTitle.active = showJackpot;
+        let jackpotValue = bar.getChildByName("奖池");
         if(jackpotValue != null)
         {
-            jackpotValue.active = showJackpot;
-            if(showJackpot)
-            {
-                let label = jackpotValue.getComponent(cc.Label);
-                let nJackpot = Number(strJackpot);
-                if(!isFinite(nJackpot))
-                {
-                    label.string = strJackpot;
-                    jackpotValue.color = cc.color(255, 242, 216, 255);
-                }
-                else if(nJackpot > 0)
-                {
-                    label.string = "+" + strJackpot;
-                    jackpotValue.color = cc.color(255, 216, 128, 255);
-                }
-                else if(nJackpot < 0)
-                {
-                    label.string = strJackpot;
-                    jackpotValue.color = cc.color(100, 235, 168, 255);
-                }
-                else
-                {
-                    label.string = "0";
-                    jackpotValue.color = cc.color(255, 242, 216, 255);
-                }
-            }
+            let label = jackpotValue.getComponent(cc.Label);
+            let strJackpot = String(this.strOther9 == null ? "" : this.strOther9).trim();
+            if(strJackpot.indexOf("+") === 0)
+                strJackpot = strJackpot.substr(1);
+            label.string = strJackpot.length > 0 ? strJackpot : "0";
+            jackpotValue.color = cc.color(248, 244, 235, 255);
+            jackpotValue.active = true;
         }
-
-        let mang = title.getChildByName("芒池");
-        let mangTitle = title.getChildByName("芒果标题");
-        if(mang != null || mangTitle != null)
+        let mang = bar.getChildByName("芒池");
+        if(mang != null)
         {
             let strMang = String(this.strReviewMang == null ? "" : this.strReviewMang).trim();
-            let hasMang = strMang.length > 0;
-            if(mangTitle != null)
-                mangTitle.active = hasMang;
-            if(mang != null)
-            {
-                mang.active = hasMang;
-                if(hasMang)
-                {
-                    // 服务端可能下发「芒果:12」「芒果 12」或纯数值，拆掉前缀只保留数值部分
-                    let strShowMang = strMang;
-                    let nColon = Math.max(strShowMang.indexOf(":"), strShowMang.indexOf("："));
-                    if(nColon >= 0)
-                        strShowMang = strShowMang.substr(nColon + 1).trim();
-                    if(strShowMang.indexOf("芒果") === 0)
-                        strShowMang = strShowMang.substr(2).trim();
-                    if(strShowMang.length <= 0)
-                        strShowMang = strMang;
-                    mang.getComponent(cc.Label).string = strShowMang;
-                }
-            }
+            let strShowMang = strMang;
+            let nColon = Math.max(strShowMang.indexOf(":"), strShowMang.indexOf("："));
+            if(nColon >= 0)
+                strShowMang = strShowMang.substr(nColon + 1).trim();
+            if(strShowMang.indexOf("芒果") === 0)
+                strShowMang = strShowMang.substr(2).trim();
+            if(strShowMang.length <= 0)
+                strShowMang = "0";
+            mang.getComponent(cc.Label).string = strShowMang;
+            mang.color = cc.color(252, 218, 132, 255);
+            mang.active = true;
         }
     }
 
+    // ===================== V19 结算页牌局回顾 / 文字牌谱 =====================
+    private CacheReviewV19Frames():void
+    {
+        this.reviewV19Frames = {};
+        let res = Tool.GetChild(this.node,"牌局回顾/V19资源");
+        if(res == null)
+            return;
+        for(let child of res.children)
+        {
+            let sp = child.getComponent(cc.Sprite);
+            if(sp != null && sp.spriteFrame != null)
+                this.reviewV19Frames[child.name] = sp.spriteFrame;
+        }
+    }
+
+    private SetReviewFrame(node:cc.Node, key:string):void
+    {
+        if(node == null)
+            return;
+        let sp = node.getComponent(cc.Sprite);
+        let frame = this.reviewV19Frames[key];
+        if(sp != null && frame != null && sp.spriteFrame !== frame)
+            sp.spriteFrame = frame;
+    }
+
+    /** 切换回顾/文字牌谱两种模式：标题字色、Tab 选中态、底部 Tab 与分页整体高度（参考图两态差 30~45px）。 */
+    private ApplyReviewModeVisual(isPaipu:boolean):void
+    {
+        let root = this.node.getChildByName("牌局回顾");
+        if(root == null)
+            return;
+        let title = root.getChildByName("title");
+        if(title != null)
+        {
+            let titleImg = title.getChildByName("标题图");
+            this.SetReviewFrame(titleImg, isPaipu ? "标题_文字" : "标题_回顾");
+            if(titleImg != null)
+                titleImg.setPosition(-205, isPaipu ? -33 : -47);
+            let modeBadge = title.getChildByName("地九王");
+            if(modeBadge != null)
+            {
+                this.SetReviewFrame(modeBadge, isPaipu ? "模式徽标_文字" : "模式徽标_回顾");
+                modeBadge.setContentSize(242, 78);
+                modeBadge.setPosition(246, isPaipu ? -33 : -53);
+            }
+        }
+
+        let ops = root.getChildByName("操作");
+        let tabHg = ops != null ? ops.getChildByName("牌局回顾") : null;
+        let tabPp = ops != null ? ops.getChildByName("文字牌谱") : null;
+        if(tabHg != null)
+        {
+            this.SetReviewFrame(tabHg, isPaipu ? "标签_回顾关" : "标签_回顾开");
+            tabHg.setContentSize(isPaipu ? 338 : 326, isPaipu ? 104 : 106);
+            tabHg.setPosition(isPaipu ? -166 : -160, 0);
+        }
+        if(tabPp != null)
+        {
+            this.SetReviewFrame(tabPp, isPaipu ? "标签_文字开" : "标签_文字关");
+            tabPp.setContentSize(isPaipu ? 332 : 322, isPaipu ? 108 : 108);
+            tabPp.setPosition(isPaipu ? 168 : 171, isPaipu ? 2 : 3);
+        }
+        if(ops != null)
+        {
+            let w = ops.getComponent(cc.Widget);
+            if(w != null)
+            {
+                w.bottom = isPaipu ? 232 : 277;
+                w.updateAlignment();
+            }
+        }
+        let pager = root.getChildByName("分页");
+        if(pager != null)
+        {
+            let w = pager.getComponent(cc.Widget);
+            if(w != null)
+            {
+                w.bottom = isPaipu ? 123 : 155;
+                w.updateAlignment();
+            }
+            let dots = pager.getChildByName("页脚圆点");
+            if(dots != null)
+                dots.setPosition(0, isPaipu ? -60.5 : -62);
+        }
+    }
+
+    /** 文字牌谱手风琴排版：刷新后延迟一帧再排一次，等异步实例化的行挂进 list。 */
+    private RefreshPaipuLayout():void
+    {
+        let root = this.node.getChildByName("牌局回顾");
+        PanelGameView.LayoutSettlePaipu(root, this.paipuExpanded);
+        this.scheduleOnce(() => {
+            if(cc.isValid(this.node))
+                PanelGameView.LayoutSettlePaipu(this.node.getChildByName("牌局回顾"), this.paipuExpanded);
+        }, 0);
+    }
 
     public Paipu(strMsg:string)
     {
@@ -1062,6 +1159,7 @@ export default class panelRecordInfo extends UIPanelViewBase {
         if(data == null)
             return;
         let jList = data["Paipu"];
+        this.paipuExpanded = [true, false, false];
         let jCurCount = [0,0,0,0]
 
         let completShow = [];
@@ -1126,7 +1224,7 @@ export default class panelRecordInfo extends UIPanelViewBase {
         {
             item.destroy();
         }
-
+        this.RefreshPaipuLayout();
     }
     public setPaiPuItem(objNew:cc.Node,one:any)
     {
@@ -1137,7 +1235,11 @@ export default class panelRecordInfo extends UIPanelViewBase {
         objNew.active = true;
         objNew.getChildByName("name").getComponent(cc.Label).string = one[1]+'('+one[2]+')'
         let img = objNew.getChildByName("决策").getComponent(cc.Sprite);
-        Tool.LoadImg(img,"other/牌谱/"+one[5]);
+        let strDec = String(one[5] == null ? "" : one[5]).trim();
+        if(strDec === "休" || strDec === "丢" || strDec === "大" || strDec === "敲")
+            Tool.LoadImg(img,"other/牌谱V19/"+strDec);
+        else
+            Tool.LoadImg(img,"other/牌谱/"+strDec);
         objNew.getChildByName("操作").getComponent(cc.Label).string = one[6];
         objNew.getChildByName("剩余").getComponent(cc.Label).string = one[7];
 

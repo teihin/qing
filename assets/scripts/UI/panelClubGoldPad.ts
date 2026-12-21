@@ -36,6 +36,13 @@ export default class panelClubGoldPad extends UIPanelViewBase {
      * settings = 俱乐部成员设置的玩家资料弹窗（成功后弹提示框，不往聊天里塞消息）。
      */
     private entry:"chat"|"settings" = "chat";
+    /** V16/V17 两套形态需要互换的贴图（打开时从 prefab 当前值缓存，避免丢失 updown 原图）。 */
+    private frames:{
+        upPanel:cc.SpriteFrame, givePanel:cc.SpriteFrame,
+        upClose:cc.SpriteFrame, giveClose:cc.SpriteFrame,
+        upInput:cc.SpriteFrame, giveInput:cc.SpriteFrame,
+        upDivider:cc.SpriteFrame, giveDivider:cc.SpriteFrame
+    } = null;
 
     onLoad():void {
         super.onLoad();
@@ -66,28 +73,219 @@ export default class panelClubGoldPad extends UIPanelViewBase {
         }
         this.mode = data && data.mode === "give" ? "give" : "updown";
         this.entry = data && data.entry === "settings" ? "settings" : "chat";
+        this.CaptureFrames();
         this.ApplyMode();
     }
 
-    /** 赠送模式换一套标题与按钮：一个居中的「确认赠送」。 */
+    private CaptureFrames():void {
+        const spriteFrame = (path:string):cc.SpriteFrame => {
+            const node = Tool.GetChild(this.node,path);
+            const sprite = node == null ? null : node.getComponent(cc.Sprite);
+            return sprite == null ? null : sprite.spriteFrame;
+        };
+        this.frames = {
+            upPanel:spriteFrame("bk"),
+            givePanel:spriteFrame("bk/底板-赠送"),
+            upClose:spriteFrame("bk/关闭"),
+            giveClose:spriteFrame("bk/模板-关闭赠送"),
+            upInput:spriteFrame("bk/金额/BACKGROUND_SPRITE"),
+            giveInput:spriteFrame("bk/模板-输入框赠送"),
+            upDivider:spriteFrame("bk/饰线-中"),
+            giveDivider:spriteFrame("bk/模板-饰线赠送")
+        };
+    }
+
+    /**
+     * 两套形态：
+     * updown（V16 玩家上下分）：操作玩家 + 快捷金额 + 上分/下分；
+     * give（V17 赠送金币）：赠送对象（头像/昵称/ID）+ 赠送金额 + 交易密码 + 确定赠送。
+     * 共用同一 prefab，这里按模式切换底板、贴图、节点显隐/位置/文案。
+     */
     private ApplyMode():void {
         const give = this.mode === "give";
+        const bk = Tool.GetChild(this.node,"bk");
         const normalTitle = Tool.GetChild(this.node,"bk/标题");
         const giveTitle = Tool.GetChild(this.node,"bk/标题-赠送");
         const up = Tool.GetChild(this.node,"bk/上分");
         const down = Tool.GetChild(this.node,"bk/下分");
         const confirm = Tool.GetChild(this.node,"bk/确认赠送");
+        const hint = Tool.GetChild(this.node,"bk/提示");
         if(normalTitle != null) normalTitle.active = !give;
         if(giveTitle != null) giveTitle.active = give;
         if(up != null) up.active = !give;
         if(down != null) down.active = !give;
         if(confirm != null) confirm.active = give;
-        const hint = Tool.GetChild(this.node,"bk/提示");
-        if(hint != null) {
-            const label = hint.getComponent(cc.Label);
-            if(label != null)
-                label.string = give ? "赠送消耗的是你自己的积分，请确认金额与交易密码" : "请选择金额，或直接输入整数";
+        if(hint != null) hint.active = !give;
+        const giveOnly = ["头像","目标ID标题","目标ID","赠送对象"];
+        for(const name of giveOnly) {
+            const node = Tool.GetChild(this.node,"bk/" + name);
+            if(node != null) node.active = give;
         }
+        if(bk != null) {
+            for(const child of bk.children) {
+                if(child.name.indexOf("金额_") === 0) child.active = !give;
+            }
+            const panelSprite = bk.getComponent(cc.Sprite);
+            if(panelSprite != null && this.frames != null) {
+                const frame = give ? this.frames.givePanel : this.frames.upPanel;
+                if(frame != null) panelSprite.spriteFrame = frame;
+            }
+            bk.width = 750;
+            bk.height = 866;
+            bk.setPosition(0,give ? 0 : 45);
+        }
+        // 关闭按钮：V17 直径 62（72×72），V16 直径 54（64×64）
+        const close = Tool.GetChild(this.node,"bk/关闭");
+        if(close != null) {
+            const sprite = close.getComponent(cc.Sprite);
+            if(sprite != null && this.frames != null) {
+                const frame = give ? this.frames.giveClose : this.frames.upClose;
+                if(frame != null) sprite.spriteFrame = frame;
+            }
+            this.SetSize(close,give ? 72 : 64,give ? 72 : 64);
+            close.setPosition(give ? 311 : 308.5,give ? 323 : 375);
+        }
+        // 赠送对象/操作玩家 标题
+        const targetTitle = Tool.GetChild(this.node,"bk/目标标题");
+        if(targetTitle != null) {
+            targetTitle.active = !give;
+            targetTitle.setPosition(-293,285);
+            this.SetSize(targetTitle,220,26);
+            this.SetLabel(targetTitle,"操作玩家",20,26,[224,219,214]);
+        }
+        const giveTargetTitle = Tool.GetChild(this.node,"bk/赠送对象");
+        if(giveTargetTitle != null) giveTargetTitle.active = give;
+        // 目标昵称
+        const target = Tool.GetChild(this.node,"bk/目标");
+        if(target != null) {
+            target.setPosition(give ? -85 : -293,give ? 139.5 : 238.5);
+            this.SetSize(target,300,give ? 44 : 42);
+            const label = target.getComponent(cc.Label);
+            if(label != null) {
+                label.fontSize = give ? 36 : 34;
+                label.lineHeight = give ? 44 : 42;
+            }
+            this.SetColor(target,give ? [250,247,242] : [248,244,238]);
+        }
+        // 赠送对象 ID 行
+        const idTitle = Tool.GetChild(this.node,"bk/目标ID标题");
+        if(idTitle != null) this.SetLabel(idTitle,"ID：",27,31,[252,208,112]);
+        const idValue = Tool.GetChild(this.node,"bk/目标ID");
+        if(idValue != null) this.SetLabel(idValue,this.userId,27,31,[176,168,160]);
+        // 分隔线：V17 在头像下方（y=36），V16 在操作玩家下方（y=202）
+        const divider = Tool.GetChild(this.node,"bk/饰线-中");
+        if(divider != null) {
+            divider.setPosition(give ? 1 : 3,give ? 35 : 202);
+            this.SetSize(divider,632,3);
+            const dividerSprite = divider.getComponent(cc.Sprite);
+            if(dividerSprite != null && this.frames != null) {
+                const frame = give ? this.frames.giveDivider : this.frames.upDivider;
+                if(frame != null) dividerSprite.spriteFrame = frame;
+            }
+        }
+        // 金额标题 / 赠送金额
+        const amountTitle = Tool.GetChild(this.node,"bk/金额标题");
+        if(amountTitle != null) amountTitle.setPosition(give ? -308 : -312,give ? -49.5 : 149.5);
+        const amountText = Tool.GetChild(this.node,"bk/金额标题/文字");
+        if(amountText != null) {
+            amountText.setPosition(give ? 23 : 19.5,give ? -2.5 : -1);
+            this.SetLabel(amountText,give ? "赠送金额" : "数额",29,give ? 35 : 35,[244,238,230]);
+        }
+        // 密码标题
+        const pwdTitle = Tool.GetChild(this.node,"bk/密码标题");
+        if(pwdTitle != null) pwdTitle.setPosition(give ? -308 : -312,give ? -145.5 : 70);
+        const pwdText = Tool.GetChild(this.node,"bk/密码标题/文字");
+        if(pwdText != null) {
+            pwdText.setPosition(give ? 23 : 19.5,give ? -2 : -0.5);
+            this.SetLabel(pwdText,"交易密码",29,35,[244,238,230]);
+        }
+        // 金额输入框
+        const amountNode = Tool.GetChild(this.node,"bk/金额");
+        if(amountNode != null) {
+            amountNode.setPosition(give ? 89 : 91.5,give ? -51.5 : 148);
+            this.SetSize(amountNode,give ? 452 : 453,give ? 68 : 62);
+            this.StyleInput(amountNode,give,give ? "请输入整数" : "请输入金币数量",
+                give ? [250,245,238] : [248,242,232],give ? [192,186,180] : [214,208,202]);
+        }
+        // 交易密码输入框
+        const pwdNode = Tool.GetChild(this.node,"bk/密码");
+        if(pwdNode != null) {
+            pwdNode.setPosition(give ? 89 : 91.5,give ? -142.5 : 68);
+            this.SetSize(pwdNode,give ? 452 : 453,give ? 68 : 62);
+            this.StyleInput(pwdNode,give,"请输入交易密码",give ? [250,245,238] : [248,242,232],give ? [192,186,180] : [214,208,202]);
+            const eye = Tool.GetChild(this.node,"bk/密码/眼睛");
+            if(eye != null) {
+                this.SetSize(eye,give ? 52 : 48,give ? 36 : 32);
+                eye.setPosition(give ? 192 : 200.5,0);
+            }
+        }
+    }
+
+    /** 同一节点只挂一个渲染组件：Label 用节点 _color 决定字形颜色，这里同步写节点色与组件色。 */
+    private SetColor(node:cc.Node,rgb:number[]):void {
+        if(node == null) return;
+        node.color = new cc.Color(rgb[0],rgb[1],rgb[2]);
+        const label = node.getComponent(cc.Label);
+        if(label != null) label.node.color = new cc.Color(rgb[0],rgb[1],rgb[2]);
+    }
+
+    private SetSize(node:cc.Node,width:number,height:number):void {
+        if(node == null) return;
+        node.width = width;
+        node.height = height;
+    }
+
+    private SetLabel(node:cc.Node,text:string,fontSize:number,lineHeight:number,rgb:number[]):void {
+        if(node == null) return;
+        const label = node.getComponent(cc.Label);
+        if(label != null) {
+            label.string = text;
+            label.fontSize = fontSize;
+            label.lineHeight = lineHeight;
+        }
+        this.SetColor(node,rgb);
+    }
+
+    /** 输入框随形态换九宫格底图、尺寸、字号、占位文案与眼睛位置。 */
+    private StyleInput(node:cc.Node,give:boolean,placeholder:string,textColor:number[],placeholderColor:number[]):void {
+        const bg = Tool.GetChild(node,"BACKGROUND_SPRITE");
+        if(bg != null) {
+            this.SetSize(bg,node.width,node.height);
+            const sprite = bg.getComponent(cc.Sprite);
+            if(sprite != null && this.frames != null) {
+                const frame = give ? this.frames.giveInput : this.frames.upInput;
+                if(frame != null) sprite.spriteFrame = frame;
+            }
+        }
+        const fontSize = 28;
+        const textLabel = Tool.GetChild(node,"TEXT_LABEL");
+        if(textLabel != null) {
+            this.SetLabel(textLabel,this.EditTextOf(textLabel),fontSize,36,textColor);
+            this.SetInputInset(textLabel,give ? 29 : 22);
+        }
+        const placeholderLabel = Tool.GetChild(node,"PLACEHOLDER_LABEL");
+        if(placeholderLabel != null) {
+            this.SetLabel(placeholderLabel,placeholder,fontSize,36,placeholderColor);
+            this.SetInputInset(placeholderLabel,give ? 29 : 22);
+        }
+        const editBox = node.getComponent(cc.EditBox);
+        if(editBox != null) {
+            editBox.fontSize = fontSize;
+            editBox.placeholderFontSize = fontSize;
+            editBox.placeholderFontColor = new cc.Color(placeholderColor[0],placeholderColor[1],placeholderColor[2]);
+        }
+    }
+
+    private SetInputInset(node:cc.Node,inset:number):void {
+        const widget = node == null ? null : node.getComponent(cc.Widget);
+        if(widget == null) return;
+        widget.left = inset;
+        widget.right = inset;
+    }
+
+    private EditTextOf(node:cc.Node):string {
+        const label = node == null ? null : node.getComponent(cc.Label);
+        return label == null ? "" : label.string;
     }
 
     onDestroy():void {

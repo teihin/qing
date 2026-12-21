@@ -54,7 +54,7 @@ import AutomationAlertsPage from "./pages/automation/AutomationAlertsPage";
 import AutomationAuditPage from "./pages/automation/AutomationAuditPage";
 import type { SessionData } from "./types";
 
-type Notice = { message: string; kind: "success" | "error" } | null;
+type Notice = { message: string; kind: "success" | "error" | "warning" } | null;
 
 function routeFromHash() {
   const route = window.location.hash.replace(/^#/, "").split("?")[0];
@@ -130,7 +130,7 @@ export default function App() {
   }, [session, route]);
 
   const can = useCallback((permission: string) => Boolean(session?.user.isSuper || session?.permissions.includes(permission)), [session]);
-  const notify = useCallback((message: string, kind: "success" | "error" = "success") => setNotice({ message, kind }), []);
+  const notify = useCallback((message: string, kind: "success" | "error" | "warning" = "success") => setNotice({ message, kind }), []);
   const navigate = useCallback((next: string) => {
     window.location.hash = next;
     setRoute(next.split("?")[0]);

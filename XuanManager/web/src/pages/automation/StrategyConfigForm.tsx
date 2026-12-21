@@ -14,6 +14,8 @@ export const emptyStrategyConfig: AutomationStrategyConfig = {
   allowWaitingRoom: false,
   // 同桌机器人上限：一桌坐满这么多机器人就不再坐，换房
   maxRobotsPerRoom: 5,
+  humanSeatReserve: 2,
+  emptySeedMaxRobots: 0,
   // 出牌决策方式：默认调用外部决策服务；可一键切回本地旧流程
   decisionMode: "remote",
   // 出牌节奏
@@ -110,7 +112,9 @@ export function StrategyConfigForm({ config, onChange, disabled = false }: {
         <span>允许进入等待中 / 准备中的房间</span>
       </label>
     </Field>
-    <Field label="同桌机器人上限" hint="同一房间已坐下的机器人达到这个数就换房，默认 5">{numberInput(config.maxRobotsPerRoom, (value) => patch({ maxRobotsPerRoom: value }), { min: 1, max: 20 })}</Field>
+    <Field label="同桌机器人上限" hint="同一房间机器人绝对上限，默认 5；实际目标还会受下面「每桌预留空位」约束">{numberInput(config.maxRobotsPerRoom, (value) => patch({ maxRobotsPerRoom: value }), { min: 1, max: 20 })}</Field>
+    <Field label="每桌预留空位" hint="每桌给真人留的空位（默认 2）：位置多机器人多补，位置少自动少补；不够时输钱的机器人逐个让座">{numberInput(config.humanSeatReserve ?? 2, (value) => patch({ humanSeatReserve: value }), { min: 0, max: 8 })}</Field>
+    <Field label="空桌机器人种子数" hint="0=不单独限制，按每桌预留空位公式补到目标（推荐）；填 >0 才限制无真人空桌最多先放几台">{numberInput(config.emptySeedMaxRobots ?? 0, (value) => patch({ emptySeedMaxRobots: value }), { min: 0, max: 20 })}</Field>
     <Field label="换房避让（分钟）" hint="离开的房间这段时间内不再进">{numberInput(Math.round(config.roomAvoidMs / 60000), (value) => patch({ roomAvoidMs: value * 60000 }), { min: 0, max: 1440 })}</Field>
     <Field label="找房间隔（毫秒）" hint="1,000–600,000">{numberInput(config.roomRetryMs, (value) => patch({ roomRetryMs: value }), { min: 0, step: 1000 })}</Field>
     <Field label="带入确认超时（毫秒）" hint="发出带入后等这么久还没坐上，就重新找座">{numberInput(config.sitTimeoutMs, (value) => patch({ sitTimeoutMs: value }), { min: 0, step: 1000 })}</Field>

@@ -107,6 +107,10 @@ type automationStrategyConfig struct {
 	// 同一房间里已经坐下的机器人上限（默认 5，0 表示沿用默认）：
 	// 够数就不再坐进去，客户端直接换房，避免一桌全是机器人。
 	MaxRobotsPerRoom int `json:"maxRobotsPerRoom"`
+	// 每桌给真人预留的空位（默认 2）：目标机器人 = min(maxRobotsPerRoom, 总座位 - 真人数 - 预留空位)。
+	HumanSeatReserve int `json:"humanSeatReserve"`
+	// 空桌（0 真人）最多先放几台机器人当种子（默认 2），真人坐下后再补到公式目标。
+	EmptySeedMaxRobots int `json:"emptySeedMaxRobots"`
 	// 是否允许进等待/准备中的房间；默认 false（只进已开局的房）。
 	// 注意：decodeJSON 开了 DisallowUnknownFields，前端有的字段这里必须都有，否则保存直接 400。
 	AllowWaitingRoom bool `json:"allowWaitingRoom"`
@@ -293,6 +297,12 @@ func validateAutomationStrategyConfig(config *automationStrategyConfig) string {
 	}
 	if config.WeakBetMinFen < 0 || config.WeakBetMinFen > 21 {
 		return "弱牌下注门槛必须在 0 到 21 之间"
+	}
+	if config.HumanSeatReserve < 0 || config.HumanSeatReserve > 8 {
+		return "每桌预留空位必须在 0 到 8 之间"
+	}
+	if config.EmptySeedMaxRobots < 0 || config.EmptySeedMaxRobots > 20 {
+		return "空桌机器人种子数必须在 0 到 20 之间"
 	}
 	// 输赢控制
 	if config.WinStreakPause < 0 || config.WinStreakPause > 20 {

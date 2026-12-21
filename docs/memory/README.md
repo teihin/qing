@@ -23,6 +23,8 @@
 | 我的页入盟申请审批（总群主、复用俱乐部申请弹窗、同意/拒绝） | [入盟申请交接](handoffs/2026-11-03-club-union-apply-review.md) | 查询_联盟_加入申请、ClubUnionApply、is_owner、同意_加入_联盟、拒绝_加入_联盟、icon_apply |
 | 我的页当前俱乐部与俱乐部列表显示联盟名称/联盟号/徽记 | [联盟归属展示交接](handoffs/2026-11-03-club-union-display.md) | union_name、ClubMyUnion、查询_我的_联盟、联盟徽记、俱乐部名(联盟名) |
 | 后台房间战绩俱乐部信息与房间维护按俱乐部只读展示 | [房间与俱乐部交接](handoffs/2026-11-03-admin-room-records-club-maintenance.md) | room-records、club_guuid、club_invite_code_info、room-maintenance/clubs、只读 |
+| 后台房间维护下拉选择联盟/未入盟俱乐部并查询实时房间（已部署） | [房间维护新查询交接](handoffs/2026-12-21-room-maintenance-club-query.md) | room-maintenance/options、room-maintenance/rooms、查询_俱乐部_房间_信息、club_union_info、owner 俱乐部、is_zip_result=0 |
+| 玩家管理列表俱乐部上下分（客服同款流程，已部署） | [玩家列表上下分交接](handoffs/2026-12-21-player-list-club-gold.md) | game.player.balance_adjust、club-gold-adjustments、添加_俱乐部_成员_积分、后台_授信_盟主_额度、club_gold、quotaSyncError |
 | 牌桌内俱乐部金币、带入、邀请和兑换 | [牌桌内俱乐部金币交接](handoffs/2026-11-01-ingame-club-gold.md) | `Account.club_gold`、`club_id`、带入窗口、牌桌邀请、`gold,<club_id>` |
 | 私聊上下分入口与弹窗（权限、二次确认、美术与美术字、EditBox 排版陷阱） | [私聊上下分交接](handoffs/2026-11-01-chat-gold-pad.md) | `panelMessageChat`、`panelClubGoldPad`、`GetClubQuota`、交易密码、panelMsgView 确认、InputFlag、`gd_txt_*` |
 | 消息/直聊按联盟层级（固定老板+大群主、不可删、大群主跨俱乐部门聊、老板上下分+赠送、代理仅赠送、BF关闭时隐藏历史大盟主会话） | [联盟直聊交接](handoffs/2026-11-03-direct-chat-union-permissions.md)、[俱乐部 1 对 1 私聊](handoffs/2026-10-31-direct-chat.md)、[盟主/群主显示](handoffs/2026-11-14-chat-role-name-union-owner.md)、[未读可见性](handoffs/2026-11-14-unread-visible-clubs.md)、[历史大盟主会话过滤](handoffs/2026-11-17-direct-chat-union-owner-history-filter.md) | union_owner、club_union_info、固定联系人、跨俱乐部会话、AllConversations、panelMessageMembers、roleName |

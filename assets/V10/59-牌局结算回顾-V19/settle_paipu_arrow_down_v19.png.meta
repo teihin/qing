@@ -1,0 +1,38 @@
+{
+  "ver": "2.3.7",
+  "uuid": "bdb16087-b759-428d-90b3-6a01ac3def2e",
+  "importer": "texture",
+  "type": "sprite",
+  "wrapMode": "clamp",
+  "filterMode": "bilinear",
+  "premultiplyAlpha": false,
+  "genMipmaps": false,
+  "packable": false,
+  "width": 114,
+  "height": 120,
+  "platformSettings": {},
+  "subMetas": {
+    "settle_paipu_arrow_down_v19": {
+      "ver": "1.0.6",
+      "uuid": "fbc1640e-66ec-49c8-8916-f0a6d9fe53cb",
+      "importer": "sprite-frame",
+      "rawTextureUuid": "bdb16087-b759-428d-90b3-6a01ac3def2e",
+      "trimType": "none",
+      "trimThreshold": 1,
+      "rotated": false,
+      "offsetX": 0,
+      "offsetY": 0,
+      "trimX": 0,
+      "trimY": 0,
+      "width": 114,
+      "height": 120,
+      "rawWidth": 114,
+      "rawHeight": 120,
+      "borderTop": 0,
+      "borderBottom": 0,
+      "borderLeft": 0,
+      "borderRight": 0,
+      "subMetas": {}
+    }
+  }
+}

@@ -35,7 +35,7 @@ const RULE_DIPI_ADMIT: number[] = [50, 100, 250, 500, 1000];
 const RULE_WATER_QUICK: number[] = [0, 2, 3, 5, 10];
 const RULE_DARK_QUICK: number[] = [0, 1, 2, 3, 5];
 const RULE_WATER_MAX = 20;
-const RULE_ROW_HEIGHT = 250;
+const RULE_ROW_HEIGHT = 238;
 const RULE_ROW_GAP = 16;
 /** 创建/删除要等服务端推送 ClubPlayList，超时后只提示重开查看，不重复提交。 */
 const RULE_TIMEOUT = 6;
@@ -58,8 +58,8 @@ const SEAT_STONE_FORCE_TIMEOUT = 5;
  * 顶部组下移 76、下方组上移 96，内容重新居中，面板高度保持 1080。
  * 数值按当前 Prefab（702x1080）推导；改布局后要同步复核。
  */
-const DARK_COMPACT_TOP_SHIFT = -76;
-const DARK_COMPACT_BOTTOM_SHIFT = 96;
+const DARK_COMPACT_TOP_SHIFT = 0;
+const DARK_COMPACT_BOTTOM_SHIFT = 0;
 
 const DARK_UI_NAMES: string[] = [
     "暗抽标题", "暗抽说明", "暗抽右侧",
@@ -119,7 +119,10 @@ export default class panelGameSettings extends UIPanelViewBase {
     private tabNodes: cc.Node[] = [];
     private tabOnFrame: cc.SpriteFrame = null;
     private tabOffFrame: cc.SpriteFrame = null;
-    private chipFrame: cc.SpriteFrame = null;
+    private chipOnFrame: cc.SpriteFrame = null;
+    private chipOffFrame: cc.SpriteFrame = null;
+    private quickOnFrame: cc.SpriteFrame = null;
+    private quickOffFrame: cc.SpriteFrame = null;
 
     private rulesCard: cc.Node = null;
     private rulesScroll: cc.Node = null;
@@ -328,7 +331,8 @@ export default class panelGameSettings extends UIPanelViewBase {
     /** 总开关关闭时，整个滚动区（牌型比例 + 底皮奖池数量）置灰且不可修改。 */
     private refreshListEnabled() {
         const content = Tool.GetChild(this.node, "卡片/滚动/view/content");
-        if (content) content.opacity = this.poolOn ? 255 : 150;
+        // 新皮肤下内容始终保持明亮，未开启时仅通过 ensurePoolOn 拦截修改。
+        if (content) content.opacity = 255;
     }
 
     private refreshBiliRows() {
@@ -620,10 +624,25 @@ export default class panelGameSettings extends UIPanelViewBase {
             if (onSprite) this.tabOnFrame = onSprite.spriteFrame;
             if (offSprite) this.tabOffFrame = offSprite.spriteFrame;
         }
-        const chip = Tool.GetChild(this.node, "创建规则弹窗/面板/底皮_1");
-        if (chip) {
-            const chipSprite = chip.getComponent(cc.Sprite);
-            if (chipSprite) this.chipFrame = chipSprite.spriteFrame;
+        const chipOn = Tool.GetChild(this.node, "创建规则弹窗/面板/底皮_0");
+        const chipOff = Tool.GetChild(this.node, "创建规则弹窗/面板/底皮_1");
+        if (chipOn) {
+            const sp = chipOn.getComponent(cc.Sprite);
+            if (sp) this.chipOnFrame = sp.spriteFrame;
+        }
+        if (chipOff) {
+            const sp = chipOff.getComponent(cc.Sprite);
+            if (sp) this.chipOffFrame = sp.spriteFrame;
+        }
+        const quickOn = Tool.GetChild(this.node, "创建规则弹窗/面板/抽水快捷_3");
+        const quickOff = Tool.GetChild(this.node, "创建规则弹窗/面板/抽水快捷_0");
+        if (quickOn) {
+            const sp = quickOn.getComponent(cc.Sprite);
+            if (sp) this.quickOnFrame = sp.spriteFrame;
+        }
+        if (quickOff) {
+            const sp = quickOff.getComponent(cc.Sprite);
+            if (sp) this.quickOffFrame = sp.spriteFrame;
         }
 
         this.rulesCard = Tool.GetChild(this.node, "规则卡片");
@@ -654,8 +673,8 @@ export default class panelGameSettings extends UIPanelViewBase {
             }
             const text = tab.getChildByName("文字");
             if (text) text.color = i === this.activeTab
-                ? new cc.Color(54, 32, 10, 255)
-                : new cc.Color(222, 192, 150, 255);
+                ? new cc.Color(255, 246, 236, 255)
+                : new cc.Color(230, 206, 176, 255);
         }
     }
 
@@ -784,15 +803,13 @@ export default class panelGameSettings extends UIPanelViewBase {
         const seatNode = row.getChildByName("带入钻石");
         if (seatNode) seatNode.active = seatStone;
         const badge = row.getChildByName("徽章");
-        if (badge) badge.color = nine
-            ? new cc.Color(255, 255, 255, 255)
-            : new cc.Color(150, 170, 185, 255);
+        if (badge) badge.color = new cc.Color(255, 255, 255, 255);
         this.setNodeLabel(row.getChildByName("准入"),
             "准入 " + this.ruleMin(rule) + " · 8 人 · 30 分钟");
         const water = this.ruleWater(rule);
         const dark = this.ruleDark(rule, water);
         const waterChip = row.getChildByName("抽水");
-        if (waterChip) waterChip.x = this.darkEnabled ? -166 : 0;
+        if (waterChip) waterChip.x = this.darkEnabled ? -158 : 0;
         this.setNodeLabel(Tool.GetChild(row, "抽水/文字"), "抽水 " + water + "%");
         const darkChip = row.getChildByName("暗抽");
         if (darkChip) darkChip.active = this.darkEnabled;
@@ -874,15 +891,15 @@ export default class panelGameSettings extends UIPanelViewBase {
             if (!chip) continue;
             const on = i === this.createIndex;
             const sprite = chip.getComponent(cc.Sprite);
-            if (sprite) sprite.spriteFrame = on ? this.tabOnFrame : this.chipFrame;
+            if (sprite) sprite.spriteFrame = on ? this.chipOnFrame : this.chipOffFrame;
             const nameNode = chip.getChildByName("名称");
             if (nameNode) nameNode.color = on
                 ? new cc.Color(58, 34, 12, 255)
-                : new cc.Color(255, 242, 224, 255);
+                : new cc.Color(255, 246, 236, 255);
             const admitNode = chip.getChildByName("准入");
             if (admitNode) admitNode.color = on
                 ? new cc.Color(78, 50, 22, 255)
-                : new cc.Color(204, 174, 138, 255);
+                : new cc.Color(242, 222, 196, 255);
         }
 
         const switchNode = Tool.GetChild(this.node, "创建规则弹窗/面板/地九王行/地九王开关");
@@ -924,10 +941,10 @@ export default class panelGameSettings extends UIPanelViewBase {
         const label = node.getComponent(cc.Label);
         if (label) label.string = fee > 0
             ? "房费：开房扣 " + fee + " 钻；首局开始后每 30 分钟再扣 " + fee + " 钻；自动补房同扣"
-            : "房费未开启：开房不扣钻石";
+            : "房间未开启：开房不扣钻石";
         node.color = fee > 0
             ? new cc.Color(255, 110, 92, 255)
-            : new cc.Color(202, 172, 138, 255);
+            : new cc.Color(238, 222, 198, 255);
     }
 
     /** 价目表补拉回来后，弹窗开着就同步刷新红字。 */
@@ -943,11 +960,11 @@ export default class panelGameSettings extends UIPanelViewBase {
             if (!node) continue;
             const on = values[i] === current;
             const sprite = node.getComponent(cc.Sprite);
-            if (sprite) sprite.spriteFrame = on ? this.tabOnFrame : this.chipFrame;
+            if (sprite) sprite.spriteFrame = on ? this.quickOnFrame : this.quickOffFrame;
             const text = node.getChildByName("文字");
             if (text) text.color = on
                 ? new cc.Color(60, 36, 12, 255)
-                : new cc.Color(255, 242, 224, 255);
+                : new cc.Color(255, 246, 236, 255);
             const enabled = values[i] <= maxValue && !this.createPending;
             const button = node.getComponent(cc.Button);
             if (button) button.interactable = enabled;
@@ -1050,7 +1067,14 @@ export default class panelGameSettings extends UIPanelViewBase {
     }
 
     private setCreateHint(text: string) {
-        this.setLabel("创建规则弹窗/面板/创建提示", text);
+        const hasText = !!(text && text.length > 0);
+        const hint = Tool.GetChild(this.node, "创建规则弹窗/面板/创建提示");
+        if (hint) {
+            this.setLabel("创建规则弹窗/面板/创建提示", text || "");
+            hint.active = hasText;
+        }
+        const fee = Tool.GetChild(this.node, "创建规则弹窗/面板/房费提示");
+        if (fee) fee.active = !hasText;
     }
 
     private submitCreate() {

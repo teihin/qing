@@ -1,0 +1,256 @@
+{
+ "ids": {
+  "sw_bg_v15": {
+   "uuid": "82f8fadf-1070-555f-a421-97aa2c5c3171",
+   "sf": "a603c002-f008-5b7a-88f8-b70719ceba97",
+   "w": 750,
+   "h": 1624,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "sw_topbar_v15": {
+   "uuid": "4aaa224d-80aa-5f67-8a67-0005f6cb61fa",
+   "sf": "2da260bf-13d2-5a00-9bcb-fd56330e1102",
+   "w": 750,
+   "h": 114,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "sw_section_v15": {
+   "uuid": "567f139f-71b8-53ae-b7c6-d101243d2d98",
+   "sf": "dc1a146e-4580-5f13-ab6a-5f5dfc14d512",
+   "w": 750,
+   "h": 66,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "sw_head_v15": {
+   "uuid": "2ff29df0-905b-5f19-8036-350a4fdc109e",
+   "sf": "13a75437-4fb3-5594-a468-72999023ac85",
+   "w": 1420,
+   "h": 124,
+   "border": [
+    52,
+    52,
+    52,
+    52
+   ]
+  },
+  "sw_row_v15": {
+   "uuid": "f25498b5-d6c4-50b5-b7c6-57cedefb5204",
+   "sf": "5def6ab0-45fc-5d7b-b7a2-717f2c3e61c6",
+   "w": 1420,
+   "h": 164,
+   "border": [
+    70,
+    70,
+    70,
+    70
+   ]
+  },
+  "sw_icon_out_v15": {
+   "uuid": "c01632a4-cc23-55a9-8ec0-cecf0f143a57",
+   "sf": "388db901-5745-5cb2-8d5a-d13c03537bf7",
+   "w": 92,
+   "h": 92,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "sw_icon_game_v15": {
+   "uuid": "5305f4ff-3532-5b70-a20f-355db12235cc",
+   "sf": "dac5d9c6-519d-571d-aa2b-e655e924fc49",
+   "w": 92,
+   "h": 92,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "sw_pg_first_v15": {
+   "uuid": "6665ad69-928f-564e-a1e2-231f2151aaed",
+   "sf": "999ea373-fbe2-571a-b294-4b28bd68cff4",
+   "w": 144,
+   "h": 124,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "sw_pg_prev_v15": {
+   "uuid": "69ceb547-03f4-5459-82c6-7e29d2baa116",
+   "sf": "cc2656a8-8fbb-5a38-b07a-479bb0aed484",
+   "w": 144,
+   "h": 124,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "sw_pg_next_v15": {
+   "uuid": "9b27fc83-93ce-5832-ace4-e49272d656bd",
+   "sf": "99fe29bd-baf0-5c8f-8edb-af94f694bb79",
+   "w": 144,
+   "h": 124,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "sw_pg_last_v15": {
+   "uuid": "103a5430-9cdb-5ec1-ab37-71b5ac19727b",
+   "sf": "a97d91be-2ce2-5b30-8a60-f985bfa9d315",
+   "w": 144,
+   "h": 124,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "sw_pg_pill_v15": {
+   "uuid": "3213579f-af6c-5a3f-9549-fadae3f3ea2e",
+   "sf": "931d6fd1-3c2b-5d58-9f51-0dcd5181f57e",
+   "w": 344,
+   "h": 132,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "club_panel_v15": {
+   "uuid": "44ba5d8e-80fd-5ec4-94c4-240d5477d7c2",
+   "sf": "44551073-aa41-560a-a307-4693964f3929",
+   "w": 1420,
+   "h": 1816,
+   "border": [
+    150,
+    150,
+    150,
+    150
+   ]
+  },
+  "club_head_v15": {
+   "uuid": "d39923a7-8c2c-5c79-89a0-a4c245050c71",
+   "sf": "dc0e34b5-9689-5e2d-9a68-ac9d005bacb3",
+   "w": 1400,
+   "h": 152,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "club_title_join_v15": {
+   "uuid": "c22f8d28-ef8d-5b86-afb2-96868fdd2b8e",
+   "sf": "ac2f5378-5bf2-5959-b27d-e79b2ba924e9",
+   "w": 366,
+   "h": 138,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "club_title_union_v15": {
+   "uuid": "75121960-579c-5633-84ca-e2ba26e0e78a",
+   "sf": "0501efb6-e4f4-560d-9940-12daa7a78e82",
+   "w": 362,
+   "h": 103,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "club_title_allies_v15": {
+   "uuid": "93a4ffa5-f88a-53dc-8998-73064e5fc015",
+   "sf": "faa7afbf-d11f-5e97-b528-87061db1628e",
+   "w": 362,
+   "h": 104,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "club_close_v15": {
+   "uuid": "07934096-22c3-5a11-9f8a-ba6b3f6a4463",
+   "sf": "fc6aa33f-3dfc-5ba2-827c-aac39bcbf9be",
+   "w": 120,
+   "h": 120,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "club_btn_pill_v15": {
+   "uuid": "89f26f5f-27d4-5ddc-a19e-bf615da43325",
+   "sf": "527dc9e6-833f-5137-b869-8e562e5e46a1",
+   "w": 216,
+   "h": 62,
+   "border": [
+    30,
+    32,
+    36,
+    36
+   ]
+  },
+  "club_btn_small_v15": {
+   "uuid": "2301fd72-d6b2-5481-904f-f48300734206",
+   "sf": "2f0e6f2c-f829-5c7b-bef5-f6631cf46ab9",
+   "w": 202,
+   "h": 55,
+   "border": [
+    26,
+    29,
+    31,
+    31
+   ]
+  },
+  "club_list_bg_v15": {
+   "uuid": "9091d4aa-9b94-5924-a2bd-d4efbaf52495",
+   "sf": "9be53981-805d-5741-88d1-f4f9968979bd",
+   "w": 1328,
+   "h": 996,
+   "border": [
+    72,
+    72,
+    72,
+    72
+   ]
+  }
+ }
+}

@@ -181,6 +181,10 @@ export interface AutomationStrategyConfig {
   pairClickLose?: number;
   /** 同一房间已坐下的机器人上限（默认 5）：够数就换房，避免同桌机器人太多 */
   maxRobotsPerRoom: number;
+  /** 每桌给真人预留的空位（默认 2）：目标机器人 = min(上限, 总座位 - 真人数 - 预留空位) */
+  humanSeatReserve?: number;
+  /** 空桌（0 真人）最多先放几台机器人当种子（默认 2） */
+  emptySeedMaxRobots?: number;
   // 休芒保护 / 赢家留房
   xiuMangProtectEnabled: boolean;
   xiuMangCountMin: number;

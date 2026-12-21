@@ -1,0 +1,256 @@
+{
+ "ids": {
+  "settle_v18_bg": {
+   "uuid": "2c72ef73-9154-5e3f-9d2f-8014734d3087",
+   "sf": "0e4f46d5-cbcc-523a-8b5a-aa810d6a679e",
+   "w": 750,
+   "h": 1624,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_title": {
+   "uuid": "91e7edec-ee2e-5900-a355-d9e13d266f52",
+   "sf": "32237179-2029-51ea-9b70-e30f657a7917",
+   "w": 750,
+   "h": 100,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_back": {
+   "uuid": "61fac1e8-a9c8-59ce-9b49-73bf767821a2",
+   "sf": "d965fdbe-409b-517c-b901-5205ba9ff386",
+   "w": 72,
+   "h": 72,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_review": {
+   "uuid": "a7177c4f-c941-5d7a-b1e7-cf0ed11618ba",
+   "sf": "c4bd2de0-f1aa-5c7d-a7c1-7643c05f790b",
+   "w": 204,
+   "h": 74,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_ring_th": {
+   "uuid": "270ef671-01b0-50c0-89ed-02a0ef8f39e2",
+   "sf": "aa36b37d-05a8-563f-b2a2-8c34a7093000",
+   "w": 224,
+   "h": 224,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_ring_mvp": {
+   "uuid": "178c6337-0b2b-5567-8027-188a5992a15d",
+   "sf": "8f90e7b7-4db0-5b6f-8a31-01e5471e0902",
+   "w": 300,
+   "h": 300,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_ring_dy": {
+   "uuid": "6f4ce75b-1818-511d-9aeb-f0ef73481310",
+   "sf": "c4d333f1-e03d-59fe-8543-c0904d33c1b1",
+   "w": 224,
+   "h": 224,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_plate_th": {
+   "uuid": "a2f75034-4b68-5c2d-9d55-4abf6b9c4302",
+   "sf": "fcab4386-887c-5771-bf01-94191b6bfd8f",
+   "w": 113,
+   "h": 41,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_plate_mvp": {
+   "uuid": "2edfe81f-809e-5bc3-ad24-77c72e17904b",
+   "sf": "5a1d475a-7f78-5b9e-a5ff-659dcad46c21",
+   "w": 139,
+   "h": 49,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_plate_dy": {
+   "uuid": "34c50da4-2a71-5eeb-a9fe-96d0350630c9",
+   "sf": "dcec480e-9033-5346-b4ce-061717c23773",
+   "w": 114,
+   "h": 42,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_infobar": {
+   "uuid": "ac75b2ce-a113-57c3-9011-58bf0de46a55",
+   "sf": "b837d9fb-3b87-5413-9ea4-e84e6529c5c5",
+   "w": 706,
+   "h": 58,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_header": {
+   "uuid": "76cf814f-8221-5496-9a4f-bb77fe1d7f4d",
+   "sf": "c6934d8d-fa9a-5e72-b805-7968803f123d",
+   "w": 706,
+   "h": 70,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_row_bg": {
+   "uuid": "2477c6d7-12e5-5189-8509-b03f397771fd",
+   "sf": "a16660fd-c396-5dfe-9b99-c89dcbefc117",
+   "w": 704,
+   "h": 86,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_row_win": {
+   "uuid": "516e0b3f-6e22-51fd-ae30-aeaa0aad82e0",
+   "sf": "ac260465-6835-5b9f-a168-40f356c01ead",
+   "w": 720,
+   "h": 104,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_row_lose": {
+   "uuid": "fac38a68-4d4e-58c0-9709-abfeb793e3f6",
+   "sf": "4f58851c-f9da-5cfb-8e60-9ca00e6e988f",
+   "w": 720,
+   "h": 104,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_score_win": {
+   "uuid": "662543ce-c988-5311-bf0f-6e40c822f8c8",
+   "sf": "78fa8259-df2f-5d81-9a37-54039863f86f",
+   "w": 180,
+   "h": 88,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_score_glow_green": {
+   "uuid": "38d752e5-6318-5c22-b01e-f1ae546ba117",
+   "sf": "f5be9b4c-ff11-549b-a95c-bad9a9e04092",
+   "w": 190,
+   "h": 84,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_score_glow_red": {
+   "uuid": "e44fc619-1376-545e-8a09-93020128c13e",
+   "sf": "3e34391c-3084-5a81-ba6e-277c20caa18e",
+   "w": 190,
+   "h": 84,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_row_ring": {
+   "uuid": "bc7a22c0-4ed5-559d-9312-251e72825ed7",
+   "sf": "f8724ef5-f50d-59aa-9bd5-5884cdf786be",
+   "w": 78,
+   "h": 78,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_row_sep": {
+   "uuid": "3d236410-7536-5168-af65-10c616c018ce",
+   "sf": "72fda039-d9bd-56cf-8d44-08103f60fa12",
+   "w": 3,
+   "h": 46,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "settle_v18_return": {
+   "uuid": "50c18174-c516-5739-9660-9ab68f3beede",
+   "sf": "b89dc31a-1cbb-5f04-9157-0577f9feaf16",
+   "w": 540,
+   "h": 150,
+   "border": [
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

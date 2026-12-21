@@ -38,17 +38,18 @@ const (
 
 // agentCommandTypes 固定枚举：动作只影响本节点上的终端/任务。
 var agentCommandTypes = map[string]string{
-	"START_TERMINAL":  "启动终端",
-	"PAUSE_TERMINAL":  "暂停终端",
-	"DRAIN_TERMINAL":  "排空终端",
-	"STOP_TERMINAL":   "停止终端",
-	"START_TASK":      "启动任务",
-	"PAUSE_TASK":      "暂停任务",
-	"CANCEL_TASK":     "取消任务",
-	"APPLY_STRATEGY":  "应用策略",
-	"RECONCILE_STATE": "对账状态",
-	"SHUTDOWN_AGENT":  "关闭节点进程",
-	"SET_CAPACITY":    "调整承载数",
+	"START_TERMINAL":    "启动终端",
+	"PAUSE_TERMINAL":    "暂停终端",
+	"DRAIN_TERMINAL":    "排空终端",
+	"REDIRECT_TERMINAL": "指派/换房",
+	"STOP_TERMINAL":     "停止终端",
+	"START_TASK":        "启动任务",
+	"PAUSE_TASK":        "暂停任务",
+	"CANCEL_TASK":       "取消任务",
+	"APPLY_STRATEGY":    "应用策略",
+	"RECONCILE_STATE":   "对账状态",
+	"SHUTDOWN_AGENT":    "关闭节点进程",
+	"SET_CAPACITY":      "调整承载数",
 }
 
 var agentEventTypes = map[string]bool{
@@ -102,6 +103,8 @@ func (s *Server) registerAutomationAgentRoutes() {
 	s.mux.Handle("POST /agent/v1/events/batch", s.agentAuthorized(s.handleAgentReportEvents))
 	// 自动化 worker 登录 KBE 前凭节点租约获取一次性登录票据（仅限分配给该节点的机器人账号）。
 	s.mux.Handle("POST /agent/v1/login-ticket", s.agentAuthorized(s.handleAgentLoginTicket))
+	// 让座令牌：同一房间同一轮只允许一台机器人因"给真人让座"离桌，避免全部机器人一起走。
+	s.mux.Handle("POST /agent/v1/room/yield-claim", s.agentAuthorized(s.handleAgentRoomYieldClaim))
 	// 实时通道：节点 WS 长连接 + 后台页面 SSE，见 automation_stream.go。
 	s.registerAutomationStreamRoutes()
 }
@@ -396,6 +399,8 @@ type agentAssignment struct {
 	PeriodNet    int64      `json:"periodNet"`
 	// 俱乐部金币：带入是从俱乐部金币里扣的，客户端坐下前用它判断钱够不够。
 	ClubGold int64 `json:"clubGold"`
+	// RobotGuuids 是当前所有自动化机器人的游戏 guuid（只读快照，用于客户端区分“占座的机器人”与真人）。
+	RobotGuuids []string `json:"robotGuuids,omitempty"`
 }
 
 // applyStrategyConfig 把机器人绑定的策略合并进指派：策略里非 0 / 非空的值覆盖机器人自身配置，
@@ -444,6 +449,33 @@ func mergeRobotStrategyOverride(item *agentAssignment, overrideRaw string) {
 	item.StrategyConfig = merged
 }
 
+// robotGuuidsForRoomCap 返回全部自动化机器人账号对应的游戏 guuid；客户端用它区分机器人与真人。
+// 读取失败时返回空切片（客户端会退回旧的全占座计数并在启动日志提示），不影响心跳指派。
+func (s *Server) robotGuuidsForRoomCap(ctx context.Context) []string {
+	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT CAST(t.player_guuid AS CHAR)
+FROM kbedm.third_marketing_info t
+JOIN mgr_automation_robot r ON r.account = t.player_wxid`)
+	if err != nil {
+		s.logger.Warn("query robot guuids failed", "error", err)
+		return nil
+	}
+	defer rows.Close()
+	out := make([]string, 0, 64)
+	seen := map[string]bool{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			continue
+		}
+		id = strings.TrimSpace(id)
+		if id != "" && !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
 func (s *Server) queryAgentAssignments(ctx context.Context, workerID int64) ([]agentAssignment, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT r.id, r.terminal_no, r.account, r.login_password, r.nickname,
 r.club_id, r.invite_code, COALESCE(g.name, ''), COALESCE(st.name, ''), COALESCE(r.room_id, 0),
@@ -474,6 +506,7 @@ WHERE r.worker_id = ? ORDER BY r.id LIMIT 200`, workerID)
 	defer rows.Close()
 	key := s.credentialKey()
 	items := []agentAssignment{}
+	robotGuuids := s.robotGuuidsForRoomCap(ctx)
 	backfillGPS := map[int64]string{}
 	backfillPersonality := map[int64]string{}
 	for rows.Next() {
@@ -492,6 +525,7 @@ WHERE r.worker_id = ? ORDER BY r.id LIMIT 200`, workerID)
 			return nil, err
 		}
 		item.ClubGold = clubGoldOf(clubGoldRaw, clubGold2Raw, item.ClubID)
+		item.RobotGuuids = robotGuuids
 		applyStrategyConfig(&item, strategyConfigRaw)
 		// 机器人在策略之上做过自定义：把覆盖字段合并进来，客户端只看到一份最终配置。
 		mergeRobotStrategyOverride(&item, strategyOverrideRaw)

@@ -4,12 +4,18 @@
 
 ## 模块入口与数据边界
 
-- 根目录 `XuanManager/`，Go 标准库后端、React/Vite 前端，同源提供构建产物。接口依据 `XuanManager/新后台管理系统接口文档.md`，实时房间另读 `大厅所有房间列表Web接口文档.md`。
+- 根目录 `XuanManager/`，Go 标准库后端、React/Vite 前端，同源提供构建产物。接口依据 `XuanManager/新后台管理系统接口文档.md`，旧大厅实时房间另读 `大厅所有房间列表Web接口文档.md`；2026-12-21 起房间维护页改按 `服务器文档整理/俱乐部联盟所有房间后台查询-后台接口文档.md` 的 `查询_俱乐部_房间_信息` 查询俱乐部/联盟共享房。
 - 自有 `mgr_` 表在本机 MySQL 的 `webcm`；游戏 `kbedm` 默认只读。只有明确批准的注册关系、长期公告等白名单流程可用独立本机写连接。发牌优化写入口是 8890 游戏服命令 `异步_设置_玩家_属性`，不再直写 `tbl_Account`。浏览器不能直连数据库、透传旧管理接口或把内部端口暴露公网。
 - 历史拓扑：管理服务正式 8891、候选 8892、旧内部游戏管理 8890，均需重新确认绑定与代理；本地 Vite 7458 的开发代理可能直达正式后端，所以本地页面也可能产生生产写入。
 - 2026-10-27 新增「系统配置 → 游戏推广下载地址」：维护游戏端哈希 `usr_hash_info` 的 `下载url`（客户端 `ConfigManager.downloadurl`，推广面板「游戏下载地址」显示它），写入按原行快照/回读/恢复并审计；不涉及 `WebHome` 静态站与 APK。详见[交接](../handoffs/2026-10-27-promotion-download-url.md)。
 - 2026-11-03 新增「联盟管理」（`/game/unions`）并改造俱乐部管理为联盟模式 V2：联盟列表/详情读 `club_union_info`，俱乐部归属读 `club_guuid_info.union_id`，俱乐部额度读 `union_quota`；联盟列表行内提供「加额度 / 减额度」，「调整群主额度」继续复用同一接口，均调用 `增加_联盟_额度` 调整联盟池（扣减传负数），不直接改俱乐部额度。详见[交接](../handoffs/2026-11-03-admin-union-management.md)。
 - 2026-11-03 房间战绩列表/详情增加俱乐部名称、创建者和创建者邀请码，支持按俱乐部 ID/名称和邀请码筛选；房间维护改为只读按俱乐部聚合展示，俱乐部展开二级显示房间，移除解散和全局创建开关入口。详见[交接](../handoffs/2026-11-03-admin-room-records-club-maintenance.md)。
+- 2026-12-21 房间维护改用俱乐部/联盟实时房间新查询（已部署正式 8891）：`GET /api/game/room-maintenance/rooms` 调 `查询_俱乐部_房间_信息`（`is_zip_result='0'`，直接字典数组、不分页），`scope=union` 先按 `club_union_info.club_guuid`/`status='used'` 取 owner 俱乐部；旧 `/clubs` 与 `查询_大厅_所有房间` 聚合页面已替换。详见[交接](../handoffs/2026-12-21-room-maintenance-club-query.md)。 2026-12-21 13:23 起页面改为 `GET /api/game/room-maintenance/options` 下拉选择：只列已生效 V2 联盟或未入盟启用俱乐部，选中即自动查询，无需输入编号。
+- 2026-12-21 13:55 机器人调度支持多选批量 `redirect-batch`（逐台结果、部分成功）；客户端目标房进入被拒/满座无位置立即复用原自动找房流程（`adminTargetRoomId`），普通进房不变。后台/前端/client.js 已发布并重启三节点，34 客户端恢复。详见[交接](../handoffs/2026-12-21-room-maintenance-club-query.md)。
+- 2026-12-21 13:51 房间展开明细按游戏 `player_list`（实测为在座 guuid 列表，兼容昵称）过滤，只保留当前在桌玩家；离桌/历史参与者不显示，`robot_count` 同步为在桌机器人数，已重新部署后台。
+- 2026-12-21 13:44 房间展开明细扩为 `players[]`：机器人与真人全部参与者、各自本房逐局总输赢、橙/绿类型徽标；新增 `POST /api/game/room-maintenance/robots/{robotId}/redirect`（assign/rematch）→ `REDIRECT_TERMINAL` 入队 Worker；新版 `xuanagent`/`client.js` 在牌局中等待当前局结算上报后再去目标房或退出避让重找（无进行中局立即执行）。三节点已重启，34 客户端恢复。详见[交接](../handoffs/2026-12-21-room-maintenance-club-query.md)。
+- 2026-12-21 13:30 房间维护列表再增「机器人」列（可点击展开逐台机器人、本房局数与本房总输赢），移除「玩法 / 规则」列；在房关系读 `mgr_automation_robot.room_id`，总输赢用 `usr_round_score` 逐局合计而非 today_net/活跃 usr_total_score。详见[交接](../handoffs/2026-12-21-room-maintenance-club-query.md)。
+- 2026-12-21 玩家管理列表新增俱乐部上下分（已部署正式 8891）：`POST /api/game/players/{playerId}/club-gold-adjustments` 与客服托管上下分共用 `runClubMemberGoldChange`，改 `sm_club_gold`/二套模式 `sm_club_gold2` 并默认按 1:100 用 `后台_授信_盟主_额度` 同步额度；旧 `balance-adjustments` 平台金币接口不由列表使用。详见[交接](../handoffs/2026-12-21-player-list-club-gold.md)。
 - 2026-11-07 玩家管理「用户密码」列（已部署）显示**明文**，仅管理员（`p.IsSuper`）可见。**游戏端 `third_marketing_info.player_wxpwd`／`sm_userPWD`／`kbe_accountinfos.password` 全是 MD5、不可解密**，故新增自有表 `mgr_player_login_password`（046）用 `XUAN_CREDENTIAL_KEY` 的 AES-GCM 存明文副本，注册/后台重置/自助改密三入口收录。详见[交接](../handoffs/2026-11-07-admin-player-password-column.md)。
 - 2026-11-07 新增「业绩核心共享」（`/game/agent-rewards`，模块 58）：三类代理奖励设总额 → 分摊/手填 → 主子账号拆分 → exchange 发放 → 记账导出；名单从代理候选同步，排除用独立抑制表。**新增模块/权限前必须查 `MAX(id)`，本功能曾用 57/5801 与「游戏接口日志」撞号并覆盖对方名称**。详见[交接](../handoffs/2026-11-07-agent-rewards.md)。
 - 2026-11-08 「业绩核心共享」补齐（迁移 052）：单个 ID 添加修复（原来没入口、后端也没写 `selected=1`）、名单持久、业绩点数按全树扣减、奖池共享关联真实奖池并按比例自动算、三栏汇总、工单前缀改 `BF`。详见[交接](../handoffs/2026-11-08-agent-rewards-v2.md)。

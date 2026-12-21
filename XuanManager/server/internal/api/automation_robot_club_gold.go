@@ -453,7 +453,7 @@ func normalizeRobotStrategyOverride(raw json.RawMessage) (string, string) {
 		"weakBetMinFen":  true,
 		"winStreakPause": true, "deadbandRatio": true, "addMoreChance": true,
 		"xiuMangCountMin": true, "xiuMangPairFenMin": true, "pairClickWin": true, "pairClickLose": true,
-		"maxRobotsPerRoom": true,
+		"maxRobotsPerRoom": true, "humanSeatReserve": true, "emptySeedMaxRobots": true,
 	}
 	boolKeys := map[string]bool{"allowWaitingRoom": true, "xiuMangProtectEnabled": true, "stayWhenLastWinner": true, "autoPair": true}
 	stringKeys := map[string]bool{"decisionMode": true}

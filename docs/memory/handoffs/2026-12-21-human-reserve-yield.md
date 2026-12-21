@@ -1,0 +1,89 @@
+# 每桌给真人留空位 + 输钱机器人协调让座 + 筹码不足离桌
+
+日期：2026-12-21。需求：机器人主要凑桌，但不能占满，要留座给真人；真人在座变多时由输钱的机器人让座；各自调度不能让一桌机器人全部同时走；截图里机器人输完仍留座等倒计时不允许。
+
+## 策略字段（后端 + Web）
+
+| 字段 | 默认 | 说明 |
+|---|---|---|
+| `humanSeatReserve` | 2 | 每桌给真人预留的空位：目标机器人 = min(maxRobotsPerRoom, 总座位 - 真人数 - 预留空位) |
+| `emptySeedMaxRobots` | 2 | 空桌(0 真人)最多先放几台机器人当种子；有真人后再按公式补 |
+| `maxRobotsPerRoom` | 7（线上）| 机器人绝对上限，公式再取 min |
+
+- `XuanManager/server/internal/api/automation_ops.go`：config 结构 + 校验（预留 0–8，空桌种子 0–20）。
+- `automation_robot_club_gold.go`：单机策略覆盖白名单支持两个新字段。
+- `XuanManager/web/src/pages/automation/{shared.tsx,StrategyConfigForm.tsx}`：策略表单新增「每桌预留空位」「空桌机器人种子数」，默认 2/2。
+
+## Worker 逻辑（`XuanManager/agent-client/client.js`）
+
+1. `parseRoom`：增加 `robotCount`（与后台下发的 robotGuuids 比对）和 `humanCount`（保守取 `max(player_list 非 init 数, player_and_watcher_count) - robotCount`）。
+2. `targetRobotsForRoom()` / `pickRoom()`：
+   - 目标 = `min(maxRobotsPerRoom, M - H - reserve)`；H=0 时再 `min(emptySeedMaxRobots)`。
+   - 过滤 `need = target - R <= 0` 的房间；按 `need * (H>0 ? 3 : 1)` 加权随机选房 + 原 `roomAvoid` 过滤；日志「选定房间 … 真人 x、机器人 y、目标 T/上限」。
+3. `tryTakeSeat()`：入座前用 `roomReserveOccupancy()` 的 `target/surplus` 判断（不再只看 maxRobots 上限）；达到目标直接换房，避免并发挤超。日志「同桌机器人 n/N 已满（按每桌预留空位/仅计机器人账号）」。
+4. **让座**：
+   - `roomReserveOccupancy()`：按当前房 `state.players` 统计真人数/机器人（robotGuuids 区分），`target = min(cap, M-H-reserve)`，空桌适用种子上限，`surplus = R - target`。
+   - `afterSettle` 改为：先检查 `surplus > 0 && lastRoundDelta < 0`（本轮输钱）→ 申请让座令牌；批准则 `leaveAfterSettle('human-reserve-yield', yieldCooldownMs=180s)` 不续入离房；否则 `afterSettleContinue` 继续续入。
+   - **协调避免全部走**：新增后端 `POST /agent/v1/room/yield-claim`（agent 令牌鉴权，Server 内存 map `roomId:roundId`，TTL 15 秒）同一房间同一轮只批准第一台；其余本轮继续留在原房。服务端不可用时本地兜底 `localYieldFallbackGrant()`：房内机器人按 `sha1(roomId|roundId|guuid)` 排序，只允许排第一的机器人让座，绝不会集体离桌。
+5. **筹码不足不能留座倒计时**：`markFundShortage` 时若已在本房（seated/seatLeft/needBuyin）→ `leaveRoomForEmptyStack()` 立即离房（`leaveRoom('fund-empty')` + Waiting + 1.2s 后重新找房/等补分）；大厅缺钱才进入 `watchFunds` 等待，余额恢复后 `requestRooms` 重找房。另：仅剩自己且赢 + 余额不足最低带入也不再留座，直接离房。
+6. 配置热更新日志增加 `每桌预留空位 N`、`空桌机器人种子 N`。
+
+## 部署（2026-12-21 13:08~13:14）
+
+- `bin/xuanmanager` md5 `fe80d378ec163772218aaa1e7bb48e36`（备份 `xuanmanager.bak-reserve-20261221`），health 200。
+- `www/web` 新 dist（备份 `web.bak-reserve`）。
+- `agent-client/client.js` md5 `599509f7d03c5d3a5c78e86df45bec50`（备份 `client.js.bak-reserve-20261221` / `...reserve2...`）。
+- 3 个 xuanagent 重启，34 clients 在线。启动日志确认：「同桌机器人上限 7（…每桌预留空位 2，空桌种子 2…），机器人账号清单 38 个」。
+- 线上日志样例：`选定房间 600864（…在座 2/8，真人 2，机器人 0，目标 4/7）`、`同桌机器人 2/2 已满（按每桌预留空位/仅计机器人账号），换房`。
+- 只读探测：`POST /agent/v1/room/yield-claim` 未带令牌返回 401（路由已存在）；Web dist 包含 `humanSeatReserve`。
+
+## 待观察
+
+- 线上让座日志（`真人优先让座` / `让座令牌批准` / `筹码不足…离桌让位`）与实际离桌频率；旧有超员桌（如机器人占 7 的空桌）需等机器人输钱逐轮让座（每轮最多 1 台）才会降回目标。
+- `stayBuyinTimes` 目前线上 20（已由策略配置），`roomAvoidMs=10 分钟` 仍偏长；建议视观察调为 1–3 分钟。
+
+## 选房优先级修正：按创建时间最早的房间，空房最后（2026-12-21 14:02）
+
+- 用户明确优先级：先按房间创建时间最早找位；房间满/达到机器人进入上限就跳过找下一间；所有有真人的房都满/不满足才去坐空房间。
+- `client.js` `parseRoom`：
+  - 修正真实 `查询_俱乐部_房间_信息` 的 `player_list` 格式为**在座玩家 guuid 字符串数组**（如 `["781786","628902"]`），同时兼容对象数组/init 占位；`robotCount` 按 `robotGuuids` 比对，`humanCount = 实际在座人数 - robotCount`（名单缺失才退回 `player_and_watcher_count`）。此前把字符串当对象导致 robotCount 恒为 0。
+  - 记录 `createAt = create_datetime`（兼容 create_time/created_at）。
+- `pickRoom`：不再加权随机；先过滤关闭/满座/底皮/余额/避让/不满足目标（`need <= 0`）的房；候选按 `hosted（有真人且还缺机器人）> unknown（旧格式）> 空房` 分层，同层按 `createAt` 升序（相同按房号）固定选最早；空房仅作为最后兜底。日志输出创建时间。
+- 部署：`client.js` md5 `322f1c789746574ece77c3e9e5c49f73`（备份 `client.js.bak-earliest-20261221`）；3 个 xuanagent 重启，34 clients 在线。
+- 线上实测（8890 原始房间列表）：`player_list: ["208227","175154","781786","628902","684828"]`（含机器人 guuid），`create_datetime: "2026-12-21 12:59:29"`；新客户端选定房间日志已带创建时间（如 `创建 2026-12-21 13:34:34，在座 0/8，真人 0，机器人 0，目标 2/7`）。已启动机器人的分布需后续重选/离房时才按新顺序重排。
+
+## 修复：空桌种子上限默认 2 导致老房间不补、只去新房/失业（2026-12-21 14:07）
+
+- 线上现象：测试俱乐部 678565 房间 293567(3机器)、625793(4)、483750(3)、482506(2) 分散；8 台 idle 一直「查询房间（没有可用房间）」。
+- 根因：策略 `emptySeedMaxRobots=2`（表单默认）把 H=0 房间目标压成 2，已有 3/4 台的老房间 `need<=0` 被跳过，新进机器人只能落到新空房 482506（2/8）或找不到房；并非创建时间排序失效。
+- 修复：`emptySeedMaxRobots=0` 语义改为「不单独限制」，只有显式 >0 才限制空桌；目标统一为 `min(maxRobotsPerRoom, maxSeats - 真人数 - humanSeatReserve)`（8座、预留2 → 6）。`client.js` 默认 0；前端表单默认 0/hint 说明；线上策略 id=1 config_json 已置 `emptySeedMaxRobots=0`（`humanSeatReserve` 保 2）。
+- 部署：`client.js` md5 `e3f01b442daca9cd9c5bc59c100a7f33`（备份 `client.js.bak-seed0-20261221`），web 新 dist（备份 `web.bak-seed0`），3 个 xuanagent 重启，34 clients 在线。
+- 实测：热更新日志 `策略参数更新：空桌机器人种子 0`；随后 `选定房间 293567（创建 2026-12-21 13:21:57，在座 2/8，真人 0，机器人 2，目标 6/7）` 多台补入；14:08 线上 678565：293567=6、625793=6、483750=4、482506=2、shortage=2（机器人补分等待）、idle=0。A1TEST 563443=6、333199=8（旧/并发存量，结算按让座令牌逐轮降到6）。
+- 另：worker031~034 的 `desired_status=stopped`、`club_id` 为空，未纳管调度；worker029/030 为 shortage（俱乐部金币不够最低带入，等补分）。
+
+## 修复：同批机器人原房续入次数用尽后同时离桌（2026-12-21 14:16）
+
+- 现象：14:10:32 同一秒内 worker011/021/024/026 四台机器人同时离开房间 483750（日志「本轮结束，离开房间 483750（1 分钟内不再进）」），会把整桌打空。
+- 根因：`afterSettleContinue` 中 `stayBuyinCount >= stayBuyinTimes` 时各自直接 `leaveAfterSettle`，自然轮换没有令牌协调（之前令牌只管“给真人让座”）。
+- 修复：`client.js` 新增 `requestRotationLeave(reason)`；自然轮换离房也调用 `claimRoomYieldToken(roomId, roundId)`，与让座**共用后端同一 `room:round` 令牌**（15s TTL）——同一房间同一轮最多只允许 1 台机器人因让座/自然轮换离桌；没拿到令牌的机器人本轮照常续入再打一轮，下一轮重新申请。余额不足等被迫离桌、房间关闭/解散不受此限制。
+- 部署：`client.js` md5 `1e6a9ed33621e3af46fbe9cb0cb47f46`（备份 `client.js.bak-rotation-20261221`），3 个 xuanagent 重启，34 clients 在线；14:16 分布恢复：678565 的 293567=6、625793=6、482506=6（5 playing+1 seated）、shortage=2。
+
+## 修复：PlayerList 空位占位滞后导致 482506 有 5/8 却误判无空座去坐空房（2026-12-21 14:19）
+
+- 现象：截图 482506 5 台机器人（目标 6，还能进 1 台），但 worker026 去了空房 558853（1 台）。
+- 日志追踪（14:12:33~39 worker026）：选定 482506（在座 5/8，机器人 5，目标 6/7）→ 进入后 `预坐_事件 site=4` → 服务端回 770「当前座位已有玩家」（PlayerList 空位占位滞后/只有一个 init 座 4）→ `房间 482506 没有可用空座（本房试过 1 个座位），换房` → 离开，14:12:40 改选空房 558853。
+- 修复 `freeSeats(players)`：不再只在没有 init 占位时才补齐座号；始终按 `state.roomMeta.maxSeats`（或 roomSetting 人数，兜底 8）补齐 `0..maxSeats-1` 中未被占用的全部候选号，与 init 占位合并去重。这样某座被拒（badSeats）后仍会继续试其他空座，不会因滞后的单一 init 占位误判整房无座去空房。
+- 部署：`client.js` md5 `e0d36ce09463669810fde4cc6512fb74`（备份 `client.js.bak-freeseats-20261221`）；3 个 xuanagent 重启，34 clients 在线。
+
+## 修复：重新占座只发 site 被回 770「请先选择带入分数」，导致试完座位失败转去新空房（2026-12-21 14:24）
+
+- 现象：293567 显示 4~5/8（目标 6）可进，但机器人反复「进入房间超时/本房无空座」退出并去新空房 852590/797335。日志 worker028/020 等：预坐 site 成功 512 → `留座但不在座（桌面 4840），发回座` → 客户端只发 `{header:'坐下_事件', site:2}`（无 money）→ 服务端 770「请先选择带入分数」→ 后续预坐回 769 → badSeats 累计 → 「没有可用空座」离房。
+- 修复：`tryBuyin` 的 `enoughForSeat` 分支改为 `sendApplyBuyin(acc,'resit-force',true)`；`sendApplyBuyin` 新增 force 参数跳过“桌面已有足够分”的跳过逻辑，发送带 `money/ready/type=申请/club_id` 的 `坐下_事件`。不再发无 money 的 site-only 回座。
+- 部署：`client.js` md5 `173e16482499f9c6f216ad4f4409ff74`（备份 `client.js.bak-resit-20261221`）；3 个 xuanagent 重启，34 clients 在线。日志已出现新分支 `留座但不在座（桌面 …），按服务端要求带 money 重新申请坐下`。
+
+## 修复：断线恢复后 maxSeats 回退成 occupied+2，7 台机器人目标被算成 7 不出让（2026-12-21 14:33）
+
+- 用户反馈 625793 连续多局 7 台机器人、配置留 2 空位却没退出让位。
+- 根因：`roomReserveOccupancy` 的 `maxSeats` 回退为 `Math.max(8, occupied + 2)`；重启/恢复房间时 `roomMeta.maxSeats=0`，7 台机器人时算成 9 座 → target=min(7,9-0-2=7)=7、surplus=0，`afterSettle` 永远不进入让座；选房列表阶段却按真实 8 座算 target6，形成“新人不进、里面 7 台不让”的卡死。
+- 修复：`maxSeats` 回退顺序 roomMeta.maxSeats → roomSetting「N人」→ 默认 8，不再用 occupied+2。
+- 部署：`client.js` md5 `4dfcb00819803198dcefc5f9e5ee2f2a`（同时包含前面的 local fallback 兜底修复；备份 `client.js.bak-maxseats-20261221`）；这次采用**逐节点滚动重启**（srv-02 14:31:25 → srv-01 14:31:49 → srv-04 14:32:13，各隔 24 秒），3 agents / 34 clients 恢复；14:33 DB 625793=6（5 playing+1 seated），558853=6、852590=6，shortage=2。

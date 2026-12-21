@@ -71,7 +71,7 @@ export default class panelStoneWater extends UIPanelViewBase
         if(payload == null)
             return;
 
-        this.scrollWater.UpdateList(payload,"ListPlayerStoneWater","金币流向对象",
+        this.scrollWater.UpdateList(payload,"ListPlayerStoneWater","钻石流向对象",
             panelStoneWater.PAGE_COUNT,this.SetRowInfo.bind(this));
     }
 

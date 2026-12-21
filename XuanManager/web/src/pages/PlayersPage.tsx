@@ -3,7 +3,7 @@ import { api, ApiError, jsonBody } from "../api";
 import { Button, EmptyState, Field, formatDate, LoadingBlock, Modal, PageHeader } from "../components/ui";
 import { useQueryRefresh } from "../queryRefresh";
 import { formatBeijingDateTime } from "../time";
-import type { ManageScopeName, ManageScopeOption, ManageScopeOptions, PlayerClubChainNode, PlayerClubMembership, PlayerClubSubordinate, PlayerItem, PlayerManageScopeResult, PlayerPasswordResetResult, PlayerRelationsResponse, PlayerRoomHistoryItem, PlayerRoomHistoryResponse, PlayerSensitiveInfo, PlayerStoneGrantRecordsResponse, PlayerStoneGrantResult } from "../types";
+import type { ManageScopeName, ManageScopeOption, ManageScopeOptions, PlayerClubChainNode, PlayerClubGoldAdjustmentResult, PlayerClubMembership, PlayerClubSubordinate, PlayerItem, PlayerManageScopeResult, PlayerPasswordResetResult, PlayerRelationsResponse, PlayerRoomHistoryItem, PlayerRoomHistoryResponse, PlayerSensitiveInfo, PlayerStoneGrantRecordsResponse, PlayerStoneGrantResult } from "../types";
 
 interface PlayerResponse {
   items: PlayerItem[];
@@ -98,7 +98,7 @@ function relationStrength(score: number): { label: string; className: string } {
   return { label: "中", className: "is-medium" };
 }
 
-export default function PlayersPage({ can, canViewSensitive, notify }: { can: (permission: string) => boolean; canViewSensitive: boolean; notify: (message: string, kind?: "success" | "error") => void }) {
+export default function PlayersPage({ can, canViewSensitive, notify }: { can: (permission: string) => boolean; canViewSensitive: boolean; notify: (message: string, kind?: "success" | "error" | "warning") => void }) {
   const [data, setData] = useState<PlayerResponse | null>(null);
   const [draft, setDraft] = useState<PlayerFilters>(playerFiltersFromHash);
   const [applied, setApplied] = useState<PlayerFilters>(playerFiltersFromHash);
@@ -110,6 +110,7 @@ export default function PlayersPage({ can, canViewSensitive, notify }: { can: (p
   const [selected, setSelected] = useState<PlayerItem | null>(null);
   const [resettingPassword, setResettingPassword] = useState<PlayerItem | null>(null);
   const [grantingStone, setGrantingStone] = useState<PlayerItem | null>(null);
+  const [adjustingClubGold, setAdjustingClubGold] = useState<PlayerItem | null>(null);
   const [configuringScope, setConfiguringScope] = useState<PlayerItem | null>(null);
   const [viewingRelations, setViewingRelations] = useState<PlayerItem | null>(null);
   const [showGrantRecords, setShowGrantRecords] = useState(false);
@@ -169,7 +170,7 @@ export default function PlayersPage({ can, canViewSensitive, notify }: { can: (p
       <PageHeader
         eyebrow="GAME PLAYERS"
         title="玩家管理"
-        description="查询玩家账号、钻石余额、所在俱乐部和客户端状态；按权限发放钻石、重置登录密码并追溯发放记录。"
+        description="查询玩家账号、钻石余额、所在俱乐部和客户端状态；按权限在玩家列表执行俱乐部上下分、发放钻石、重置登录密码并追溯发放记录。"
         actions={<span className="readonly-badge"><i />敏感操作全程审计</span>}
       />
 
@@ -235,7 +236,7 @@ export default function PlayersPage({ can, canViewSensitive, notify }: { can: (p
                     <td><code>{player.ipCode || "—"}</code>{canViewSensitive && player.ip && <small className="cell-subtitle">{player.ip}</small>}</td>
                     <td>{formatDate(player.registrationTime)}</td>
                     <td>{formatDate(player.lastLoginAt)}</td>
-                    <td><div className="row-actions">{can("game.player.grant_stone") && <button className="success-link" onClick={() => setGrantingStone(player)}>发放钻石</button>}{can("game.player.manage_scope") && <button onClick={() => setConfiguringScope(player)}>设置管理员</button>}{can("game.player.reset_password") && <button onClick={() => setResettingPassword(player)}>重置密码</button>}<button onClick={() => setViewingRelations(player)}>关联账号</button><button onClick={() => setSelected(player)}>查看详情</button></div></td>
+                    <td><div className="row-actions">{can("game.player.balance_adjust") && <button className="success-link" disabled={player.clubs.length === 0} title={player.clubs.length === 0 ? "该玩家未加入启用中的俱乐部" : "按客服同款流程为玩家所在俱乐部上下分"} onClick={() => setAdjustingClubGold(player)}>上下分</button>}{can("game.player.grant_stone") && <button className="success-link" onClick={() => setGrantingStone(player)}>发放钻石</button>}{can("game.player.manage_scope") && <button onClick={() => setConfiguringScope(player)}>设置管理员</button>}{can("game.player.reset_password") && <button onClick={() => setResettingPassword(player)}>重置密码</button>}<button onClick={() => setViewingRelations(player)}>关联账号</button><button onClick={() => setSelected(player)}>查看详情</button></div></td>
                   </tr>
                 ))}</tbody>
               </table>
@@ -255,6 +256,7 @@ export default function PlayersPage({ can, canViewSensitive, notify }: { can: (p
 
       {selected && <PlayerDetail player={selected} can={can} canViewSensitive={canViewSensitive} notify={notify} onClose={() => setSelected(null)} />}
       {resettingPassword && <ResetPlayerPasswordModal player={resettingPassword} onClose={() => setResettingPassword(null)} onDone={(result) => { setResettingPassword(null); notify(result.message); }} />}
+      {adjustingClubGold && <PlayerClubGoldModal player={adjustingClubGold} onClose={() => setAdjustingClubGold(null)} onDone={(message, warning) => { setAdjustingClubGold(null); notify(message, warning ? "warning" : "success"); void load(); }} />}
       {grantingStone && <GrantPlayerStoneModal player={grantingStone} onClose={() => setGrantingStone(null)} onDone={async (message) => { setGrantingStone(null); notify(message); await load(); }} />}
       {configuringScope && <ManageScopeModal player={configuringScope} onClose={() => setConfiguringScope(null)} onDone={async (message) => { setConfiguringScope(null); notify(message); await load(); }} />}
       {viewingRelations && <PlayerRelationsModal player={viewingRelations} onClose={() => setViewingRelations(null)} notify={notify} />}
@@ -340,6 +342,117 @@ function GrantPlayerStoneModal({ player, onClose, onDone }: { player: PlayerItem
     <label className="confirm-check"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span>我已核对玩家ID和发放数量，并确认给该玩家增加 {amountValid ? `${amountValue.toLocaleString("zh-CN")} 钻` : "钻石"}</span></label>
     <div className="form-actions"><Button variant="secondary" onClick={onClose}>取消</Button><Button disabled={invalid || busy} onClick={() => void submit()}>{busy ? "正在发放并校验…" : "确认发放钻石"}</Button></div>
   </Modal>;
+}
+
+function PlayerClubGoldModal({ player, onClose, onDone }: { player: PlayerItem; onClose: () => void; onDone: (message: string, warning: boolean) => void }) {
+  const [clubs, setClubs] = useState<PlayerClubMembership[] | null>(null);
+  const [selectedClubId, setSelectedClubId] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+  const [action, setAction] = useState<"up" | "down">("up");
+  const [amount, setAmount] = useState("");
+  // 与客服上分弹窗一致：默认同步调整盟主额度（上分增加、下分扣除），可按需取消。
+  const [syncQuota, setSyncQuota] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    setClubs(null);
+    setLoadError("");
+    api<{ items: PlayerClubMembership[] }>(`/api/game/players/${encodeURIComponent(player.playerId)}/clubs`).then((result) => {
+      if (cancelled) return;
+      const items = Array.isArray(result.items) ? result.items : [];
+      setClubs(items);
+      setSelectedClubId((current) => items.some((club) => club.clubId === current) ? current : items[0]?.clubId || "");
+    }).catch((reason) => {
+      if (cancelled) return;
+      setLoadError(reason instanceof ApiError ? reason.message : "读取玩家俱乐部积分失败");
+    });
+    return () => { cancelled = true; };
+  }, [player.playerId, reloadKey]);
+
+  const loadingClubs = clubs === null && !loadError;
+  const currentClub = clubs?.find((club) => club.clubId === selectedClubId) ?? null;
+  const currentGold = currentClub?.clubGold ?? null;
+  const numericAmount = Number(amount);
+  const amountValid = Number.isInteger(numericAmount) && numericAmount >= 1 && numericAmount <= 1_000_000_000;
+  const verb = action === "up" ? "上分" : "下分";
+  let amountError = "";
+  if (amount.trim() !== "") {
+    if (!amountValid) amountError = "请输入 1 到 1,000,000,000 的整数积分";
+    else if (action === "down" && currentGold == null) amountError = "玩家在该俱乐部暂无积分记录，当前只能上分";
+    else if (action === "down" && currentGold != null && numericAmount > currentGold) amountError = `下分数量超过当前积分（${formatClubPoints(currentGold)}）`;
+  }
+  const targetGold = currentGold != null && amountValid && !amountError ? currentGold + (action === "up" ? numericAmount : -numericAmount) : null;
+  const invalid = !currentClub || !amountValid || Boolean(amountError) || busy;
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (invalid || !currentClub) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api<PlayerClubGoldAdjustmentResult>(`/api/game/players/${encodeURIComponent(player.playerId)}/club-gold-adjustments`, {
+        method: "POST",
+        ...jsonBody({ clubId: currentClub.clubId, action, amount: numericAmount, syncUnionQuota: syncQuota }),
+      });
+      const warningParts = [result.message];
+      if (result.quotaSyncError) warningParts.push(`盟主额度未同步：${result.quotaSyncError}`);
+      if (!result.balanceVerified && !result.message.includes("暂未回读")) warningParts.push("暂未回读到积分变化，请刷新玩家列表核对，切勿重复提交");
+      onDone(warningParts.join("；"), Boolean(result.quotaSyncError) || !result.balanceVerified);
+    } catch (reason) {
+      setError(reason instanceof ApiError ? reason.message : `${verb}失败，请稍后重试`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return <Modal title={`玩家上下分 · ${player.name || player.playerId}`} eyebrow="CLUB GOLD ADJUSTMENT" onClose={onClose}>
+    <div className="balance-adjust-player">
+      <span>{player.name.slice(0, 1) || "玩"}</span>
+      <div>
+        <strong>{player.name || "未设置昵称"}</strong>
+        <p>玩家ID {player.playerId}{currentClub ? ` · ${currentClub.clubName || currentClub.clubId}（${currentClub.clubId}） · 当前积分 ${formatClubPoints(currentGold)}` : loadingClubs ? " · 正在读取俱乐部…" : ""}</p>
+      </div>
+      {player.roomId > 0 && <em>房间 {player.roomId}</em>}
+    </div>
+    {loadError && <div className="form-error"><span>!</span><div>{loadError} <button type="button" className="player-profile-link" onClick={() => setReloadKey((value) => value + 1)}>重试</button></div></div>}
+    {loadingClubs && <LoadingBlock label="正在读取玩家所在俱乐部及实时积分" />}
+    {!loadingClubs && !loadError && clubs && clubs.length === 0 && <EmptyState title="没有可用俱乐部" description="该玩家当前未加入启用中的俱乐部，请刷新玩家列表后重试。" />}
+    {currentClub && <form onSubmit={submit} noValidate>
+      <div className="sensitive-operation-notice"><strong>与客服上下分相同的效果和流程</strong><p>调用游戏服「添加_俱乐部_成员_积分」，直接改变玩家在该俱乐部的积分；旧版平台金币接口不参与本次操作。成功后后台会短轮询回读积分。</p></div>
+      {player.roomId > 0 && <div className="operation-warning"><strong>玩家当前正在房间中，仍可上下分</strong><p>只调整玩家在俱乐部的钱包积分，不自动加减当前牌桌已经带入的积分。</p></div>}
+      {clubs && clubs.length > 0 && <div className="form-grid form-grid--single"><Field label="目标俱乐部" hint={clubs.length === 1 ? "已选择玩家当前加入的俱乐部" : "上下分会作用到所选俱乐部的积分和盟主额度"}>
+        <select value={selectedClubId} disabled={busy || clubs.length === 1} onChange={(event) => { setSelectedClubId(event.target.value); setError(""); }}>{clubs.map((club) => <option key={club.clubId} value={club.clubId}>{club.clubName || club.clubId}（ID {club.clubId}{club.clubMode === "2" || club.clubMode === "3" ? ` · ${club.clubMode === "2" ? "茶楼模式" : "带分模式"}` : ""}）· 当前积分 {formatClubPoints(club.clubGold)}</option>)}</select>
+      </Field></div>}
+      <div className="balance-action-tabs" role="tablist" aria-label="上下分方向">
+        <button type="button" role="tab" aria-selected={action === "up"} className={action === "up" ? "is-active" : ""} onClick={() => { setAction("up"); setError(""); }}>上分 · 增加积分</button>
+        <button type="button" role="tab" aria-selected={action === "down"} className={action === "down" ? "is-active is-danger" : ""} onClick={() => { setAction("down"); setError(""); }}>下分 · 扣减积分</button>
+      </div>
+      <div className="form-grid form-grid--single">
+        <Field label={`${verb}积分`} hint="只支持整数积分；单次 1 到 1,000,000,000" error={amountError || undefined}><input type="number" min="1" max="1000000000" step="1" value={amount} disabled={busy} onChange={(event) => { setAmount(event.target.value); setError(""); }} placeholder={`请输入${verb}积分`} autoFocus /></Field>
+      </div>
+      <div className={`balance-change-preview ${action === "down" ? "is-subtract" : ""}`}>
+        <div><span>操作前积分</span><strong>{formatClubPoints(currentGold)}</strong></div>
+        <i>→</i>
+        <div><span>预计操作后</span><strong>{targetGold != null ? formatClubPoints(targetGold) : "—"}</strong></div>
+      </div>
+      <label className="confirm-check club-gold-sync">
+        <input type="checkbox" checked={syncQuota} disabled={busy} onChange={(event) => { setSyncQuota(event.target.checked); setError(""); }} />
+        <span>
+          <strong>{action === "up" ? "同步增加盟主额度" : "同步扣除盟主额度"}{amountValid ? `（${numericAmount.toLocaleString("zh-CN")} 积分 → ${(numericAmount * 100).toLocaleString("zh-CN")} 额度分）` : ""}</strong>
+          <small>{action === "up" ? "从联盟池划给该俱乐部同等额度；" : "从该俱乐部盟主额度收回同等额度退回联盟池；"}取消勾选则只调整玩家俱乐部积分。独立俱乐部无联盟池时同步步骤会提示失败，本次积分不回滚。</small>
+        </span>
+      </label>
+      {error && <div className="form-error"><span>!</span>{error}</div>}
+      <div className="form-actions"><Button type="button" variant="secondary" disabled={busy} onClick={onClose}>取消</Button><Button type="submit" variant={action === "down" ? "danger" : "primary"} disabled={invalid}>{busy ? "正在提交并回读…" : `确认${verb}`}</Button></div>
+    </form>}
+  </Modal>;
+}
+
+function formatClubPoints(value: number | null | undefined): string {
+  return value == null ? "暂无记录" : value.toLocaleString("zh-CN");
 }
 
 function parseScopeIDs(raw: string): string[] {

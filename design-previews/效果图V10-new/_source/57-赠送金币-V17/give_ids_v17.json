@@ -1,0 +1,88 @@
+{
+  "ids": {
+    "ud_panel_give_v17": {
+      "uuid": "23f766ee-e2ef-5fc8-b657-575e0622c95f",
+      "sf": "151a9961-7f3e-5eba-a821-7a73b6d19ee9",
+      "w": 750,
+      "h": 866,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "ud_title_give_v17": {
+      "uuid": "e74f3e85-6059-555c-8441-00594aba68b7",
+      "sf": "e633ef9c-df50-571c-8228-7cdb1d797d35",
+      "w": 198,
+      "h": 64,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "ud_close_give_v17": {
+      "uuid": "2296e57e-bf1b-57c0-9229-b6a6272732d7",
+      "sf": "4bc45ede-311e-548a-ae66-e562f6cfe02e",
+      "w": 72,
+      "h": 72,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "ud_avatar_give_v17": {
+      "uuid": "d111abc0-e59c-5147-8a15-46a1639bb7a3",
+      "sf": "bc3171cd-785f-5b3c-b3f0-3e5eda4abea3",
+      "w": 180,
+      "h": 180,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "ud_btn_gold_give_v17": {
+      "uuid": "33a6399d-e5fa-5638-87ac-40f1a5a55c29",
+      "sf": "ec4fdc97-116f-5970-91d1-f87a10f2cec5",
+      "w": 630,
+      "h": 89,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "ud_input_give_v17": {
+      "uuid": "ff1d308d-a671-5664-a853-cfc040036365",
+      "sf": "2b1d0f7e-7e60-55d7-a652-9a4cf0fa8cd2",
+      "w": 452,
+      "h": 68,
+      "border": [
+        20,
+        20,
+        22,
+        22
+      ]
+    },
+    "ud_divider_give_v17": {
+      "uuid": "93723618-72c2-526a-b598-041574400f20",
+      "sf": "b01d781e-c8a0-5021-a08c-32592af9abdb",
+      "w": 632,
+      "h": 3,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

@@ -193,6 +193,8 @@ type assignment struct {
 	PeriodNet    int64  `json:"periodNet"`
 	// 俱乐部金币：带入从这里扣，客户端坐下前用它判断够不够。
 	ClubGold int64 `json:"clubGold"`
+	// 所有自动化机器人的游戏 guuid（客户端用于区分机器人与真人占座）。
+	RobotGuuids []string `json:"robotGuuids"`
 }
 
 type heartbeatResponse struct {

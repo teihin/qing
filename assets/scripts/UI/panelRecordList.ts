@@ -33,6 +33,7 @@ export default class panelRecordList extends UIPanelViewBase {
         Tool.GetChild(this.node,"统计/总局数").getComponent(cc.Label).string = arrayParam[4];
         Tool.GetChild(this.node,"统计/总手数").getComponent(cc.Label).string = (Number(arrayParam[0])+ Number(arrayParam[1])+ Number(arrayParam[2])).toString();
 
+        this.refreshConditionTabs();
         this.GetAllRecord();
     }
 
@@ -73,10 +74,31 @@ export default class panelRecordList extends UIPanelViewBase {
         }
     }
 
+    // V14：选中页签文字为深棕、未选中为暖白（与效果图一致）
+    private refreshConditionTabs()
+    {
+        let arrayAll:cc.Toggle[] = Tool.GetChild(this.node,"条件").getComponent(cc.ToggleContainer).toggleItems;
+        for(let item of arrayAll)
+        {
+            let labNode = item.node.getChildByName("文字");
+            if(labNode == null)
+                continue;
+            let label = labNode.getComponent(cc.Label);
+            if(label == null)
+                continue;
+            let col = item.isChecked ? cc.color(58,34,12,255) : cc.color(255,244,224,255);
+            labNode.color = col;
+            let outline = labNode.getComponent(cc.LabelOutline);
+            if(outline != null)
+                outline.color = col;
+        }
+    }
+
     public onToggleClick(toggle:cc.Toggle)
     {
         if(toggle.node.parent.name === "条件")
         {
+            this.refreshConditionTabs();
             this.GetAllRecord();
         }
     }
@@ -168,13 +190,19 @@ export default class panelRecordList extends UIPanelViewBase {
 
         //node.getChildByName("s房间").color = jItem["creater_guuid"] == "694632"?cc.Color.WHITE:cc.Color.RED;
 
+        let scoreNode = node.getChildByName("输赢");
+        let scoreOutline = scoreNode.getComponent(cc.LabelOutline);
         if(Number(jItem["score"])>0)
         {
-            node.getChildByName("输赢").color = cc.color(246,63,54,255);
+            let col = cc.color(245,48,52,255);
+            scoreNode.color = col;
+            if(scoreOutline != null) scoreOutline.color = col;
         }
         else if(Number(jItem["score"])<0)
         {
-            node.getChildByName("输赢").color = cc.color(139,188,25,255);
+            let col = cc.color(104,230,46,255);
+            scoreNode.color = col;
+            if(scoreOutline != null) scoreOutline.color = col;
         }
 
         let btn = node.getComponent(cc.Button);

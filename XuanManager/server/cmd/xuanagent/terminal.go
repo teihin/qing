@@ -73,6 +73,8 @@ type terminal struct {
 
 	// 绑定策略原文（整份 JSON）：启动时注入 XUAN_STRATEGY，运行中走 config 热更新。
 	strategy string
+	// 所有自动化机器人的 guuid（逗号分隔）：注入 XUAN_ROBOT_GUUIDS，运行中走 config 热更新。
+	robotGuuids string
 
 	mu      sync.Mutex
 	state   terminalState
@@ -243,6 +245,7 @@ func (a *agent) runRealTerminal(t *terminal) {
 	clubGold := t.clubGold
 	resumeRoom := t.roomID
 	strategy := t.strategy
+	robotGuuids := t.robotGuuids
 	loginOnly := t.loginOnly
 	paused := t.state == termPaused
 	t.mu.Unlock()
@@ -263,6 +266,9 @@ func (a *agent) runRealTerminal(t *terminal) {
 		// 上次所在的房间：客户端启动时先尝试回这个房（留座还在就继续打，不用重新找房/预坐）。
 		"XUAN_RESUME_ROOM="+strconv.FormatInt(resumeRoom, 10),
 	)
+	if robotGuuids != "" {
+		env = append(env, "XUAN_ROBOT_GUUIDS="+robotGuuids)
+	}
 	if buyin > 0 {
 		env = append(env, "XUAN_BUYIN_MULTIPLE="+strconv.Itoa(buyin))
 	}
@@ -598,6 +604,11 @@ func (a *agent) ensureTerminal(item assignment) {
 	nextStrategy := strings.TrimSpace(string(item.StrategyConfig))
 	// 身份与输赢目标跟着心跳走：客户端在跑时用控制行热更新，不重启进程（重启会离桌）。
 	configChanged := nextStrategy != t.strategy
+	nextRobotGuuids := strings.Join(item.RobotGuuids, ",")
+	if nextRobotGuuids != t.robotGuuids {
+		t.robotGuuids = nextRobotGuuids
+		configChanged = true
+	}
 	t.strategy = nextStrategy
 	if item.Personality != "" && item.Personality != t.personality {
 		t.personality = item.Personality
@@ -639,6 +650,7 @@ func (a *agent) ensureTerminal(item assignment) {
 		"periodNet":    t.periodNet,
 		"clubGold":     t.clubGold,
 		"personality":  t.personality,
+		"robotGuuids":  t.robotGuuids,
 	}
 	// 策略整份下发，客户端按需覆盖跑法参数与打牌阈值。
 	if t.strategy != "" {
@@ -775,6 +787,19 @@ func (a *agent) drainTerminal(terminalNo string, robotID int64) *terminal {
 	}
 	t.setState(termDraining)
 	t.writeControl("drain")
+	return t
+}
+
+// redirectTerminal 不改变终端运行状态，只把「完成本局后去目标房 / 退出重找」交给真实客户端处理。
+// mode=room 时 roomID 是目标房间；mode=find 时忽略 roomID。
+func (a *agent) redirectTerminal(terminalNo string, robotID int64, mode string, roomID int64) *terminal {
+	a.mu.Lock()
+	t := a.findLocked(terminalNo, robotID)
+	a.mu.Unlock()
+	if t == nil {
+		return nil
+	}
+	t.writeControlJSON(map[string]any{"cmd": "redirect", "mode": mode, "roomId": roomID})
 	return t
 }
 

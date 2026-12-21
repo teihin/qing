@@ -574,6 +574,29 @@ func (a *agent) handleCommand(item command) (any, string, string) {
 			return nil, "TERMINAL_NOT_FOUND", "节点上没有这个终端"
 		}
 		return map[string]any{"terminal": item.TerminalNo, "state": "draining"}, "", ""
+	case "REDIRECT_TERMINAL":
+		var params struct {
+			Mode   string `json:"mode"`
+			RoomID int64  `json:"roomId"`
+		}
+		if len(item.Params) > 0 {
+			_ = json.Unmarshal(item.Params, &params)
+		}
+		params.Mode = strings.ToLower(strings.TrimSpace(params.Mode))
+		if params.Mode != "room" && params.Mode != "find" {
+			return nil, "INVALID_REDIRECT_MODE", "改房模式不正确"
+		}
+		if params.Mode == "room" && params.RoomID <= 0 {
+			return nil, "INVALID_TARGET_ROOM", "请选择要指派的目标房间"
+		}
+		t := a.redirectTerminal(item.TerminalNo, robotID, params.Mode, params.RoomID)
+		if t == nil {
+			return nil, "TERMINAL_NOT_FOUND", "节点上没有这个终端"
+		}
+		if t.getState() != termRunning {
+			return nil, "TERMINAL_NOT_RUNNING", "机器人终端当前未在运行，改房指令未送达客户端"
+		}
+		return map[string]any{"terminal": item.TerminalNo, "state": "redirect_queued", "mode": params.Mode, "roomId": params.RoomID}, "", ""
 	case "STOP_TERMINAL":
 		if a.stopTerminal(item.TerminalNo, robotID, "command") == nil {
 			return nil, "TERMINAL_NOT_FOUND", "节点上没有这个终端"
