@@ -1,5 +1,8 @@
 # qing 当前状态
 
+## 2026-12-22 大厅房间列表头像与名字放大（已改 Prefab/脚本，待 Creator/真机验证）
+- 按用户反馈两次放大 `panelMain.prefab` 房间对象模板（节点 156）8 个玩家槽位，最终为：头像 mask/img 64×64、头像环 80×80、空位图标 68×68、名字 Label 16 号（行高20、节点 80×20、y -43）；两侧列 x=±134，四行槽位重心均分 y=134/42/-50/-142，确保放大后相邻槽位与名字不重叠、名字不贴卡片边；`ScrollItem.ts` 的 `FormatPlayerName` maxWidth 11→9。TS 转译 0 诊断、8 槽位尺寸与间距静检通过并合成预览确认；未做 Creator 导入与真机验证，未提交。见[交接](handoffs/2026-12-22-lobby-room-avatar-v35c.md)。
+
 ## 2026-12-22 游戏推广母版删两行说明（已改图，待 Creator/真机验证）
 - 按用户截图要求删除游戏推广弹窗中两行说明文字：`assets/V10/42-新一批/pm_plate.png` 中用 OpenCV inpainting 擦除「长按识别二维码 · 自动绑定邀请关系」「保存图片后，可直接发送好友，扫码自动绑定」，其余区域未动；`panelMain.prefab` 的 `推广二维码/V7游戏推广母版` 自动生效，无需改 Prefab/脚本。已做局部裁剪确认无残留；待 Creator 导入与真机确认。见[交接](handoffs/2026-12-22-promo-plate-v35b.md)。
 

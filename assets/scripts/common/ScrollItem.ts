@@ -37,13 +37,13 @@ export default class ScrollItem extends ScrollItemBase {
         return [];
     }
 
-    /** 名字节点宽 64，按中文 2、半角 1 估算宽度截断，避免 SHRINK 缩到看不清。 */
+    /** 名字节点宽 78，按中文 2、半角 1 估算宽度截断，避免 SHRINK 缩到看不清。 */
     private static FormatPlayerName(value:any):string
     {
         const raw = value == null ? "" : value.toString().replace(/\s+/g," ").trim();
         if(raw === "")
             return "";
-        const maxWidth = 11;
+        const maxWidth = 9;
         let width = 0;
         let text = "";
         for(let index = 0; index < raw.length; index++)

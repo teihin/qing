@@ -7605,8 +7605,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -138.5,
-        137.5,
+        -134.0,
+        134.0,
         0,
         0,
         0,
@@ -7664,8 +7664,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 44,
-      "height": 44
+      "width": 64,
+      "height": 64
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -7731,8 +7731,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 44,
-      "height": 44
+      "width": 64,
+      "height": 64
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -7823,8 +7823,8 @@
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 104,
-    "_originalHeight": 104,
+    "_originalWidth": 64,
+    "_originalHeight": 64,
     "_id": ""
   },
   {
@@ -7869,10 +7869,10 @@
     "alignMode": 1,
     "_target": null,
     "_alignFlags": 45,
-    "_left": 7,
-    "_right": 7,
-    "_top": 7,
-    "_bottom": 7,
+    "_left": 4,
+    "_right": 4,
+    "_top": 10,
+    "_bottom": 10,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
     "_isAbsLeft": true,
@@ -7881,8 +7881,8 @@
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 118,
-    "_originalHeight": 118,
+    "_originalWidth": 64,
+    "_originalHeight": 64,
     "_id": ""
   },
   {
@@ -7923,8 +7923,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 58,
-      "height": 58
+      "width": 80,
+      "height": 80
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -8030,8 +8030,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 68,
+      "height": 68
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -8140,8 +8140,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 68,
-      "height": 16
+      "width": 80,
+      "height": 20
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -8153,7 +8153,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -32,
+        -43,
         0,
         0,
         0,
@@ -8194,8 +8194,8 @@
     "_dstBlendFactor": 771,
     "_string": "玩家",
     "_N$string": "玩家",
-    "_fontSize": 13,
-    "_lineHeight": 16,
+    "_fontSize": 16,
+    "_lineHeight": 20,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -8409,8 +8409,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -138.5,
-        36.5,
+        -134.0,
+        42.0,
         0,
         0,
         0,
@@ -8468,8 +8468,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 44,
-      "height": 44
+      "width": 64,
+      "height": 64
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -8535,8 +8535,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 44,
-      "height": 44
+      "width": 64,
+      "height": 64
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -8627,8 +8627,8 @@
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 104,
-    "_originalHeight": 104,
+    "_originalWidth": 64,
+    "_originalHeight": 64,
     "_id": ""
   },
   {
@@ -8673,10 +8673,10 @@
     "alignMode": 1,
     "_target": null,
     "_alignFlags": 45,
-    "_left": 7,
-    "_right": 7,
-    "_top": 7,
-    "_bottom": 7,
+    "_left": 4,
+    "_right": 4,
+    "_top": 10,
+    "_bottom": 10,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
     "_isAbsLeft": true,
@@ -8685,8 +8685,8 @@
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 118,
-    "_originalHeight": 118,
+    "_originalWidth": 64,
+    "_originalHeight": 64,
     "_id": ""
   },
   {
@@ -8727,8 +8727,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 58,
-      "height": 58
+      "width": 80,
+      "height": 80
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -8834,8 +8834,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 68,
+      "height": 68
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -8944,8 +8944,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 68,
-      "height": 16
+      "width": 80,
+      "height": 20
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -8957,7 +8957,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -32,
+        -43,
         0,
         0,
         0,
@@ -8998,8 +8998,8 @@
     "_dstBlendFactor": 771,
     "_string": "玩家",
     "_N$string": "玩家",
-    "_fontSize": 13,
-    "_lineHeight": 16,
+    "_fontSize": 16,
+    "_lineHeight": 20,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -9213,8 +9213,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -138.5,
-        -50,
+        -134.0,
+        -50.0,
         0,
         0,
         0,
@@ -9272,8 +9272,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 44,
-      "height": 44
+      "width": 64,
+      "height": 64
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -9339,8 +9339,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 44,
-      "height": 44
+      "width": 64,
+      "height": 64
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -9431,8 +9431,8 @@
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 104,
-    "_originalHeight": 104,
+    "_originalWidth": 64,
+    "_originalHeight": 64,
     "_id": ""
   },
   {
@@ -9477,10 +9477,10 @@
     "alignMode": 1,
     "_target": null,
     "_alignFlags": 45,
-    "_left": 7,
-    "_right": 7,
-    "_top": 7,
-    "_bottom": 7,
+    "_left": 4,
+    "_right": 4,
+    "_top": 10,
+    "_bottom": 10,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
     "_isAbsLeft": true,
@@ -9489,8 +9489,8 @@
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 118,
-    "_originalHeight": 118,
+    "_originalWidth": 64,
+    "_originalHeight": 64,
     "_id": ""
   },
   {
@@ -9531,8 +9531,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 58,
-      "height": 58
+      "width": 80,
+      "height": 80
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -9638,8 +9638,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 68,
+      "height": 68
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -9748,8 +9748,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 68,
-      "height": 16
+      "width": 80,
+      "height": 20
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -9761,7 +9761,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -32,
+        -43,
         0,
         0,
         0,
@@ -9802,8 +9802,8 @@
     "_dstBlendFactor": 771,
     "_string": "玩家",
     "_N$string": "玩家",
-    "_fontSize": 13,
-    "_lineHeight": 16,
+    "_fontSize": 16,
+    "_lineHeight": 20,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -10017,8 +10017,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -138.5,
-        -134.5,
+        -134.0,
+        -142.0,
         0,
         0,
         0,
@@ -10076,8 +10076,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 44,
-      "height": 44
+      "width": 64,
+      "height": 64
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -10143,8 +10143,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 44,
-      "height": 44
+      "width": 64,
+      "height": 64
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -10235,8 +10235,8 @@
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 104,
-    "_originalHeight": 104,
+    "_originalWidth": 64,
+    "_originalHeight": 64,
     "_id": ""
   },
   {
@@ -10281,10 +10281,10 @@
     "alignMode": 1,
     "_target": null,
     "_alignFlags": 45,
-    "_left": 7,
-    "_right": 7,
-    "_top": 7,
-    "_bottom": 7,
+    "_left": 4,
+    "_right": 4,
+    "_top": 10,
+    "_bottom": 10,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
     "_isAbsLeft": true,
@@ -10293,8 +10293,8 @@
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 118,
-    "_originalHeight": 118,
+    "_originalWidth": 64,
+    "_originalHeight": 64,
     "_id": ""
   },
   {
@@ -10335,8 +10335,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 58,
-      "height": 58
+      "width": 80,
+      "height": 80
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -10442,8 +10442,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 68,
+      "height": 68
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -10552,8 +10552,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 68,
-      "height": 16
+      "width": 80,
+      "height": 20
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -10565,7 +10565,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -32,
+        -43,
         0,
         0,
         0,
@@ -10606,8 +10606,8 @@
     "_dstBlendFactor": 771,
     "_string": "玩家",
     "_N$string": "玩家",
-    "_fontSize": 13,
-    "_lineHeight": 16,
+    "_fontSize": 16,
+    "_lineHeight": 20,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -10821,8 +10821,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        139,
-        137.5,
+        134.0,
+        134.0,
         0,
         0,
         0,
@@ -10880,8 +10880,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 44,
-      "height": 44
+      "width": 64,
+      "height": 64
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -10947,8 +10947,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 44,
-      "height": 44
+      "width": 64,
+      "height": 64
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -11039,8 +11039,8 @@
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 104,
-    "_originalHeight": 104,
+    "_originalWidth": 64,
+    "_originalHeight": 64,
     "_id": ""
   },
   {
@@ -11085,10 +11085,10 @@
     "alignMode": 1,
     "_target": null,
     "_alignFlags": 45,
-    "_left": 7,
-    "_right": 7,
-    "_top": 7,
-    "_bottom": 7,
+    "_left": 4,
+    "_right": 4,
+    "_top": 10,
+    "_bottom": 10,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
     "_isAbsLeft": true,
@@ -11097,8 +11097,8 @@
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 118,
-    "_originalHeight": 118,
+    "_originalWidth": 64,
+    "_originalHeight": 64,
     "_id": ""
   },
   {
@@ -11139,8 +11139,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 58,
-      "height": 58
+      "width": 80,
+      "height": 80
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -11246,8 +11246,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 68,
+      "height": 68
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -11356,8 +11356,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 68,
-      "height": 16
+      "width": 80,
+      "height": 20
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -11369,7 +11369,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -32,
+        -43,
         0,
         0,
         0,
@@ -11410,8 +11410,8 @@
     "_dstBlendFactor": 771,
     "_string": "玩家",
     "_N$string": "玩家",
-    "_fontSize": 13,
-    "_lineHeight": 16,
+    "_fontSize": 16,
+    "_lineHeight": 20,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -11625,8 +11625,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        139,
-        37.5,
+        134.0,
+        42.0,
         0,
         0,
         0,
@@ -11684,8 +11684,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 44,
-      "height": 44
+      "width": 64,
+      "height": 64
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -11751,8 +11751,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 44,
-      "height": 44
+      "width": 64,
+      "height": 64
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -11843,8 +11843,8 @@
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 104,
-    "_originalHeight": 104,
+    "_originalWidth": 64,
+    "_originalHeight": 64,
     "_id": ""
   },
   {
@@ -11889,10 +11889,10 @@
     "alignMode": 1,
     "_target": null,
     "_alignFlags": 45,
-    "_left": 7,
-    "_right": 7,
-    "_top": 7,
-    "_bottom": 7,
+    "_left": 4,
+    "_right": 4,
+    "_top": 10,
+    "_bottom": 10,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
     "_isAbsLeft": true,
@@ -11901,8 +11901,8 @@
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 118,
-    "_originalHeight": 118,
+    "_originalWidth": 64,
+    "_originalHeight": 64,
     "_id": ""
   },
   {
@@ -11943,8 +11943,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 58,
-      "height": 58
+      "width": 80,
+      "height": 80
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -12050,8 +12050,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 68,
+      "height": 68
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -12160,8 +12160,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 68,
-      "height": 16
+      "width": 80,
+      "height": 20
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -12173,7 +12173,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -32,
+        -43,
         0,
         0,
         0,
@@ -12214,8 +12214,8 @@
     "_dstBlendFactor": 771,
     "_string": "玩家",
     "_N$string": "玩家",
-    "_fontSize": 13,
-    "_lineHeight": 16,
+    "_fontSize": 16,
+    "_lineHeight": 20,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -12429,8 +12429,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        139,
-        -50,
+        134.0,
+        -50.0,
         0,
         0,
         0,
@@ -12488,8 +12488,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 44,
-      "height": 44
+      "width": 64,
+      "height": 64
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -12555,8 +12555,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 44,
-      "height": 44
+      "width": 64,
+      "height": 64
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -12647,8 +12647,8 @@
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 104,
-    "_originalHeight": 104,
+    "_originalWidth": 64,
+    "_originalHeight": 64,
     "_id": ""
   },
   {
@@ -12693,10 +12693,10 @@
     "alignMode": 1,
     "_target": null,
     "_alignFlags": 45,
-    "_left": 7,
-    "_right": 7,
-    "_top": 7,
-    "_bottom": 7,
+    "_left": 4,
+    "_right": 4,
+    "_top": 10,
+    "_bottom": 10,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
     "_isAbsLeft": true,
@@ -12705,8 +12705,8 @@
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 118,
-    "_originalHeight": 118,
+    "_originalWidth": 64,
+    "_originalHeight": 64,
     "_id": ""
   },
   {
@@ -12747,8 +12747,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 58,
-      "height": 58
+      "width": 80,
+      "height": 80
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -12854,8 +12854,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 68,
+      "height": 68
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -12964,8 +12964,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 68,
-      "height": 16
+      "width": 80,
+      "height": 20
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -12977,7 +12977,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -32,
+        -43,
         0,
         0,
         0,
@@ -13018,8 +13018,8 @@
     "_dstBlendFactor": 771,
     "_string": "玩家",
     "_N$string": "玩家",
-    "_fontSize": 13,
-    "_lineHeight": 16,
+    "_fontSize": 16,
+    "_lineHeight": 20,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -13233,8 +13233,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        139,
-        -136.5,
+        134.0,
+        -142.0,
         0,
         0,
         0,
@@ -13292,8 +13292,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 44,
-      "height": 44
+      "width": 64,
+      "height": 64
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -13359,8 +13359,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 44,
-      "height": 44
+      "width": 64,
+      "height": 64
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -13451,8 +13451,8 @@
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 104,
-    "_originalHeight": 104,
+    "_originalWidth": 64,
+    "_originalHeight": 64,
     "_id": ""
   },
   {
@@ -13497,10 +13497,10 @@
     "alignMode": 1,
     "_target": null,
     "_alignFlags": 45,
-    "_left": 7,
-    "_right": 7,
-    "_top": 7,
-    "_bottom": 7,
+    "_left": 4,
+    "_right": 4,
+    "_top": 10,
+    "_bottom": 10,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
     "_isAbsLeft": true,
@@ -13509,8 +13509,8 @@
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 118,
-    "_originalHeight": 118,
+    "_originalWidth": 64,
+    "_originalHeight": 64,
     "_id": ""
   },
   {
@@ -13551,8 +13551,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 58,
-      "height": 58
+      "width": 80,
+      "height": 80
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -13658,8 +13658,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 48,
-      "height": 48
+      "width": 68,
+      "height": 68
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -13768,8 +13768,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 68,
-      "height": 16
+      "width": 80,
+      "height": 20
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -13781,7 +13781,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -32,
+        -43,
         0,
         0,
         0,
@@ -13822,8 +13822,8 @@
     "_dstBlendFactor": 771,
     "_string": "玩家",
     "_N$string": "玩家",
-    "_fontSize": 13,
-    "_lineHeight": 16,
+    "_fontSize": 16,
+    "_lineHeight": 20,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
