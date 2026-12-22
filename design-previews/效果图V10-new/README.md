@@ -464,3 +464,9 @@ V10 没有「我的成员」子页设计稿，本页按 `03-俱乐部` 的视觉
 ### 77-成员状态V34（2026-12-22，已落地，待 Creator/真机验证）
 
 - 按用户确认的 V33 短款四态样式生成 `assets/V10/77-成员状态V34/` 12 张切图（4 态×2/3 字宽底图 + 4 图标，含 `.meta`），已改 `panelMain.prefab` 成员行模板与 `ClubManagementView.ts` 四态皮肤/短款居中布局。见[交接](../../docs/memory/handoffs/2026-12-22-member-status-colors-v33.md)。
+
+### 78-表情弹窗新道具V35（2026-12-22，已落地，待 Creator/真机验证）
+
+- 需求：表情弹窗 6 道具按确认改版更换为 亲嘴、机枪、炸弹、Nice、抓鸡、鲨鱼；炸弹/Nice/抓鸡使用新设计的 3D 质感图标。
+- 产出：`78-表情弹窗新道具V35/01-表情弹窗-新道具预览.png`（初版）、`02-表情弹窗-新道具预览-改版.png`（确认版）、`03-游戏内预制体合成验证.png`、`icons/` 六枚图标源文件。
+- 已落地：新增 `assets/V10/78-表情道具V35/` 六枚切图与 `.meta`；更新 `assets/V10/21-玩家信息弹窗/userinfo_v11_emote_panel.png`（去旧名、烘焙新名）；更新 `panelEmote.prefab` 卡片名称/图标/尺寸/位置与 `panelEmote.ts` 的 `EMOTE_PROP_NAMES`，动画指向 `DaojuManager` 现有动画。见[交接](../../docs/memory/handoffs/2026-12-22-emote-props-v35.md)。

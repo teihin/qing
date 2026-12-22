@@ -8,8 +8,8 @@ import ConfigManager from "../logic/ConfigManager";
 
 const {ccclass, property} = cc._decorator;
 
-/** 表情弹窗里当前生效的 6 个互动道具（与旧玩家信息弹窗底部一致）。 */
-const EMOTE_PROP_NAMES = ["大拇指","抓鸡","炸弹","Nice","钓鱼","屎"];
+/** 表情弹窗里当前生效的 6 个互动道具，名称同时对应 DaojuManager 已有动画。 */
+const EMOTE_PROP_NAMES = ["亲嘴","机枪","炸弹","Nice","抓鸡","鲨鱼"];
 
 @ccclass
 export default class panelEmote extends UIPanelViewBase {

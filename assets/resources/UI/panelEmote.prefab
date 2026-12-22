@@ -604,7 +604,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "大拇指",
+    "_name": "亲嘴",
     "_objFlags": 0,
     "_parent": {
       "__id__": 10
@@ -850,8 +850,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 106,
-      "height": 110
+      "width": 100.8,
+      "height": 90.2
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -862,7 +862,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -1.2,
+        0,
         37.8,
         0,
         0,
@@ -915,7 +915,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "afa97e29-5307-534c-8cc7-92afa27489ed"
+      "__uuid__": "7d739dbe-6a7d-42c8-a02d-51eaa0442aa9"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -947,15 +947,15 @@
     "_top": 0,
     "_bottom": 0,
     "_verticalCenter": 37.8,
-    "_horizontalCenter": -1.2,
+    "_horizontalCenter": 0,
     "_isAbsLeft": true,
     "_isAbsRight": true,
     "_isAbsTop": true,
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 106,
-    "_originalHeight": 110
+    "_originalWidth": 100.8,
+    "_originalHeight": 90.2
   },
   {
     "__type__": "cc.Node",
@@ -1234,7 +1234,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "抓鸡",
+    "_name": "机枪",
     "_objFlags": 0,
     "_parent": {
       "__id__": 10
@@ -1480,8 +1480,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 112,
-      "height": 101
+      "width": 123.0,
+      "height": 73.5
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -1492,7 +1492,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -0.6,
+        0,
         37.8,
         0,
         0,
@@ -1545,7 +1545,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f4e2faf4-136c-57b1-a8b1-b2f38c3a4489"
+      "__uuid__": "0e717a20-e040-41a0-8160-45a604f85e1b"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -1577,15 +1577,15 @@
     "_top": 0,
     "_bottom": 0,
     "_verticalCenter": 37.8,
-    "_horizontalCenter": -0.6,
+    "_horizontalCenter": 0,
     "_isAbsLeft": true,
     "_isAbsRight": true,
     "_isAbsTop": true,
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 112,
-    "_originalHeight": 101
+    "_originalWidth": 123.0,
+    "_originalHeight": 73.5
   },
   {
     "__type__": "cc.Node",
@@ -2110,8 +2110,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 92,
-      "height": 112
+      "width": 75.5,
+      "height": 105.0
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -2122,8 +2122,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -0.6,
-        39.0,
+        0,
+        37.8,
         0,
         0,
         0,
@@ -2175,7 +2175,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "3c3120d5-a5c1-59ff-a5eb-e8a73e36c88c"
+      "__uuid__": "7747e202-41ce-49c1-9fa2-f8afbcf03f69"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -2206,16 +2206,16 @@
     "_right": 0,
     "_top": 0,
     "_bottom": 0,
-    "_verticalCenter": 39.0,
-    "_horizontalCenter": -0.6,
+    "_verticalCenter": 37.8,
+    "_horizontalCenter": 0,
     "_isAbsLeft": true,
     "_isAbsRight": true,
     "_isAbsTop": true,
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 92,
-    "_originalHeight": 112
+    "_originalWidth": 75.5,
+    "_originalHeight": 105.0
   },
   {
     "__type__": "cc.Node",
@@ -2740,8 +2740,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 108,
-      "height": 108
+      "width": 76.7,
+      "height": 105.0
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -2752,8 +2752,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        0.0,
-        48.0,
+        0,
+        39.0,
         0,
         0,
         0,
@@ -2805,7 +2805,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "de88f7b4-6990-4653-9042-5d3c5c6e144f"
+      "__uuid__": "6f1bb906-23d9-491e-8ff4-f28d9ddf11b6"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -2836,16 +2836,16 @@
     "_right": 0,
     "_top": 0,
     "_bottom": 0,
-    "_verticalCenter": 48.0,
-    "_horizontalCenter": 0.0,
+    "_verticalCenter": 39.0,
+    "_horizontalCenter": 0,
     "_isAbsLeft": true,
     "_isAbsRight": true,
     "_isAbsTop": true,
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 108,
-    "_originalHeight": 108
+    "_originalWidth": 76.7,
+    "_originalHeight": 105.0
   },
   {
     "__type__": "cc.Node",
@@ -3124,7 +3124,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "钓鱼",
+    "_name": "抓鸡",
     "_objFlags": 0,
     "_parent": {
       "__id__": 10
@@ -3370,8 +3370,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 112,
-      "height": 112
+      "width": 103.2,
+      "height": 91.9
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -3382,8 +3382,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -0.6,
-        46.199999999999996,
+        0,
+        39.0,
         0,
         0,
         0,
@@ -3435,7 +3435,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f976fc0b-f62e-4e8e-97d6-811b8e9e31c4"
+      "__uuid__": "39b820fb-92c2-4693-92b5-0101e9ece789"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -3466,16 +3466,16 @@
     "_right": 0,
     "_top": 0,
     "_bottom": 0,
-    "_verticalCenter": 46.199999999999996,
-    "_horizontalCenter": -0.6,
+    "_verticalCenter": 39.0,
+    "_horizontalCenter": 0,
     "_isAbsLeft": true,
     "_isAbsRight": true,
     "_isAbsTop": true,
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 112,
-    "_originalHeight": 112
+    "_originalWidth": 103.2,
+    "_originalHeight": 91.9
   },
   {
     "__type__": "cc.Node",
@@ -3754,7 +3754,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "屎",
+    "_name": "鲨鱼",
     "_objFlags": 0,
     "_parent": {
       "__id__": 10
@@ -4000,8 +4000,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 112,
-      "height": 99
+      "width": 123.0,
+      "height": 71.1
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -4012,8 +4012,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -0.6,
-        40.199999999999996,
+        0,
+        39.0,
         0,
         0,
         0,
@@ -4065,7 +4065,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "f1a33428-13be-5d10-943a-d36e7369f889"
+      "__uuid__": "1823c577-7e33-4ec1-bbe3-c92ba981f649"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -4096,16 +4096,16 @@
     "_right": 0,
     "_top": 0,
     "_bottom": 0,
-    "_verticalCenter": 40.199999999999996,
-    "_horizontalCenter": -0.6,
+    "_verticalCenter": 39.0,
+    "_horizontalCenter": 0,
     "_isAbsLeft": true,
     "_isAbsRight": true,
     "_isAbsTop": true,
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 112,
-    "_originalHeight": 99
+    "_originalWidth": 123.0,
+    "_originalHeight": 71.1
   },
   {
     "__type__": "cc.Node",

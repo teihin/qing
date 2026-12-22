@@ -1,5 +1,11 @@
 # qing 当前状态
 
+## 2026-12-22 游戏推广母版删两行说明（已改图，待 Creator/真机验证）
+- 按用户截图要求删除游戏推广弹窗中两行说明文字：`assets/V10/42-新一批/pm_plate.png` 中用 OpenCV inpainting 擦除「长按识别二维码 · 自动绑定邀请关系」「保存图片后，可直接发送好友，扫码自动绑定」，其余区域未动；`panelMain.prefab` 的 `推广二维码/V7游戏推广母版` 自动生效，无需改 Prefab/脚本。已做局部裁剪确认无残留；待 Creator 导入与真机确认。见[交接](handoffs/2026-12-22-promo-plate-v35b.md)。
+
+## 2026-12-22 表情弹窗六道具 V35（已落地，待 Creator/真机验证）
+- 按确认效果图把表情弹窗 6 个道具改为 亲嘴、机枪、炸弹、Nice、抓鸡、鲨鱼：新增 `assets/V10/78-表情道具V35/` 六枚切图及 `.meta`（kiss/gun/bomb/nice/chicken/shark）；更新 `assets/V10/21-玩家信息弹窗/userinfo_v11_emote_panel.png` 去除旧烘焙名并烘焙新名称；`panelEmote.prefab` 重命名六个卡片节点（脚本按节点名派发点击）、替换图标 SpriteFrame 并调整尺寸位置；`panelEmote.ts` 的 `EMOTE_PROP_NAMES` 改为新六项，点击后动画直接指向 `DaojuManager` 已有 `亲嘴1/2、机枪1/2/3、炸弹1/2、Nice1/2/3、抓鸡1/2、鲨鱼1/2`。TS 转译 0 诊断、Prefab JSON/引用校验通过，按 Prefab 参数静态合成图与预览一致；待 Creator 导入、真机点击与实际动画播放验证；未提交。见[交接](handoffs/2026-12-22-emote-props-v35.md)。
+
 ## 2026-12-22 成员列表四态状态 V34（已落地，待 Creator/真机验证）
 - 按用户确认的 V33 短款徽章（两字 54×24、三字 66×24，文字居中，位于身份名下方不重叠）生成 `assets/V10/77-成员状态V34/` 12 张切图（4 态×2/3 字宽底 + 4 图标，均含 `.meta`）；在 `assets/resources/UI/panelMain.prefab` 成员行模板的 `状态底/状态` 后追加可见 `状态图标` 与 12 个隐藏切图引用节点；`ClubManagementView.ts` 新增 `statusSkin`/`statusRefFrame`，在 `fillMemberRow` 按在线绿/游戏中金/离线灰蓝/未知天蓝切换底色、文字颜色、图标与短款宽度，并修正 `status()` 对 online/offline 字符串的归一化。TS 转译 0 诊断、预制体 JSON/引用静态校验通过；未做 Creator 导入、实机与申请列表行复核；未提交。见[交接](handoffs/2026-12-22-member-status-colors-v33.md)。
 
