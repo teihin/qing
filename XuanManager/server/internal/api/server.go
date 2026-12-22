@@ -332,6 +332,11 @@ func (s *Server) routes() {
 	s.mux.Handle("PUT /api/game/unions/{unionId}/dark-setting", s.authorized("game.union.dark_setting", true, s.handleSetUnionDarkSetting))
 	// 联盟版强制带入钻石：写联盟总群主俱乐部的同一个 key。
 	s.mux.Handle("PUT /api/game/unions/{unionId}/seat-stone-force", s.authorized("game.union.seat_stone_force", true, s.handleSetUnionSeatStoneForce))
+	// 俱乐部长期不活跃成员清理：按俱乐部 / 联盟筛选超期未登录成员并踢出俱乐部。
+	s.mux.Handle("GET /api/game/clubs/{clubId}/member-cleanup", s.authorized("game.club.view", false, s.handleGetClubMemberCleanup))
+	s.mux.Handle("GET /api/game/clubs/{clubId}/member-cleanup/search", s.authorized("game.club.view", false, s.handleSearchClubMemberCleanup))
+	s.mux.Handle("POST /api/game/clubs/{clubId}/member-cleanup/kick", s.authorized("game.club.member_kick", true, s.handleKickClubMemberCleanup))
+	s.mux.Handle("GET /api/game/unions/{unionId}/member-cleanup", s.authorized("game.union.view", false, s.handleGetUnionMemberCleanup))
 	// 俱乐部荣耀榜：一个 scope（联盟 / 独立俱乐部）一份配置，读写走游戏服
 	// 异步_查询/设置_俱乐部_活动_配置；俱乐部与联盟共用同一对权限码。
 	s.mux.Handle("GET /api/game/clubs/{clubId}/honor-rank", s.authorized("game.club_honor_rank.view", false, s.handleGetClubHonorRank))

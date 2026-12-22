@@ -1,5 +1,11 @@
 # qing 当前状态
 
+## 2026-12-22 俱乐部成员清理
+- 俱乐部/联盟管理新增「成员清理」：默认超 3 天未登录；第一类（无游戏记录+积分为0）可勾选或一键踢出，第二类（有游戏记录或有积分）单列排查；可搜索任意成员踢出；踢出先清积分与钻石并回读，失败回滚。读沿用原权限，踢出需 `game.club.member_kick`（迁移 087）。已部署 12-22 19:02（二进制 b59519c0…，迁移 087），未提交。见[交接](handoffs/2026-12-22-club-member-cleanup.md)。
+
+## 2026-12-22 封号/启动动画
+- 数据统计封号弹窗；启动先播Spine再热更，预览已通；待真机，未提交。[动画交接](handoffs/2026-12-22-launch-spine-animation.md)
+
 ## 2026-12-22 牌局回顾房间号
 - 右上角新增房间号 Label，`UpdateReviewChrome` 刷新账号/牌桌/界面房间号；改 prefab/场景，见[交接](handoffs/2026-12-22-review-room-number.md)。
 
@@ -63,7 +69,7 @@
 - 盟友列表原 `pitch=236`/首行 y=-100 使行顶压出列表 view 10px：改为 `pitch=232`、`topPad=12`、行 y=-(topPad+110)-index*pitch、`content.height=max(view.height, items*pitch+topPad)`，5 行完整落在列表背景框内。PIL 预览见 `design-previews/效果图V10-new/65-盟友管理修复/盟友管理-修复预览.png`；待 Creator 导入与真机确认，未提交。见[交接](handoffs/2026-12-21-escape-quota-union-v22.md)。
 
 ## 2026-12-21 逃跑惩罚统计 / 额度授权记录 / 联盟红利与输入弹窗 V22 1:1 落地
-- 按 3 张整屏 + 2 张输入弹窗效果图新增 `assets/V10/64-逃跑惩罚与联盟红利V22/` 27 张切图（整屏拆条+擦净底图、弹窗透明框、行底/分隔线），重建 `panelEscapePenalty.prefab`、`panelQuotaGrantRecord.prefab`、`panelUnionHongli.prefab` 与 `逃跑惩罚记录对象.prefab`、`额度授权记录对象.prefab`，并修改 `panelMain.prefab` 的 `玩家设置输入弹窗`（通用框 + `面板_额度`/`面板_比例` 烘焙标题变体）。动态 Label 位置/字号、分页透明命中区已按切图像素对齐；`panelMyHongli.ts` 联盟空态改显示切图空态并清空提示；`ClubManagementView.ts` 新增 `applyInputFrame` 按标题切框。仅 PIL 预览对照与静态引用校验，待 Creator 导入与真机确认；未提交。预览 `design-previews/效果图V10-new/64-逃跑惩罚与联盟红利V22/`，见[交接](handoffs/2026-12-21-escape-quota-union-v22.md)。
+- 按 3 张整屏 + 2 张输入弹窗效果图新增 `assets/V10/64-逃跑惩罚与联盟红利V22/` 切图并重建相关 Prefab 与 `panelMain.prefab` 输入弹窗；动态 Label 与分页命中区按切图对齐，仅静态校验待真机确认。预览 `design-previews/效果图V10-new/64-逃跑惩罚与联盟红利V22/`，见[交接](handoffs/2026-12-21-escape-quota-union-v22.md)。
 
 ## 2026-12-21 结算页牌局回顾 / 文字牌谱 V19 1:1 落地
 - 按两张参考图切出 25 张 3x 贴图（`assets/V10/59-牌局结算回顾-V19/`）及 4 张决策徽章（`resources/other/牌谱V19/`）；重建 `panelRecordInfo.prefab` 的 `牌局回顾`（背景/标题/徽标/信息条/回顾列表/文字牌谱/分页，Widget 兼容 1334/1624），重做 `回顾对象2.prefab` 与 `文字牌谱对象2.prefab`。

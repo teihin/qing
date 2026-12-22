@@ -15,6 +15,13 @@ const BASE_BG_COLOR = { r: 11, g: 11, b: 18, a: 255 };
 @ccclass
 export default class StartGameManager extends cc.Component {
 
+    @property(cc.Node)
+    launchAnimNode:cc.Node = null; // 启动动画（login.fire 场景内，先于资源加载显示）
+
+    private _launchAnimOver = false;
+    private _enteredGame = false;
+    // 冷启动只播一次；热更新后的 cc.game.restart 不重复播。
+    private static _launchAnimPlayed = false;
 
     onLoad () {
 
@@ -23,7 +30,62 @@ export default class StartGameManager extends cc.Component {
         this.ensureBaseBackground();
 
         cc.debug.setDisplayStats(false);
-        
+    }
+
+    start () {
+        this.PlayLaunchAnimation();
+    }
+
+    /** 启动场景加载完先播 Spine 启动动画，播完才加载更新面板资源。 */
+    private PlayLaunchAnimation():void {
+        const animNode = this.launchAnimNode != null ? this.launchAnimNode : cc.find("Canvas/启动动画");
+        if(StartGameManager._launchAnimPlayed || GameDataManager.getInstance().bLoginSuccess || animNode == null)
+        {
+            this.FinishLaunchAnimation();
+            return;
+        }
+        const spineNode = animNode.getChildByName("Spine");
+        const skeleton = spineNode != null ? spineNode.getComponent(sp.Skeleton) : null;
+        if(skeleton == null || skeleton.skeletonData == null)
+        {
+            this.FinishLaunchAnimation();
+            return;
+        }
+        StartGameManager._launchAnimPlayed = true;
+
+        animNode.active = true;
+        skeleton.node.active = true;
+        skeleton.setCompleteListener(()=>{
+            this.FinishLaunchAnimation();
+        });
+        const entry = skeleton.setAnimation(0, "animation", false);
+        if(entry == null)
+        {
+            this.FinishLaunchAnimation();
+            return;
+        }
+        // 兜底：骨架异常或完成回调未触发时，也不让启动卡在动画页。
+        this.scheduleOnce(()=>{
+            this.FinishLaunchAnimation();
+        }, 4);
+    }
+
+    private FinishLaunchAnimation():void {
+        if(this._launchAnimOver)
+            return;
+        this._launchAnimOver = true;
+
+        const animNode = this.launchAnimNode != null ? this.launchAnimNode : cc.find("Canvas/启动动画");
+        if(animNode != null && cc.isValid(animNode))
+            animNode.active = false;
+        this.EnterGame();
+    }
+
+    private EnterGame():void {
+        if(this._enteredGame)
+            return;
+        this._enteredGame = true;
+
         if(GameDataManager.getInstance().bLoginSuccess)
         {
             Debug.Log("11111111111");
@@ -99,10 +161,6 @@ export default class StartGameManager extends cc.Component {
             // 铺底失败不能让启动流程中断
             Debug.Error("铺底异常，已跳过:" + error);
         }
-    }
-
-    start () {
-
     }
 
     // update (dt) {}

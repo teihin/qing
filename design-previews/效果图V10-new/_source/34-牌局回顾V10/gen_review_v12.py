@@ -186,7 +186,7 @@ def gen_rows_and_badges():
         save(name, Image.fromarray(a.astype(np.uint8), "RGBA"))
     ring("review_avatar_frame_v10", 195, 332)
     ring("review_avatar_ring_open_v10", 195, 332)
-    ring("review_avatar_ring_discard_v10", 195, 530)
+    ring("review_avatar_ring_discard_v10", 195, 332)
 
 
 def gen_tabs_pager():

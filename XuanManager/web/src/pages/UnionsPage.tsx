@@ -4,6 +4,7 @@ import DarkSettingModal from "../components/DarkSettingModal";
 import SeatStoneForceModal from "../components/SeatStoneForceModal";
 import LeaderboardEntryModal from "../components/LeaderboardEntryModal";
 import OwnerEarningsModal from "../components/OwnerEarningsModal";
+import ClubMemberCleanupModal from "../components/ClubMemberCleanupModal";
 import { Button, EmptyState, Field, LoadingBlock, Modal, PageHeader, submitGuard } from "../components/ui";
 import type { UnionListItem, UnionListResponse, UnionQuotaAdjustmentResponse } from "../types";
 
@@ -47,6 +48,7 @@ export default function UnionsPage({
   const [forceUnion, setForceUnion] = useState<UnionListItem | null>(null);
   const [leaderboardUnion, setLeaderboardUnion] = useState<UnionListItem | null>(null);
   const [earningsUnion, setEarningsUnion] = useState<UnionListItem | null>(null);
+  const [cleanupUnion, setCleanupUnion] = useState<UnionListItem | null>(null);
   const canAdjust = can("game.union.quota_adjust");
   const canSetDark = can("game.union.dark_setting");
   const canSetLeaderboardEntry = can("game.union.leaderboard_entry");
@@ -291,6 +293,9 @@ export default function UnionsPage({
                           >
                             排行榜
                           </button>
+                          <button type="button" className="club-cleanup-entry" onClick={() => setCleanupUnion(union)} title="按未登录天数筛选该联盟下各俱乐部的长期不活跃成员并踢出俱乐部">
+                            成员清理
+                          </button>
                           <button type="button" onClick={() => openClubs(union)} title="进入俱乐部管理查看该联盟下的俱乐部">
                             详情
                           </button>
@@ -397,6 +402,18 @@ export default function UnionsPage({
           unionId={earningsUnion.unionId}
           notify={notify}
           onClose={() => setEarningsUnion(null)}
+        />
+      )}
+
+      {cleanupUnion && (
+        <ClubMemberCleanupModal
+          scopeType="union"
+          targetId={cleanupUnion.unionId}
+          targetName={cleanupUnion.name || cleanupUnion.unionId}
+          can={can}
+          notify={notify}
+          onClose={() => setCleanupUnion(null)}
+          onChanged={() => void load()}
         />
       )}
     </div>

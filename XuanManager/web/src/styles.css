@@ -3537,3 +3537,59 @@ input.totp-code-input:focus { border-color: #55bdb5; background: #fff; box-shado
 @media (max-width: 720px) {
   .sg-config-counts { grid-template-columns: 1fr; }
 }
+
+/* ---------- 俱乐部成员清理（长期不活跃账号） ---------- */
+.club-cleanup { display: grid; gap: 16px; }
+.club-cleanup__summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.club-cleanup__summary > div { padding: 12px 14px; border: 1px solid #e3ecec; border-radius: 11px; background: #fafdfd; }
+.club-cleanup__summary span { display: block; color: #7c9298; font-size: 12px; }
+.club-cleanup__summary strong { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; color: #21414a; font-family: Georgia, "Songti SC", serif; font-size: 19px; }
+.club-cleanup__summary strong small { color: #7c9298; font-size: 11px; font-weight: 500; }
+.club-cleanup__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.club-cleanup__toolbar label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #34545c; }
+.club-cleanup__toolbar label input { width: 84px; padding: 7px 9px; border: 1px solid #cfe0e2; border-radius: 8px; }
+.club-cleanup__meta { color: #7d9398; font-size: 12px; }
+.club-cleanup__spacer { flex: 1 1 auto; }
+.club-cleanup__hint { color: #6d868d; font-size: 12px; line-height: 1.7; margin: 0; }
+.club-cleanup__error { color: #bf4655; font-size: 13px; margin: 0; }
+.club-cleanup__progress { color: #2a7069; font-size: 13px; font-weight: 700; margin: 0; }
+.club-cleanup__confirm { padding: 14px 16px; border: 1px solid #e6c08a; border-radius: 12px; background: #fff8ea; display: grid; gap: 8px; }
+.club-cleanup__confirm > strong { color: #8f5f12; font-size: 14px; }
+.club-cleanup__confirm ul, .club-cleanup__results ul, .club-cleanup__others ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 12px; line-height: 1.7; color: #4a4a3a; }
+.club-cleanup__confirm b { color: #b23f43; }
+.club-cleanup__confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.club-cleanup__results { padding: 12px 14px; border: 1px solid #d3e7e3; border-radius: 10px; background: #f4faf9; display: grid; gap: 6px; }
+.club-cleanup__results > strong { font-size: 13px; color: #294b52; }
+.club-cleanup__results li.is-ok { color: #1f7a56; }
+.club-cleanup__results li.is-fail { color: #bf4655; }
+.club-cleanup__clubs { display: flex; flex-wrap: wrap; gap: 6px; }
+.club-cleanup__clubs button { padding: 6px 10px; border: 1px solid #d5e5e6; border-radius: 999px; background: #fff; color: #33636a; font-size: 12px; cursor: pointer; }
+.club-cleanup__clubs button.is-active { background: #217f78; border-color: #217f78; color: #fff; }
+.club-cleanup__section { display: grid; gap: 10px; border-top: 1px solid #e8f0f1; padding-top: 14px; }
+.club-cleanup__section-head { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.club-cleanup__section-head h3 { margin: 0 0 4px; color: #21414a; font-size: 15px; }
+.club-cleanup__section-head p { margin: 0; color: #7d9398; font-size: 12px; line-height: 1.7; max-width: 780px; }
+.club-cleanup__table { width: 100%; border-collapse: collapse; font-size: 12px; color: #29434a; }
+.club-cleanup__table th { text-align: left; padding: 8px; border-bottom: 1px solid #dfeaea; color: #6f888e; font-weight: 600; white-space: nowrap; }
+.club-cleanup__table td { padding: 8px; border-bottom: 1px solid #eef4f4; vertical-align: top; }
+.club-cleanup__table tr.is-blocked td { background: #fbfcfc; color: #8a9a9d; }
+.club-cleanup__sub { display: block; margin-top: 2px; color: #8a9ca0; font-size: 11px; }
+.club-cleanup__ok { color: #1f7a56; }
+.club-cleanup__blocked { color: #b3701c; }
+.club-cleanup__assets { color: #bf4655; font-weight: 700; }
+.club-cleanup__warn { color: #bf4655; }
+.club-cleanup__search { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.club-cleanup__search input { flex: 1 1 260px; max-width: 420px; padding: 8px 10px; border: 1px solid #cfe0e2; border-radius: 10px; }
+.club-cleanup__search-result { display: grid; gap: 10px; }
+.club-cleanup__others { padding: 10px 12px; border: 1px dashed #d9e5e6; border-radius: 10px; background: #fafdfd; font-size: 12px; color: #5a6f75; display: grid; gap: 6px; }
+.club-cleanup__kick-link { padding: 5px 10px; border: 0; border-radius: 6px; background: #fff0f2; color: #bf4655; font-size: 12px; font-weight: 700; cursor: pointer; }
+.club-cleanup__kick-link:disabled { opacity: .45; cursor: not-allowed; }
+.club-cleanup-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; margin-bottom: 12px; border: 1px solid #e6c08a; border-radius: 10px; background: #fff8ea; }
+.club-cleanup-banner span { display: block; color: #9b6a1a; font-size: 12px; font-weight: 700; }
+.club-cleanup-banner strong { display: block; margin-top: 2px; color: #6f4c10; font-size: 14px; }
+.club-cleanup-banner small { display: block; margin-top: 2px; color: #8a744a; font-size: 12px; line-height: 1.6; }
+/* 成员清理入口：行内按钮文字用红色，和普通操作（查看成员 / 详情等青绿色）区分开。 */
+.row-actions button.club-cleanup-entry { color: #bf4655; }
+.row-actions button.club-cleanup-entry:hover { background: #fff0f2; }
+.row-actions button.cleanup-highlight { border-color: #e6c08a; color: #bf4655; background: #fff8ea; }
+

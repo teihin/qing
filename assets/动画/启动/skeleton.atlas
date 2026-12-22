@@ -1,0 +1,411 @@
+
+skeleton.png
+size: 2048,1922
+format: RGBA4444
+filter: Linear,Linear
+repeat: none
+startArt_001
+  rotate: false
+  xy: 390, 1447
+  size: 493, 218
+  orig: 563, 338
+  offset: 22, 22
+  index: -1
+startArt_002
+  rotate: false
+  xy: 885, 1370
+  size: 491, 218
+  orig: 563, 338
+  offset: 23, 22
+  index: -1
+startArt_003
+  rotate: false
+  xy: 2, 1212
+  size: 491, 233
+  orig: 563, 338
+  offset: 20, 22
+  index: -1
+startArt_004
+  rotate: false
+  xy: 495, 1128
+  size: 490, 240
+  orig: 563, 338
+  offset: 20, 22
+  index: -1
+startArt_005
+  rotate: false
+  xy: 1378, 1176
+  size: 481, 239
+  orig: 563, 338
+  offset: 25, 22
+  index: -1
+startArt_006
+  rotate: false
+  xy: 1285, 919
+  size: 444, 255
+  orig: 563, 338
+  offset: 27, 22
+  index: -1
+startArt_007
+  rotate: false
+  xy: 864, 652
+  size: 446, 265
+  orig: 563, 338
+  offset: 29, 22
+  index: -1
+startArt_008
+  rotate: false
+  xy: 2, 591
+  size: 457, 271
+  orig: 563, 338
+  offset: 36, 18
+  index: -1
+startArt_009
+  rotate: false
+  xy: 2, 2
+  size: 445, 297
+  orig: 563, 338
+  offset: 48, 1
+  index: -1
+startArt_010
+  rotate: true
+  xy: 987, 930
+  size: 438, 296
+  orig: 563, 338
+  offset: 48, 2
+  index: -1
+startArt_011
+  rotate: true
+  xy: 1312, 476
+  size: 441, 299
+  orig: 563, 338
+  offset: 48, 0
+  index: -1
+startArt_012
+  rotate: true
+  xy: 1731, 735
+  size: 439, 299
+  orig: 563, 338
+  offset: 47, 1
+  index: -1
+startArt_013
+  rotate: true
+  xy: 461, 419
+  size: 443, 299
+  orig: 563, 338
+  offset: 43, 1
+  index: -1
+startArt_015
+  rotate: true
+  xy: 1613, 290
+  size: 443, 291
+  orig: 563, 338
+  offset: 44, 6
+  index: -1
+startArt_016
+  rotate: false
+  xy: 2, 301
+  size: 450, 288
+  orig: 563, 338
+  offset: 44, 9
+  index: -1
+startArt_028
+  rotate: false
+  xy: 1387, 4
+  size: 468, 284
+  orig: 563, 338
+  offset: 48, 9
+  index: -1
+startArt_029
+  rotate: false
+  xy: 921, 90
+  size: 464, 283
+  orig: 563, 338
+  offset: 49, 9
+  index: -1
+startArt_030
+  rotate: false
+  xy: 454, 91
+  size: 465, 282
+  orig: 563, 338
+  offset: 50, 9
+  index: -1
+startArt_031
+  rotate: false
+  xy: 762, 375
+  size: 459, 275
+  orig: 563, 338
+  offset: 54, 13
+  index: -1
+startArt_032
+  rotate: false
+  xy: 417, 864
+  size: 445, 262
+  orig: 563, 338
+  offset: 65, 21
+  index: -1
+startArt_033
+  rotate: false
+  xy: 2, 962
+  size: 413, 248
+  orig: 563, 338
+  offset: 90, 27
+  index: -1
+startArt_034
+  rotate: true
+  xy: 1788, 1417
+  size: 386, 224
+  orig: 563, 338
+  offset: 104, 41
+  index: -1
+startArt_035
+  rotate: false
+  xy: 2, 1459
+  size: 386, 206
+  orig: 563, 338
+  offset: 104, 50
+  index: -1
+startArt_036
+  rotate: false
+  xy: 1412, 1551
+  size: 374, 191
+  orig: 563, 338
+  offset: 105, 57
+  index: -1
+startArt_037
+  rotate: false
+  xy: 1045, 1590
+  size: 365, 152
+  orig: 563, 338
+  offset: 106, 82
+  index: -1
+startArt_038
+  rotate: false
+  xy: 347, 1667
+  size: 349, 76
+  orig: 563, 338
+  offset: 108, 129
+  index: -1
+startArt_039
+  rotate: false
+  xy: 698, 1667
+  size: 345, 76
+  orig: 563, 338
+  offset: 108, 129
+  index: -1
+startArt_040
+  rotate: false
+  xy: 684, 1745
+  size: 344, 59
+  orig: 563, 338
+  offset: 109, 130
+  index: -1
+startArt_041
+  rotate: false
+  xy: 1030, 1745
+  size: 342, 59
+  orig: 563, 338
+  offset: 110, 130
+  index: -1
+startArt_042
+  rotate: false
+  xy: 1374, 1744
+  size: 341, 59
+  orig: 563, 338
+  offset: 111, 131
+  index: -1
+startArt_043
+  rotate: false
+  xy: 2, 1686
+  size: 343, 59
+  orig: 563, 338
+  offset: 111, 131
+  index: -1
+startArt_044
+  rotate: false
+  xy: 1705, 1805
+  size: 341, 57
+  orig: 563, 338
+  offset: 110, 131
+  index: -1
+startArt_045
+  rotate: false
+  xy: 1362, 1864
+  size: 340, 56
+  orig: 563, 338
+  offset: 111, 132
+  index: -1
+startArt_046
+  rotate: false
+  xy: 1704, 1864
+  size: 340, 56
+  orig: 563, 338
+  offset: 111, 132
+  index: -1
+startArt_047
+  rotate: false
+  xy: 2, 1807
+  size: 340, 56
+  orig: 563, 338
+  offset: 111, 132
+  index: -1
+startArt_048
+  rotate: false
+  xy: 2, 1747
+  size: 340, 58
+  orig: 563, 338
+  offset: 111, 132
+  index: -1
+startArt_049
+  rotate: false
+  xy: 344, 1807
+  size: 339, 56
+  orig: 563, 338
+  offset: 111, 132
+  index: -1
+startArt_050
+  rotate: false
+  xy: 344, 1747
+  size: 338, 58
+  orig: 563, 338
+  offset: 112, 132
+  index: -1
+startArt_051
+  rotate: false
+  xy: 685, 1807
+  size: 338, 56
+  orig: 563, 338
+  offset: 112, 132
+  index: -1
+startArt_052
+  rotate: false
+  xy: 1025, 1806
+  size: 338, 56
+  orig: 563, 338
+  offset: 112, 132
+  index: -1
+startArt_053
+  rotate: false
+  xy: 342, 1865
+  size: 338, 55
+  orig: 563, 338
+  offset: 112, 133
+  index: -1
+startArt_054
+  rotate: false
+  xy: 1365, 1806
+  size: 338, 56
+  orig: 563, 338
+  offset: 112, 132
+  index: -1
+startArt_055
+  rotate: false
+  xy: 682, 1865
+  size: 338, 55
+  orig: 563, 338
+  offset: 112, 133
+  index: -1
+startArt_056
+  rotate: false
+  xy: 1022, 1865
+  size: 338, 55
+  orig: 563, 338
+  offset: 112, 133
+  index: -1
+startArt_057
+  rotate: false
+  xy: 2, 1865
+  size: 338, 55
+  orig: 563, 338
+  offset: 112, 133
+  index: -1
+
+skeleton2.png
+size: 1872,883
+format: RGBA4444
+filter: Linear,Linear
+repeat: none
+startArt_014
+  rotate: false
+  xy: 1422, 2
+  size: 445, 297
+  orig: 563, 338
+  offset: 41, 3
+  index: -1
+startArt_017
+  rotate: false
+  xy: 2, 305
+  size: 459, 289
+  orig: 563, 338
+  offset: 41, 8
+  index: -1
+startArt_018
+  rotate: false
+  xy: 1400, 301
+  size: 459, 290
+  orig: 563, 338
+  offset: 41, 8
+  index: -1
+startArt_019
+  rotate: false
+  xy: 945, 593
+  size: 459, 288
+  orig: 563, 338
+  offset: 41, 8
+  index: -1
+startArt_020
+  rotate: false
+  xy: 463, 304
+  size: 460, 289
+  orig: 563, 338
+  offset: 41, 8
+  index: -1
+startArt_021
+  rotate: false
+  xy: 1406, 593
+  size: 464, 288
+  orig: 563, 338
+  offset: 40, 9
+  index: -1
+startArt_022
+  rotate: false
+  xy: 947, 4
+  size: 473, 295
+  orig: 563, 338
+  offset: 40, 3
+  index: -1
+startArt_023
+  rotate: false
+  xy: 2, 12
+  size: 468, 290
+  orig: 563, 338
+  offset: 40, 7
+  index: -1
+startArt_024
+  rotate: false
+  xy: 472, 10
+  size: 473, 290
+  orig: 563, 338
+  offset: 39, 7
+  index: -1
+startArt_025
+  rotate: false
+  xy: 925, 302
+  size: 473, 289
+  orig: 563, 338
+  offset: 42, 8
+  index: -1
+startArt_026
+  rotate: false
+  xy: 472, 595
+  size: 471, 286
+  orig: 563, 338
+  offset: 44, 8
+  index: -1
+startArt_027
+  rotate: false
+  xy: 2, 596
+  size: 468, 285
+  orig: 563, 338
+  offset: 47, 9
+  index: -1

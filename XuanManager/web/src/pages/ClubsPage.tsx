@@ -4,6 +4,7 @@ import DarkSettingModal from "../components/DarkSettingModal";
 import SeatStoneForceModal from "../components/SeatStoneForceModal";
 import LeaderboardEntryModal from "../components/LeaderboardEntryModal";
 import BFChatModal from "../components/BFChatModal";
+import ClubMemberCleanupModal from "../components/ClubMemberCleanupModal";
 import OwnerEarningsModal from "../components/OwnerEarningsModal";
 import { Button, EmptyState, Field, LoadingBlock, Modal, PageHeader, submitGuard } from "../components/ui";
 import { useQueryRefresh } from "../queryRefresh";
@@ -98,6 +99,12 @@ function unionFromHash(): { unionId: string; unionName: string } {
   };
 }
 
+/** 从联盟页「成员清理」跳转过来时带 cleanup=1，页内给出提示。 */
+function cleanupRequestedFromHash(): boolean {
+  const query = window.location.hash.split("?")[1] ?? "";
+  return new URLSearchParams(query).get("cleanup") === "1";
+}
+
 function filtersWithUnion(filters: ClubFilters, unionId: string): ClubFilters {
   return filters.unionId === unionId ? filters : { ...filters, unionId };
 }
@@ -143,6 +150,8 @@ export default function ClubsPage({
   const [bfChatClub, setBFChatClub] = useState<ClubListItem | null>(null);
   const [leaderboardClub, setLeaderboardClub] = useState<ClubListItem | null>(null);
   const [earningsClub, setEarningsClub] = useState<ClubListItem | null>(null);
+  const [cleanupClub, setCleanupClub] = useState<ClubListItem | null>(null);
+  const [cleanupHint] = useState<boolean>(() => cleanupRequestedFromHash());
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -245,6 +254,16 @@ export default function ClubsPage({
             <Button type="button" variant="secondary" onClick={clearUnionFilter}>
               查看全部俱乐部
             </Button>
+          </div>
+        )}
+
+        {cleanupHint && (
+          <div className="club-cleanup-banner">
+            <div>
+              <span>成员清理</span>
+              <strong>请点击对应俱乐部行的「成员清理」</strong>
+              <small>按超期未登录天数筛选；第一类疑似无效账号可一键踢出，第二类有游戏记录 / 积分的账号单独列出供排查，也可搜索任意账号踢出。</small>
+            </div>
           </div>
         )}
 
@@ -519,6 +538,14 @@ export default function ClubsPage({
                           </button>
                           <button
                             type="button"
+                            className={cleanupHint ? "club-cleanup-entry cleanup-highlight" : "club-cleanup-entry"}
+                            onClick={() => setCleanupClub(club)}
+                            title="按未登录天数筛选长期不活跃成员并踢出俱乐部"
+                          >
+                            成员清理
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => setEarningsClub(club)}
                             disabled={!club.ownerId && !club.unionId}
                             title={
@@ -651,6 +678,23 @@ export default function ClubsPage({
           notify={notify}
           onClose={() => setSelected(null)}
           onChanged={() => void load()}
+          onCleanup={() => {
+            const current = selected;
+            setSelected(null);
+            if (current) setCleanupClub(current);
+          }}
+        />
+      )}
+
+      {cleanupClub && (
+        <ClubMemberCleanupModal
+          scopeType="club"
+          targetId={cleanupClub.clubId}
+          targetName={cleanupClub.name || cleanupClub.clubId}
+          can={can}
+          notify={notify}
+          onClose={() => setCleanupClub(null)}
+          onChanged={() => void load()}
         />
       )}
 
@@ -734,12 +778,14 @@ function ClubDetailModal({
   notify,
   onClose,
   onChanged,
+  onCleanup,
 }: {
   club: ClubListItem;
   canAdjustStonePool: boolean;
   notify: (message: string, kind?: "success" | "error") => void;
   onClose: () => void;
   onChanged: () => void;
+  onCleanup?: () => void;
 }) {
   const [detail, setDetail] = useState<ClubDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -778,6 +824,14 @@ function ClubDetailModal({
         <EmptyState title="成员数据无法显示" description="请关闭后重试，或确认该俱乐部是否仍然存在。" />
       ) : (
         <div className="club-detail">
+          {onCleanup && (
+            <div className="club-detail__toolbar" style={{ display: "flex", justifyContent: "flex-end" }}>
+              <Button type="button" variant="danger" onClick={onCleanup} title="按未登录天数筛选长期不活跃成员并踢出俱乐部">
+                成员清理
+              </Button>
+            </div>
+          )}
+
           <div className="club-detail__summary">
             <div>
               <span>成员</span>

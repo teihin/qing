@@ -1202,6 +1202,104 @@ export interface ClubDetailResponse {
   warnings: string[];
 }
 
+/** 俱乐部成员清理：单个俱乐部摘要（联盟维度时为联盟下的每个俱乐部）。 */
+export interface ClubMemberCleanupClubRef {
+  clubId: string;
+  name: string;
+  mode: string;
+  memberCount: number;
+  inactiveCount: number;
+  category1Count: number;
+  category2Count: number;
+  kickableCategory1Count: number;
+}
+
+/** 第一类：超期未登录 + 无游戏记录 + 积分为 0；第二类：超期未登录但有游戏记录或有积分。 */
+export interface ClubMemberCleanupItem {
+  clubId: string;
+  clubName: string;
+  playerId: string;
+  name: string;
+  accountName: string;
+  role: "owner" | "agent" | "member";
+  lastLoginAt: string;
+  inactiveDays: number | null;
+  neverLoggedIn: boolean;
+  lastGameAt: string;
+  gameRecordCount: number;
+  hasGameRecord: boolean;
+  clubGold: number;
+  quotaFen: number;
+  stone: number;
+  hasSubordinates: boolean;
+  kickable: boolean;
+  kickBlockedReason?: string;
+  category: number;
+  inClub: boolean;
+}
+
+export interface ClubMemberCleanupSummary {
+  totalMembers: number;
+  activeCount: number;
+  inactiveCount: number;
+  category1Count: number;
+  category2Count: number;
+  kickableCategory1Count: number;
+  kickableCategory2Count: number;
+}
+
+export interface ClubMemberCleanupResponse {
+  scope: "club" | "union";
+  clubId?: string;
+  clubName?: string;
+  unionId?: string;
+  unionName?: string;
+  days: number;
+  loadedAt: string;
+  summary: ClubMemberCleanupSummary;
+  clubs: ClubMemberCleanupClubRef[];
+  category1: ClubMemberCleanupItem[];
+  category2: ClubMemberCleanupItem[];
+}
+
+export interface ClubMemberCleanupOtherClub {
+  clubId: string;
+  name: string;
+}
+
+export interface ClubMemberCleanupOtherAccount {
+  playerId: string;
+  name: string;
+  accountName: string;
+  lastLoginAt: string;
+  clubs: ClubMemberCleanupOtherClub[];
+}
+
+export interface ClubMemberCleanupSearchResponse {
+  clubId: string;
+  keyword: string;
+  members: ClubMemberCleanupItem[];
+  others: ClubMemberCleanupOtherAccount[];
+}
+
+export interface ClubMemberCleanupKickResult {
+  userId: string;
+  name: string;
+  ok: boolean;
+  message: string;
+  pointsCleared: number;
+  stoneCleared: number;
+  quotaFen: number;
+}
+
+export interface ClubMemberCleanupKickResponse {
+  clubId: string;
+  requested: number;
+  succeeded: number;
+  failed: number;
+  results: ClubMemberCleanupKickResult[];
+}
+
 /** 代理贡献管理：展示口径（输赢按比例调少、贡献按金额调增，各自继承）。 */
 export interface AgentDisplayRule {
   scorePercent?: number | null;
