@@ -3984,9 +3984,39 @@ export default class panelGameView extends UIPanelViewBase {
             this.CloseAllShow();
     }
 
+    /** 牌局回顾弹窗右上角显示当前房间号；优先当前账号，其次牌桌消息/界面保存的房间号。 */
+    private UpdateReviewRoomNum(root:cc.Node)
+    {
+        if(root == null)
+            return;
+        const node = root.getChildByName("房间号");
+        if(node == null)
+            return;
+        let roomID = "";
+        const account = GameDataManager.getAccount();
+        if(account != null && account.roomID != null)
+            roomID = String(account.roomID).trim();
+        if((roomID === "" || roomID === "0") && this.gameLogic != null && this.gameLogic.strMsgRoomID)
+            roomID = String(this.gameLogic.strMsgRoomID).trim();
+        if(roomID === "" || roomID === "0")
+        {
+            const roomNumNode = Tool.GetChild(this.node,"RoomFrame/roomnum");
+            if(roomNumNode != null && roomNumNode.getComponent(cc.Label) != null)
+                roomID = String(roomNumNode.getComponent(cc.Label).string || "").trim();
+        }
+        const valid = roomID !== "" && roomID !== "0";
+        node.active = valid;
+        if(!valid)
+            return;
+        const label = node.getComponent(cc.Label);
+        if(label != null)
+            label.string = "房间号：" + roomID;
+    }
+
     private UpdateReviewChrome()
     {
         const root = Tool.GetChild(this.node,"牌局回顾");
+        this.UpdateReviewRoomNum(root);
         const total = Math.max(0, Number(this.gameLogic.round_count) - 1);
         const showText = root.getChildByName("文字牌谱").active;
         // 新版参考图无 举报 / 图例 / 顶部局数 节点
