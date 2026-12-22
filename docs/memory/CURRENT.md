@@ -35,6 +35,9 @@
 ## 2026-12-21 后台房间维护与玩家上下分（已部署）
 - 房间维护/联盟俱乐部查询、机器人调度与房间明细、玩家列表上下分等已部署条目移入[归档](archive/2026-12-21/CURRENT-2026-12-21-backend.md)。
 
+## 2026-12-22 玩家信息个人备注
+- `panelUserInfo.prefab` 增加上移 `编辑备注`（独立铅笔切图，背景原铅笔已擦）与 `玩家备注弹窗`；`name` 左锚点不缩放、长备注右延；`panelUserInfo.ts` 用既有 `查询/设置_哈希_信息` 读写 `自己ID_玩家备注_目标ID`，显示 `原名(备注)`，留空清除，30 字；待验证，未提交。见[交接](handoffs/2026-12-22-player-personal-remark.md)。
+
 ## 2026-12-21 默认头像 V26 替换
 - `assets/resources/other/` 的 `默认头像.png`、`Default_Man_Head.png`、`head.png` 三份旧 BF 头像换成 NG 黑金红圆形头像（256×256 RGBA，原 `.meta`/UUID 不变）；预览 `design-previews/效果图V10-new/69-默认头像V26/`，待 Creator 导入实机确认，未提交。见[交接](handoffs/2026-12-21-default-avatar-v26.md)。
 

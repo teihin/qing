@@ -24,6 +24,10 @@ interface PersonalityDef {
 }
 
 /** 4 种性格：当前口径先随机展示一种，文案/配色/图标/雷达图随性格切换。 */
+/** 玩家信息备注：存服务端既有哈希表，key 按「自己ID_玩家备注_目标ID」隔离，只由自己的客户端读取。 */
+const PERSONAL_REMARK_MAX:number = 30;
+const PERSONAL_REMARK_TAG:string = "_玩家备注_";
+
 const PERSONALITIES:PersonalityDef[] = [
     {key:"冷静", label:"冷静", title:"冷静玩家", r:86, g:170, b:255},
     {key:"冷酷", label:"冷酷", title:"冷酷玩家", r:196, g:108, b:255},
@@ -38,6 +42,9 @@ export default class panelUserInfo extends UIPanelViewBase {
     private bIsVip:boolean = false;
     /** 输赢统计默认遮住，玩家确认扣钻后才显示本次面板内的统计数据。 */
     private statsUnlocked:boolean = false;
+    /** 仅自己可见的玩家备注，存服务端哈希表 usr_hash_info。 */
+    private personalRemark:string = "";
+    private personalRemarkKey:string = "";
 
     /** 牌局里的俱乐部以玩家自己的结算俱乐部为准；联盟共享房不能读房间归属的 club_id。 */
     private CurrentRoomClubId():string
@@ -61,6 +68,7 @@ export default class panelUserInfo extends UIPanelViewBase {
     onLoad () {
         super.onLoad();
         KBEngine.Event.register("onHallCommand", this, "onHallCommand");
+        KBEngine.Event.register("UserHashInfo", this, "OnUserHashInfo");
 
         let msk = Tool.GetChild(this.node,"msk");
         if(msk != null)
@@ -79,9 +87,10 @@ export default class panelUserInfo extends UIPanelViewBase {
         }
         this.player = this.arrayEx[0];
 
-        let nameLabel = Tool.GetChild(this.node,"面板/name");
-        if(nameLabel != null)
-            nameLabel.getComponent(cc.Label).string = this.player.info.strUserName;
+        this.personalRemarkKey = this.BuildPersonalRemarkKey();
+        this.RefreshPersonalRemarkName();
+        if(this.personalRemarkKey !== "")
+            ConfigManager.getInstance().GetOneHashKey(this.personalRemarkKey,this.BuildRemarkContext());
         let idLabel = Tool.GetChild(this.node,"面板/id");
         if(idLabel != null)
             idLabel.getComponent(cc.Label).string = "ID: " + this.player.info.strUserID;
@@ -116,6 +125,103 @@ export default class panelUserInfo extends UIPanelViewBase {
         this.UpdateInfo();
         this.RefreshViewButton();
         this.GetVipInfo();
+    }
+
+    private BuildPersonalRemarkKey():string
+    {
+        const account:any = GameDataManager.getAccount();
+        const selfId = account && account.guuid != null ? String(account.guuid) : "";
+        const targetId = this.player && this.player.info && this.player.info.strUserID != null ? String(this.player.info.strUserID) : "";
+        if(selfId === "" || targetId === "")
+            return "";
+        // 沿用服务端哈希表，不新增接口；key 含自己ID，只有自己客户端会查询这个键。
+        return selfId + PERSONAL_REMARK_TAG + targetId;
+    }
+
+    private BuildRemarkContext():string
+    {
+        return "玩家备注_" + this.personalRemarkKey;
+    }
+
+    private RefreshPersonalRemarkName()
+    {
+        let nameLabel = Tool.GetChild(this.node,"面板/name");
+        if(nameLabel == null || !this.player || !this.player.info)
+            return;
+        let baseName = String(this.player.info.strUserName == null ? "" : this.player.info.strUserName);
+        nameLabel.getComponent(cc.Label).string = this.personalRemark === "" ? baseName : (baseName + "(" + this.personalRemark + ")");
+    }
+
+    public OnUserHashInfo(strMsg:string)
+    {
+        if(!cc.isValid(this.node) || this.personalRemarkKey === "")
+            return;
+        let data:any = null;
+        try { data = JSON.parse(strMsg); } catch(error) { return; }
+        if(data == null)
+            return;
+        let info = data["UserHashInfo"];
+        if(info == null)
+            return;
+        let key = info["key"] == null ? "" : String(info["key"]);
+        let context = info["context"] == null ? "" : String(info["context"]);
+        if(key !== this.personalRemarkKey && context !== this.BuildRemarkContext())
+            return;
+        this.personalRemark = info["content"] == null ? "" : String(info["content"]).trim();
+        this.RefreshPersonalRemarkName();
+    }
+
+    private OpenPersonalRemarkModal()
+    {
+        let modal = Tool.GetChild(this.node,"玩家备注弹窗");
+        if(modal == null)
+            return;
+        let editNode = Tool.GetChild(modal,"面板/玩家设置输入框");
+        let edit = editNode == null ? null : editNode.getComponent(cc.EditBox);
+        if(edit == null)
+            return;
+        modal.active = true;
+        edit.inputMode = cc.EditBox.InputMode.SINGLE_LINE;
+        edit.maxLength = PERSONAL_REMARK_MAX;
+        edit.string = this.personalRemark;
+        let title = Tool.GetChild(modal,"面板/玩家设置输入标题");
+        if(title != null)
+            title.getComponent(cc.Label).string = "修改备注";
+        let hint = Tool.GetChild(modal,"面板/玩家设置输入框/提示");
+        if(hint != null)
+            hint.getComponent(cc.Label).string = "请输入备注（最多 " + PERSONAL_REMARK_MAX + " 字）";
+    }
+
+    private ClosePersonalRemarkModal()
+    {
+        let modal = Tool.GetChild(this.node,"玩家备注弹窗");
+        if(modal != null)
+            modal.active = false;
+    }
+
+    private SavePersonalRemark()
+    {
+        let modal = Tool.GetChild(this.node,"玩家备注弹窗");
+        if(modal == null || this.personalRemarkKey === "")
+            return;
+        let editNode = Tool.GetChild(modal,"面板/玩家设置输入框");
+        let edit = editNode == null ? null : editNode.getComponent(cc.EditBox);
+        let remark = edit == null || edit.string == null ? "" : String(edit.string).trim();
+        if(Array.from(remark).length > PERSONAL_REMARK_MAX)
+        {
+            UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,"备注最多 " + PERSONAL_REMARK_MAX + " 个字");
+            return;
+        }
+        this.personalRemark = remark;
+        this.RefreshPersonalRemarkName();
+        this.ClosePersonalRemarkModal();
+        const strParam = JSON.stringify({
+            header:"设置_哈希_信息",
+            key:this.personalRemarkKey,
+            content:remark,
+            context:"设置哈希_" + this.personalRemarkKey
+        });
+        GameDataManager.getAccount().reqAccountCommand(strParam,"");
     }
 
     /** 切换性格：标题/图标/雷达图/底部四项高亮同步。 */
@@ -334,6 +440,18 @@ export default class panelUserInfo extends UIPanelViewBase {
                 return;
             const userData = JSON.stringify({userId:this.player.info.strUserID,clubId});
             UIManager.getInstance().showPanel("panelGivePad",ShowPanelMode.Cover,userData);
+        }
+        else if(btnName === "编辑备注")
+        {
+            this.OpenPersonalRemarkModal();
+        }
+        else if(btnName === "玩家设置输入关闭" || btnName === "玩家设置输入取消")
+        {
+            this.ClosePersonalRemarkModal();
+        }
+        else if(btnName === "玩家设置输入确认")
+        {
+            this.SavePersonalRemark();
         }
         else if(btnName === "全部")
         {
