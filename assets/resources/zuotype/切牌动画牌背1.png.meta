@@ -1,0 +1,38 @@
+{
+  "ver": "2.3.7",
+  "uuid": "a2ce5f12-144e-496b-92c9-9f1b15c96632",
+  "importer": "texture",
+  "type": "sprite",
+  "wrapMode": "clamp",
+  "filterMode": "bilinear",
+  "premultiplyAlpha": false,
+  "genMipmaps": false,
+  "packable": false,
+  "width": 1376,
+  "height": 892,
+  "platformSettings": {},
+  "subMetas": {
+    "切牌动画牌背1": {
+      "ver": "1.0.6",
+      "uuid": "d81a3990-4e3b-404c-a5b5-a9c6fafa3371",
+      "importer": "sprite-frame",
+      "rawTextureUuid": "a2ce5f12-144e-496b-92c9-9f1b15c96632",
+      "trimType": "none",
+      "trimThreshold": 1,
+      "rotated": false,
+      "offsetX": 0,
+      "offsetY": 0,
+      "trimX": 0,
+      "trimY": 0,
+      "width": 1376,
+      "height": 892,
+      "rawWidth": 1376,
+      "rawHeight": 892,
+      "borderTop": 0,
+      "borderBottom": 0,
+      "borderLeft": 0,
+      "borderRight": 0,
+      "subMetas": {}
+    }
+  }
+}

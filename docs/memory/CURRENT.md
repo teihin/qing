@@ -29,14 +29,19 @@
 - `assets/resources/avatars/头像21.png`～`头像40.png` 由真人照片替换为 20 个 3D 潮玩 Q 版大头卡通头像，均为 256×256 RGBA 圆形透明切图；原 `.meta`/UUID 未改动，动态加载路径不变。候选与预览 `design-previews/效果图V10-new/71-卡通大头头像V28/`；待 Creator 导入与真机确认，未提交。见[交接](handoffs/2026-12-22-cartoon-avatar-v28.md)。
 
 ## 2026-12-21 玩家信息赠送金币 V27 1:1 落地
-- 按 851×1849 效果图（与 V17 赠送金币参考图同 MD5）重做 `panelGivePad.prefab`：复用 `assets/V10/57-赠送金币-V17/` 的底板/标题/关闭/头像/按钮/九宫格输入框/饰线 7 张切图，并新增 `assets/V10/70-玩家赠送V27/ud_avatar_inner_v27.png`（144×144 圆形内层剪影，供动态头像圆窗默认图）；脚本依赖的 `bk/输入金额`、`bk/金额`、`bk/密码`、`bk/name`、`bk/id`、`bk/头像/mask/img`、`bk/确定赠送`、`bk/关闭` 路径全部保留；`panelUserInfo.ts`/`panelMain.ts` 无需改路由。
-- 新增 `标题图`（V17 烘字）、`ID标题`、金额/密码左侧金色竖条、密码闭眼图标；金额/密码输入框 452×68 九宫格、占位与字色同步 V17，昵称/ID/按钮/描边均对齐 V17。预览 `design-previews/效果图V10-new/70-玩家赠送V27/01-对比-玩家赠送-左参考右预览.png`；仅 PIL 预览与静态引用校验，待 Creator 导入、TS 编译、真机点击与赠送协议回包确认，未提交。见[交接](handoffs/2026-12-21-player-give-v27.md)。
+- 重做 `panelGivePad.prefab` 及新增头像内层/标题等切图，保留脚本依赖节点路径；预览、校验与待验证项见[交接](handoffs/2026-12-21-player-give-v27.md)。
 
 ## 2026-12-21 后台房间维护与玩家上下分（已部署）
 - 房间维护/联盟俱乐部查询、机器人调度与房间明细、玩家列表上下分等已部署条目移入[归档](archive/2026-12-21/CURRENT-2026-12-21-backend.md)。
 
+## 2026-12-22 桌面头像 8L 虚影
+- 弃牌半透明后透出旧 8L 底图；已禁用 drh8.fire/panelGameView.prefab 8个玩家 PlayerInfo/Head 的 头像2.png Sprite。见[交接](handoffs/2026-12-22-table-avatar-8l-ghost.md)。
+
+## 2026-12-22 切牌动画三套牌背
+- `hand_tex.png` 9 张旧牌背换 `牌背0`（原图集=牌背0）；新增 `assets/resources/zuotype/切牌动画牌背1.png`、`切牌动画牌背2.png` 两套同尺寸同子图布局图集；`panelGameView.ts` 新增 `InitCutCardBack/RefreshCutCardBack`，按 `Tool.GetCardBackIndex()` 在 `切牌1/2/3` 三个 `ArmatureDisplay` 上动态替换 `dragonAtlasAsset`，不改骨架 JSON/Prefab/场景/动画播放；预览 `design-previews/效果图V10-new/80-切牌动画牌背V36/02-切牌动画三套牌背预览.png`，待 Creator 导入、TS 编译与进房实测。见[交接](handoffs/2026-12-22-cut-animation-cardback.md)。
+
 ## 2026-12-22 玩家信息个人备注
-- `panelUserInfo.prefab` 增加上移 `编辑备注`（独立铅笔切图，背景原铅笔已擦）与 `玩家备注弹窗`；`name` 左锚点不缩放、长备注右延；`panelUserInfo.ts` 用既有 `查询/设置_哈希_信息` 读写 `自己ID_玩家备注_目标ID`，显示 `原名(备注)`，留空清除，30 字；待验证，未提交。见[交接](handoffs/2026-12-22-player-personal-remark.md)。
+- `panelUserInfo` 加上移 `编辑备注`、`玩家备注弹窗`，名字左对齐不缩放；`panelUserInfo.ts` 用哈希读写 `自己ID_玩家备注_目标ID` 显示 `原名(备注)`；待验证未提交。见[交接](handoffs/2026-12-22-player-personal-remark.md)。
 
 ## 2026-12-21 默认头像 V26 替换
 - `assets/resources/other/` 的 `默认头像.png`、`Default_Man_Head.png`、`head.png` 三份旧 BF 头像换成 NG 黑金红圆形头像（256×256 RGBA，原 `.meta`/UUID 不变）；预览 `design-previews/效果图V10-new/69-默认头像V26/`，待 Creator 导入实机确认，未提交。见[交接](handoffs/2026-12-21-default-avatar-v26.md)。

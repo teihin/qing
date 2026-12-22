@@ -117,6 +117,11 @@ export default class panelGameView extends UIPanelViewBase {
     public displayQP1:dragonBones.ArmatureDisplay = null; //切牌动画\
     public displayQP2:dragonBones.ArmatureDisplay = null; //切牌动画\
     public displayQP3:dragonBones.ArmatureDisplay = null; //切牌动画\
+    /** 切牌动画三套牌背图集：0 为原图集，1/2 按当前牌背选择动态覆盖。 */
+    private cutBackAtlasBase:dragonBones.DragonBonesAtlasAsset = null;
+    private cutBackAtlasMap:any = {};
+    private cutBackFrames:any = {};
+    private cutBackCurrentKey:string = "";
 
     private scrollJCList:ScrollViewEx = null;
     private jackpotRecordVersion = 0;
@@ -742,6 +747,7 @@ export default class panelGameView extends UIPanelViewBase {
             this.node.getChildByName("切牌2").active = false;
             this.node.getChildByName("切牌3").active = false;
         },this);
+        this.InitCutCardBack();
 
 
         Tool.GetChild(this.node,"实时战绩").on(cc.Node.EventType.TOUCH_START,this.OnRealtimeRecordTouch,this);
@@ -1346,6 +1352,68 @@ export default class panelGameView extends UIPanelViewBase {
         //调整搓牌背面
         let cuo = Tool.GetChild(this.node,"搓牌窗口/遮罩").getComponent(cc.Sprite);
         Tool.LoadImg(cuo,"zuotype/搓背"+strName);
+
+        this.RefreshCutCardBack();
+    }
+
+    /** 预加载切牌动画用的 牌背1/2 图集，并按当前牌背选择切换 DragonBones 图集纹理。 */
+    private InitCutCardBack():void
+    {
+        if(this.displayQP1 == null)
+            return;
+        if(this.cutBackAtlasBase == null && this.displayQP1.dragonAtlasAsset != null)
+            this.cutBackAtlasBase = this.displayQP1.dragonAtlasAsset;
+        this.RefreshCutCardBack();
+        for(let i = 1; i <= 2; i++)
+        {
+            let key = String(i);
+            if(this.cutBackFrames[key] != null)
+                continue;
+            cc.loader.loadRes("zuotype/切牌动画牌背" + key,cc.SpriteFrame,(err:any,obj:cc.SpriteFrame)=>{
+                if(err != null || obj == null || !cc.isValid(this.node))
+                    return;
+                this.cutBackFrames[key] = obj;
+                if(Tool.GetCardBackIndex() === key)
+                    this.RefreshCutCardBack();
+            });
+        }
+    }
+
+    private RefreshCutCardBack():void
+    {
+        if(this.displayQP1 == null || this.displayQP2 == null || this.displayQP3 == null)
+            return;
+        if(this.cutBackAtlasBase == null)
+            this.cutBackAtlasBase = this.displayQP1.dragonAtlasAsset;
+        if(this.cutBackAtlasBase == null)
+            return;
+        let key = Tool.GetCardBackIndex();
+        let atlas:any = this.cutBackAtlasBase;
+        if(key !== "0")
+        {
+            let frame = this.cutBackFrames[key];
+            if(frame == null)
+                return;
+            if(this.cutBackAtlasMap[key] == null)
+            {
+                let base:any = this.cutBackAtlasBase as any;
+                let variant:any = new (dragonBones as any).DragonBonesAtlasAsset();
+                variant._uuid = String(base._uuid || "hand_tex") + "_cutback_" + key;
+                variant.atlasJson = base.atlasJson;
+                variant.texture = frame.getTexture();
+                this.cutBackAtlasMap[key] = variant;
+            }
+            atlas = this.cutBackAtlasMap[key];
+        }
+        if(this.cutBackCurrentKey === key)
+            return;
+        this.cutBackCurrentKey = key;
+        let list = [this.displayQP1,this.displayQP2,this.displayQP3];
+        for(let one of list)
+        {
+            if(one != null && one.dragonAtlasAsset !== atlas)
+                one.dragonAtlasAsset = atlas;
+        }
     }
 
     /** 递归把树上所有 BK1/ZBK1（牌背节点）换成设置里的牌背。
