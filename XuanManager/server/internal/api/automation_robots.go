@@ -441,9 +441,7 @@ func (s *Server) handleCreateAutomationRobot(w http.ResponseWriter, r *http.Requ
 		writeError(w, http.StatusBadRequest, "INVALID_PERSONALITY", personalityMessage)
 		return
 	}
-	if personality == "" {
-		personality = randomRobotPersonality()
-	}
+	// 不随机写死：personality 为空表示跟随绑定策略的默认性格；策略也没设置时由分配 Worker 时再兜底。
 	periodStart, periodEnd, profitMessage := validateAutomationProfit(input.ProfitMode, input.ProfitTarget, input.PeriodStart, input.PeriodEnd, true)
 	if profitMessage != "" {
 		writeError(w, http.StatusBadRequest, "INVALID_PROFIT_TARGET", profitMessage)
@@ -769,7 +767,7 @@ status, desired_status, last_heartbeat, is_demo)
 VALUES (?, ?, ?, NOW(), ?, ?, '', NULLIF(?, 0), NULLIF(?, 0), '',
 ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 'unassigned', NULL, ?, 'stopped', NOW(), 0)`,
 			terminalNo, account, sealedPassword, nickname, avatar, input.GroupID, input.StrategyID,
-			input.BuyinMultiple, randomRobotGPS(), input.Intelligence, randomRobotPersonality(), input.ProfitMode, input.ProfitTarget,
+			input.BuyinMultiple, randomRobotGPS(), input.Intelligence, "", input.ProfitMode, input.ProfitTarget,
 			nullableTime(periodStart), nullableTime(periodEnd), enabled, robotStatus)
 		if err != nil {
 			if isDuplicateKey(err) {

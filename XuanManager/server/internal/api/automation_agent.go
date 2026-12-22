@@ -545,6 +545,17 @@ WHERE r.worker_id = ? ORDER BY r.id LIMIT 200`, workerID)
 			backfillGPS[item.RobotID] = item.Gps
 		}
 		if strings.TrimSpace(item.Personality) == "" {
+			// 机器人自身没有单独设置性格时，默认沿用绑定策略里的性格。
+			var strategyPersonality struct {
+				Personality string `json:"personality"`
+			}
+			if json.Unmarshal([]byte(item.StrategyConfig), &strategyPersonality) == nil {
+				if p, msg := normalizeRobotPersonality(strategyPersonality.Personality); msg == "" && p != "" {
+					item.Personality = p
+				}
+			}
+		}
+		if strings.TrimSpace(item.Personality) == "" {
 			item.Personality = randomRobotPersonality()
 			backfillPersonality[item.RobotID] = item.Personality
 		}

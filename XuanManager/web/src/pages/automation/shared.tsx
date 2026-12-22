@@ -162,6 +162,8 @@ export interface AutomationStrategyConfig {
   allowWaitingRoom: boolean;
   /** 出牌决策方式：remote=外部出牌决策服务（默认）；local=本地 strategy/policy。 */
   decisionMode?: "local" | "remote";
+  /** 策略默认性格：机器人没有单独设置性格时使用；空=未设置（沿用旧逻辑）。 */
+  personality?: string;
   // 出牌节奏
   actionDelayMinMs: number;
   actionDelayMaxMs: number;

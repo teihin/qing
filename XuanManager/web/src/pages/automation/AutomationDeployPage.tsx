@@ -16,6 +16,8 @@ import {
   profitScheduleError,
   profitScheduleText,
   profitTargetText,
+  robotPersonalityLabel,
+  ROBOT_PERSONALITIES,
   roomPiText,
   statusLabel,
   timeText,
@@ -89,6 +91,9 @@ interface DeployRobotItem {
   workerName: string;
   dispatchNote: string;
   clubGold: number | null;
+  personality: string;
+  strategyPersonality: string;
+  effectivePersonality: string;
 }
 
 interface DeployDetail {
@@ -253,6 +258,7 @@ function DeployClubDetail({ clubId, can, notify, onBack }: {
   const [drainError, setDrainError] = useState("");
   const [drainResult, setDrainResult] = useState<BatchResponse | null>(null);
   const [clubGoldTarget, setClubGoldTarget] = useState<{ ids: number[]; action: "add" | "subtract" } | null>(null);
+  const [personalityTarget, setPersonalityTarget] = useState<{ ids: number[]; initial: string } | null>(null);
 
   const load = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true);
@@ -317,6 +323,7 @@ function DeployClubDetail({ clubId, can, notify, onBack }: {
   const canManage = can("automation.deploy.manage") || can("automation.robot.operate");
   const canAdjustGold = can("automation.robot.operate");
   const canEditRobot = can("automation.robot.update");
+  const canSetPersonality = can("automation.robot.update");
   const robots = data?.robots ?? [];
   const selected = robots.filter((robot) => selectedIds.includes(robot.id));
   const selectedInRoom = selected.filter((robot) => robot.roomId !== null).length;
@@ -324,6 +331,11 @@ function DeployClubDetail({ clubId, can, notify, onBack }: {
 
   const toggleSelectAll = () => setSelectedIds(allSelected ? [] : robots.map((robot) => robot.id));
   const toggleSelect = (id: number) => setSelectedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+  const openPersonality = (ids: number[], initial: string) => { setPersonalityTarget({ ids, initial }); };
+  const openBatchPersonality = () => {
+    const values = new Set(selected.map((robot) => robot.personality || ""));
+    openPersonality(selected.map((robot) => robot.id), values.size === 1 ? Array.from(values)[0] : "");
+  };
   const openDrain = () => { setDrainReason(""); setDrainError(""); setDraining(true); };
   const submitDrain = async () => {
     if (selected.length === 0) return;
@@ -424,6 +436,7 @@ function DeployClubDetail({ clubId, can, notify, onBack }: {
           <div><span className="eyebrow">DEPLOYED ROBOTS</span><h2>已投放机器人</h2></div>
           <div className="automation-header-actions">
             <span>{data.robots.length} 台</span>
+            {canSetPersonality && <Button variant="secondary" disabled={selected.length === 0} onClick={openBatchPersonality}>批量设置性格{selected.length > 0 ? `（${selected.length}）` : ""}</Button>}
             {canAdjustGold && <Button variant="secondary" disabled={selected.length === 0} onClick={() => setClubGoldTarget({ ids: selected.map((robot) => robot.id), action: "add" })}>批量上分{selected.length > 0 ? `（${selected.length}）` : ""}</Button>}
             {canAdjustGold && <Button variant="secondary" disabled={selected.length === 0} onClick={() => setClubGoldTarget({ ids: selected.map((robot) => robot.id), action: "subtract" })}>批量下分{selected.length > 0 ? `（${selected.length}）` : ""}</Button>}
             {canManage && <Button variant="secondary" disabled={selected.length === 0} onClick={openDrain}>批量测回{selected.length > 0 ? `（${selected.length}）` : ""}</Button>}
@@ -431,7 +444,7 @@ function DeployClubDetail({ clubId, can, notify, onBack }: {
         </header>
         {data.robots.length === 0 ? <EmptyState title="这个俱乐部还没有机器人" description="点击右上角「投放机器人」，用邀请码投放。" /> : <div className="table-wrap">
           <table className="automation-table">
-            <thead><tr><th className="automation-checkbox-cell"><input type="checkbox" checked={allSelected} onChange={toggleSelectAll} aria-label="全选本俱乐部机器人" /></th><th>机器人</th><th>组 / 策略</th><th>智力</th><th>房间 / 座位</th><th>状态</th><th>加入</th><th>Worker</th><th>今日</th><th>周期净分</th><th>俱乐部积分</th><th>操作</th></tr></thead>
+            <thead><tr><th className="automation-checkbox-cell"><input type="checkbox" checked={allSelected} onChange={toggleSelectAll} aria-label="全选本俱乐部机器人" /></th><th>机器人</th><th>组 / 策略</th><th>智力</th><th>房间 / 座位</th><th>状态</th><th>加入</th><th>Worker</th><th>今日</th><th>周期净分</th><th>俱乐部积分</th><th>性格</th><th>操作</th></tr></thead>
             <tbody>{data.robots.map((robot) => <tr key={robot.id}>
               <td className="automation-checkbox-cell"><input type="checkbox" checked={selectedIds.includes(robot.id)} onChange={() => toggleSelect(robot.id)} aria-label={`选择 ${robot.account}`} /></td>
               <td><div className="robot-name-cell"><span className="robot-avatar-chip">{robot.avatar}</span><div><button type="button" className="link-button" onClick={() => setConfiguring(robot)}>{robot.nickname || robot.account}</button><small className="cell-subtitle">{robot.account} · {robot.terminalNo}</small></div></div></td>
@@ -449,8 +462,10 @@ function DeployClubDetail({ clubId, can, notify, onBack }: {
               <td>{robot.todayRounds} 局<small className={`cell-subtitle${robot.todayNet < 0 ? " automation-warn-text" : ""}`}>{formatSigned(robot.todayNet)}</small></td>
               <td className={robot.periodNet < 0 ? "automation-warn-text" : ""}>{formatSigned(robot.periodNet)}</td>
               <td className={robot.clubGold !== null && robot.clubGold <= 0 ? "automation-warn-text" : ""}>{robot.clubGold === null || robot.clubGold === undefined ? "—" : robot.clubGold.toLocaleString()}</td>
+              <td>{robotPersonalityLabel(robot.effectivePersonality || "")}<small className="cell-subtitle">{robot.personality ? "单独设置" : robot.strategyPersonality ? "跟随策略" : "默认/未设置"}</small></td>
               <td><div className="row-actions">
                 <button type="button" onClick={() => setConfiguring(robot)}>配置 / 日志</button>
+                {canSetPersonality && <button type="button" onClick={() => openPersonality([robot.id], robot.personality || "")}>设置性格</button>}
                 {canAdjustGold && <button type="button" onClick={() => setClubGoldTarget({ ids: [robot.id], action: "add" })}>上分</button>}
                 {canAdjustGold && <button type="button" onClick={() => setClubGoldTarget({ ids: [robot.id], action: "subtract" })}>下分</button>}
                 {canManage && (robot.joinStatus !== "joined"
@@ -471,6 +486,10 @@ function DeployClubDetail({ clubId, can, notify, onBack }: {
       canManage={canEditRobot}
       onClose={() => setConfiguring(null)}
       onSaved={(message) => { setConfiguring(null); notify(message); void load(true); }}
+    />}
+    {personalityTarget && <RobotPersonalityModal ids={personalityTarget.ids} initial={personalityTarget.initial}
+      onClose={() => setPersonalityTarget(null)}
+      onDone={(message) => { setPersonalityTarget(null); setSelectedIds([]); notify(message); void load(true); }}
     />}
     {clubGoldTarget && <RobotClubGoldModal ids={clubGoldTarget.ids} action={clubGoldTarget.action}
       fixedClubId={club?.clubId || clubId} fixedClubName={club?.name || ""}
@@ -516,6 +535,46 @@ function DeployClubDetail({ clubId, can, notify, onBack }: {
         </>}
     </Modal>}
   </div>;
+}
+
+function RobotPersonalityModal({ ids, initial, onClose, onDone }: {
+  ids: number[];
+  initial: string;
+  onClose: () => void;
+  onDone: (message: string) => void;
+}) {
+  const [personality, setPersonality] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async () => {
+    setBusy(true); setError("");
+    try {
+      const result = await api<{ message: string }>("/api/automation/robots/personality", {
+        method: "POST",
+        ...jsonBody({ ids, personality }),
+      });
+      onDone(result.message || "性格设置完成");
+    } catch (reason) {
+      setError(reason instanceof ApiError ? reason.message : "设置机器人性格失败");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <Modal title={ids.length > 1 ? `批量设置性格（${ids.length} 台）` : "设置机器人性格"} eyebrow="ROBOT PERSONALITY" onClose={onClose} wide>
+    <form className="form-grid" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+      <ErrorBanner message={error} />
+      <div className="automation-form-note automation-form-note--wide">
+        单独设置后只改所选机器人；选「跟随策略默认性格」会清除单独设置，使用机器人绑定策略里的默认性格。修改后通过心跳热更新到机器人，不需要重启终端。
+      </div>
+      <Field label="机器人性格" hint="未设置时默认使用绑定策略里的默认性格；策略也没设置则沿用旧逻辑">
+        <select value={personality} onChange={(event) => setPersonality(event.target.value)}>
+          <option value="">跟随策略默认性格</option>
+          {ROBOT_PERSONALITIES.map((item) => <option key={item.value} value={item.value}>{item.label} · {item.hint}</option>)}
+        </select>
+      </Field>
+      <FormActions onCancel={onClose} busy={busy} submitText="确认设置" />
+    </form>
+  </Modal>;
 }
 
 type DeployClubOption = {

@@ -82,6 +82,11 @@ type deployRobotItem struct {
 	DispatchNote   string `json:"dispatchNote"` // 当前卡在哪个环节，直接给界面显示
 	// ClubGold 是这台机器人在当前投放俱乐部里的积分（kbedm.tbl_Account.sm_club_gold / sm_club_gold2）。
 	ClubGold *int64 `json:"clubGold"`
+	// 性格：personality=机器人单独设置（空表示跟随策略）；StrategyPersonality=绑定策略默认；
+	// EffectivePersonality=实际生效值（robot 覆盖优先，否则策略默认）。
+	Personality          string `json:"personality"`
+	StrategyPersonality  string `json:"strategyPersonality"`
+	EffectivePersonality string `json:"effectivePersonality"`
 }
 
 type deployHistory struct {
@@ -486,6 +491,7 @@ COALESCE(g.name, ''), COALESCE(rs.name, gs.name, ''),
 COALESCE(NULLIF(r.intelligence, 0), g.default_intelligence, 0),
 r.room_id, r.seat_no, r.status, r.enabled, r.join_status, r.invite_code, r.joined_at, r.last_error,
 r.today_rounds, r.today_net, r.period_net, r.buyin, r.room_pi,
+r.personality, COALESCE(rs.config_json, gs.config_json, ''),
 r.profit_schedule, r.schedule_state,
 r.worker_id, COALESCE(w.node_code, '')
 FROM mgr_automation_robot r
@@ -506,13 +512,22 @@ ORDER BY r.id`, clubID)
 		var roomID sql.NullInt64
 		var joinedAt sql.NullTime
 		var workerID sql.NullInt64
+		var robotPersonality, strategyConfigRaw string
 		if err := rows.Scan(&item.ID, &item.TerminalNo, &item.Account, &item.Nickname, &item.Avatar,
 			&item.GroupName, &item.StrategyName, &item.Intelligence,
 			&roomID, &item.SeatNo, &item.Status, &item.Enabled, &item.JoinStatus, &item.InviteCode, &joinedAt, &item.LastError,
 			&item.TodayRounds, &item.TodayNet, &item.PeriodNet, &item.Buyin, &item.RoomPi,
+			&robotPersonality, &strategyConfigRaw,
 			&item.ProfitSchedule, &item.ScheduleState,
 			&workerID, &item.WorkerName); err != nil {
 			return err
+		}
+		item.Personality = strings.TrimSpace(robotPersonality)
+		item.StrategyPersonality = strategyPersonalityFromConfig(strategyConfigRaw)
+		if item.Personality != "" {
+			item.EffectivePersonality = item.Personality
+		} else {
+			item.EffectivePersonality = item.StrategyPersonality
 		}
 		if workerID.Valid {
 			value := workerID.Int64

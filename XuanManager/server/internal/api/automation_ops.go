@@ -34,6 +34,7 @@ func (s *Server) registerAutomationRoutes() {
 	s.mux.Handle("POST /api/automation/robots/bulk", s.authorized("automation.robot.create", true, s.handleBulkCreateAutomationRobots))
 	s.registerRobotClubGoldRoutes()
 	s.mux.Handle("POST /api/automation/robots/batch", s.authorized("automation.robot.operate", true, s.handleAutomationRobotBatch))
+	s.mux.Handle("POST /api/automation/robots/personality", s.authorized("automation.robot.update", true, s.handleSetRobotPersonality))
 	s.mux.Handle("GET /api/automation/robots/{id}", s.authorized("automation.robot.view", false, s.handleGetAutomationRobot))
 	s.mux.Handle("GET /api/automation/robots/{id}/events", s.authorizedAny([]string{"automation.robot.view", "automation.worker.view"}, false, s.handleListAutomationRobotEvents))
 	s.mux.Handle("GET /api/automation/robots/{id}/table", s.authorizedAny([]string{"automation.robot.view", "automation.worker.view"}, false, s.handleGetAutomationRobotTable))
@@ -117,6 +118,8 @@ type automationStrategyConfig struct {
 
 	// 出牌决策方式：remote=调用外部出牌决策服务（默认）；local=本地 strategy/policy 决策（保留旧流程，可一键切回）。
 	DecisionMode string `json:"decisionMode"`
+	// 策略默认性格：机器人没有单独设置性格时使用（空=未设置，沿用旧逻辑/随机兜底）。
+	Personality string `json:"personality"`
 
 	// 出牌节奏：替代客户端里写死的 1200–2500ms 与 6 秒
 	ActionDelayMinMs int `json:"actionDelayMinMs"`
@@ -297,6 +300,9 @@ func validateAutomationStrategyConfig(config *automationStrategyConfig) string {
 	}
 	if config.WeakBetMinFen < 0 || config.WeakBetMinFen > 21 {
 		return "弱牌下注门槛必须在 0 到 21 之间"
+	}
+	if _, msg := normalizeRobotPersonality(config.Personality); msg != "" {
+		return "策略性格：" + msg
 	}
 	if config.HumanSeatReserve < 0 || config.HumanSeatReserve > 8 {
 		return "每桌预留空位必须在 0 到 8 之间"

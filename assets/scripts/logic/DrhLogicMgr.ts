@@ -2027,10 +2027,10 @@ export default class DrhLogicMgr extends cc.Component {
             while (display.length < 7) display = "0" + display;
         }
         const label = Tool.GetChild(this.node,"奖池条/num").getComponent(cc.Label);
-        // 本字体每格 72×96。Creator 2.4 的 SHRINK 只检查字形中心，
+        // 本字体每格 60×88。Creator 2.4 的 SHRINK 只检查字形中心，
         // 恰好多一格时会漏判；先用完整格宽计算字号，避免首尾越框。
         label.fontSize = Math.min(label.lineHeight,
-            Math.floor(label.node.width * 4 / (Math.max(1, display.length) * 3)));
+            Math.floor(label.node.width * 88 / (Math.max(1, display.length) * 60) * 100) / 100);
         label.string = display;
 
         if (!this.IsRoomClockClubRoom())

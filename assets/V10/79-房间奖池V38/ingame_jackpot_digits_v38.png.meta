@@ -1,0 +1,38 @@
+{
+  "ver": "2.3.7",
+  "uuid": "75b0e700-ea8b-41bd-9896-77c21a691b53",
+  "importer": "texture",
+  "type": "sprite",
+  "wrapMode": "clamp",
+  "filterMode": "bilinear",
+  "premultiplyAlpha": false,
+  "genMipmaps": false,
+  "packable": false,
+  "width": 840,
+  "height": 88,
+  "platformSettings": {},
+  "subMetas": {
+    "ingame_jackpot_digits_v38": {
+      "ver": "1.0.6",
+      "uuid": "8e72fa69-b9fe-478c-9a99-f0d06ad0a1b3",
+      "importer": "sprite-frame",
+      "rawTextureUuid": "75b0e700-ea8b-41bd-9896-77c21a691b53",
+      "trimType": "none",
+      "trimThreshold": 1,
+      "rotated": false,
+      "offsetX": 0,
+      "offsetY": 0,
+      "trimX": 0,
+      "trimY": 0,
+      "width": 840,
+      "height": 88,
+      "rawWidth": 840,
+      "rawHeight": 88,
+      "borderTop": 0,
+      "borderBottom": 0,
+      "borderLeft": 0,
+      "borderRight": 0,
+      "subMetas": {}
+    }
+  }
+}

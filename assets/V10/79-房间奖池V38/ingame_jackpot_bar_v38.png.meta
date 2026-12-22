@@ -1,0 +1,38 @@
+{
+  "ver": "2.3.7",
+  "uuid": "da7fbce2-6f1a-4940-a1b9-06112d319fec",
+  "importer": "texture",
+  "type": "sprite",
+  "wrapMode": "clamp",
+  "filterMode": "bilinear",
+  "premultiplyAlpha": false,
+  "genMipmaps": false,
+  "packable": false,
+  "width": 744,
+  "height": 144,
+  "platformSettings": {},
+  "subMetas": {
+    "ingame_jackpot_bar_v38": {
+      "ver": "1.0.6",
+      "uuid": "b8afeaea-f7a7-4715-971c-0cd160e68665",
+      "importer": "sprite-frame",
+      "rawTextureUuid": "da7fbce2-6f1a-4940-a1b9-06112d319fec",
+      "trimType": "none",
+      "trimThreshold": 1,
+      "rotated": false,
+      "offsetX": 0,
+      "offsetY": 0,
+      "trimX": 0,
+      "trimY": 0,
+      "width": 744,
+      "height": 144,
+      "rawWidth": 744,
+      "rawHeight": 144,
+      "borderTop": 0,
+      "borderBottom": 0,
+      "borderLeft": 0,
+      "borderRight": 0,
+      "subMetas": {}
+    }
+  }
+}

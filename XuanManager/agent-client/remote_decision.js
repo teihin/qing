@@ -31,6 +31,13 @@ function newRequestId(botId, roomId, roundId, state) {
   ].join(':').slice(0, 128);
 }
 
+function normalizePersonaId(value) {
+  if (value === undefined || value === null || String(value).trim() === '') return 0;
+  const number = Number(value);
+  if (!Number.isInteger(number)) return 0;
+  return number >= 0 && number <= 63 ? number : 0;
+}
+
 function buildLocator(opts) {
   const o = opts || {};
   const body = {
@@ -39,6 +46,9 @@ function buildLocator(opts) {
     bot_id: String(o.botId || ''),
     room_id: Number(o.roomId) || 0,
     player_id: String(o.playerId == null ? '' : o.playerId),
+    // 玩家性格编号 0..63：客户端 bot 配置传入，服务端透传到游戏服 state.v1 persona_id。
+    // 0=默认/未设置；本客户端映射见 client.js PERSONA_ID_BY_PERSONALITY。
+    persona_id: normalizePersonaId(o.personaId),
   };
   const expectedVersion = String(o.policyVersionExpected == null ? '' : o.policyVersionExpected).trim();
   if (expectedVersion !== '') body.policy_version_expected = expectedVersion;
@@ -204,6 +214,7 @@ module.exports = {
   DECISION_ACTIONS: DECISION_ACTIONS,
   normalizeBaseUrl: normalizeBaseUrl,
   newRequestId: newRequestId,
+  normalizePersonaId: normalizePersonaId,
   buildLocator: buildLocator,
   validateDecisionResponse: validateDecisionResponse,
   decideRemote: decideRemote,

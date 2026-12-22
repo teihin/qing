@@ -1,5 +1,5 @@
 import { Field } from "../../components/ui";
-import type { AutomationStrategyConfig, AutomationStrategyTier } from "./shared";
+import { ROBOT_PERSONALITIES, type AutomationStrategyConfig, type AutomationStrategyTier } from "./shared";
 
 /** 策略参数的默认值：新建策略、单机自定义都以它为底。 */
 export const emptyStrategyConfig: AutomationStrategyConfig = {
@@ -18,6 +18,8 @@ export const emptyStrategyConfig: AutomationStrategyConfig = {
   emptySeedMaxRobots: 0,
   // 出牌决策方式：默认调用外部决策服务；可一键切回本地旧流程
   decisionMode: "remote",
+  // 策略默认性格（机器人未单独设置时使用）
+  personality: "",
   // 出牌节奏
   actionDelayMinMs: 1200,
   actionDelayMaxMs: 2500,
@@ -96,6 +98,12 @@ export function StrategyConfigForm({ config, onChange, disabled = false }: {
 
   return <>
     <div className="automation-form-note automation-form-note--wide">出牌决策 · 默认调用外部出牌决策服务；出问题可一键切回本地旧流程</div>
+    <Field label="策略默认性格" hint="投放的机器人没有单独设置性格时默认使用这里的性格；机器人可在投放管理里单独修改或改为跟随策略">
+      <select disabled={disabled} value={config.personality ?? ""} onChange={(event) => patch({ personality: event.target.value })}>
+        <option value="">未设置（沿用旧逻辑/随机兜底）</option>
+        {ROBOT_PERSONALITIES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+      </select>
+    </Field>
     <Field label="出牌决策方式" hint="默认远程：统一调用外部出牌决策接口（POST /v1/decide，locator.v1）；选本地则完全走原来的 strategy/policy 流程">
       <select disabled={disabled} value={config.decisionMode ?? "remote"} onChange={(event) => patch({ decisionMode: event.target.value === "local" ? "local" : "remote" })}>
         <option value="remote">远程决策（默认，外部决策服务）</option>

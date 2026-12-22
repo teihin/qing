@@ -456,7 +456,7 @@ func normalizeRobotStrategyOverride(raw json.RawMessage) (string, string) {
 		"maxRobotsPerRoom": true, "humanSeatReserve": true, "emptySeedMaxRobots": true,
 	}
 	boolKeys := map[string]bool{"allowWaitingRoom": true, "xiuMangProtectEnabled": true, "stayWhenLastWinner": true, "autoPair": true}
-	stringKeys := map[string]bool{"decisionMode": true}
+	stringKeys := map[string]bool{"decisionMode": true, "personality": true}
 	clean := map[string]any{}
 	for key, value := range input {
 		switch {

@@ -155,6 +155,8 @@ const cfg = {
   // RPC 超时：服务端整改建议临时提高到约 1500ms（仍在合法倒计时内；实际超时还受剩余窗口裁剪）。
   decisionTimeoutMs: Math.max(50, Number(env('XUAN_DECISION_TIMEOUT_MS', '1500')) || 1500),
   decisionPolicyVersion: String(env('XUAN_DECISION_POLICY_VERSION', '')).trim(),
+  // 机器人性格（后台 mgr_automation_robot.personality / 策略配置下发）：本地保底与远程 locator.persona_id 共用。
+  personality: String(env('XUAN_POLICY_PERSONALITY', env('XUAN_PERSONALITY', ''))).trim().toLowerCase(),
   botId: String(env('XUAN_BOT_ID', '')).trim(),
   // 配牌 click（多人代打接口 §2.3）：0 不申请；1~8 软模式、11~18 严格、98/99 最大。
   pairClick: Number(env('XUAN_PAIR_CLICK', '0')) || 0,
@@ -183,6 +185,19 @@ const cfg = {
   // 后台策略原文（整份 JSON）：业务参数与打牌阈值都在里面，没配的项走默认值。
   strategy: null,
 };
+
+// 客户端定义的 persona_id 映射（接口文档 0..63 由客户端 bot 配置定义）：
+//   0 = 未设置/默认
+//   1 = 冷静/保守型（conservative）
+//   2 = 激进型（aggressive）
+//   3 = 老练/老树子型（veteran）
+//   4..63 保留给后续客户端性格，不随便使用。
+// 决策服务只做 0..63 校验并透传到游戏服快照，不解释语义；模型侧尚未消费时传非 0 不改变动作。
+const PERSONA_ID_BY_PERSONALITY = { conservative: 1, aggressive: 2, veteran: 3 };
+function personaIdFromPersonality(value) {
+  const key = String(value || '').trim().toLowerCase();
+  return Object.prototype.hasOwnProperty.call(PERSONA_ID_BY_PERSONALITY, key) ? PERSONA_ID_BY_PERSONALITY[key] : 0;
+}
 
 // 机器人账号 guuid 清单：可来自启动环境 XUAN_ROBOT_GUUIDS，也可来自 xuanagent 的 config 热推送顶层字段。
 function applyRobotGuuidsOverride(input) {
@@ -807,8 +822,13 @@ function applyConfig(input) {
     applyStrategyOverrides(input);
   }
   if (typeof input.personality === 'string' && input.personality.trim()) {
-    if (policy.setPersonality(input.personality)) {
-      terminalLog('info', '性格更新：' + input.personality + '，激进值 ' + policy.aggression());
+    const nextPersonality = input.personality.trim().toLowerCase();
+    if (policy.setPersonality(nextPersonality)) {
+      const previousPersona = personaIdFromPersonality(cfg.personality);
+      cfg.personality = nextPersonality;
+      terminalLog('info', '性格更新：' + nextPersonality + '，激进值 ' + policy.aggression()
+        + '，远程 persona_id=' + personaIdFromPersonality(cfg.personality)
+        + (previousPersona !== personaIdFromPersonality(cfg.personality) ? '（下一条远程决策生效）' : ''));
     }
   }
 
@@ -4553,6 +4573,8 @@ function scheduleRemoteDecision(role, retry) {
   const availableStart = windowMs - (startedMono - receivedMono) - reserveStart;
   const requestId = remoteDecision.newRequestId(cfg.botId, roomId, roundId, expectedState);
   const audit = newRemoteAudit(turnKey, requestId, receivedMono, startedMono);
+  const personaId = personaIdFromPersonality(cfg.personality);
+  audit.persona_id = personaId;
   if (availableStart <= 0) {
     // 只剩不足以完成一次请求的合法倒计时：不发起请求，直接本地保命兜底。
     audit.timeout_ms = 0;
@@ -4584,6 +4606,7 @@ function scheduleRemoteDecision(role, retry) {
     expectedState,
     expectedRoundId: roundId,
     policyVersionExpected: cfg.decisionPolicyVersion,
+    personaId: personaId,
     onLateResponse: (lateResult, lateMeta) => {
       // 超时后底层连接短暂保留，只为记录迟到的服务 final；绝不据此再次提交游戏命令。
       const late = cloneAudit(pending.audit);

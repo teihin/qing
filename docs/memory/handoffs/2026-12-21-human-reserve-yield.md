@@ -138,3 +138,31 @@
 - 后端 `server/internal/api/club_rooms.go` `mergeClubRoomParticipants`：以游戏服实时 `player_list` 为权威，除了从 usr_total_score/usr_round_score 和自动化机器人档案构建参与者，还对 `player_list` 中每个 numeric guuid（或非数字昵称）检查是否已存在；不存在则补建 `clubRoomParticipant{PlayerID/PlayerName, IsRobot: robotGuuids[id]}`。这样没有 score 记录/不在机器人档案里的在座真人也会出现在 players[]；`robotCount` 仍只数机器人，`players` 总数含真人。
 - 前端 `RoomMaintenancePage` 原本就遍历 room.players 渲染全部（机器人显示终端/账号与调度按钮，非机器人显示「真人玩家」、无勾选框），无需改前端。
 - 验证：`go test ./internal/api` 通过；构建 `xuanmanager` md5 `b3c7237fc51d5d141d934e28c2bb62b8`（备份 `xuanmanager.bak-roomplayers-20261221`）；重启 health 200。
+
+## 远程决策支持 persona_id 性格字段（2026-12-23 00:04）
+
+- 按最新《传销扯旋客户端出牌决策器-客户端接口文档》§2.3（2026-12-22 23:58 更新）：`locator.v1` 新增可选 `persona_id` int 0..63；服务端透传到游戏服快照 `state.v1.persona_id` 并参与 fingerprint；缺省/非法范围由客户端避免。
+- 客户端映射（`client.js` `PERSONA_ID_BY_PERSONALITY`，已回填到接口文档 §3.2 persona_id 取值说明）：
+  - 0 = 未设置/默认
+  - 1 = 冷静/保守型 `conservative`
+  - 2 = 激进型 `aggressive`
+  - 3 = 老练/老树子型 `veteran`
+  - 4..63 保留，当前不使用
+- 实现：
+  - `client.js` 增加 `cfg.personality`（启动读 `XUAN_POLICY_PERSONALITY`/`XUAN_PERSONALITY`），`applyConfig` 收到 personality 热更新时同步 `cfg.personality` 并打印 `远程 persona_id=N`；
+  - `personaIdFromPersonality` 映射后，`scheduleRemoteDecision` 将 `personaId` 传入 `remoteDecision.decideRemote`，并写审计 `persona_id`；
+  - `remote_decision.js` 新增 `normalizePersonaId`（严格整数 0..63，否则 0）和 `buildLocator` 的 `persona_id` 字段并导出；不发送其他完整局面字段。
+- 验证：`node --check client.js` / `remote_decision.js`、`node remote_decision.test.js` 通过（新增 persona_id 默认0/有效1/1.5与64回退0/63边界测试）；滚动重启三节点后线上审计已出现 `"persona_id":2`、`"persona_id":3`；当前库性格分布 aggressive=10/conservative=12/veteran=16；`/healthz` 当前 policy_version=`candidate_linear_v8_v20features_open1`（客户端未硬编码，兼容）。
+- 部署：`client.js` md5 `67ab2f7c3823f06da68c00559bc8817f`（备份 `client.js.bak-personamap-20261223`），`remote_decision.js` md5 `e72caf5c73799b416412f799a045e58c`（备份 `remote_decision.js.bak-persona-20261222`）；00:02:41~00:03:53 滚动重启，3 agents / 34 clients。
+- 说明：文档注明当前 active 模型的 state_persona_id 权重为0，目前传非0不改变动作，待重训/策略消费；游戏服 Hall.py/player.py 透传需按文档手动重启才能让快照看到新 persona_id。
+
+## 投放管理：机器人性格展示/单台设置/批量设置 + 策略默认性格（2026-12-23 00:10）
+
+- 需求：投放管理「已投放机器人」列表显示当前性格，支持单台和勾选多选批量设置性格；未单独设置时默认跟随策略里的性格。
+- 后端：
+  - `automationStrategyConfig` 新增 `personality`（可选 aggressive/conservative/veteran，空=未设置）；`validateAutomationStrategyConfig` 校验；`automation_robot_club_gold.go` 单机 override 白名单加 `personality`。策略编辑表单新增「策略默认性格」下拉。
+  - 新增 `POST /api/automation/robots/personality`（权限 `automation.robot.update`）：请求 `{ids:[1..100], personality:"aggressive|conservative|veteran|"}`；空字符串表示清除单独设置、跟随策略；逐台校验 scope，写审计 `automation.robot.personality`；返回 results/succeeded/failed/message。实现文件 `server/internal/api/automation_robot_personality.go`。
+  - `deployRobotItem` 新增 `personality`（机器人单独设置，空=跟随策略）、`strategyPersonality`（绑定策略默认）、`effectivePersonality`（robot 优先，否则策略）；`queryDeployRobots` 联表读取 `rs/gs.config_json` 解析 default。
+  - `queryAgentAssignments`：robot.personality 为空时先解析绑定 StrategyConfig 的 `personality` 作为生效性格；策略也为空才沿用原随机兜底并回填。新创建机器人不再随机写死 personality，留空以继承策略默认；旧机器人已写入的单独性格保持不变（可在投放管理批量选「跟随策略默认性格」清除）。
+- 前端：`AutomationDeployPage` 机器人表新增「性格」列（显示生效性格 + 单独设置/跟随策略/默认来源），行操作加「设置性格」，表头加「批量设置性格（N）」；`RobotPersonalityModal` 选择选项（跟随策略默认/激进/保守/老树子），调用新 API 后刷新。`StrategyConfigForm.tsx` 新增「策略默认性格」。
+- 验证/部署：`go test ./internal/api` 通过、`npm run build` 通过；`xuanmanager` md5 `232af32d8dc0a33522f44704e01de8c8`（备份 `xuanmanager.bak-personality-20261223`）重启 health 200；web 新 dist（备份 `web.bak-personality`）bundle 已含「策略默认性格/批量设置性格/跟随策略默认性格/设置机器人性格」；新接口未登录返回 401（路由存在）。xuanagent 无需改（已支持 personality config 热推送）。
