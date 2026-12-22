@@ -1594,10 +1594,32 @@ export default class ClubManagementView {
             String(player.id) !== String(context.ownerId || "");
     }
     private status(item:ClubPlayer):string {
-        if(item.status && ["online","在线","on","1","true"].indexOf(String(item.status).trim().toLowerCase()) < 0 &&
-            ["offline","离线","off","0","false"].indexOf(String(item.status).trim().toLowerCase()) < 0)
-            return String(item.status);
+        const raw = item.status === undefined || item.status === null ? "" : String(item.status).trim();
+        const lower = raw.toLowerCase();
+        if(["online","在线","on","1","true"].indexOf(lower) >= 0) return "在线";
+        if(["offline","离线","off","0","false"].indexOf(lower) >= 0) return "离线";
+        if(raw !== "") return raw;
         return item.online === undefined ? "—" : item.online ? "在线" : "离线";
+    }
+    /** 成员状态四态皮肤：在线绿/游戏中金/离线灰蓝/未知天蓝，文字与图标同色。 */
+    private statusSkin(text:string):{key:string;label:string;color:cc.Color} {
+        const raw = text === undefined || text === null ? "" : String(text).trim();
+        const lower = raw.toLowerCase();
+        if(raw === "在线" || ["online","on","1","true"].indexOf(lower) >= 0)
+            return {key:"online",label:"在线",color:new cc.Color(157,255,115)};
+        if(raw.indexOf("游戏") >= 0 || ["playing","ingame","in_game"].indexOf(lower) >= 0)
+            return {key:"game",label:raw || "游戏中",color:new cc.Color(255,210,94)};
+        if(raw === "离线" || ["offline","off","0","false"].indexOf(lower) >= 0)
+            return {key:"offline",label:"离线",color:new cc.Color(167,184,202)};
+        if(raw === "" || raw === "—" || raw === "-" || raw === "未知" || lower === "unknown")
+            return {key:"unknown",label:"未知",color:new cc.Color(143,198,255)};
+        return {key:"unknown",label:raw,color:new cc.Color(143,198,255)};
+    }
+    /** 从行模板里的隐藏引用节点取状态切图 SpriteFrame，避免动态加载延迟。 */
+    private statusRefFrame(row:cc.Node,name:string):cc.SpriteFrame {
+        const ref = this.at(name,row);
+        const sprite = ref && ref.getComponent(cc.Sprite);
+        return sprite ? sprite.spriteFrame : null;
     }
     private rowText(row:cc.Node,names:string[],value:string):void {
         for(const name of names) {
@@ -1714,7 +1736,8 @@ export default class ClubManagementView {
         if(avatarSprite) ImageManager.getInstance().BindPlayerListAvatar(item.id,avatarSprite);
         this.rowText(row,["身份"],identity === "成员" ? "玩家" : identity);
         this.active("盟主底色",false,row);
-        // V10：群主/管理员/代理等特殊身份显示胶囊身份牌，状态胶囊跟在右侧；普通成员状态胶囊在头像下。
+        // V10：群主/管理员/代理等特殊身份显示胶囊身份牌；成员状态徽章统一放在身份名下方
+        // （头像正下方同一基线），短款自适应宽度，文字居中，不与身份文字重叠。
         const tagBg = this.at("身份牌底",row);
         const tagLabel = this.at("身份牌",row);
         if(tagBg && tagLabel) {
@@ -1729,23 +1752,50 @@ export default class ClubManagementView {
                 tagLabel.setPosition(-240 + tagW / 2,-4);
                 this.text("身份牌",tagText,row);
             }
-            const statusBgNode = this.at("状态底",row);
-            const statusLabelNode = this.at("状态",row);
-            let sx = -295;
-            let sy = -56;
-            if(special) {
-                const tagW = tagBg.width;
-                sx = -240 + tagW + 8 + 42;
-                sy = -4;
+        }
+        const rowStatus = this.status(item);
+        const skin = this.statusSkin(rowStatus);
+        const statusW = skin.label.length >= 3 ? 66 : 54;
+        const statusH = 24;
+        const statusBgNode = this.at("状态底",row);
+        const statusLabelNode = this.at("状态",row);
+        const statusIconNode = this.at("状态图标",row);
+        let sx = -295;
+        let sy = -56;
+        if(!v10Row && !statusIconNode && special && tagBg) {
+            const tagW = tagBg.width;
+            sx = -240 + tagW + 8 + 42;
+            sy = -4;
+        }
+        if(statusBgNode) {
+            statusBgNode.setContentSize(statusW,statusH);
+            statusBgNode.setPosition(sx,sy);
+            const bgSprite = statusBgNode.getComponent(cc.Sprite);
+            const widthKey = skin.label.length >= 3 ? "3" : "2";
+            const bgFrame = this.statusRefFrame(row,"状态底_" + skin.key + "_" + widthKey);
+            if(bgSprite && bgFrame) bgSprite.spriteFrame = bgFrame;
+        }
+        if(statusLabelNode) {
+            statusLabelNode.setContentSize(statusW - 24,20);
+            statusLabelNode.setPosition(sx + 8,sy);
+            const statusLabel = statusLabelNode.getComponent(cc.Label);
+            if(statusLabel) {
+                statusLabel.fontSize = 14;
+                statusLabel.lineHeight = 20;
+                statusLabel.overflow = cc.Label.Overflow.SHRINK;
+                statusLabel.horizontalAlign = cc.Label.HorizontalAlign.CENTER;
+                statusLabel.verticalAlign = cc.Label.VerticalAlign.CENTER;
             }
-            if(statusBgNode) {
-                statusBgNode.setContentSize(84,30);
-                statusBgNode.setPosition(sx,sy);
-            }
-            if(statusLabelNode) {
-                statusLabelNode.setContentSize(78,26);
-                statusLabelNode.setPosition(sx,sy);
-            }
+            statusLabelNode.color = skin.color;
+            this.text("状态",statusIconNode ? skin.label : (skin.key === "online" ? "● " + skin.label : skin.label),row);
+        }
+        if(statusIconNode) {
+            statusIconNode.active = true;
+            statusIconNode.setContentSize(14,14);
+            statusIconNode.setPosition(sx - statusW / 2 + 11,sy);
+            const iconSprite = statusIconNode.getComponent(cc.Sprite);
+            const iconFrame = this.statusRefFrame(row,"状态图_" + skin.key);
+            if(iconSprite && iconFrame) iconSprite.spriteFrame = iconFrame;
         }
         this.metricText(row,"团队人数",item.teamCount);
         this.metricText(row,"积分",item.clubGold !== undefined ? item.clubGold : item.points);
@@ -1768,13 +1818,6 @@ export default class ClubManagementView {
         this.metricText(row,"今日贡献",item.todayContribution);
         this.metricText(row,"昨日贡献",item.yesterdayContribution);
         this.metricText(row,"总贡献",item.totalContribution,item.contribSim);
-        const rowStatus = this.status(item);
-        const rowOnline = rowStatus === "在线";
-        this.rowText(row,["状态"],rowOnline ? "● " + rowStatus : rowStatus);
-        // V10：在线绿、离线/游戏中暖橙，与状态徽章底色区分。
-        const statusNode = this.at("状态",row);
-        if(statusNode) statusNode.color = rowOnline ?
-            new cc.Color(155,255,109) : new cc.Color(232,178,150);
         // Member cards are intentionally read-only. Keep old serialized
         // nodes hidden for prefab compatibility; avatar is the only entry
         // point for player settings.

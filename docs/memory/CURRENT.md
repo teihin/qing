@@ -1,5 +1,20 @@
 # qing 当前状态
 
+## 2026-12-22 成员列表四态状态 V34（已落地，待 Creator/真机验证）
+- 按用户确认的 V33 短款徽章（两字 54×24、三字 66×24，文字居中，位于身份名下方不重叠）生成 `assets/V10/77-成员状态V34/` 12 张切图（4 态×2/3 字宽底 + 4 图标，均含 `.meta`）；在 `assets/resources/UI/panelMain.prefab` 成员行模板的 `状态底/状态` 后追加可见 `状态图标` 与 12 个隐藏切图引用节点；`ClubManagementView.ts` 新增 `statusSkin`/`statusRefFrame`，在 `fillMemberRow` 按在线绿/游戏中金/离线灰蓝/未知天蓝切换底色、文字颜色、图标与短款宽度，并修正 `status()` 对 online/offline 字符串的归一化。TS 转译 0 诊断、预制体 JSON/引用静态校验通过；未做 Creator 导入、实机与申请列表行复核；未提交。见[交接](handoffs/2026-12-22-member-status-colors-v33.md)。
+
+## 2026-12-22 港片真实截图头像 V32（71-100，已替换到游戏）
+- 沿用真实港片剧照与角色映射，放大裁切框保留完整脸部/发型/肩，30 个 256×256 RGBA 圆形透明 PNG 已原地替换 `assets/resources/avatars/头像71.png`～`头像100.png`，原 `.meta`/UUID 未改；预览与候选在 `design-previews/效果图V10-new/75-港片真实截图头像V32/`；待 Creator 导入与真机确认，未提交。见[交接](handoffs/2026-12-22-hk-film-avatar-v32.md)。
+
+## 2026-12-22 港片真实截图头像 V31（71-100，初版构图偏近）
+- 用户否决 V30 的 AI 港片风格头像；按真实香港电影剧照/截图裁出 30 个角色大头（256×256 RGBA 圆形透明 PNG），预览与候选在 `design-previews/效果图V10-new/74-港片真实截图头像V31/`；尚未替换 `assets/resources/avatars/头像71.png`～`头像100.png`，未提交。见[交接](handoffs/2026-12-22-hk-film-avatar-v31.md)。
+
+## 2026-12-22 真人自拍头像 V29（41-70）
+- `assets/resources/avatars/头像41.png`～`头像70.png` 替换为 30 个真人写实自拍风头像（男 15、女 15），均为 256×256 RGBA 圆形透明切图；原 `.meta`/UUID 未改，动态加载路径不变。候选与预览 `design-previews/效果图V10-new/72-真人自拍头像V29/`；待 Creator 导入与真机确认，未提交。见[交接](handoffs/2026-12-22-real-selfie-avatar-v29.md)。
+
+## 2026-12-22 卡通大头头像 V28（21-40）
+- `assets/resources/avatars/头像21.png`～`头像40.png` 由真人照片替换为 20 个 3D 潮玩 Q 版大头卡通头像，均为 256×256 RGBA 圆形透明切图；原 `.meta`/UUID 未改动，动态加载路径不变。候选与预览 `design-previews/效果图V10-new/71-卡通大头头像V28/`；待 Creator 导入与真机确认，未提交。见[交接](handoffs/2026-12-22-cartoon-avatar-v28.md)。
+
 ## 2026-12-21 玩家信息赠送金币 V27 1:1 落地
 - 按 851×1849 效果图（与 V17 赠送金币参考图同 MD5）重做 `panelGivePad.prefab`：复用 `assets/V10/57-赠送金币-V17/` 的底板/标题/关闭/头像/按钮/九宫格输入框/饰线 7 张切图，并新增 `assets/V10/70-玩家赠送V27/ud_avatar_inner_v27.png`（144×144 圆形内层剪影，供动态头像圆窗默认图）；脚本依赖的 `bk/输入金额`、`bk/金额`、`bk/密码`、`bk/name`、`bk/id`、`bk/头像/mask/img`、`bk/确定赠送`、`bk/关闭` 路径全部保留；`panelUserInfo.ts`/`panelMain.ts` 无需改路由。
 - 新增 `标题图`（V17 烘字）、`ID标题`、金额/密码左侧金色竖条、密码闭眼图标；金额/密码输入框 452×68 九宫格、占位与字色同步 V17，昵称/ID/按钮/描边均对齐 V17。预览 `design-previews/效果图V10-new/70-玩家赠送V27/01-对比-玩家赠送-左参考右预览.png`；仅 PIL 预览与静态引用校验，待 Creator 导入、TS 编译、真机点击与赠送协议回包确认，未提交。见[交接](handoffs/2026-12-21-player-give-v27.md)。
