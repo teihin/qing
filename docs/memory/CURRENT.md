@@ -41,7 +41,7 @@
 - 弃牌半透明后透出旧 8L 底图；已禁用 drh8.fire/panelGameView.prefab 8个玩家 PlayerInfo/Head 的 头像2.png Sprite。见[交接](handoffs/2026-12-22-table-avatar-8l-ghost.md)。
 
 ## 2026-12-22 切牌动画三套牌背
-- `hand_tex.png` 9 张旧牌背换 `牌背0`（原图集=牌背0）；新增 `assets/resources/zuotype/切牌动画牌背1.png`、`切牌动画牌背2.png` 两套同尺寸同子图布局图集；`panelGameView.ts` 新增 `InitCutCardBack/RefreshCutCardBack`，按 `Tool.GetCardBackIndex()` 在 `切牌1/2/3` 三个 `ArmatureDisplay` 上动态替换 `dragonAtlasAsset`，不改骨架 JSON/Prefab/场景/动画播放；预览 `design-previews/效果图V10-new/80-切牌动画牌背V36/02-切牌动画三套牌背预览.png`，待 Creator 导入、TS 编译与进房实测。见[交接](handoffs/2026-12-22-cut-animation-cardback.md)。
+- 基于最老版含手图集恢复手部并套用当前牌背 0/1/2（保留白边），生成 `hand_tex.png` 与 `切牌动画牌背1/2.png`；`panelGameView.ts` 按当前牌背动态切换 `dragonAtlasAsset`，不改骨架/Prefab/场景。预览 `design-previews/效果图V10-new/80-切牌动画牌背V36/03-恢复手部白边三套牌背预览.png`，待 Creator 导入与实测。见[交接](handoffs/2026-12-22-cut-animation-cardback.md)。
 
 ## 2026-12-22 玩家信息个人备注
 - `panelUserInfo` 加上移 `编辑备注`、`玩家备注弹窗`，名字左对齐不缩放；`panelUserInfo.ts` 用哈希读写 `自己ID_玩家备注_目标ID` 显示 `原名(备注)`；待验证未提交。见[交接](handoffs/2026-12-22-player-personal-remark.md)。
