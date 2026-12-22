@@ -186,11 +186,11 @@ export default class panelRecordInfo extends UIPanelViewBase {
                 MobileManager.getInstance().OnTalkingEvent("退出房间","退出房间");
                 return;
             }
-            // 大厅历史战绩仍保留原层级行为：子页返回战绩详情，主页面关闭。
-            if(button.node.name === "关闭上上层")
-                button.node.parent.parent.active = false;
-            else
-                UIManager.getInstance().closePanelByName(this.node.name);
+            // 非牌桌场景（大厅历史战绩 / 我的战绩 / 数据统计等）：详情页是独立面板，
+            // 主页面和牌局回顾子页的返回都关闭整个详情页，直接回到来源列表；
+            // 旧写法把「关闭上上层」改成隐藏父节点，只会把回顾子页藏掉，露出底下的
+            // 结算主页面，玩家会以为返回无效/界面卡住。
+            UIManager.getInstance().closePanelByName(this.node.name);
         }
         else if(button.node.name === "牌局回顾")
         {
@@ -331,6 +331,8 @@ export default class panelRecordInfo extends UIPanelViewBase {
     
     public OnClubRoomPlayedScore(strMsg:string)
     {
+        if(!cc.isValid(this.node) || this.scrollRecordList == null || !cc.isValid(this.scrollRecordList.node))
+            return;
         let data = JSON.parse(strMsg);
         if(data == null)
             return;
@@ -355,6 +357,11 @@ export default class panelRecordInfo extends UIPanelViewBase {
                             cc.error(err.message || err);
                             return reject;
                         }
+                        if(!cc.isValid(this.node))
+                        {
+                            reject("panel closed");
+                            return;
+                        }
                         let node = cc.instantiate(obj);
                         // node.parent = this.scrollRecordList.content;
                         // node.setSiblingIndex(i);
@@ -375,6 +382,8 @@ export default class panelRecordInfo extends UIPanelViewBase {
 
 
         Promise.all(arrayTask).then((ret)=>{
+            if(!cc.isValid(this.node) || this.scrollRecordList == null || !cc.isValid(this.scrollRecordList.node))
+                return;
             for(var i=0;i<ret.length;i++)
             {
                 let one = ret[i]
@@ -702,6 +711,8 @@ export default class panelRecordInfo extends UIPanelViewBase {
     private strShowPai:string = "";
     public OnRoundScore(strMsg:string)
     {
+        if(!cc.isValid(this.node) || this.scrollRecordPlays == null || !cc.isValid(this.scrollRecordPlays.node))
+            return;
         Tool.GetChild(this.node,"牌局回顾/title/平台").getComponent(cc.Label).string = "";
         // 换一局就清掉上一局的奖池/芒果，避免没有该段数据时残留。
         this.strOther9 = "";
@@ -731,6 +742,8 @@ export default class panelRecordInfo extends UIPanelViewBase {
                             cc.error(err.message || err);
                             return null;
                         }
+                        if(!cc.isValid(this.node) || !cc.isValid(this.scrollRecordPlays.node))
+                            return null;
                         let node = cc.instantiate(obj);
                         node.parent = this.scrollRecordPlays.content;
                         this.setItemInfo(node,jItem);

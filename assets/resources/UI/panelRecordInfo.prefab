@@ -11347,8 +11347,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 72,
-      "height": 72
+      "width": 84,
+      "height": 84
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -11359,8 +11359,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -315,
-        -25,
+        -315.0,
+        -54.0,
         0,
         0,
         0,

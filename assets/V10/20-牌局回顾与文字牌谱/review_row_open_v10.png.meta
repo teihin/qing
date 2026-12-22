@@ -9,7 +9,7 @@
   "genMipmaps": false,
   "packable": false,
   "width": 1188,
-  "height": 360,
+  "height": 320,
   "platformSettings": {},
   "subMetas": {
     "review_row_open_v10": {
@@ -25,9 +25,9 @@
       "trimX": 0,
       "trimY": 0,
       "width": 1188,
-      "height": 360,
+      "height": 320,
       "rawWidth": 1188,
-      "rawHeight": 360,
+      "rawHeight": 320,
       "borderTop": 0,
       "borderBottom": 0,
       "borderLeft": 0,

@@ -1,5 +1,9 @@
 # qing 当前状态
 
+## 2026-12-22 牌局回顾/结算回顾与返回修正（待 Creator/真机验证）
+- 牌桌内回顾：`drh8.fire` 内嵌列表 Layout `spacingY`=2（覆盖预制体，必须改场景）；`回顾对象.prefab` 行高160、牌80×106；`牌组1/2` Layout `spacingX`=6，组中心 -77/+95、卡 ±43（间距均6）。结算内回顾：`回顾对象2.prefab` 牌80×106、Layout `spacingX`=6、组中心 ±86、`line` y=-57；`panelGameView.ts` 宽行分支 ±86。
+- `panelRecordInfo.prefab` 回顾返回热区校准到烘焙箭头中心 (-315,-54)、84×84；非牌桌场景 `关闭`/`关闭上上层` 统一 `closePanelByName`（不再只隐藏回顾子页把结算主页留在上面），并给战绩/回顾异步回调加面板销毁保护。TS 转译与 Prefab 数值检查通过，未提交。见[交接1](handoffs/2026-12-22-review-hand-card-v35d.md)、[交接2](handoffs/2026-12-22-review-settle-return-v36.md)。
+
 ## 2026-12-22 大厅房间列表头像与名字放大（已改 Prefab/脚本，待 Creator/真机验证）
 - 按用户反馈两次放大 `panelMain.prefab` 房间对象模板（节点 156）8 个玩家槽位，最终为：头像 mask/img 64×64、头像环 80×80、空位图标 68×68、名字 Label 16 号（行高20、节点 80×20、y -43）；两侧列 x=±134，四行槽位重心均分 y=134/42/-50/-142，确保放大后相邻槽位与名字不重叠、名字不贴卡片边；`ScrollItem.ts` 的 `FormatPlayerName` maxWidth 11→9。TS 转译 0 诊断、8 槽位尺寸与间距静检通过并合成预览确认；未做 Creator 导入与真机验证，未提交。见[交接](handoffs/2026-12-22-lobby-room-avatar-v35c.md)。
 

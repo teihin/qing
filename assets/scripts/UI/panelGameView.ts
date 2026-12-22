@@ -4104,7 +4104,7 @@ export default class panelGameView extends UIPanelViewBase {
         }
     }
 
-    /** 牌局回顾 V10(34)：两组牌 -80 / +120.5；只有一组(弃牌/未发满)时按两牌组中心 -83.5 摆放。 */
+    /** 牌局回顾：窄行(594宽)手牌 80×106，两组中心 -77 / +95、y=-3.5，四张牌中心距 86（80宽+6间距）等距排列，且不压右侧分数区。 */
     public static ApplyReviewHandLayout(row:cc.Node):void
     {
         if (row == null || !cc.isValid(row))
@@ -4137,7 +4137,7 @@ export default class panelGameView extends UIPanelViewBase {
             g2.active = false;
             return;
         }
-        // 结算页 V19 宽行（706）：手牌 75×101、牌组 ±84，有牌型胶囊时整体上移让位
+        // 结算页 V19 宽行（706）：手牌 80×106、组内间距 6、牌组 ±86（中心距 86 等距），有牌型胶囊时整体上移让位
         if (row._contentSize.width >= 650)
         {
             const px1 = hand.getChildByName("牌型1");
@@ -4146,25 +4146,25 @@ export default class panelGameView extends UIPanelViewBase {
             const handY = hasPaixing ? -9.5 : 8.5;
             if (has2)
             {
-                g1.setPosition(-84, handY);
-                g2.setPosition(84, handY);
+                g1.setPosition(-86, handY);
+                g2.setPosition(86, handY);
             }
             else
             {
-                g1.setPosition(-81.5, handY);
+                g1.setPosition(-86, handY);
                 g2.active = false;
             }
             return;
         }
         if (has2)
         {
-            g1.setPosition(-73.5, 5);
-            g2.setPosition(91, 5);
+            g1.setPosition(-77, -3.5);
+            g2.setPosition(95, -3.5);
         }
         else
         {
-            // 新参考图：两牌组左对齐于第一组位置
-            g1.setPosition(-73.5, 5);
+            // 只有一组（弃牌/未发满）时左对齐于第一组位置
+            g1.setPosition(-77, -3.5);
             g2.active = false;
         }
     }
