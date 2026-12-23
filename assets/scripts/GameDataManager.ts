@@ -38,6 +38,8 @@ export default class GameDataManager extends cc.Component {
     private _automaticReconnectStoppedByKick:boolean = false;
     // 取票明确失败（密码错误/限流/完整性/网络等）后停止本轮自动重连，避免 KBE 因无票返回泛化错误后每 3 秒无限重试。
     private _loginTicketStopped:boolean = false;
+    /** 封号踢回登录界面进行中：set_client_status 事件同时被多个面板监听，避免重复断线/切场景。 */
+    private _banKickInProgress:boolean = false;
     private _pendingForcedLogoutMessage:string = "";
     // 踢线原因仍在判定（探测登录服是否在线）时，登录页先挂着等结果，不能先弹中性文案。
     private _forcedLogoutReasonPending:boolean = false;
@@ -880,6 +882,7 @@ export default class GameDataManager extends cc.Component {
             this._antiTheftLoginStopped = false;
             this._automaticReconnectStoppedByKick = false;
             this._loginTicketStopped = false;
+            this._banKickInProgress = false;
         }
         if(this._antiTheftLoginStopped || this._automaticReconnectStoppedByKick || this._loginTicketStopped)
             return;
@@ -1183,16 +1186,61 @@ export default class GameDataManager extends cc.Component {
 
     public set_client_status()
     {
-        let client_status = GameDataManager.getAccount().client_status;
-        if(client_status == "")
+        let account = GameDataManager.getAccount();
+        let client_status = account == null ? "" : String(account.client_status == null ? "" : account.client_status);
+        if(client_status.trim() == "")
         {
-            UIManager.getInstance().closePanelByName("panelLoginErrorEx",ClosePanelMode.Top);            
+            this._banKickInProgress = false;
+            UIManager.getInstance().closePanelByName("panelLoginErrorEx",ClosePanelMode.Top);
+            return;
+        }
+        this.kickToLoginForBan(client_status);
+    }
+
+    /**
+     * 账号被后台封禁：服务端下发 client_status（封号文本）后不能只弹全屏提示留在游戏里，
+     * 必须立刻断开连接并切回登录界面；封号文本交给登录页的强制下线提示弹出。
+     * 仿照 onKicked：停止自动重连/心跳/连接检查并复位登录尝试计数。
+     */
+    private kickToLoginForBan(clientStatus:string)
+    {
+        if(this._banKickInProgress)
+            return;
+        this._banKickInProgress = true;
+        this._antiTheftLoginStopped = true;
+        this._automaticReconnectStoppedByKick = true;
+        this._loginAttempt++;
+        this.bLoginSuccess = false;
+        try { this.unschedule(this.callbackSendHeart); } catch(error) {}
+        try { this.unschedule(this.callbackCheckConnectState); } catch(error) {}
+        try
+        {
+            if(KBEngine.app != null && typeof KBEngine.app.disconnect === "function")
+                KBEngine.app.disconnect();
+        }
+        catch(error) {}
+        try { RoomInviteManager.getInstance().clearCurrentAccountSession(); } catch(error) {}
+        const message = clientStatus.trim() !== "" ? clientStatus.trim() : "账号已被封禁，请联系客服";
+        KBEngine.INFO_MSG("账号被封禁，断开连接并回登录界面: " + message);
+        this._forcedLogoutReasonPending = false;
+        let listeners = this._forcedLogoutListeners;
+        this._forcedLogoutListeners = [];
+        if(listeners.length > 0)
+        {
+            this._pendingForcedLogoutMessage = "";
+            for(let i = 0; i < listeners.length; i++)
+            {
+                try { listeners[i](message); } catch(error) {}
+            }
         }
         else
         {
-            UIManager.getInstance().showPanel("panelLoginErrorEx",ShowPanelMode.Top,client_status);          
-            
+            this._pendingForcedLogoutMessage = message;
         }
+        let ui = UIManager.getInstance();
+        ui.closePanelByName("panelLoading", ClosePanelMode.Top);
+        ui.closePanelByName("panelLoginErrorEx", ClosePanelMode.Top);
+        WebSceneLoader.loadScene("login");
     }
     private _callAUtoSendNotify = null;
     public StartAutoSendNotify(strMsg:string,nDelay:number)

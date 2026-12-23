@@ -7013,16 +7013,8 @@ export default class panelMain extends UIPanelViewBase {
     }
     public set_client_status()
     {
-        let client_status = GameDataManager.getAccount().client_status;
-        if(client_status == "")
-        {
-            UIManager.getInstance().closePanelByName("panelLoginErrorEx",ClosePanelMode.Top);            
-        }
-        else
-        {
-            UIManager.getInstance().showPanel("panelLoginErrorEx",ShowPanelMode.Top,client_status);          
-            
-        }
+        // 封号/解封状态变化统一交给 GameDataManager：封号会立刻断线并踢回登录界面（带封号文本）。
+        GameDataManager.getInstance().set_client_status();
     }
     public AccountProp(strMsg:string)
     {
