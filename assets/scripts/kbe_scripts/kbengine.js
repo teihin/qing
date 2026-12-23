@@ -4479,7 +4479,9 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		var serverError = KBEngine.app.serverErrs[failedcode];
 		var errorName = serverError == undefined ? "UNKNOWN_SERVER_ERROR_" + failedcode : serverError.name;
 		KBEngine.ERROR_MSG("KBEngineApp::Client_onLoginFailed: failedcode(" + errorName + "), datas(" + KBEngine.app.serverdatas.length + ")!");
-		KBEngine.Event.fire(KBEngine.EventTypes.onLoginFailed, failedcode);
+		// 第二个参数把服务端附带的 serverdatas（Uint8Array）一并派发：封号等自定义失败码用它携带
+		// UTF-8 文本（例如 0xA05 封号原因），不能只传 failedcode 让业务层丢掉这段数据。
+		KBEngine.Event.fire(KBEngine.EventTypes.onLoginFailed, failedcode, KBEngine.app.serverdatas);
 	}
 	
 	this.Client_onLoginSuccessfully = function(args)

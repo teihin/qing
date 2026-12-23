@@ -56,6 +56,8 @@ export default class GameDataManager extends cc.Component {
     // UNKNOWN_SERVER_ERROR_<数字>，只能按数字识别。实测 2563 = 设备与绑定不一致
     // （已绑定的号在另一台设备登录）。KB 若调整号段，同步改这里。
     private static readonly KbAntiTheftDeviceMismatchCode:number = 2563;
+    // KB 登录失败码 0xA05（2565）：账号被封禁。datas（serverdatas）是 UTF-8 字节的封号文本，不是 JSON。
+    private static readonly KbAccountBannedCode:number = 0xA05;
 
     // 踢线提示分两种：只有确认是账号在别处登录时才报顶号，
     // 服务器重启/停机仍沿用既有的中性失效提示（历史上误报异地登录会被玩家投诉）。
@@ -354,7 +356,19 @@ export default class GameDataManager extends cc.Component {
         }
     }
 
-    onLoginFailed(failedcode) {
+    onLoginFailed(failedcode, datas?:any, ...rest:any[]) {
+        // 封号：服务端用自定义失败码 0xA05 下发，并在 serverdatas 里带 UTF-8 封号文本。
+        // 该码不在 server_errors.xml 中，必须在这里优先识别并把文本原样弹给玩家，同时停止自动重试。
+        if(failedcode === GameDataManager.KbAccountBannedCode) {
+            const raw = datas != null ? datas : (KBEngine.app != null ? KBEngine.app.serverdatas : null);
+            const banText = this.decodeKbLoginFailureText(raw);
+            KBEngine.INFO_MSG("Login is failed(登陆失败), 封号原因: " + banText);
+            this._antiTheftLoginStopped = true;
+            UIManager.getInstance().closePanelByName("panelLoading", ClosePanelMode.Top);
+            UIManager.getInstance().showPanel("panelMsgView", ShowPanelMode.Cover,
+                banText !== "" ? banText : "账号已被封禁，请联系客服");
+            return;
+        }
         var logStr = '';
         if(failedcode == 20)
         {
@@ -1055,6 +1069,37 @@ export default class GameDataManager extends cc.Component {
             Debug.Error("切换账号时注销 KBEngine 失败:" + error);
         }
         cc.game.restart();
+    }
+
+    /** 把 KBEngine 登录失败事件里的 serverdatas（Uint8Array / ArrayBuffer / 字符串）解码成 UTF-8 文本。 */
+    private decodeKbLoginFailureText(datas:any):string
+    {
+        if(datas == null)
+            return "";
+        if(typeof datas === "string")
+            return datas.replace(/\u0000+$/g, "").trim();
+        let bytes:Uint8Array = null;
+        try {
+            if(datas instanceof Uint8Array)
+                bytes = datas;
+            else if(datas instanceof ArrayBuffer)
+                bytes = new Uint8Array(datas);
+            else if(typeof ArrayBuffer !== "undefined" && typeof ArrayBuffer.isView === "function" && ArrayBuffer.isView(datas))
+                bytes = new Uint8Array(datas.buffer, datas.byteOffset || 0, datas.byteLength);
+            else if(Array.isArray(datas))
+                bytes = new Uint8Array(datas);
+        } catch(error) { bytes = null; }
+        if(bytes == null || bytes.length === 0)
+            return "";
+        let text = "";
+        try {
+            if(typeof TextDecoder !== "undefined")
+                text = new TextDecoder("utf-8").decode(bytes);
+        } catch(error) { text = ""; }
+        if(text === "") {
+            try { text = KBEngine.utf8ArrayToString(bytes) || ""; } catch(error) { text = ""; }
+        }
+        return text.replace(/\u0000+$/g, "").trim();
     }
 
     private hasServerErrorDefinition(failedcode:number):boolean
