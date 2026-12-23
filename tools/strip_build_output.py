@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""构建产物脱敏：抹掉协议表、网关公钥。
+"""构建产物脱敏：清理网关公钥、调试密钥等敏感内容。
 
 只改构建产物，不动开发源码 —— 因此不需要 restore。
+静态协议表自 2026-12-23 起由 JS 层承载并随热更发布，不再抹掉：
+原生安装包里旧 JS/旧原生表都要能通过热更后的 JS 表升级。
 
 处理对象：*.jsc（Cocos 的 xxtea(gzip(js)) 容器）
-    __STATIC_PROTOCOL_RAW = '<json>'  -> null
-    JSON.parse('{"protocolMD5"...}')  -> null（压缩器内联形式）
     GATEWAY_SERVER_PUBKEY = "<hex>"   -> ""
     GATEWAY_ENABLED = !0              -> !1
 
@@ -33,13 +33,9 @@ PUBKEY_HEX = "1e3d01387613e41e8a990d3e946c817617e8fe1a1116ac7ac29528fdb18bb73f"
 BUILD_DIR = "build/jsb-link"
 HOT_DIR = "hot-update-output"
 
-STATIC_VAR = re.compile(
-    r"(__STATIC_PROTOCOL_RAW\s*=\s*)(?:'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\")", re.S)
 PUBKEY = re.compile(r"(GATEWAY_SERVER_PUBKEY\s*=\s*)\"[0-9a-fA-F]{64}\"")
 ENABLED = re.compile(r"(GATEWAY_ENABLED\s*=\s*)!0")
 
-MARKER = '{"protocolMD5"'
-NEEDLE = "JSON.parse("
 
 # ---------------------------------------------------------------------------
 # jsc 编解码（按 cocos2d-x external/sources/xxtea/xxtea.cpp）
@@ -125,54 +121,6 @@ def jsc_encode(js, key=XXTEA_KEY):
 # ---------------------------------------------------------------------------
 # 脱敏
 # ---------------------------------------------------------------------------
-
-def replace_inline_parse(text):
-    """把内联的 JSON.parse('<协议表 JSON>') 整体替换成 null。"""
-    out = []
-    i = 0
-    count = 0
-    while True:
-        j = text.find(NEEDLE, i)
-        if j < 0:
-            out.append(text[i:])
-            break
-        out.append(text[i:j])
-        k = j + len(NEEDLE)
-        if k >= len(text) or text[k] not in "\'\"":
-            out.append(text[j:k])
-            i = k
-            continue
-        quote = text[k]
-        body = k + 1
-        if not text.startswith(MARKER, body):
-            out.append(text[j:body])
-            i = body
-            continue
-        pos = body
-        end = -1
-        while pos < len(text):
-            ch = text[pos]
-            if ch == "\\":
-                pos += 2
-                continue
-            if ch == quote:
-                end = pos
-                break
-            pos += 1
-        if end < 0:
-            out.append(text[j:body])
-            i = body
-            continue
-        after = end + 1
-        while after < len(text) and text[after] in " \t\r\n":
-            after += 1
-        if after < len(text) and text[after] == ")":
-            after += 1
-        out.append("null")
-        count += 1
-        i = after
-    return "".join(out), count
-
 
 # 本地调试构建密钥：getDebugBuildSecret 里 return 的 64 位 hex。
 # 源码形式（未压缩）是  return "98d1...";

@@ -52,8 +52,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 815,
-      "height": 84
+      "width": 958,
+      "height": 60
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -119,8 +119,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 815,
-      "height": 1
+      "width": 958,
+      "height": 60
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -132,7 +132,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -41.5,
+        0,
         0,
         0,
         0,
@@ -172,7 +172,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "b9abccb8-1d90-518e-97be-f3c0e8573b45"
+      "__uuid__": "8311253f-4fc7-5bfb-a1fb-f8a5d5c0a1ba"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -249,15 +249,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 250,
-      "g": 245,
-      "b": 231,
+      "r": 242,
+      "g": 232,
+      "b": 208,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 198,
-      "height": 84
+      "width": 220,
+      "height": 60
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -268,8 +268,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -286.0,
-        0.0,
+        -372,
+        0,
         0,
         0,
         0,
@@ -307,10 +307,10 @@
       }
     ],
     "_useOriginalSize": false,
-    "_string": "—",
-    "_N$string": "—",
-    "_fontSize": 34,
-    "_lineHeight": 39,
+    "_string": "玩家昵称",
+    "_N$string": "玩家昵称",
+    "_fontSize": 28,
+    "_lineHeight": 33,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -318,13 +318,13 @@
     "_isSystemFontUsed": false,
     "_spacingX": 0,
     "_batchAsBitmap": false,
-    "_N$horizontalAlign": 0,
+    "_N$horizontalAlign": 1,
     "_N$verticalAlign": 1,
     "_N$fontFamily": "Arial",
     "_N$overflow": 2,
     "_N$cacheMode": 0,
     "_id": "",
-    "_styleFlags": 1,
+    "_styleFlags": 0,
     "_overflow": 2
   },
   {
@@ -361,15 +361,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 250,
-      "g": 245,
-      "b": 231,
+      "r": 238,
+      "g": 214,
+      "b": 164,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 96,
-      "height": 84
+      "width": 160,
+      "height": 60
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -380,8 +380,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -114.0,
-        0.0,
+        -123,
+        0,
         0,
         0,
         0,
@@ -419,10 +419,10 @@
       }
     ],
     "_useOriginalSize": false,
-    "_string": "—",
-    "_N$string": "—",
-    "_fontSize": 32,
-    "_lineHeight": 37,
+    "_string": "牌型",
+    "_N$string": "牌型",
+    "_fontSize": 26,
+    "_lineHeight": 31,
     "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -480,8 +480,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 176,
-      "height": 84
+      "width": 220,
+      "height": 60
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -492,8 +492,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        128.0,
-        0.0,
+        131,
+        3,
         0,
         0,
         0,
@@ -533,16 +533,16 @@
     "_useOriginalSize": false,
     "_string": "0",
     "_N$string": "0",
-    "_fontSize": 48,
-    "_lineHeight": 53,
+    "_fontSize": 34,
+    "_lineHeight": 38,
     "_enableWrapText": false,
     "_N$file": {
-      "__uuid__": "8857ab69-a434-5eaa-99ff-cbddb8c0ea07"
+      "__uuid__": "248b22da-8f94-5dbb-b911-556f26c71ea3"
     },
     "_isSystemFontUsed": false,
     "_spacingX": 0,
     "_batchAsBitmap": false,
-    "_N$horizontalAlign": 2,
+    "_N$horizontalAlign": 1,
     "_N$verticalAlign": 1,
     "_N$fontFamily": "Arial",
     "_N$overflow": 2,
@@ -585,15 +585,15 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 250,
-      "g": 245,
-      "b": 231,
+      "r": 212,
+      "g": 206,
+      "b": 196,
       "a": 255
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 101,
-      "height": 84
+      "width": 210,
+      "height": 60
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -604,8 +604,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        324.5,
-        0.0,
+        378,
+        0,
         0,
         0,
         0,
@@ -643,11 +643,11 @@
       }
     ],
     "_useOriginalSize": false,
-    "_string": "—",
-    "_N$string": "—",
-    "_fontSize": 25,
-    "_lineHeight": 29,
-    "_enableWrapText": true,
+    "_string": "时间",
+    "_N$string": "时间",
+    "_fontSize": 23,
+    "_lineHeight": 28,
+    "_enableWrapText": false,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
     },
@@ -697,7 +697,7 @@
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 654,
+    "_originalWidth": 958,
     "_originalHeight": 0,
     "_id": ""
   },
@@ -719,7 +719,7 @@
     "node": {
       "__id__": 6
     },
-    "_enabled": true,
+    "_enabled": false,
     "_id": "",
     "_color": {
       "__type__": "cc.Color",
@@ -742,7 +742,7 @@
     "node": {
       "__id__": 9
     },
-    "_enabled": true,
+    "_enabled": false,
     "_id": "",
     "_color": {
       "__type__": "cc.Color",
@@ -788,7 +788,7 @@
     "node": {
       "__id__": 15
     },
-    "_enabled": true,
+    "_enabled": false,
     "_id": "",
     "_color": {
       "__type__": "cc.Color",

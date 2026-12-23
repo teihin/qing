@@ -1558,7 +1558,7 @@ export default class panelGameView extends UIPanelViewBase {
         }
         else if(toggle.node.name == "奖池" || toggle.node.name == "奖池总览" || toggle.node.name == "奖池记录")
         {
-            this.switchJC(toggle.node.name);
+            this.OnJCTabSelected(toggle.node.name);
         }
         else if(toggle.node.name === "牌局回顾" || toggle.node.name === "文字牌谱")
         {
@@ -2625,6 +2625,7 @@ export default class panelGameView extends UIPanelViewBase {
         else if(button.node.name === "奖池条")
         {
             Tool.GetChild(this.node,"奖池面板").active = true;
+            this.scheduleOnce(()=>{ this.BindJackpotTabClicks(); }, 0);
             this.switchJC("奖池");
         }
         else if(button.node.name === "举报")
@@ -2760,6 +2761,44 @@ export default class panelGameView extends UIPanelViewBase {
     {
         let strParam = "{\"header\":\"获取_玩家_抽奖_信息\"}";
         GameDataManager.getAccount().reqHallCommand(strParam, "P@获取_玩家_抽奖_信息");
+    }
+
+    private jcTabHandledName:string = "";
+    private jcTabHandledAt:number = 0;
+
+    private OnJCTabSelected(strName:string):void
+    {
+        if(strName != "奖池" && strName != "奖池总览" && strName != "奖池记录")
+            return;
+        const now = Date.now();
+        if(this.jcTabHandledName === strName && now - this.jcTabHandledAt < 300)
+            return;
+        this.jcTabHandledName = strName;
+        this.jcTabHandledAt = now;
+        this.switchJC(strName);
+    }
+
+    /** 奖池三页签补齐直接 TOUCH_END 兜底，避免仅依赖 cc.Toggle 的 click 事件导致点不动。 */
+    private BindJackpotTabClicks():void
+    {
+        const cond = Tool.GetChild(this.node,"奖池面板/条件");
+        if(cond == null)
+            return;
+        for(const tn of cond.children)
+        {
+            if(tn.name !== "奖池总览" && tn.name !== "奖池" && tn.name !== "奖池记录")
+                continue;
+            const tag:any = tn;
+            if(tag.__jcTabTouchBound === true)
+                continue;
+            tag.__jcTabTouchBound = true;
+            const tabName = tn.name;
+            tn.on(cc.Node.EventType.TOUCH_END, ()=>{
+                if(!cc.isValid(tn) || !tn.activeInHierarchy)
+                    return;
+                this.OnJCTabSelected(tabName);
+            }, this);
+        }
     }
 
     public switchJC(strName:string)
@@ -6713,10 +6752,15 @@ export default class panelGameView extends UIPanelViewBase {
         const winner = msg["max_winner"] || [];
         const root = Tool.GetChild(this.node, "奖池面板/容器/奖池记录");
         const winnerRoot = root.getChildByName("最大赢家");
-        winnerRoot.getChildByName("name").getComponent(cc.Label).string = winner.length ? String(winner[0]) : "暂无赢家";
+        const nameNode = winnerRoot.getChildByName("name");
+        const nameComp = nameNode.getComponent(cc.Label);
+        nameComp.string = winner.length ? String(winner[0]) : "";
+        nameNode.active = winner.length > 0;
+        const noWinnerNode = winnerRoot.getChildByName("V8暂无赢家");
+        if (noWinnerNode) noWinnerNode.active = winner.length === 0;
         winnerRoot.getChildByName("type").getComponent(cc.Label).string = winner.length ? String(winner[1]) : "—";
-        winnerRoot.getChildByName("gold").getComponent(cc.Label).string = jackpotAmount(winner[2]);
-        winnerRoot.getChildByName("time").getComponent(cc.Label).string = jackpotTime(winner[3]);
+        winnerRoot.getChildByName("gold").getComponent(cc.Label).string = winner.length ? jackpotAmount(winner[2]) : "";
+        winnerRoot.getChildByName("time").getComponent(cc.Label).string = winner.length ? jackpotTime(winner[3]) : "";
 
         const transRoot = Tool.GetChild(root, "记录列表/view/content");
         transRoot.children.slice().forEach(child => { child.removeFromParent(); child.destroy(); });
@@ -6724,8 +6768,10 @@ export default class panelGameView extends UIPanelViewBase {
         const version = ++this.jackpotRecordVersion;
         const status = root.getChildByName("V8记录状态");
         const hint = root.getChildByName("V8滚动提示");
-        status.active = rows.length === 0;
+        const empty = root.getChildByName("V8空状态");
+        status.active = false;
         status.getComponent(cc.Label).string = "暂无获奖记录";
+        if (empty) empty.active = rows.length === 0;
         hint.active = false;
         if (!rows.length) {
             transRoot.getComponent(cc.Layout).updateLayout();
@@ -6738,6 +6784,7 @@ export default class panelGameView extends UIPanelViewBase {
             if (!cc.isValid(this.node) || !cc.isValid(transRoot) || version !== this.jackpotRecordVersion) return;
             if (err) {
                 cc.error(err.message || err);
+                if (empty) empty.active = false;
                 status.active = true;
                 status.getComponent(cc.Label).string = "记录加载失败，请重新打开";
                 return;
@@ -6748,10 +6795,11 @@ export default class panelGameView extends UIPanelViewBase {
                 node.getChildByName("name").getComponent(cc.Label).string = String(one[0]);
                 node.getChildByName("type").getComponent(cc.Label).string = String(one[1]);
                 node.getChildByName("gold").getComponent(cc.Label).string = jackpotAmount(one[2]);
-                node.getChildByName("time").getComponent(cc.Label).string = jackpotTime(one[3], true);
+                node.getChildByName("time").getComponent(cc.Label).string = jackpotTime(one[3]);
             });
             transRoot.getComponent(cc.Layout).updateLayout();
-            hint.active = rows.length > 5;
+            if (empty) empty.active = false;
+            hint.active = false;
             if (this.scrollJCList) this.scrollJCList.scrollToTop();
         });
     }

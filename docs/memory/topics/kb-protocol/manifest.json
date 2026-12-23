@@ -1,9 +1,9 @@
 {
-  "source": "client runtime dump (kbengine.js __dumpProtocol)",
-  "generatedAt": "2026-12-16T02:00:00.000Z",
+  "source": "client runtime dump (2026-12-16); 2026-12-23 按服务端 Account.def 增量重建 (kbengine.js __dumpProtocol)",
+  "generatedAt": "2026-12-23T05:41:41Z",
   "serverProtocolMD5": "ABE51B27BDD8C0EE47267D5910FD3AA5",
   "loginappProtocolMD5": "ECE2B843140F9B0F9783576F8198A772",
-  "serverEntityDefMD5": "6FC6E81EF10DA45E0FF4254209D90A5E",
+  "serverEntityDefMD5": "E38850871521C4A1100734885CFB6E32",
   "serverVersion": "1.3.12",
   "serverScriptVersion": "0.1.0",
   "counts": {
@@ -12,18 +12,18 @@
     "baseappMessages": 14,
     "clientMessages": 87,
     "entities": 1,
-    "propertys": 70,
+    "propertys": 71,
     "clientMethods": 52,
     "baseMethods": 55,
     "cellMethods": 0,
     "totalMethods": 107
   },
   "verification": {
-    "propertys": "服务端日志 propertys(70) 一致",
+    "propertys": "服务端新 Account.def 有 71 个客户端可见属性（新增 action_stats）；客户端静态表 propertys=71",
     "clientMethods": "服务端日志 clientMethods(52) 一致",
     "baseMethods": "服务端 2026-12-16 调整后 baseMethods(55)（移除 reqSetLeveAndAgent / reqSetSystemOptimize 的 Exposed）",
     "cellMethods": "服务端日志 cellMethods(0) 一致",
-    "entityDefMD5": "服务端日志 6FC6E81E... 一致"
+    "entityDefMD5": "服务端日志 E3885087...，与输入定义一致；尚未重新登录实测"
   },
   "notes": [
     "argTypeIds/typeId 为服务器下发的原始类型 ID，是权威字段",

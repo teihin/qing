@@ -1,5 +1,15 @@
 # qing 当前状态
 
+## 2026-12-23 登录实体定义摘要修复（action_stats，待重编译/实测）
+
+- 按服务端新 `Account.def` 增量更新静态协议：新增 `action_stats`（utype48/aliasID3/typeUid10/flags32/default `0,0,0,0,0,0`），原客户端可见属性 utype 从原 48 起顺延、aliasID 全 +1；`serverEntityDefMD5` 改为 `E38850871521C4A1100734885CFB6E32`，属性数 70→71，消息/方法表不变。已重生成 JS 内嵌表、native C 表并同步 build-templates/build 副本；协议两校验与 `node --check` 通过，JS/native 载荷一致。未 Creator 重编译/上传热更/真机重登录，未提交。见[交接](handoffs/2026-12-23-kb-protocol-action-stats.md)。
+
+## 2026-12-23 奖池面板 V42 黑金三页（待 Creator/真机验证）
+- 切图重建 `panelGameView.prefab`、`drh8.fire` 奖池面板与 `奖池记录对象.prefab`，`panelGameView.ts` 适配空态/赢家/单行时间；页签切图改不透明本体修复选中文字，条件层置顶+恢复 ToggleContainer；根因修复 3 个 Toggle 的 `checkMark` 指向 `cc.Sprite` 组件（原误指向节点导致 Toggle.onEnable 抛错中断后续 onEnable，渲染报 `_assembler` 为空且页签不能切换）；遗留 `OnJCTabSelected`/`BindJackpotTabClicks` 兜底。未编译上传、未提交。见[交接](handoffs/2026-12-23-jackpot-panel-v42.md)。
+
+## 2026-12-23 成员角色牌 V41（待 Creator/真机验证）
+- 按 V40 效果图新增 6 张彩色角色胶囊底图 `assets/V10/80-成员角色牌V41/`；`panelMain.prefab` 成员行模板追加 6 个隐藏 `身份底_*` 引用、`身份` 默认隐藏、角色牌移头像正下（-295,-24）、状态牌移 ID 下（左对齐 -240、y=-4）；`ClubManagementView.ts` 新增 `roleBadgeInfo`，V10 行统一行高 168 与纵向布局，按角色切换切图/文字色。TS 转译 0 诊断、Prefab 静检通过；未编译上传/未提交。见[交接](handoffs/2026-12-23-club-role-badge-v41.md)。
+
 ## 2026-12-22 俱乐部成员清理
 - 俱乐部/联盟管理新增「成员清理」：默认超 3 天未登录；第一类（无游戏记录+积分为0）可勾选或一键踢出，第二类（有游戏记录或有积分）单列排查；可搜索任意成员踢出；踢出先清积分与钻石并回读，失败回滚。读沿用原权限，踢出需 `game.club.member_kick`（迁移 087）。已部署 12-22 19:02（二进制 b59519c0…，迁移 087），未提交。见[交接](handoffs/2026-12-22-club-member-cleanup.md)。
 
@@ -13,17 +23,11 @@
 - 牌桌内回顾：`drh8.fire` 内嵌列表 Layout `spacingY`=2（覆盖预制体，必须改场景）；`回顾对象.prefab` 行高160、牌80×106；`牌组1/2` Layout `spacingX`=6，组中心 -77/+95、卡 ±43（间距均6）。结算内回顾：`回顾对象2.prefab` 牌80×106、Layout `spacingX`=6、组中心 ±86、`line` y=-57；`panelGameView.ts` 宽行分支 ±86。
 - `panelRecordInfo.prefab` 回顾返回热区校准到烘焙箭头中心 (-315,-54)、84×84；非牌桌场景 `关闭`/`关闭上上层` 统一 `closePanelByName`（不再只隐藏回顾子页把结算主页留在上面），并给战绩/回顾异步回调加面板销毁保护。TS 转译与 Prefab 数值检查通过，未提交。见[交接1](handoffs/2026-12-22-review-hand-card-v35d.md)、[交接2](handoffs/2026-12-22-review-settle-return-v36.md)。
 
-## 2026-12-22 大厅房间列表头像与名字放大（已改 Prefab/脚本，待 Creator/真机验证）
-- 按用户反馈两次放大 `panelMain.prefab` 房间对象模板（节点 156）8 个玩家槽位，最终为：头像 mask/img 64×64、头像环 80×80、空位图标 68×68、名字 Label 16 号（行高20、节点 80×20、y -43）；两侧列 x=±134，四行槽位重心均分 y=134/42/-50/-142，确保放大后相邻槽位与名字不重叠、名字不贴卡片边；`ScrollItem.ts` 的 `FormatPlayerName` maxWidth 11→9。TS 转译 0 诊断、8 槽位尺寸与间距静检通过并合成预览确认；未做 Creator 导入与真机验证，未提交。见[交接](handoffs/2026-12-22-lobby-room-avatar-v35c.md)。
-
 ## 2026-12-22 游戏推广母版删两行说明（已改图，待 Creator/真机验证）
 - 按用户截图要求删除游戏推广弹窗中两行说明文字：`assets/V10/42-新一批/pm_plate.png` 中用 OpenCV inpainting 擦除「长按识别二维码 · 自动绑定邀请关系」「保存图片后，可直接发送好友，扫码自动绑定」，其余区域未动；`panelMain.prefab` 的 `推广二维码/V7游戏推广母版` 自动生效，无需改 Prefab/脚本。已做局部裁剪确认无残留；待 Creator 导入与真机确认。见[交接](handoffs/2026-12-22-promo-plate-v35b.md)。
 
-## 2026-12-22 表情弹窗六道具 V35（已落地，待 Creator/真机验证）
-- 按确认效果图把表情弹窗 6 个道具改为 亲嘴、机枪、炸弹、Nice、抓鸡、鲨鱼：新增 `assets/V10/78-表情道具V35/` 六枚切图及 `.meta`（kiss/gun/bomb/nice/chicken/shark）；更新 `assets/V10/21-玩家信息弹窗/userinfo_v11_emote_panel.png` 去除旧烘焙名并烘焙新名称；`panelEmote.prefab` 重命名六个卡片节点（脚本按节点名派发点击）、替换图标 SpriteFrame 并调整尺寸位置；`panelEmote.ts` 的 `EMOTE_PROP_NAMES` 改为新六项，点击后动画直接指向 `DaojuManager` 已有 `亲嘴1/2、机枪1/2/3、炸弹1/2、Nice1/2/3、抓鸡1/2、鲨鱼1/2`。TS 转译 0 诊断、Prefab JSON/引用校验通过，按 Prefab 参数静态合成图与预览一致；待 Creator 导入、真机点击与实际动画播放验证；未提交。见[交接](handoffs/2026-12-22-emote-props-v35.md)。
-
-## 2026-12-22 成员列表四态状态 V34（已落地，待 Creator/真机验证）
-- 按用户确认的 V33 短款徽章（两字 54×24、三字 66×24，文字居中，位于身份名下方不重叠）生成 `assets/V10/77-成员状态V34/` 12 张切图（4 态×2/3 字宽底 + 4 图标，均含 `.meta`）；在 `assets/resources/UI/panelMain.prefab` 成员行模板的 `状态底/状态` 后追加可见 `状态图标` 与 12 个隐藏切图引用节点；`ClubManagementView.ts` 新增 `statusSkin`/`statusRefFrame`，在 `fillMemberRow` 按在线绿/游戏中金/离线灰蓝/未知天蓝切换底色、文字颜色、图标与短款宽度，并修正 `status()` 对 online/offline 字符串的归一化。TS 转译 0 诊断、预制体 JSON/引用静态校验通过；未做 Creator 导入、实机与申请列表行复核；未提交。见[交接](handoffs/2026-12-22-member-status-colors-v33.md)。
+## 2026-12-22 成员列表四态状态 V34（已落地；位置已由 V41 调整）
+- `assets/V10/77-成员状态V34/` 12 张四态切图与行模板隐藏引用、`statusSkin`/`statusRefFrame` 逻辑；待 Creator/真机验证，未提交。见[交接](handoffs/2026-12-22-member-status-colors-v33.md)。
 
 ## 2026-12-22 港片真实截图头像 V32（71-100，已替换到游戏）
 - 沿用真实港片剧照与角色映射，放大裁切框保留完整脸部/发型/肩，30 个 256×256 RGBA 圆形透明 PNG 已原地替换 `assets/resources/avatars/头像71.png`～`头像100.png`，原 `.meta`/UUID 未改；预览与候选在 `design-previews/效果图V10-new/75-港片真实截图头像V32/`；待 Creator 导入与真机确认，未提交。见[交接](handoffs/2026-12-22-hk-film-avatar-v32.md)。

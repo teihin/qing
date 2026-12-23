@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-15T18:01:57Z",
+  "generatedAt": "2026-12-23T05:41:41Z",
   "clientVersion": "1.3.12",
   "clientScriptVersion": "0.1.0",
   "serverVersion": "1.3.12",
   "serverScriptVersion": "0.1.0",
   "serverProtocolMD5": "ABE51B27BDD8C0EE47267D5910FD3AA5",
-  "serverEntityDefMD5": "6FC6E81EF10DA45E0FF4254209D90A5E",
+  "serverEntityDefMD5": "E38850871521C4A1100734885CFB6E32",
   "loginappProtocolMD5": "ECE2B843140F9B0F9783576F8198A772",
   "baseappProtocolMD5": "ABE51B27BDD8C0EE47267D5910FD3AA5",
   "aliasCount": 25,
@@ -1388,7 +1388,7 @@
       "propertys": [
         {
           "utype": 1,
-          "aliasID": 31,
+          "aliasID": 32,
           "name": "guuid",
           "defaultVal": "init",
           "type": "UNICODE",
@@ -1397,7 +1397,7 @@
         },
         {
           "utype": 2,
-          "aliasID": 40,
+          "aliasID": 41,
           "name": "name",
           "defaultVal": "匿名",
           "type": "UNICODE",
@@ -1406,7 +1406,7 @@
         },
         {
           "utype": 3,
-          "aliasID": 68,
+          "aliasID": 69,
           "name": "vip",
           "defaultVal": "1",
           "type": "INT32",
@@ -1415,7 +1415,7 @@
         },
         {
           "utype": 4,
-          "aliasID": 28,
+          "aliasID": 29,
           "name": "gold",
           "defaultVal": "0",
           "type": "INT32",
@@ -1424,7 +1424,7 @@
         },
         {
           "utype": 5,
-          "aliasID": 59,
+          "aliasID": 60,
           "name": "stone",
           "defaultVal": "0",
           "type": "INT32",
@@ -1433,7 +1433,7 @@
         },
         {
           "utype": 6,
-          "aliasID": 42,
+          "aliasID": 43,
           "name": "photo",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1442,7 +1442,7 @@
         },
         {
           "utype": 7,
-          "aliasID": 54,
+          "aliasID": 55,
           "name": "sex",
           "defaultVal": "male",
           "type": "UNICODE",
@@ -1451,7 +1451,7 @@
         },
         {
           "utype": 8,
-          "aliasID": 52,
+          "aliasID": 53,
           "name": "roomType",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1460,7 +1460,7 @@
         },
         {
           "utype": 9,
-          "aliasID": 50,
+          "aliasID": 51,
           "name": "roomID",
           "defaultVal": "0",
           "type": "INT32",
@@ -1469,7 +1469,7 @@
         },
         {
           "utype": 10,
-          "aliasID": 49,
+          "aliasID": 50,
           "name": "roomCreater",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1478,7 +1478,7 @@
         },
         {
           "utype": 11,
-          "aliasID": 51,
+          "aliasID": 52,
           "name": "roomSetting",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1487,7 +1487,7 @@
         },
         {
           "utype": 12,
-          "aliasID": 32,
+          "aliasID": 33,
           "name": "hallID",
           "defaultVal": "",
           "type": "INT32",
@@ -1496,7 +1496,7 @@
         },
         {
           "utype": 13,
-          "aliasID": 37,
+          "aliasID": 38,
           "name": "ip",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1505,7 +1505,7 @@
         },
         {
           "utype": 15,
-          "aliasID": 62,
+          "aliasID": 63,
           "name": "totoal_round_count",
           "defaultVal": "0",
           "type": "INT32",
@@ -1514,7 +1514,7 @@
         },
         {
           "utype": 16,
-          "aliasID": 39,
+          "aliasID": 40,
           "name": "level",
           "defaultVal": "0",
           "type": "INT32",
@@ -1523,7 +1523,7 @@
         },
         {
           "utype": 19,
-          "aliasID": 3,
+          "aliasID": 4,
           "name": "agentID",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1532,7 +1532,7 @@
         },
         {
           "utype": 26,
-          "aliasID": 55,
+          "aliasID": 56,
           "name": "share_count",
           "defaultVal": "0",
           "type": "INT8",
@@ -1541,7 +1541,7 @@
         },
         {
           "utype": 27,
-          "aliasID": 11,
+          "aliasID": 12,
           "name": "anti_theft_on",
           "defaultVal": "0",
           "type": "INT8",
@@ -1550,7 +1550,7 @@
         },
         {
           "utype": 29,
-          "aliasID": 56,
+          "aliasID": 57,
           "name": "share_info",
           "defaultVal": "disable",
           "type": "UNICODE",
@@ -1559,7 +1559,7 @@
         },
         {
           "utype": 30,
-          "aliasID": 26,
+          "aliasID": 27,
           "name": "custom_id",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1568,7 +1568,7 @@
         },
         {
           "utype": 31,
-          "aliasID": 23,
+          "aliasID": 24,
           "name": "club_make",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1577,7 +1577,7 @@
         },
         {
           "utype": 32,
-          "aliasID": 21,
+          "aliasID": 22,
           "name": "club_join",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1586,7 +1586,7 @@
         },
         {
           "utype": 33,
-          "aliasID": 19,
+          "aliasID": 20,
           "name": "club_gold",
           "defaultVal": "{}",
           "type": "UNICODE",
@@ -1595,7 +1595,7 @@
         },
         {
           "utype": 34,
-          "aliasID": 24,
+          "aliasID": 25,
           "name": "club_make2",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1604,7 +1604,7 @@
         },
         {
           "utype": 35,
-          "aliasID": 22,
+          "aliasID": 23,
           "name": "club_join2",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1613,7 +1613,7 @@
         },
         {
           "utype": 36,
-          "aliasID": 20,
+          "aliasID": 21,
           "name": "club_gold2",
           "defaultVal": "{}",
           "type": "UNICODE",
@@ -1622,7 +1622,7 @@
         },
         {
           "utype": 37,
-          "aliasID": 46,
+          "aliasID": 47,
           "name": "reg_time",
           "defaultVal": "1977-01-01",
           "type": "UNICODE",
@@ -1631,7 +1631,7 @@
         },
         {
           "utype": 38,
-          "aliasID": 58,
+          "aliasID": 59,
           "name": "shell",
           "defaultVal": "0",
           "type": "INT32",
@@ -1640,7 +1640,7 @@
         },
         {
           "utype": 42,
-          "aliasID": 30,
+          "aliasID": 31,
           "name": "gps",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1649,7 +1649,7 @@
         },
         {
           "utype": 43,
-          "aliasID": 18,
+          "aliasID": 19,
           "name": "client_version",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1658,7 +1658,7 @@
         },
         {
           "utype": 44,
-          "aliasID": 35,
+          "aliasID": 36,
           "name": "invitation_code",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1667,7 +1667,7 @@
         },
         {
           "utype": 45,
-          "aliasID": 36,
+          "aliasID": 37,
           "name": "invitation_date",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1676,7 +1676,7 @@
         },
         {
           "utype": 46,
-          "aliasID": 57,
+          "aliasID": 58,
           "name": "share_stone",
           "defaultVal": "0",
           "type": "INT32",
@@ -1685,7 +1685,7 @@
         },
         {
           "utype": 47,
-          "aliasID": 47,
+          "aliasID": 48,
           "name": "remark",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1694,7 +1694,16 @@
         },
         {
           "utype": 48,
-          "aliasID": 25,
+          "aliasID": 3,
+          "name": "action_stats",
+          "defaultVal": "0,0,0,0,0,0",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 49,
+          "aliasID": 26,
           "name": "club_manage",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1702,8 +1711,8 @@
           "flags": 32
         },
         {
-          "utype": 49,
-          "aliasID": 63,
+          "utype": 50,
+          "aliasID": 64,
           "name": "union_manage",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1711,8 +1720,8 @@
           "flags": 32
         },
         {
-          "utype": 50,
-          "aliasID": 53,
+          "utype": 51,
+          "aliasID": 54,
           "name": "score_type",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1720,8 +1729,8 @@
           "flags": 32
         },
         {
-          "utype": 51,
-          "aliasID": 33,
+          "utype": 52,
+          "aliasID": 34,
           "name": "hongli",
           "defaultVal": "0",
           "type": "INT32",
@@ -1729,8 +1738,8 @@
           "flags": 32
         },
         {
-          "utype": 52,
-          "aliasID": 9,
+          "utype": 53,
+          "aliasID": 10,
           "name": "all_hongli",
           "defaultVal": "0",
           "type": "INT32",
@@ -1738,8 +1747,8 @@
           "flags": 32
         },
         {
-          "utype": 53,
-          "aliasID": 66,
+          "utype": 54,
+          "aliasID": 67,
           "name": "use_hongli",
           "defaultVal": "0",
           "type": "INT32",
@@ -1747,8 +1756,8 @@
           "flags": 32
         },
         {
-          "utype": 54,
-          "aliasID": 34,
+          "utype": 55,
+          "aliasID": 35,
           "name": "hongli2",
           "defaultVal": "0",
           "type": "INT32",
@@ -1756,8 +1765,8 @@
           "flags": 32
         },
         {
-          "utype": 55,
-          "aliasID": 10,
+          "utype": 56,
+          "aliasID": 11,
           "name": "all_hongli2",
           "defaultVal": "0",
           "type": "INT32",
@@ -1765,8 +1774,8 @@
           "flags": 32
         },
         {
-          "utype": 56,
-          "aliasID": 67,
+          "utype": 57,
+          "aliasID": 68,
           "name": "use_hongli2",
           "defaultVal": "0",
           "type": "INT32",
@@ -1774,8 +1783,8 @@
           "flags": 32
         },
         {
-          "utype": 58,
-          "aliasID": 60,
+          "utype": 59,
+          "aliasID": 61,
           "name": "super_percent",
           "defaultVal": "0",
           "type": "INT32",
@@ -1783,8 +1792,8 @@
           "flags": 32
         },
         {
-          "utype": 59,
-          "aliasID": 14,
+          "utype": 60,
+          "aliasID": 15,
           "name": "big_percent",
           "defaultVal": "0",
           "type": "INT32",
@@ -1792,8 +1801,8 @@
           "flags": 32
         },
         {
-          "utype": 60,
-          "aliasID": 29,
+          "utype": 61,
+          "aliasID": 30,
           "name": "gold2",
           "defaultVal": "0",
           "type": "INT32",
@@ -1801,18 +1810,9 @@
           "flags": 32
         },
         {
-          "utype": 61,
-          "aliasID": 4,
-          "name": "agentID2",
-          "defaultVal": "",
-          "type": "UNICODE",
-          "typeUid": 10,
-          "flags": 32
-        },
-        {
           "utype": 62,
           "aliasID": 5,
-          "name": "agentID3",
+          "name": "agentID2",
           "defaultVal": "",
           "type": "UNICODE",
           "typeUid": 10,
@@ -1821,7 +1821,7 @@
         {
           "utype": 63,
           "aliasID": 6,
-          "name": "agentIDX",
+          "name": "agentID3",
           "defaultVal": "",
           "type": "UNICODE",
           "typeUid": 10,
@@ -1829,8 +1829,8 @@
         },
         {
           "utype": 64,
-          "aliasID": 12,
-          "name": "bigAgentID",
+          "aliasID": 7,
+          "name": "agentIDX",
           "defaultVal": "",
           "type": "UNICODE",
           "typeUid": 10,
@@ -1839,7 +1839,7 @@
         {
           "utype": 65,
           "aliasID": 13,
-          "name": "bigAgentID2",
+          "name": "bigAgentID",
           "defaultVal": "",
           "type": "UNICODE",
           "typeUid": 10,
@@ -1847,8 +1847,8 @@
         },
         {
           "utype": 66,
-          "aliasID": 61,
-          "name": "supperAgentID",
+          "aliasID": 14,
+          "name": "bigAgentID2",
           "defaultVal": "",
           "type": "UNICODE",
           "typeUid": 10,
@@ -1856,8 +1856,8 @@
         },
         {
           "utype": 67,
-          "aliasID": 15,
-          "name": "chiefAgentID",
+          "aliasID": 62,
+          "name": "supperAgentID",
           "defaultVal": "",
           "type": "UNICODE",
           "typeUid": 10,
@@ -1865,7 +1865,16 @@
         },
         {
           "utype": 68,
-          "aliasID": 69,
+          "aliasID": 16,
+          "name": "chiefAgentID",
+          "defaultVal": "",
+          "type": "UNICODE",
+          "typeUid": 10,
+          "flags": 32
+        },
+        {
+          "utype": 69,
+          "aliasID": 70,
           "name": "wxID",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1873,8 +1882,8 @@
           "flags": 32
         },
         {
-          "utype": 71,
-          "aliasID": 17,
+          "utype": 72,
+          "aliasID": 18,
           "name": "client_status",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1882,8 +1891,8 @@
           "flags": 32
         },
         {
-          "utype": 72,
-          "aliasID": 44,
+          "utype": 73,
+          "aliasID": 45,
           "name": "playcount_status",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1891,8 +1900,8 @@
           "flags": 32
         },
         {
-          "utype": 73,
-          "aliasID": 43,
+          "utype": 74,
+          "aliasID": 44,
           "name": "playcount_count",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1900,8 +1909,8 @@
           "flags": 32
         },
         {
-          "utype": 74,
-          "aliasID": 48,
+          "utype": 75,
+          "aliasID": 49,
           "name": "role",
           "defaultVal": "新玩家",
           "type": "UNICODE",
@@ -1909,8 +1918,8 @@
           "flags": 32
         },
         {
-          "utype": 75,
-          "aliasID": 38,
+          "utype": 76,
+          "aliasID": 39,
           "name": "jiangli",
           "defaultVal": "0",
           "type": "INT32",
@@ -1918,8 +1927,8 @@
           "flags": 32
         },
         {
-          "utype": 76,
-          "aliasID": 45,
+          "utype": 77,
+          "aliasID": 46,
           "name": "player_setting",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1927,8 +1936,8 @@
           "flags": 32
         },
         {
-          "utype": 77,
-          "aliasID": 27,
+          "utype": 78,
+          "aliasID": 28,
           "name": "fenhong",
           "defaultVal": "0",
           "type": "INT32",
@@ -1936,8 +1945,8 @@
           "flags": 32
         },
         {
-          "utype": 78,
-          "aliasID": 8,
+          "utype": 79,
+          "aliasID": 9,
           "name": "all_fenhong",
           "defaultVal": "0",
           "type": "INT32",
@@ -1945,8 +1954,8 @@
           "flags": 32
         },
         {
-          "utype": 79,
-          "aliasID": 65,
+          "utype": 80,
+          "aliasID": 66,
           "name": "use_fenhong",
           "defaultVal": "0",
           "type": "INT32",
@@ -1954,8 +1963,8 @@
           "flags": 32
         },
         {
-          "utype": 80,
-          "aliasID": 16,
+          "utype": 81,
+          "aliasID": 17,
           "name": "client_prop",
           "defaultVal": "",
           "type": "UNICODE",
@@ -1963,8 +1972,8 @@
           "flags": 32
         },
         {
-          "utype": 81,
-          "aliasID": 41,
+          "utype": 82,
+          "aliasID": 42,
           "name": "paper",
           "defaultVal": "0",
           "type": "INT32",
@@ -1972,8 +1981,8 @@
           "flags": 32
         },
         {
-          "utype": 82,
-          "aliasID": 7,
+          "utype": 83,
+          "aliasID": 8,
           "name": "all_choujiang",
           "defaultVal": "0",
           "type": "INT32",
@@ -1981,8 +1990,8 @@
           "flags": 32
         },
         {
-          "utype": 83,
-          "aliasID": 64,
+          "utype": 84,
+          "aliasID": 65,
           "name": "use_choujiang",
           "defaultVal": "0",
           "type": "INT32",
@@ -3281,7 +3290,7 @@
     "baseappMessages": 14,
     "clientMessages": 87,
     "entities": 1,
-    "totalPropertys": 70,
+    "totalPropertys": 71,
     "totalMethods": 107,
     "baseMethods": 55
   }

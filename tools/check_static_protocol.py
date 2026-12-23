@@ -70,12 +70,20 @@ def main() -> int:
     e = table["entities"][0]
     chk("实体名", e["n"], "Account")
     chk("实体utype", e["u"], 1)
-    chk("属性数", len(e["p"]), 70)
+    chk("属性数", len(e["p"]), 71)
     chk("客户端方法数", len(e["cm"]), 52)
     chk("服务端方法数", len(e["bm"]), 55)
     chk("cell方法数", len(e["clm"]), 0)
     gold = [p for p in e["p"] if p[2] == "gold"][0]
     chk("gold typeUid", gold[4], 7)
+    act = next((p for p in e["p"] if p[2] == "action_stats"), None)
+    chk("action_stats存在", act is not None, True)
+    if act is not None:
+        chk("action_stats utype", act[0], 48)
+        chk("action_stats aliasID", act[1], 3)
+        chk("action_stats default", act[3], "0,0,0,0,0,0")
+        chk("action_stats typeUid", act[4], 10)
+        chk("action_stats flags", act[5], 32)
 
     print()
     print("结论:", "全部通过" if ok else "存在不一致")

@@ -1615,11 +1615,28 @@ export default class ClubManagementView {
             return {key:"unknown",label:"未知",color:new cc.Color(143,198,255)};
         return {key:"unknown",label:raw,color:new cc.Color(143,198,255)};
     }
-    /** 从行模板里的隐藏引用节点取状态切图 SpriteFrame，避免动态加载延迟。 */
+    /** 从行模板里的隐藏引用节点取状态/角色切图 SpriteFrame，避免动态加载延迟。 */
     private statusRefFrame(row:cc.Node,name:string):cc.SpriteFrame {
         const ref = this.at(name,row);
         const sprite = ref && ref.getComponent(cc.Sprite);
         return sprite ? sprite.spriteFrame : null;
+    }
+    /**
+     * 成员角色牌样式：尺寸与 assets/V10/80-成员角色牌V41 下 6 张 2x 胶囊底图一一对应。
+     * 节点尺寸包含 8px 外发光留边；文字区域扣除左侧菱形标记和左右边距。
+     */
+    private roleBadgeInfo(role:string):{role:string,bgW:number,bgH:number,labelW:number,color:cc.Color} {
+        const styles:{[key:string]:{bgW:number,labelW:number,color:cc.Color}} = {
+            "大盟主":{bgW:110,labelW:68,color:new cc.Color(255,230,160)},
+            "盟主":{bgW:76,labelW:34,color:new cc.Color(255,168,200)},
+            "群主":{bgW:76,labelW:34,color:new cc.Color(255,190,136)},
+            "管理员":{bgW:94,labelW:52,color:new cc.Color(222,198,255)},
+            "合伙人":{bgW:94,labelW:52,color:new cc.Color(158,243,250)},
+            "玩家":{bgW:76,labelW:34,color:new cc.Color(230,235,242)},
+        };
+        const hit = styles[role];
+        if(hit) return {role, bgW:hit.bgW, bgH:42, labelW:hit.labelW, color:hit.color};
+        return {role:"玩家", bgW:76, bgH:42, labelW:34, color:new cc.Color(230,235,242)};
     }
     private rowText(row:cc.Node,names:string[],value:string):void {
         for(const name of names) {
@@ -1697,7 +1714,6 @@ export default class ClubManagementView {
         const identity = this.memberIdentity(item,context);
         const isAgent = this.isAgentPlayer(item);
         const special = identity !== "成员";
-        const specialRow = special || isAgent;
         const v10Row = !!this.at("身份牌底",row);
         const placeLabel = (name:string,x:number,y:number,w:number,fs:number)=>{
             const node = this.at(name,row);
@@ -1712,35 +1728,60 @@ export default class ClubManagementView {
                 label.horizontalAlign = cc.Label.HorizontalAlign.LEFT;
             }
         };
-        // V10 我的成员：姓名/ID/团队人数/积分统一左对齐；行高加大后纵向重新排布，避免挤压右侧列。
+        // V10 我的成员：彩色角色牌在头像下方，在线/游戏中状态牌在 ID 下方；
+        // 所有行统一纵向间距，状态牌与 ID 左对齐，角色牌与头像居中对齐。
+        const roleName = identity === "成员" ? "玩家" : identity;
         if(v10Row) {
-            placeLabel("姓名",-240,specialRow ? 46 : 40,170,26);
-            placeLabel("玩家ID",-240,specialRow ? 20 : 12,170,20);
-            placeLabel("团队人数",-240,specialRow ? -34 : -16,84,19);
-            placeLabel("团队人数值",-146,specialRow ? -34 : -16,80,20);
-            placeLabel("余额",-240,specialRow ? -58 : -46,44,19);
-            placeLabel("积分值",-190,specialRow ? -58 : -46,120,20);
-            const rightY = specialRow ? [44,12,-20] : [40,8,-24];
+            placeLabel("姓名",-240,46,170,26);
+            placeLabel("玩家ID",-240,20,170,20);
+            placeLabel("团队人数",-240,-34,84,19);
+            placeLabel("团队人数值",-146,-34,80,20);
+            placeLabel("余额",-240,-58,44,19);
+            placeLabel("积分值",-190,-58,120,20);
+            const rightY = [44,12,-20];
             for(let ci=0;ci<3;ci++) {
                 placeLabel(["今日输赢","昨日输赢","总输赢"][ci],-38,rightY[ci],80,20);
                 placeLabel(["今日输赢值","昨日输赢值","总输赢值"][ci],46,rightY[ci],100,22);
                 placeLabel(["今日贡献","昨日贡献","总贡献"][ci],162,rightY[ci],80,20);
                 placeLabel(["今日贡献值","昨日贡献值","总贡献值"][ci],253,rightY[ci],90,22);
             }
+            // 原头像下方纯文字身份已由彩色角色牌替代，节点保留但隐藏。
             const identityNode = this.at("身份",row);
-            if(identityNode) identityNode.setPosition(-295,-24);
+            if(identityNode) identityNode.active = false;
         }
         const avatar = this.at("头像",row);
         if(v10Row && avatar) avatar.setPosition(-295,28);
         const avatarSprite = avatar && avatar.getComponent(cc.Sprite);
         if(avatarSprite) ImageManager.getInstance().BindPlayerListAvatar(item.id,avatarSprite);
-        this.rowText(row,["身份"],identity === "成员" ? "玩家" : identity);
+        if(!v10Row) this.rowText(row,["身份"],roleName);
         this.active("盟主底色",false,row);
-        // V10：群主/管理员/代理等特殊身份显示胶囊身份牌；成员状态徽章统一放在身份名下方
-        // （头像正下方同一基线），短款自适应宽度，文字居中，不与身份文字重叠。
         const tagBg = this.at("身份牌底",row);
         const tagLabel = this.at("身份牌",row);
-        if(tagBg && tagLabel) {
+        if(v10Row && tagBg && tagLabel) {
+            // 角色彩色胶囊牌 -> 头像正下方（与旧纯文字身份同一基线，避免重复显示）
+            const badge = this.roleBadgeInfo(roleName);
+            tagBg.active = true;
+            tagLabel.active = true;
+            tagBg.setContentSize(badge.bgW,badge.bgH);
+            tagBg.setPosition(-295,-24);
+            const tagBgSprite = tagBg.getComponent(cc.Sprite);
+            const tagBgFrame = this.statusRefFrame(row,"身份底_" + badge.role);
+            if(tagBgSprite && tagBgFrame) tagBgSprite.spriteFrame = tagBgFrame;
+            tagLabel.setContentSize(badge.labelW,24);
+            tagLabel.setPosition(-291,-24);
+            const tagLabelComp = tagLabel.getComponent(cc.Label);
+            if(tagLabelComp) {
+                tagLabelComp.fontSize = 17;
+                tagLabelComp.lineHeight = 24;
+                tagLabelComp.overflow = cc.Label.Overflow.SHRINK;
+                tagLabelComp.horizontalAlign = cc.Label.HorizontalAlign.CENTER;
+                tagLabelComp.verticalAlign = cc.Label.VerticalAlign.CENTER;
+                (tagLabelComp as any).enableBold = true;
+            }
+            tagLabel.color = badge.color;
+            this.text("身份牌",roleName,row);
+        } else if(tagBg && tagLabel) {
+            // 旧版行模板（无 V10 角色牌底图）保持原逻辑
             tagBg.active = special;
             tagLabel.active = special;
             if(special) {
@@ -1760,8 +1801,9 @@ export default class ClubManagementView {
         const statusBgNode = this.at("状态底",row);
         const statusLabelNode = this.at("状态",row);
         const statusIconNode = this.at("状态图标",row);
-        let sx = -295;
-        let sy = -56;
+        // V10 状态牌放在 ID 下方原角色牌位置，胶囊左边缘与 ID 左对齐（-240）。
+        let sx = v10Row ? (-240 + statusW / 2) : -295;
+        let sy = v10Row ? -4 : -56;
         if(!v10Row && !statusIconNode && special && tagBg) {
             const tagW = tagBg.width;
             sx = -240 + tagW + 8 + 42;
@@ -1982,11 +2024,9 @@ export default class ClubManagementView {
         let totalHeight = 0;
         if(isMembers) {
             items.forEach(item=>{
-                const identity = this.memberIdentity(item,this.context);
-                const special = identity !== "成员" || this.isAgentPlayer(item);
-                const h = special ? 168 : 156;
-                memberHeights.push(h);
-                totalHeight += h + 8;
+                // 角色牌在头像下、状态牌在 ID 下，所有成员行使用统一高度。
+                memberHeights.push(168);
+                totalHeight += 168 + 8;
             });
             totalHeight = Math.max(0,totalHeight - 8);
         } else {

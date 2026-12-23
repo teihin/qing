@@ -5,19 +5,19 @@
   python3 tools/check_kb_protocol.py docs/memory/topics/kb-protocol/kb-protocol-ABE51B27.json
 
 期望值来自服务端下发日志：
-  propertys(70) clientMethods(52) baseMethods(55) cellMethods(0)
+  propertys(71) clientMethods(52) baseMethods(55) cellMethods(0)
 """
 import json
 import sys
 
 EXPECT = {
     "serverProtocolMD5": "ABE51B27BDD8C0EE47267D5910FD3AA5",
-    "serverEntityDefMD5": "6FC6E81EF10DA45E0FF4254209D90A5E",
+    "serverEntityDefMD5": "E38850871521C4A1100734885CFB6E32",
     "loginappMessages": 9,
     "baseappMessages": 14,
     "clientMessages": 87,
     "entities": 1,
-    "totalPropertys": 70,
+    "totalPropertys": 71,
     "clientMethods": 52,
     "baseMethods": 55,
     "cellMethods": 0,
