@@ -34,3 +34,11 @@
 - 若运维只重启 baseapp 而 loginapp 仍在线，kick 可能被误判为顶号（只重启 baseapp 时客户端多为 onDisconnected，概率低）。
 - 若调用方在踢线判定期间手动登录成功，迟到结果已用 `_automaticReconnectStoppedByKick` 拦掉。
 - 更准确的做法是服务端在顶号 kick 时带专属错误码（客户端已按错误名兼容），需要能改服务端时再补。
+
+## 2026-12-23 修复：服务器重启 PROXY_DESTROYED 误报“其他设备登录”
+
+- 线上日志：`Client_onKicked: failedcode(SERVER_ERR_PROXY_DESTROYED)`、`failedcode=11`，随后 `WebSocket connection to 'wss://1.1.1.1/ws/30013/' failed`，但判定仍输出 `踢线提示判定：该账号已被其他设备登录，failedcode=11`。
+- 根因：`onKicked` 没有把 KB 代理销毁/服务器重启类错误码列为基础设施踢线；`IsAnotherDeviceKick(11)` 为 false 后走 `ProbeKickReason`，重启期间登录入口仍能握手（或直连探测成功）而被误判为“服务端仍在跑＝顶号”。
+- 修复 `assets/scripts/GameDataManager.ts`：
+  - 新增 `IsServerShutdownKick(failedcode)`，在 `IsAnotherDeviceKick` 之前判定；错误名含 `PROXY_DESTROYED`/`SERVER_SHUTDOWN`/`SERVER_SHUTTING_DOWN`/`SERVER_RESTART`/`SERVER_RESTARTING`/`SERVER_MAINTENANCE`，或描述含服务器重启/关闭/维护等，或数字 `failedcode === 11` 时直接返回中性 `当前登录连接已失效，请重新登录`，绝不进 Probe 判顶号；顶号专属错误码/描述仍优先由原逻辑识别（但基础设施码先截走）。
+- 验证/发布：TS 转译 0 诊断；Creator 2.4.13 重建 `build/jsb-link` 成功（18:07）；生成并上传签名热更 **8.0.99**，远端版本清单 8.0.99、7622 项资源完全一致、抽检 5 项大小/MD5 一致；`.hot-update-config.json` 已推进到 8.0.100。请注意本次 Creator 构建使用当时整个工作区，因此也包含其他任务在 15:04 后尚未热更的客户端源码/资源改动。

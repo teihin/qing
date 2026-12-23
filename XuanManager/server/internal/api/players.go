@@ -213,9 +213,17 @@ WHERE ` + where
 		}
 	}
 
+	clubQuotaEnabled := true
+	if enabled, quotaErr := s.clubQuotaEnabled(r.Context()); quotaErr == nil {
+		clubQuotaEnabled = enabled
+	} else {
+		s.logger.Error("read club quota switch for player list", "error", quotaErr)
+	}
 	writeData(w, http.StatusOK, map[string]any{
 		"items": items, "page": page, "pageSize": size, "total": total,
 		"canViewPassword": canViewPassword,
+		// 玩家上下分弹窗据此隐藏「同步增加/扣除盟主额度」选项；缺省/读取失败按启用兼容。
+		"clubQuotaEnabled": clubQuotaEnabled,
 	})
 }
 

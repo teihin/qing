@@ -12,6 +12,8 @@ interface PlayerResponse {
   pageSize: number;
   /** 后端按登录身份判定：管理员（super_admin 角色）为 true，此时 items 里才会带 loginPassword。 */
   canViewPassword?: boolean;
+  /** 全局设置「是否启用俱乐部额度」；false 时上下分弹窗隐藏盟主额度同步选项。 */
+  clubQuotaEnabled?: boolean;
 }
 
 interface PlayerFilters {
@@ -118,6 +120,8 @@ export default function PlayersPage({ can, canViewSensitive, notify }: { can: (p
   const [showGrantRecords, setShowGrantRecords] = useState(false);
   const [queryRevision, refreshQuery] = useQueryRefresh();
   const canViewPassword = Boolean(data?.canViewPassword);
+  // 全局设置停用俱乐部额度时，玩家上下分只调整俱乐部积分，不显示/不执行盟主额度同步。
+  const clubQuotaEnabled = data?.clubQuotaEnabled !== false;
 
   const queryString = useMemo(() => {
     const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
@@ -258,7 +262,7 @@ export default function PlayersPage({ can, canViewSensitive, notify }: { can: (p
 
       {selected && <PlayerDetail player={selected} can={can} canViewSensitive={canViewSensitive} notify={notify} onClose={() => setSelected(null)} />}
       {resettingPassword && <ResetPlayerPasswordModal player={resettingPassword} onClose={() => setResettingPassword(null)} onDone={(result) => { setResettingPassword(null); notify(result.message); }} />}
-      {adjustingClubGold && <PlayerClubGoldModal player={adjustingClubGold} onClose={() => setAdjustingClubGold(null)} onDone={(message, warning) => { setAdjustingClubGold(null); notify(message, warning ? "warning" : "success"); void load(); }} />}
+      {adjustingClubGold && <PlayerClubGoldModal player={adjustingClubGold} quotaEnabled={clubQuotaEnabled} onClose={() => setAdjustingClubGold(null)} onDone={(message, warning) => { setAdjustingClubGold(null); notify(message, warning ? "warning" : "success"); void load(); }} />}
       {grantingStone && <GrantPlayerStoneModal player={grantingStone} onClose={() => setGrantingStone(null)} onDone={async (message) => { setGrantingStone(null); notify(message); await load(); }} />}
       {configuringScope && <ManageScopeModal player={configuringScope} onClose={() => setConfiguringScope(null)} onDone={async (message) => { setConfiguringScope(null); notify(message); await load(); }} />}
       {viewingRelations && <PlayerRelationsModal player={viewingRelations} onClose={() => setViewingRelations(null)} notify={notify} />}
@@ -347,15 +351,16 @@ function GrantPlayerStoneModal({ player, onClose, onDone }: { player: PlayerItem
   </Modal>;
 }
 
-function PlayerClubGoldModal({ player, onClose, onDone }: { player: PlayerItem; onClose: () => void; onDone: (message: string, warning: boolean) => void }) {
+function PlayerClubGoldModal({ player, onClose, onDone, quotaEnabled }: { player: PlayerItem; onClose: () => void; onDone: (message: string, warning: boolean) => void; quotaEnabled: boolean }) {
   const [clubs, setClubs] = useState<PlayerClubMembership[] | null>(null);
   const [selectedClubId, setSelectedClubId] = useState("");
   const [loadError, setLoadError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const [action, setAction] = useState<"up" | "down">("up");
   const [amount, setAmount] = useState("");
-  // 与客服上分弹窗一致：默认同步调整盟主额度（上分增加、下分扣除），可按需取消。
-  const [syncQuota, setSyncQuota] = useState(true);
+  // 俱乐部额度全局启用时默认同步调整盟主额度（上分增加、下分扣除）；全局停用时选项隐藏且始终不同步。
+  const [syncQuota, setSyncQuota] = useState(quotaEnabled);
+  useEffect(() => { if (!quotaEnabled) setSyncQuota(false); }, [quotaEnabled]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -398,7 +403,7 @@ function PlayerClubGoldModal({ player, onClose, onDone }: { player: PlayerItem; 
     try {
       const result = await api<PlayerClubGoldAdjustmentResult>(`/api/game/players/${encodeURIComponent(player.playerId)}/club-gold-adjustments`, {
         method: "POST",
-        ...jsonBody({ clubId: currentClub.clubId, action, amount: numericAmount, syncUnionQuota: syncQuota }),
+        ...jsonBody({ clubId: currentClub.clubId, action, amount: numericAmount, syncUnionQuota: quotaEnabled && syncQuota }),
       });
       const warningParts = [result.message];
       if (result.quotaSyncError) warningParts.push(`盟主额度未同步：${result.quotaSyncError}`);
@@ -424,9 +429,9 @@ function PlayerClubGoldModal({ player, onClose, onDone }: { player: PlayerItem; 
     {loadingClubs && <LoadingBlock label="正在读取玩家所在俱乐部及实时积分" />}
     {!loadingClubs && !loadError && clubs && clubs.length === 0 && <EmptyState title="没有可用俱乐部" description="该玩家当前未加入启用中的俱乐部，请刷新玩家列表后重试。" />}
     {currentClub && <form onSubmit={submit} noValidate>
-      <div className="sensitive-operation-notice"><strong>与客服上下分相同的效果和流程</strong><p>调用游戏服「添加_俱乐部_成员_积分」，直接改变玩家在该俱乐部的积分；旧版平台金币接口不参与本次操作。成功后后台会短轮询回读积分。</p></div>
+      <div className="sensitive-operation-notice"><strong>{quotaEnabled ? "与客服上下分相同的效果和流程" : "只调整玩家俱乐部积分"}</strong><p>{quotaEnabled ? "调用游戏服「添加_俱乐部_成员_积分」，直接改变玩家在该俱乐部的积分；旧版平台金币接口不参与本次操作。成功后后台会短轮询回读积分。" : "调用游戏服「添加_俱乐部_成员_积分」，直接改变玩家在该俱乐部的积分；全局设置已停用俱乐部额度，本次不读取或同步盟主额度。"}</p></div>
       {player.roomId > 0 && <div className="operation-warning"><strong>玩家当前正在房间中，仍可上下分</strong><p>只调整玩家在俱乐部的钱包积分，不自动加减当前牌桌已经带入的积分。</p></div>}
-      {clubs && clubs.length > 0 && <div className="form-grid form-grid--single"><Field label="目标俱乐部" hint={clubs.length === 1 ? "已选择玩家当前加入的俱乐部" : "上下分会作用到所选俱乐部的积分和盟主额度"}>
+      {clubs && clubs.length > 0 && <div className="form-grid form-grid--single"><Field label="目标俱乐部" hint={clubs.length === 1 ? "已选择玩家当前加入的俱乐部" : quotaEnabled ? "上下分会作用到所选俱乐部的积分和盟主额度" : "只作用到所选俱乐部的玩家积分"}>
         <select value={selectedClubId} disabled={busy || clubs.length === 1} onChange={(event) => { setSelectedClubId(event.target.value); setError(""); }}>{clubs.map((club) => <option key={club.clubId} value={club.clubId}>{club.clubName || club.clubId}（ID {club.clubId}{club.clubMode === "2" || club.clubMode === "3" ? ` · ${club.clubMode === "2" ? "茶楼模式" : "带分模式"}` : ""}）· 当前积分 {formatClubPoints(club.clubGold)}</option>)}</select>
       </Field></div>}
       <div className="balance-action-tabs" role="tablist" aria-label="上下分方向">
@@ -441,13 +446,15 @@ function PlayerClubGoldModal({ player, onClose, onDone }: { player: PlayerItem; 
         <i>→</i>
         <div><span>预计操作后</span><strong>{targetGold != null ? formatClubPoints(targetGold) : "—"}</strong></div>
       </div>
-      <label className="confirm-check club-gold-sync">
-        <input type="checkbox" checked={syncQuota} disabled={busy} onChange={(event) => { setSyncQuota(event.target.checked); setError(""); }} />
-        <span>
-          <strong>{action === "up" ? "同步增加盟主额度" : "同步扣除盟主额度"}{amountValid ? `（${numericAmount.toLocaleString("zh-CN")} 积分 → ${(numericAmount * 100).toLocaleString("zh-CN")} 额度分）` : ""}</strong>
-          <small>{action === "up" ? "从联盟池划给该俱乐部同等额度；" : "从该俱乐部盟主额度收回同等额度退回联盟池；"}取消勾选则只调整玩家俱乐部积分。独立俱乐部无联盟池时同步步骤会提示失败，本次积分不回滚。</small>
-        </span>
-      </label>
+      {quotaEnabled && (
+        <label className="confirm-check club-gold-sync">
+          <input type="checkbox" checked={syncQuota} disabled={busy} onChange={(event) => { setSyncQuota(event.target.checked); setError(""); }} />
+          <span>
+            <strong>{action === "up" ? "同步增加盟主额度" : "同步扣除盟主额度"}{amountValid ? `（${numericAmount.toLocaleString("zh-CN")} 积分 → ${(numericAmount * 100).toLocaleString("zh-CN")} 额度分）` : ""}</strong>
+            <small>{action === "up" ? "从联盟池划给该俱乐部同等额度；" : "从该俱乐部盟主额度收回同等额度退回联盟池；"}取消勾选则只调整玩家俱乐部积分。独立俱乐部无联盟池时同步步骤会提示失败，本次积分不回滚。</small>
+          </span>
+        </label>
+      )}
       {error && <div className="form-error"><span>!</span>{error}</div>}
       <div className="form-actions"><Button type="button" variant="secondary" disabled={busy} onClick={onClose}>取消</Button><Button type="submit" variant={action === "down" ? "danger" : "primary"} disabled={invalid}>{busy ? "正在提交并回读…" : `确认${verb}`}</Button></div>
     </form>}

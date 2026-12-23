@@ -49,13 +49,10 @@ func validatePayPasswordChange(playerID, loginPwd, newPayPwd string) (int, strin
 	if !playerGUIDPattern.MatchString(playerID) || strings.TrimSpace(loginPwd) == "" {
 		return codeBadParameters, "参数格式错误"
 	}
-	if strings.TrimSpace(newPayPwd) == "" {
+	if newPayPwd == "" {
 		return codeNewPwdEmpty, "新交易密码不能为空"
 	}
-	// 交易密码在游戏里是短口令，这里只挡明显的异常输入。
-	if len([]rune(newPayPwd)) > 32 || strings.ContainsAny(newPayPwd, " \t\r\n") {
-		return codeBadParameters, "新交易密码格式不正确"
-	}
+	// 非空以外的长度/中英文等校验交给游戏服；其拒绝原因由调用处原样透传，客户端直接弹给玩家。
 	return codePasswordOK, ""
 }
 
@@ -143,8 +140,9 @@ WHERE t.player_wxid = ? LIMIT 1`, account).Scan(&storedGUID, &storedLoginPwd)
 	}
 	if result.RetCode != gameRetCodeOK && result.RetCode != gameRetCodeOK2 {
 		s.logger.Warn("change-pay-password game command rejected", "player_id", playerID, "ret_code", result.RetCode)
-		s.auditPlayerPayPasswordChange(ctx, playerID, "", codeBadParameters, fmt.Sprintf("游戏服拒绝 ret_code=%d", result.RetCode), ip)
-		return codeBadParameters, "修改失败，请稍后再试"
+		message := gameCommandErrorMessage(result, "修改失败，请稍后再试")
+		s.auditPlayerPayPasswordChange(ctx, playerID, "", codeBadParameters, fmt.Sprintf("游戏服拒绝 ret_code=%d: %s", result.RetCode, message), ip)
+		return codeBadParameters, message
 	}
 
 	// 游戏服是异步落库的，回读确认后再给玩家成功提示，避免"提示成功但密码没变"。

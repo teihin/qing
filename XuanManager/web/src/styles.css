@@ -3612,3 +3612,32 @@ input.totp-code-input:focus { border-color: #55bdb5; background: #fff; box-shado
 .row-actions button.club-cleanup-entry { color: #bf4655; }
 .row-actions button.club-cleanup-entry:hover { background: #fff0f2; }
 .row-actions button.cleanup-highlight { border-color: #e6c08a; color: #bf4655; background: #fff8ea; }
+
+/* 系统设置 → 全局设置：统一列表样式 */
+.global-settings-list { display: grid; }
+.global-setting-item { display: flex; align-items: center; justify-content: space-between; gap: 26px; padding: 22px 24px; border-bottom: 1px solid #e3ecec; transition: background .18s; }
+.global-setting-item:last-child { border-bottom: 0; }
+.global-setting-item.is-dirty { background: #f3fbfa; }
+.global-setting-copy { min-width: 0; flex: 1; }
+.global-setting-title { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.global-setting-title h3 { margin: 0; color: #183a43; font-size: 18px; }
+.global-setting-state, .global-setting-dirty, .global-setting-default { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 750; }
+.global-setting-state.is-on { color: #0c746a; background: #dff5f1; }
+.global-setting-state.is-off { color: #7a5559; background: #f3e7e9; }
+.global-setting-dirty { color: #9a5b00; background: #fff0d1; }
+.global-setting-default { color: #58727a; background: #edf3f5; }
+.global-setting-desc { margin: 8px 0 10px; color: #5f777e; font-size: 13px; line-height: 1.65; }
+.global-setting-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; color: #788d93; font-size: 12px; }
+.global-setting-meta code { padding: 2px 6px; border-radius: 5px; color: #245e68; background: #edf7f6; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+.global-setting-warning { margin: 12px 0 0; }
+.global-setting-control { flex: none; display: flex; align-items: center; gap: 10px; min-width: 112px; justify-content: flex-end; color: #58727a; font-size: 13px; font-weight: 750; }
+.global-setting-switch { position: relative; width: 58px; height: 32px; padding: 0; border: 1px solid #c8d8da; border-radius: 999px; background: #e7eef0; cursor: pointer; transition: background .18s, border-color .18s, box-shadow .18s; }
+.global-setting-switch i { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(20, 55, 62, .22); transition: transform .18s; }
+.global-setting-switch.is-on { border-color: #128e84; background: #17a497; }
+.global-setting-switch.is-on i { transform: translateX(26px); }
+.global-setting-switch:disabled { opacity: .55; cursor: not-allowed; }
+.global-setting-switch:focus-visible { outline: 0; box-shadow: 0 0 0 3px rgba(23, 164, 151, .2); }
+@media (max-width: 620px) {
+  .global-setting-item { align-items: stretch; flex-direction: column; gap: 14px; padding: 18px; }
+  .global-setting-control { justify-content: flex-start; }
+}

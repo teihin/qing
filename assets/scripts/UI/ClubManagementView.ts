@@ -1,4 +1,5 @@
 import ImageManager from "../logic/ImageManager";
+import ConfigManager from "../logic/ConfigManager";
 import {ShowPanelMode} from "../common/GameDef";
 import UIManager from "../common/UIManager";
 import DirectChatManager from "../logic/DirectChatManager";
@@ -318,11 +319,12 @@ export default class ClubManagementView {
         if(!panel) return;
         const union = this.kind === "union" || this.kind === "allies";
         const context = this.context || {accountId:"",id:"",name:"",role:"member" as ClubRole};
-        let poolFen = this.kind === "allies" ? this.allyPoolQuotaFen : undefined;
-        if(!Number.isFinite(poolFen) && context.unionQuotaIsPool &&
+        const quotaEnabled = ConfigManager.getInstance().IsClubQuotaEnabled();
+        let poolFen = this.kind === "allies" && quotaEnabled ? this.allyPoolQuotaFen : undefined;
+        if(quotaEnabled && !Number.isFinite(poolFen) && context.unionQuotaIsPool &&
             Number.isFinite(Number(context.unionQuotaFen)))
             poolFen = Number(context.unionQuotaFen);
-        const poolText = Number.isFinite(poolFen) ? "  联盟池：" + this.fenText(poolFen) + " 元" : "";
+        const poolText = quotaEnabled && Number.isFinite(poolFen) ? "  联盟池：" + this.fenText(poolFen) + " 元" : "";
         const header = union ? (context.unionId ?
             (context.unionName || "联盟号：" + context.unionId) + poolText :
             "当前联盟" + poolText) :
@@ -428,6 +430,19 @@ export default class ClubManagementView {
     }
     private sameContext(a:ClubContext,b:ClubContext):boolean {
         return !!a && !!b && a.accountId === b.accountId && a.id === b.id && a.role === b.role;
+    }
+
+    /** 后台全局设置「是否启用俱乐部额度」更新：已打开的盟友管理就地切换额度区块，不重发列表请求。 */
+    public RefreshClubQuotaVisibility():void {
+        const enabled = ConfigManager.getInstance().IsClubQuotaEnabled();
+        if(this.kind !== "allies") return;
+        const content = this.at("列表/view/content",this.panel());
+        if(content) {
+            for(const row of content.children) {
+                if(row.name.indexOf("盟友_") === 0) this.applyUnionQuotaVisibility(row,enabled);
+            }
+        }
+        this.syncDialogText();
     }
 
     public Refresh():void {
@@ -849,6 +864,8 @@ export default class ClubManagementView {
         this.open("union");
     }
     private openAllies():void {
+        // 每次打开盟友管理补拉一次全局额度开关；若与上次不同会触发 ClubQuotaEnabledUpdated 即时刷新。
+        ConfigManager.getInstance().RefreshClubQuotaEnabled();
         this.open("allies");
     }
     private clearRows():void {
@@ -1111,7 +1128,7 @@ export default class ClubManagementView {
             // 群主 ID 缺失时用当前俱乐部 ID 兜底，避免把自己的俱乐部当成盟主行。
             const isOwnClub = (!!item.ownerId && item.ownerId === accountId) ||
                 (!!ownClubId && item.clubId === ownClubId);
-            this.fillUnionMemberRow(row,item,icon,isOwnClub);
+            this.fillUnionMemberRow(row,item,icon,isOwnClub,ConfigManager.getInstance().IsClubQuotaEnabled());
             for(const pair of [["管理拒绝","decrease"],["管理同意","increase"]])
                 if(this.at(pair[0],row)) this.at(pair[0],row).on("click",()=>{
                     this.openUnionQuotaInput(item,pair[1] as "increase"|"decrease");
@@ -1123,7 +1140,7 @@ export default class ClubManagementView {
         const scrollView = scroll && scroll.getComponent(cc.ScrollView);
         if(!keepScroll && scrollView) scrollView.scrollToTop(0);
     }
-    private fillUnionMemberRow(row:cc.Node,item:ClubUnionMember,icon:cc.SpriteFrame,isOwnClub:boolean):void {
+    private fillUnionMemberRow(row:cc.Node,item:ClubUnionMember,icon:cc.SpriteFrame,isOwnClub:boolean,quotaEnabled:boolean = true):void {
         // 盟友行 220 高：姓名/ID/额度/比例四行，底部「减少额度 / 调整比例 / 增加额度」一行。
         row.setContentSize(570,220);
         const avatarNode = this.at("头像",row);
@@ -1143,7 +1160,7 @@ export default class ClubManagementView {
         const adjustButton = this.at("盟友比例调整",row);
         if(adjustButton) {
             adjustButton.setContentSize(160,54);
-            adjustButton.setPosition(166,-72);
+            adjustButton.setPosition(quotaEnabled ? 166 : 0,-72);
             this.text("文字","调整比例",adjustButton);
         }
         const name = item.clubName || "俱乐部 " + item.clubId;
@@ -1158,7 +1175,8 @@ export default class ClubManagementView {
             const quotaLabel = quotaNode.getComponent(cc.Label);
             if(quotaLabel) { quotaLabel.fontSize = 20;quotaLabel.lineHeight = 24; }
         }
-        this.active("盟友额度",Number.isFinite(quotaFen),row);
+        // 全局关闭俱乐部额度时不显示每行的俱乐部额度；文案仍留在隐藏节点，配置恢复后可即时回显。
+        this.active("盟友额度",quotaEnabled && Number.isFinite(quotaFen),row);
         if(Number.isFinite(quotaFen))
             this.text("盟友额度","俱乐部额度：" + this.fenText(quotaFen) + " 元",row);
         // 总群主自己那家没有上层，缺省按 100% 展示；所有行都可以调整，服务端会再校验目标俱乐部。
@@ -1175,7 +1193,8 @@ export default class ClubManagementView {
         for(const pair of [["管理拒绝","减少额度","美术字_减少额度"],["管理同意","增加额度","美术字_增加额度"]]) {
             const button = this.at(pair[0],row);
             if(!button) continue;
-            button.active = true;
+            // 全局停用俱乐部额度时隐藏「减少额度 / 增加额度」，但先保留文案和美术节点供开关恢复后即时显示。
+            button.active = quotaEnabled;
             this.active("美术字",false,button);
             this.active(pair[2],true,button);
             this.text("文字",pair[1],button);
@@ -1183,8 +1202,30 @@ export default class ClubManagementView {
         const avatar = this.at("头像",row);
         const avatarSprite = avatar && avatar.getComponent(cc.Sprite);
         if(avatarSprite) {
-            if(item.ownerId) ImageManager.getInstance().BindPlayerListAvatar(item.ownerId,avatarSprite);
+            // 盟友列表一次可渲染很多俱乐部，头像统一走批量接口（50ms 合并、每片最多100个、串行），
+            // 不再逐行走旧的单查 查询_用户_头像，避免大联盟瞬间打出大量请求把连接打满。
+            if(item.ownerId) ImageManager.getInstance().BindBatchListAvatar(item.ownerId,avatarSprite);
             else if(icon) avatarSprite.spriteFrame = icon;
+        }
+        this.applyUnionQuotaVisibility(row,quotaEnabled);
+    }
+
+    /** 额度开关统一控制行内减额度/加额度按钮与俱乐部额度；关闭后仅保留的「调整比例」居中。 */
+    private applyUnionQuotaVisibility(row:cc.Node,quotaEnabled:boolean):void {
+        for(const name of ["管理拒绝","管理同意"]) {
+            const button = this.at(name,row);
+            if(button) button.active = quotaEnabled;
+        }
+        const adjustButton = this.at("盟友比例调整",row);
+        if(adjustButton) {
+            adjustButton.active = true;
+            adjustButton.setPosition(quotaEnabled ? 166 : 0,-72);
+        }
+        const quotaNode = this.at("盟友额度",row);
+        if(quotaNode) {
+            const label = quotaNode.getComponent(cc.Label);
+            const hasQuotaText = !!label && label.string.indexOf("俱乐部额度：") === 0;
+            quotaNode.active = quotaEnabled && hasQuotaText;
         }
     }
     private unionPercentValue(item:ClubUnionMember,isOwnClub:boolean):number {

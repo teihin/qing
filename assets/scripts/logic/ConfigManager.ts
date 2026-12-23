@@ -54,6 +54,8 @@ export default class ConfigManager extends cc.Component {
 
     /** usr_hash_info 里存钻石价格 JSON 的 key（后台「钻石消费价格」页读写的就是这条）。 */
     public static readonly CONSUME_PRICE_HASH_KEY:string = "消费钻石价格";
+    /** 后台「全局设置 → 是否启用俱乐部额度」写入的 HASH 键；1=启用，0=停用，缺省启用。 */
+    public static readonly CLUB_QUOTA_ENABLED_HASH_KEY:string = "是否启用俱乐部额度";
     /**
      * 俱乐部配分模式「入座扣钻」的积分→钻石比例，后台按纯小数字符串维护（如 0.1）。
      * 带入积分 × 比例 = 扣玩家钻石；结算按最终积分 × 比例退回。0 = 不扣，缺省 1:1。
@@ -89,6 +91,9 @@ export default class ConfigManager extends cc.Component {
     private consumeStonePrice:{[type:string]:number} = {};
     /** 后台下发的「俱乐部积分对应钻石输赢比」；默认 1:1。 */
     private clubSeatStoneRatio:number = ConfigManager.CLUB_SEAT_STONE_RATIO_DEFAULT;
+    /** 俱乐部额度全局开关：缺省/回包异常保持启用，只有明确下发停用值才隐藏相关界面。 */
+    private clubQuotaEnabled:boolean = true;
+    private clubQuotaEnabledAskedAt:number = 0;
     /** 最近一次主动补拉价目表的时间，见 RefreshConsumePrice。 */
     private consumePriceAskedAt:number = 0;
 
@@ -141,6 +146,8 @@ export default class ConfigManager extends cc.Component {
        this.GetOneHashKey(ConfigManager.CONSUME_PRICE_HASH_KEY,ConfigManager.CONSUME_PRICE_HASH_KEY);
        // 俱乐部配分模式带入/结算的积分→钻石比例，后台「钻石消费价格」页维护
        this.GetOneHashKey(ConfigManager.CLUB_SEAT_STONE_RATIO_HASH_KEY,ConfigManager.CLUB_SEAT_STONE_RATIO_HASH_KEY);
+       // 俱乐部额度全局开关：决定盟友管理额度操作/联盟池与常用功能额度授权记录是否显示。
+       this.GetOneHashKey(ConfigManager.CLUB_QUOTA_ENABLED_HASH_KEY,ConfigManager.CLUB_QUOTA_ENABLED_HASH_KEY);
     }
 
     /**
@@ -173,6 +180,22 @@ export default class ConfigManager extends cc.Component {
     public GetClubSeatStoneRatio():number
     {
         return this.clubSeatStoneRatio;
+    }
+
+    /** 后台全局设置「是否启用俱乐部额度」；未下发或值非法时维持默认启用。 */
+    public IsClubQuotaEnabled():boolean
+    {
+        return this.clubQuotaEnabled;
+    }
+
+    /** 打开盟友管理/我的页时补拉全局开关；短节流避免多面板同帧重复查询。 */
+    public RefreshClubQuotaEnabled(force:boolean = false):void
+    {
+        const now = Date.now();
+        if(!force && now - this.clubQuotaEnabledAskedAt < 3000)
+            return;
+        this.clubQuotaEnabledAskedAt = now;
+        this.GetOneHashKey(ConfigManager.CLUB_QUOTA_ENABLED_HASH_KEY,ConfigManager.CLUB_QUOTA_ENABLED_HASH_KEY);
     }
 
     /**
@@ -336,6 +359,30 @@ export default class ConfigManager extends cc.Component {
         else if(context === ConfigManager.CLUB_SEAT_STONE_RATIO_HASH_KEY)
         {
             this.ParseClubSeatStoneRatio(strContent);
+        }
+        else if(context === ConfigManager.CLUB_QUOTA_ENABLED_HASH_KEY)
+        {
+            const enabled = ConfigManager.ParseBoolSwitch(strContent);
+            if(enabled === null)
+                return;
+            if(this.clubQuotaEnabled !== enabled)
+            {
+                this.clubQuotaEnabled = enabled;
+                KBEngine.Event.fire("ClubQuotaEnabledUpdated");
+            }
+        }
+    }
+
+    /** 解析全局布尔开关：1/0、true/false、on/off、yes/no、开/关、开启/关闭；其它值返回 null 保留旧值。 */
+    private static ParseBoolSwitch(value:any):boolean
+    {
+        if(value === null || value === undefined)
+            return null;
+        switch(String(value).trim().toLowerCase())
+        {
+            case "1": case "true": case "on": case "yes": case "开": case "开启": return true;
+            case "0": case "false": case "off": case "no": case "关": case "关闭": return false;
+            default: return null;
         }
     }
 

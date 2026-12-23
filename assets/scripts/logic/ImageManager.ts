@@ -15,7 +15,7 @@ export default class ImageManager extends cc.Component {
     private readonly AVATAR_ROOT:string = "avatars/头像";
 
     // 服务端批量头像接口：单次最多 100 个，超出由客户端分片串行发送。
-    // 只给排行榜这类大列表用；其它入口保持原来的单查，不动。
+    // 排行榜、盟友管理等大列表共用；其它尚未迁移的入口保持原来的单查，不动。
     private readonly AVATAR_BATCH_COMMAND:string = "查询_用户_头像_批量";
     private readonly AVATAR_BATCH_SIZE:number = 100;
     /** 同一帧内连续绑定（排行榜整页）合并成一次请求。 */
@@ -268,7 +268,7 @@ export default class ImageManager extends cc.Component {
     }
 
     /**
-     * 排行榜专用：整页头像合并成一次批量查询（服务端 查询_用户_头像_批量）。
+     * 大列表共用（排行榜、盟友管理等）：整页头像合并成一次批量查询（服务端 查询_用户_头像_批量）。
      * 已有缓存的行直接显示，不参与批量；回包按 id 回填等待中的Sprite。
      * 单查入口 AddWaitFreshImage2Catch 保持原样，其它界面不受影响。
      */

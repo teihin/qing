@@ -20,30 +20,31 @@ import (
 )
 
 type clubGoldTestState struct {
-	mu               sync.Mutex
-	clubID           string
-	clubName         string
-	clubMode         string
-	unionID          string
-	quota            int64
-	accountID        string
-	accountName      string
-	clubMake         string
-	clubJoin         string
-	clubMake2        string
-	clubJoin2        string
-	clubManage       string
-	gold             map[string]int64
-	gold2            map[string]int64
-	mainRetCode      int
-	mainErrorMessage string
-	quotaRetCode     int
-	quotaError       string
-	mainCalls        int
-	quotaCalls       int
-	lastMainParams   map[string]any
-	lastQuotaParams  map[string]any
-	auditWrites      int
+	mu                sync.Mutex
+	clubID            string
+	clubName          string
+	clubMode          string
+	unionID           string
+	quota             int64
+	accountID         string
+	accountName       string
+	clubMake          string
+	clubJoin          string
+	clubMake2         string
+	clubJoin2         string
+	clubManage        string
+	gold              map[string]int64
+	gold2             map[string]int64
+	mainRetCode       int
+	mainErrorMessage  string
+	quotaRetCode      int
+	quotaError        string
+	mainCalls         int
+	quotaCalls        int
+	lastMainParams    map[string]any
+	lastQuotaParams   map[string]any
+	auditWrites       int
+	clubQuotaDisabled bool
 }
 
 func (st *clubGoldTestState) ensureDefaults() {
@@ -102,6 +103,14 @@ func (c *clubGoldTestConn) Begin() (driver.Tx, error) { return nil, errors.New("
 func (c *clubGoldTestConn) QueryContext(_ context.Context, query string, _ []driver.NamedValue) (driver.Rows, error) {
 	st := c.state
 	switch {
+	case strings.Contains(query, "FROM kbedm.usr_hash_info"):
+		st.mu.Lock()
+		defer st.mu.Unlock()
+		rows := [][]driver.Value{}
+		if st.clubQuotaDisabled {
+			rows = append(rows, []driver.Value{int64(1), "0"})
+		}
+		return &clubGoldTestRows{columns: []string{"id", "hash_content"}, rows: rows}, nil
 	case strings.Contains(query, "FROM kbedm.club_guuid_info") && strings.Contains(query, "club_mode"):
 		st.mu.Lock()
 		defer st.mu.Unlock()
@@ -366,6 +375,28 @@ func TestAdjustPlayerClubGoldMapsGameRejectionAndQuotaWarning(t *testing.T) {
 			t.Fatalf("unexpected warning state: quota=%d audit=%d", state.quotaCalls, state.auditWrites)
 		}
 	})
+}
+
+func TestAdjustPlayerClubGoldSkipsQuotaSyncWhenClubQuotaDisabled(t *testing.T) {
+	state := &clubGoldTestState{
+		clubID: "100001", clubName: "测试俱乐部", clubMode: "1", unionID: "900001", quota: 500000,
+		accountID: "200001", accountName: "玩家甲", clubJoin: "100001", gold: map[string]int64{"100001": 500},
+		clubQuotaDisabled: true,
+	}
+	game := newClubGoldTestGame(t, state)
+	server := newClubGoldHandlerServer(t, state, game)
+	recorder, _, data := callClubGoldAdjustment(server, "200001", `{"clubId":"100001","action":"up","amount":100,"syncUnionQuota":true}`)
+	if recorder.Code != http.StatusOK || data == nil || !data.BalanceVerified || data.RetCode != 512 || data.SyncUnionQuota || data.QuotaSyncError != "" {
+		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
+	}
+	if int64Text(data.Balance) != "600" || state.gold["100001"] != 600 || state.quota != 500000 {
+		t.Fatalf("points adjustment should succeed without touching quota: result=%+v gold=%v quota=%d", data, state.gold, state.quota)
+	}
+	state.mu.Lock()
+	defer state.mu.Unlock()
+	if state.mainCalls != 1 || state.quotaCalls != 0 || state.auditWrites != 1 {
+		t.Fatalf("unexpected global-disabled state: main=%d quota=%d audit=%d", state.mainCalls, state.quotaCalls, state.auditWrites)
+	}
 }
 
 func TestAdjustPlayerClubGoldRequiresActiveMembership(t *testing.T) {

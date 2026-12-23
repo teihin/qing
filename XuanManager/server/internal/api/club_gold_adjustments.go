@@ -158,6 +158,8 @@ func (s *Server) handleAdjustPlayerClubGold(w http.ResponseWriter, r *http.Reque
 	auditMessage := message
 	if outcome.QuotaSyncError != "" {
 		auditMessage += "；盟主额度同步失败：" + outcome.QuotaSyncError
+	} else if outcome.QuotaSyncSkipped {
+		auditMessage += "；俱乐部额度全局停用，已跳过盟主额度同步"
 	}
 	auditCode := 0
 	if !verified {
@@ -165,7 +167,7 @@ func (s *Server) handleAdjustPlayerClubGold(w http.ResponseWriter, r *http.Reque
 	}
 	auditAfter := map[string]any{
 		"retCode": outcome.RetCode, "balance": balance, "balanceVerified": verified,
-		"quotaSyncError": outcome.QuotaSyncError,
+		"quotaSyncError": outcome.QuotaSyncError, "quotaSyncSkipped": outcome.QuotaSyncSkipped,
 	}
 	s.audit(ctx, &p, "game.club.member_gold_adjust", "game_club_member", clubID+":"+playerID,
 		auditRequest, auditBefore, auditAfter, auditCode, auditMessage, clientIP(r))
@@ -173,7 +175,7 @@ func (s *Server) handleAdjustPlayerClubGold(w http.ResponseWriter, r *http.Reque
 		PlayerID: playerID, PlayerName: displayName, ClubID: clubID, ClubName: displayClub,
 		Action: action, Amount: input.Amount, Delta: delta,
 		BalanceBefore: before.Balance, Balance: balance, BalanceVerified: verified,
-		RetCode: outcome.RetCode, SyncUnionQuota: input.SyncUnionQuota,
+		RetCode: outcome.RetCode, SyncUnionQuota: input.SyncUnionQuota && !outcome.QuotaSyncSkipped,
 		QuotaSyncError: outcome.QuotaSyncError, Context: operationContext, Message: message,
 	})
 }

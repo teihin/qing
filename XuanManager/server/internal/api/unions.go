@@ -177,8 +177,16 @@ LIMIT ? OFFSET ?`, queryArgs...)
 		s.logger.Error("read union leaderboard entries", "error", entryErr)
 	}
 
+	clubQuotaEnabled := true
+	if enabled, quotaErr := s.clubQuotaEnabled(r.Context()); quotaErr == nil {
+		clubQuotaEnabled = enabled
+	} else {
+		s.logger.Error("read club quota switch for union list", "error", quotaErr)
+	}
 	writeData(w, http.StatusOK, map[string]any{
 		"items": items, "total": total, "page": page, "pageSize": size,
+		// 全局设置停用俱乐部额度时，后台隐藏联盟池加/减额度入口。
+		"clubQuotaEnabled": clubQuotaEnabled,
 	})
 }
 
@@ -363,6 +371,14 @@ func (s *Server) handleAdjustUnionQuota(w http.ResponseWriter, r *http.Request, 
 			message = "请确认本次操作会直接扣减联盟池额度"
 		}
 		writeError(w, http.StatusBadRequest, "ADJUSTMENT_CONFIRM_REQUIRED", message)
+		return
+	}
+	if enabled, quotaErr := s.clubQuotaEnabled(r.Context()); quotaErr != nil {
+		s.logger.Error("read club quota switch before union adjustment", "error", quotaErr)
+		writeError(w, http.StatusInternalServerError, "CLUB_QUOTA_SWITCH_READ_FAILED", "读取俱乐部额度全局开关失败")
+		return
+	} else if !enabled {
+		writeError(w, http.StatusForbidden, "CLUB_QUOTA_DISABLED", "俱乐部额度已在全局设置中停用")
 		return
 	}
 

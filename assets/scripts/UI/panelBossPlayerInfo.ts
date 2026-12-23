@@ -139,6 +139,32 @@ interface BossListRow {
     isLeader:boolean;
 }
 
+/** 《俱乐部代理整线输赢控制-客户端接口文档》2026-12-23：查询推送 / 设置 result 的同一结构。 */
+interface AgentLineControlInfo {
+    clubId:string;
+    userId:string;
+    userName:string;
+    parentUserId:string;
+    parentEnabled:number;
+    parentHasLimit:number;
+    configured:number;
+    enabled:number;
+    winLimit:number;
+    lossLimit:number;
+    chance:number;
+    totalScore:number;
+    controlScore:number;
+    allocatedWin:number;
+    allocatedLoss:number;
+    availableWin:number;
+    availableLoss:number;
+    parentRemainingWin:number;
+    parentRemainingLoss:number;
+    lineMemberCount:number;
+    controlMemberCount:number;
+    context:string;
+}
+
 /**
  * BOSS 玩家数据全屏面板（多页签：玩家列表 / 代理列表 / 玩家信息 / 代理链 / 分组管理）。
  *
@@ -254,6 +280,21 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
     private listRetry:number = 0;
     private static listSerial:number = 0;
 
+    // ---- 代理整线输赢控制（查询_俱乐部_代理线_输赢控制 / 设置_俱乐部_代理线_输赢控制）----
+    private lineCtrlOpen:boolean = false;
+    private lineCtrlTarget:BossListRow = null;
+    private lineCtrlInfo:AgentLineControlInfo = null;
+    private lineCtrlEnabled:boolean = false;
+    private lineCtrlLoading:boolean = false;
+    private lineCtrlSubmitting:boolean = false;
+    private lineCtrlGotPush:boolean = false;
+    private lineCtrlContext:string = "";
+    private lineCtrlPurpose:string = "";
+    private lineCtrlTimer:any = null;
+    private lineCtrlNotice:string = "";
+    private lineCtrlNoticeKind:string = "";
+    private static lineCtrlSerial:number = 0;
+
     /** 一级过滤：俱乐部 ID，空串=全服（对应接口的 `club_id`，只看该俱乐部成员）。 */
     private clubFilter:string = "";
 
@@ -331,6 +372,8 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
         KBEngine.Event.register("ClubPlayerGroupResult", this, "OnGroupResult");
         // 组内成员列表走 ClubPlayerGroupMembers（查询_俱乐部_分组_成员）。
         KBEngine.Event.register("ClubPlayerGroupMembers", this, "OnGroupMembers");
+        // 代理整线输赢控制查询：成功先推 ClubAgentLineControlInfo，再回 onHallCommand 0x200。
+        KBEngine.Event.register("ClubAgentLineControlInfo", this, "OnAgentLineControlInfo");
         // 弹窗遮罩：点空白处关掉（遮罩吞点击但自身仍能收到触摸）。
         const mask = this.At("分组弹窗/遮罩");
         if(mask) {
@@ -339,6 +382,16 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
                     this.CloseDialog();
             }, this);
         }
+        const lineMask = this.At("整线设置弹窗/遮罩");
+        if(lineMask) {
+            lineMask.on(cc.Node.EventType.TOUCH_END, ()=>{
+                if(this.lineCtrlOpen)
+                    this.CloseLineControlDialog();
+            }, this);
+        }
+        this.BindTap(this.At("整线设置弹窗/面板/整线关闭"), ()=>this.CloseLineControlDialog());
+        this.BindTap(this.At("整线设置弹窗/面板/整线开关"), ()=>this.ToggleLineControl());
+        this.BindTap(this.At("整线设置弹窗/面板/整线确定"), ()=>this.SubmitLineControl());
     }
 
     start () {
@@ -367,6 +420,7 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
         this.ClearListTimer();
         this.ClearMemberTimer();
         this.ClearRowAvatarQueue();
+        this.ClearLineCtrlTimer();
         super.onDestroy();
     }
 
@@ -950,6 +1004,9 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
     }
 
     public onHallCommand(nCode:number, param:string):void {
+        // 代理整线输赢控制（查询推送后回执 / 设置同步返回）走独立 context。
+        if(this.HandleLineControlReply(nCode, param))
+            return;
         // 分组命令的回执先认掉：它跟代理链不是同一个请求车道。
         if(this.HandleGroupReply(nCode, param))
             return;
@@ -1064,7 +1121,7 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
         return body;
     }
 
-    private ErrorText(param:string):string {
+    private ErrorText(param:string, fallback:string = "查询失败，请稍后重试"):string {
         try {
             const data:any = JSON.parse(param);
             const result:any = data && data.result !== undefined ? data.result : data;
@@ -1074,7 +1131,7 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
                 return String(result.error);
         }
         catch(error) {}
-        return "查询失败，请稍后重试";
+        return fallback;
     }
 
     // ------------------------------------------------------------------
@@ -1877,7 +1934,7 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
             extraNode.active = false;
         this.Text("统计口径/文字", "个人", row);
         this.FillListStats(row, item);
-        this.BindListRowButtons(row, item, item.clubId);
+        this.BindListRowButtons(row, item, item.clubId, false);
     }
 
     /** 代理列表行：整条下线口径，输赢 + 贡献都有，红利接口未下发。 */
@@ -1898,9 +1955,12 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
         const extraNode = this.At("附加信息", row);
         if(extraNode)
             extraNode.active = false;
-        this.Text("统计口径/文字", "团队", row);
+        // 代理列表底部同一槽位改为「整线设置」按钮（团队口径由列表页签与底部说明表达），避免一排按钮挤压。
+        const teamBadge = this.At("统计口径", row);
+        if(teamBadge)
+            teamBadge.active = false;
         this.FillListStats(row, item);
-        this.BindListRowButtons(row, item, item.clubId);
+        this.BindListRowButtons(row, item, item.clubId, true);
     }
 
     /**
@@ -1930,11 +1990,23 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
      * 服务端必然查不到（2026-11-08 q1 / 166258 即此因）。现在没有俱乐部就直接藏掉这两个入口；
      * 「战绩」按玩家 ID 查、不依赖俱乐部，保留。
      */
-    private BindListRowButtons(row:cc.Node, item:BossListRow, clubId:string):void {
+    private BindListRowButtons(row:cc.Node, item:BossListRow, clubId:string, isAgentList:boolean = false):void {
         const id = item.id;
         const hasClub = id !== "" && clubId !== "";
         // 分组直接取接口带下来的字段；没下发（老服务端）就两块都收起。
         this.ApplyRowGroup(row, item);
+
+        // 代理列表每一行都有「整线设置」；玩家列表/其它复用行模板的页签保持隐藏。
+        const lineCtrlBtn = row.getChildByName("整线设置");
+        if(lineCtrlBtn != null) {
+            const canSetLine = isAgentList && hasClub && /^\d+$/.test(id);
+            lineCtrlBtn.active = canSetLine;
+            if(canSetLine) {
+                this.BindTap(lineCtrlBtn, ()=>{
+                    this.OpenLineControlDialog(item);
+                });
+            }
+        }
 
         const viewBtn = row.getChildByName("查看");
         if(viewBtn != null) {
@@ -2216,6 +2288,418 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
         return true;
     }
 
+    // ------------------------------------------------------------------
+    // 代理整线输赢控制（《俱乐部代理整线输赢控制-客户端接口文档》2026-12-23）
+    // ------------------------------------------------------------------
+    private ClearLineCtrlTimer():void {
+        if(this.lineCtrlTimer != null) {
+            clearTimeout(this.lineCtrlTimer);
+            this.lineCtrlTimer = null;
+        }
+    }
+
+    private LineCtrlInput(name:string):cc.EditBox {
+        const node = this.At("整线设置弹窗/面板/" + name);
+        return node ? node.getComponent(cc.EditBox) : null;
+    }
+
+    private LineCtrlInputText(name:string):string {
+        const box = this.LineCtrlInput(name);
+        return box ? String(box.string == null ? "" : box.string).trim() : "";
+    }
+
+    private SetLineCtrlInput(name:string, value:string):void {
+        const box = this.LineCtrlInput(name);
+        if(box)
+            box.string = value;
+    }
+
+    private FillLineControlInputs(info:AgentLineControlInfo):void {
+        this.SetLineCtrlInput("赢金额输入", info.configured === 1 ? String(info.winLimit) : "");
+        this.SetLineCtrlInput("输金额输入", info.configured === 1 ? String(info.lossLimit) : "");
+        this.SetLineCtrlInput("控制概率输入", info.configured === 1 ? String(info.chance) : "");
+    }
+
+    private LineCtrlScoreText(value:number):string {
+        return value > 0 ? ("+" + String(value)) : String(value);
+    }
+
+    private RenderLineControlState():void {
+        const onImg = this.At("整线设置弹窗/面板/整线开关/开关_开");
+        const offImg = this.At("整线设置弹窗/面板/整线开关/开关_关");
+        if(onImg) onImg.active = this.lineCtrlEnabled;
+        if(offImg) offImg.active = !this.lineCtrlEnabled;
+        const info = this.lineCtrlInfo;
+        this.Text("整线设置弹窗/面板/开关状态", info == null ? (this.lineCtrlNoticeKind === "error" ? "读取失败" : "读取中") : (this.lineCtrlEnabled ? "已开启" : "已关闭"));
+        if(info != null) {
+            this.Text("整线设置弹窗/面板/概况",
+                "整线累计 " + this.LineCtrlScoreText(info.totalScore) +
+                " · 本级控制块 " + this.LineCtrlScoreText(info.controlScore) +
+                " · 整线 " + info.lineMemberCount + " 人");
+            let quotaText = "";
+            if(info.parentHasLimit === 1 && info.parentRemainingWin >= 0) {
+                quotaText = "上级可设上限：赢 " + this.LineCtrlScoreText(info.parentRemainingWin) +
+                    " / 输 -" + Math.abs(info.parentRemainingLoss);
+            }
+            else if(info.configured === 1) {
+                quotaText = "已分配 赢+" + info.allocatedWin + "/输-" + info.allocatedLoss +
+                    " · 可用 赢+" + info.availableWin + "/输-" + info.availableLoss;
+            }
+            else
+                quotaText = "尚未保存过配置";
+            this.Text("整线设置弹窗/面板/额度", quotaText);
+        }
+        else {
+            this.Text("整线设置弹窗/面板/概况", "");
+            this.Text("整线设置弹窗/面板/额度", "");
+        }
+        const editable = this.lineCtrlOpen && info != null && this.lineCtrlEnabled && !this.lineCtrlSubmitting;
+        const names = ["赢金额输入", "输金额输入", "控制概率输入"];
+        for(const name of names) {
+            const box = this.LineCtrlInput(name);
+            if(box) {
+                box.enabled = editable;
+                if(box.node) box.node.opacity = editable ? 255 : 165;
+            }
+        }
+        const switchNode = this.At("整线设置弹窗/面板/整线开关");
+        if(switchNode)
+            switchNode.opacity = (info != null && !this.lineCtrlSubmitting) ? 255 : 150;
+        this.Text("整线设置弹窗/面板/整线确定/文字",
+            this.lineCtrlSubmitting ? "保存中…" : (this.lineCtrlLoading ? "读取中…" : (info == null ? "重新查询" : "确定")));
+        this.Text("整线设置弹窗/面板/整线提示", this.lineCtrlNotice || "");
+        const noticeNode = this.At("整线设置弹窗/面板/整线提示");
+        if(noticeNode) {
+            const colors:any = {
+                error:[255,150,150], success:[126,240,178], info:[164,220,238], hint:[148,208,232]
+            };
+            const rgb:number[] = colors[this.lineCtrlNoticeKind] || colors.hint;
+            noticeNode.color = new cc.Color(rgb[0], rgb[1], rgb[2]);
+        }
+        const okBtn = this.At("整线设置弹窗/面板/整线确定");
+        if(okBtn)
+            okBtn.opacity = (this.lineCtrlSubmitting || this.lineCtrlLoading) ? 150 : 255;
+    }
+
+    private ParseLineControlInfo(raw:any):AgentLineControlInfo {
+        const data:any = raw || {};
+        const text = (v:any):string => String(v == null ? "" : v).trim();
+        const int = (v:any):number => {
+            const n = Number(v);
+            return isFinite(n) ? Math.round(n) : 0;
+        };
+        return {
+            clubId:text(data.club_id), userId:text(data.user_id), userName:text(data.user_name),
+            parentUserId:text(data.parent_user_id),
+            parentEnabled:int(data.parent_enabled), parentHasLimit:int(data.parent_has_limit),
+            configured:int(data.configured), enabled:int(data.enabled),
+            winLimit:int(data.win_limit), lossLimit:int(data.loss_limit), chance:int(data.chance),
+            totalScore:int(data.total_score), controlScore:int(data.control_score),
+            allocatedWin:int(data.allocated_win), allocatedLoss:int(data.allocated_loss),
+            availableWin:int(data.available_win), availableLoss:int(data.available_loss),
+            parentRemainingWin:int(data.parent_remaining_win), parentRemainingLoss:int(data.parent_remaining_loss),
+            lineMemberCount:int(data.line_member_count), controlMemberCount:int(data.control_member_count),
+            context:text(data.context)
+        };
+    }
+
+    /** 查询推送或设置 result 返回后，统一用服务端结构回填表单。 */
+    private ApplyLineControlInfo(info:AgentLineControlInfo):void {
+        this.lineCtrlInfo = info;
+        this.lineCtrlEnabled = info.enabled === 1;
+        this.lineCtrlLoading = false;
+        this.lineCtrlSubmitting = false;
+        this.FillLineControlInputs(info);
+        this.RenderLineControlState();
+    }
+
+    private OpenLineControlDialog(item:BossListRow):void {
+        if(item == null || item.id === "" || item.clubId === "")
+            return;
+        const modal = this.At("整线设置弹窗");
+        if(modal == null)
+            return;
+        this.ClearLineCtrlTimer();
+        this.lineCtrlOpen = true;
+        this.lineCtrlTarget = item;
+        this.lineCtrlInfo = null;
+        this.lineCtrlEnabled = false;
+        this.lineCtrlLoading = false;
+        this.lineCtrlSubmitting = false;
+        this.lineCtrlGotPush = false;
+        this.lineCtrlContext = "";
+        this.lineCtrlPurpose = "";
+        this.lineCtrlNotice = "";
+        this.lineCtrlNoticeKind = "";
+        modal.active = true;
+        modal.zIndex = 30;
+        const who = item.name || ("代理 " + item.id);
+        this.Text("整线设置弹窗/面板/代理", "代理：" + who + "（ID " + item.id + "）");
+        this.SetLineCtrlInput("赢金额输入", "");
+        this.SetLineCtrlInput("输金额输入", "");
+        this.SetLineCtrlInput("控制概率输入", "");
+        for(const name of ["赢金额输入", "输金额输入", "控制概率输入"]) {
+            const box = this.LineCtrlInput(name);
+            if(box) {
+                box.inputMode = cc.EditBox.InputMode.ANY;
+                box.maxLength = 12;
+                box.string = "";
+            }
+        }
+        this.QueryLineControl();
+    }
+
+    private CloseLineControlDialog():void {
+        this.ClearLineCtrlTimer();
+        this.lineCtrlOpen = false;
+        this.lineCtrlTarget = null;
+        this.lineCtrlInfo = null;
+        this.lineCtrlLoading = false;
+        this.lineCtrlSubmitting = false;
+        this.lineCtrlGotPush = false;
+        this.lineCtrlContext = "";
+        this.lineCtrlPurpose = "";
+        this.lineCtrlEnabled = false;
+        this.lineCtrlNotice = "";
+        this.lineCtrlNoticeKind = "";
+        const modal = this.At("整线设置弹窗");
+        if(modal)
+            modal.active = false;
+    }
+
+    /** 查询某代理在当前俱乐部的整线输赢控制配置；成功数据走 ClubAgentLineControlInfo 推送。 */
+    private QueryLineControl():void {
+        const item = this.lineCtrlTarget;
+        if(item == null || !this.lineCtrlOpen)
+            return;
+        const account:any = GameDataManager.getAccount();
+        if(account == null) {
+            this.lineCtrlLoading = false;
+            this.lineCtrlInfo = null;
+            this.lineCtrlNotice = "网络未就绪，请稍后重试";
+            this.lineCtrlNoticeKind = "error";
+            this.RenderLineControlState();
+            return;
+        }
+        this.ClearLineCtrlTimer();
+        this.lineCtrlInfo = null;
+        this.lineCtrlEnabled = false;
+        this.lineCtrlLoading = true;
+        this.lineCtrlSubmitting = false;
+        this.lineCtrlGotPush = false;
+        this.lineCtrlNotice = "正在读取整线设置…";
+        this.lineCtrlNoticeKind = "info";
+        this.SetLineCtrlInput("赢金额输入", "");
+        this.SetLineCtrlInput("输金额输入", "");
+        this.SetLineCtrlInput("控制概率输入", "");
+        const ctx = "bosslcq:" + Date.now() + ":" + (++panelBossPlayerInfo.lineCtrlSerial);
+        this.lineCtrlContext = ctx;
+        this.lineCtrlPurpose = "query";
+        this.RenderLineControlState();
+        this.lineCtrlTimer = setTimeout(()=>{
+            if(this.lineCtrlContext !== ctx || this.lineCtrlPurpose !== "query")
+                return;
+            if(!cc.isValid(this.node))
+                return;
+            this.FailLineControl("查询超时，请稍后重试");
+        }, 10000);
+        try {
+            account.reqHallCommand(JSON.stringify({
+                header:"查询_俱乐部_代理线_输赢控制",
+                club_id:item.clubId,
+                user_id:item.id,
+                context:ctx
+            }), "P@" + ctx);
+        }
+        catch(error) {
+            this.FailLineControl("请求发送失败，请稍后重试");
+        }
+    }
+
+    /** 查询成功推送：先按 context / 目标匹配，再回填弹窗；随后 0x200 只负责收尾。 */
+    public OnAgentLineControlInfo(raw:any):void {
+        let data:any = this.Unwrap(raw);
+        if(data != null && data.ClubAgentLineControlInfo !== undefined)
+            data = this.UnwrapInner(data.ClubAgentLineControlInfo);
+        if(data == null || typeof data !== "object" || data.club_id === undefined)
+            return;
+        if(!this.lineCtrlOpen || this.lineCtrlPurpose !== "query")
+            return;
+        const ctx = String(data.context == null ? "" : data.context);
+        if(this.lineCtrlContext !== "" && ctx !== "" && ctx !== this.lineCtrlContext)
+            return;
+        const info = this.ParseLineControlInfo(data);
+        if(this.lineCtrlTarget != null) {
+            if(info.userId !== "" && info.userId !== this.lineCtrlTarget.id)
+                return;
+            if(info.clubId !== "" && info.clubId !== this.lineCtrlTarget.clubId)
+                return;
+        }
+        this.ClearLineCtrlTimer();
+        this.lineCtrlGotPush = true;
+        this.lineCtrlNotice = "";
+        this.lineCtrlNoticeKind = "";
+        this.ApplyLineControlInfo(info);
+    }
+
+    /** 整线控制命令回执：查询 0x200 仅收尾（数据在推送）；设置 0x200 的 result 就是新配置。 */
+    private HandleLineControlReply(nCode:number, param:string):boolean {
+        if(this.lineCtrlContext === "")
+            return false;
+        const body = param == null ? "" : String(param);
+        if(body.indexOf(this.lineCtrlContext) < 0)
+            return false;
+        const ok = nCode === 0x200 || nCode === 0x500;
+        if(this.lineCtrlPurpose === "query") {
+            if(ok) {
+                if(this.lineCtrlGotPush) {
+                    this.ClearLineCtrlTimer();
+                    this.lineCtrlContext = "";
+                    this.lineCtrlPurpose = "";
+                }
+                return true;
+            }
+            this.FailLineControl(this.ErrorText(body));
+            return true;
+        }
+        if(this.lineCtrlPurpose === "set") {
+            if(ok) {
+                const data:any = this.Unwrap(body);
+                if(data != null && typeof data === "object" && data.club_id !== undefined && data.user_id !== undefined) {
+                    this.ClearLineCtrlTimer();
+                    this.lineCtrlContext = "";
+                    this.lineCtrlPurpose = "";
+                    this.lineCtrlGotPush = false;
+                    this.lineCtrlNotice = "设置成功";
+                    this.lineCtrlNoticeKind = "success";
+                    this.ApplyLineControlInfo(this.ParseLineControlInfo(data));
+                }
+                else
+                    this.FailLineControl("保存失败，请稍后重试");
+            }
+            else
+                this.FailLineControl(this.ErrorText(body, "保存失败，请稍后重试"));
+            return true;
+        }
+        return false;
+    }
+
+    private FailLineControl(message:string):void {
+        const wasSetting = this.lineCtrlPurpose === "set";
+        this.ClearLineCtrlTimer();
+        this.lineCtrlContext = "";
+        this.lineCtrlPurpose = "";
+        this.lineCtrlGotPush = false;
+        if(wasSetting) {
+            this.lineCtrlSubmitting = false;
+            this.lineCtrlNotice = message !== "" ? message : "保存失败，请稍后重试";
+        }
+        else {
+            this.lineCtrlLoading = false;
+            this.lineCtrlInfo = null;
+            this.lineCtrlNotice = message !== "" ? message : "查询失败，请稍后重试";
+        }
+        this.lineCtrlNoticeKind = "error";
+        this.RenderLineControlState();
+    }
+
+    private ToggleLineControl():void {
+        if(!this.lineCtrlOpen || this.lineCtrlInfo == null || this.lineCtrlSubmitting)
+            return;
+        this.lineCtrlEnabled = !this.lineCtrlEnabled;
+        this.lineCtrlNotice = "";
+        this.lineCtrlNoticeKind = "";
+        // 关闭时回显已保存配置；开启后编辑框才可修改，避免“关了还改金额”的误解。
+        this.FillLineControlInputs(this.lineCtrlInfo);
+        this.RenderLineControlState();
+    }
+
+    private SubmitLineControl():void {
+        if(!this.lineCtrlOpen || this.lineCtrlSubmitting)
+            return;
+        const item = this.lineCtrlTarget;
+        const info = this.lineCtrlInfo;
+        if(item == null)
+            return;
+        if(info == null) {
+            if(!this.lineCtrlLoading)
+                this.QueryLineControl();
+            return;
+        }
+        const account:any = GameDataManager.getAccount();
+        if(account == null) {
+            this.lineCtrlNotice = "网络未就绪，请稍后重试";
+            this.lineCtrlNoticeKind = "error";
+            this.RenderLineControlState();
+            return;
+        }
+        const enabled = this.lineCtrlEnabled;
+        let winLimit = 0;
+        let lossLimit = 0;
+        let chance = 0;
+        if(enabled) {
+            const winText = this.LineCtrlInputText("赢金额输入");
+            const lossText = this.LineCtrlInputText("输金额输入");
+            const chanceText = this.LineCtrlInputText("控制概率输入");
+            let error = "";
+            if(!/^\d+$/.test(winText) || Number(winText) <= 0)
+                error = "赢金额必须是正整数";
+            else if(!/^-\d+$/.test(lossText) || Number(lossText) >= 0)
+                error = "输金额必须是负整数";
+            else if(!/^\d+$/.test(chanceText) || Number(chanceText) < 1 || Number(chanceText) > 100)
+                error = "控制概率必须是1~100的整数";
+            else {
+                winLimit = Number(winText);
+                lossLimit = Number(lossText);
+                chance = Number(chanceText);
+                if(winLimit > 100000000 || Math.abs(lossLimit) > 100000000)
+                    error = "金额超出范围";
+                else if(info.parentHasLimit === 1 && info.parentRemainingWin >= 0 &&
+                    (winLimit > info.parentRemainingWin || Math.abs(lossLimit) > info.parentRemainingLoss))
+                    error = "不可超过上级限额";
+            }
+            if(error !== "") {
+                this.lineCtrlNotice = error;
+                this.lineCtrlNoticeKind = "error";
+                this.RenderLineControlState();
+                return;
+            }
+        }
+        const ctx = "bosslcs:" + Date.now() + ":" + (++panelBossPlayerInfo.lineCtrlSerial);
+        this.lineCtrlSubmitting = true;
+        this.lineCtrlNotice = "正在保存…";
+        this.lineCtrlNoticeKind = "info";
+        this.lineCtrlContext = ctx;
+        this.lineCtrlPurpose = "set";
+        this.lineCtrlGotPush = false;
+        this.RenderLineControlState();
+        const param:any = {
+            header:"设置_俱乐部_代理线_输赢控制",
+            club_id:item.clubId,
+            user_id:item.id,
+            enabled:enabled ? 1 : 0,
+            context:ctx
+        };
+        if(enabled) {
+            param.win_limit = winLimit;
+            param.loss_limit = lossLimit;
+            param.chance = chance;
+        }
+        this.ClearLineCtrlTimer();
+        this.lineCtrlTimer = setTimeout(()=>{
+            if(this.lineCtrlContext !== ctx || this.lineCtrlPurpose !== "set")
+                return;
+            if(!cc.isValid(this.node))
+                return;
+            this.FailLineControl("保存超时，请刷新后确认结果");
+        }, 12000);
+        try {
+            account.reqHallCommand(JSON.stringify(param), "P@" + ctx);
+        }
+        catch(error) {
+            this.FailLineControl("请求发送失败，请稍后重试");
+        }
+    }
     // ------------------------------------------------------------------
     // 分组管理（《俱乐部玩家分组-客户端与后台接口文档》2.x / 3.x / 4.x）
     // ------------------------------------------------------------------
@@ -3346,6 +3830,8 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
     }
 
     private BindTap(node:cc.Node, action:()=>void):void {
+        if(node == null)
+            return;
         let downX = 0;
         let downY = 0;
         let moved = false;

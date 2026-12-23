@@ -1,8 +1,8 @@
 # qing 当前状态
 
-## 2026-12-23 玩家管理：俱乐部角色 + 代理整线积分（已部署）
-- 列表俱乐部胶囊显示群主/代理/成员；仅代理行操作新增「整线积分」，弹窗展示各代理俱乐部「整线积分（含自己）」及「自己 + 下级N人 = 合计」拆解（全层级，缺积分记录按0，可为负）。
-- 后端 `playerClubSummary` 加 role/roleLabel、新增只读 `GET /api/game/players/{playerId}/line-points`（沿用 `game.player.view`）；前端 PlayersPage/types/styles + 整线积分 Go 单测。15:17 已部署正式 8891：二进制 `baf69e6a…`、前端 `index-Dgw3Jn5y.js`/`index-CpLlhe0z.css`；正式库只读探针验证样例 64325+1205058=1269383（含本人）。未做管理员登录态视觉实点，未提交。见[交接](handoffs/2026-12-23-admin-player-club-role-line-points.md)。
+## 2026-12-23 修改交易密码错误提示改回服务器原文透传
+- 线上8~64拒绝来自KBE；我方原17:54后端把其具体错误替换成通用「修改失败，请稍后再试」。已移除客户端/后台所有自造的交易密码长度、空白、格式提示，非空即交给服务器判；KBE拒绝时原样返回`ret_result.error`并审计，WS失败弹该服务器文案。
+- 客户端新密码框maxLength255/inputMode ANY支持中英文（源码已改待热更）；Go全测/TS转译/Prefab校验过；18:33已仅部署后台二进制255f0816…（web未变），旧客户端可直接弹KBE原文；客户端热更待做/未提交。6位/中文能否成功取决于KBE规则，我方不操作KBE。见[交接](handoffs/2026-12-23-pay-password-length-fix.md)。
 
 ## 2026-12-23 玩家性格接口接入（查询_玩家_性格，待 Creator/联调验证）
 - `panelUserInfo` 打开时调用 `reqHallCommand`，`header=查询_玩家_性格`、`context=player-style:<user_id>`；`0x200` 直接展示服务端 `style/style_name` 与返回比率，`0x301` 弹错误；`雷达图动态` 用 `cc.Graphics` 按接口比率绘制，`unknown` 显示未评估灰图；不再本地计算性格。底图默认雷达线字已清理，旧静态图禁用；未提交。见[交接](handoffs/2026-12-23-player-style-v1.md)。

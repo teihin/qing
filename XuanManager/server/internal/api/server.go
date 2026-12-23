@@ -468,6 +468,8 @@ func (s *Server) routes() {
 	// 推广落地站（/webhome/）的苹果/安卓跳转地址：后台可改，落地页每次打开实时读取。
 	s.mux.Handle("GET /api/configuration/promotion-site-links", s.authorized("configuration.promotion_download.view", false, s.handleGetPromotionSiteLinks))
 	s.mux.Handle("PUT /api/configuration/promotion-site-links", s.authorized("configuration.promotion_download.update", true, s.handleUpdatePromotionSiteLinks))
+	s.mux.Handle("GET /api/configuration/global-settings", s.authorized("configuration.global_settings.view", false, s.handleListGlobalSettings))
+	s.mux.Handle("PUT /api/configuration/global-settings/{settingId}", s.authorized("configuration.global_settings.update", true, s.handleUpdateGlobalSetting))
 	s.mux.Handle("GET /api/users", s.authorized("user.view", false, s.handleListUsers))
 	s.mux.Handle("GET /api/users/role-options", s.authorized("user.view", false, s.handleRoleOptions))
 	s.mux.Handle("POST /api/users", s.authorized("user.create", true, s.handleCreateUser))

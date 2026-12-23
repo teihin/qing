@@ -1474,6 +1474,8 @@ export interface UnionListResponse {
   total: number;
   page: number;
   pageSize: number;
+  /** 全局设置「是否启用俱乐部额度」；false 时后台隐藏联盟池加/减额度入口。 */
+  clubQuotaEnabled?: boolean;
 }
 
 export interface UnionClubItem {
@@ -2132,4 +2134,25 @@ export interface AutoBalanceGroup {
 export interface AutoBalanceGroupsResponse {
   items: AutoBalanceGroup[];
   warning?: string;
+}
+
+// 系统设置 → 全局设置：每一项对应游戏端 usr_hash_info 的一条 HASH 配置。
+export interface GlobalSettingItem {
+  id: string;
+  hashKey: string;
+  name: string;
+  description: string;
+  type: string;
+  value: boolean | string | number;
+  defaultValue: boolean | string | number;
+  rawValue: string;
+  configured: boolean;
+  rowCount: number;
+  duplicateRows: number;
+  parseError?: string;
+}
+
+export interface GlobalSettingsState {
+  items: GlobalSettingItem[];
+  storage: string;
 }

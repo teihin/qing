@@ -474,6 +474,11 @@ export default class GameDataManager extends cc.Component {
         UIManager.getInstance().closePanelByName("panelLoading",ClosePanelMode.Top);
         WebSceneLoader.loadScene("login");
 
+        // 服务器重启/关停/代理销毁是基础设施原因，绝不能因为登录入口还能握手就误报顶号。
+        if(this.IsServerShutdownKick(failedcode)){
+            finishKick(GameDataManager.KickMessageConnectionLost);
+            return;
+        }
         // 服务端为顶号定义了专属错误码时直接按错误名识别，不必探测。
         if(this.IsAnotherDeviceKick(failedcode)){
             finishKick(GameDataManager.KickMessageOtherDevice);
@@ -513,6 +518,33 @@ export default class GameDataManager extends cc.Component {
         return description.indexOf("其他设备") >= 0 ||
             description.indexOf("异地登录") >= 0 ||
             description.indexOf("其他地方登录") >= 0;
+     }
+
+     /**
+      * 服务端错误码是否明确表示服务器关闭/重启/连接代理被销毁。
+      * 例如重启时 KBEngine 会踢线 SERVER_ERR_PROXY_DESTROYED (failedcode=11)，
+      * 而登录入口可能还在/很快恢复，不能走 ProbeKickReason 的“能握手=顶号”推断。
+      */
+     private IsServerShutdownKick(failedcode:number):boolean
+     {
+        // 实测线上重启/代理销毁踢线 failedcode=11（SERVER_ERR_PROXY_DESTROYED）；
+        // serverErrs 描述尚未导入时也保留数字兜底，避免再次被 Probe 误判成顶号。
+        if(failedcode === 11)
+            return true;
+        let code = "";
+        let description = "";
+        try { code = (KBEngine.app.serverErr(failedcode) || "").toString().toUpperCase(); } catch(error) {}
+        try { description = (KBEngine.app.serverErrDes(failedcode) || "").toString(); } catch(error) {}
+        let keywords:string[] = ["PROXY_DESTROYED","SERVER_SHUTDOWN","SERVER_SHUTTING_DOWN","SERVER_RESTART","SERVER_RESTARTING","SERVER_MAINTENANCE"];
+        for(let i=0;i<keywords.length;i++)
+        {
+            if(code.indexOf(keywords[i]) >= 0)
+                return true;
+        }
+        let text = description.toString();
+        return text.indexOf("服务器重启") >= 0 || text.indexOf("服务器关闭") >= 0 ||
+            text.indexOf("服务器维护") >= 0 || text.indexOf("服务端维护") >= 0 ||
+            text.indexOf("服务器正在关闭") >= 0 || text.indexOf("服务器即将关闭") >= 0;
      }
 
      /**

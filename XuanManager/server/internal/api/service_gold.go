@@ -27,9 +27,10 @@ type serviceClubMemberGoldRequest struct {
 }
 
 type clubMemberGoldOutcome struct {
-	RetCode         int
-	RejectedMessage string
-	QuotaSyncError  string
+	RetCode          int
+	RejectedMessage  string
+	QuotaSyncError   string
+	QuotaSyncSkipped bool
 }
 
 func (outcome clubMemberGoldOutcome) Accepted() bool {
@@ -52,6 +53,15 @@ func (s *Server) runClubMemberGoldChange(ctx context.Context, clubID, userID str
 		return outcome, nil
 	}
 	if syncUnionQuota && delta != 0 {
+		enabled, err := s.clubQuotaEnabled(ctx)
+		if err != nil {
+			outcome.QuotaSyncError = "读取俱乐部额度全局开关失败，本次未同步盟主额度"
+			return outcome, nil
+		}
+		if !enabled {
+			outcome.QuotaSyncSkipped = true
+			return outcome, nil
+		}
 		outcome.QuotaSyncError = s.syncClubUnionQuota(ctx, clubID, delta*100, operationContext)
 	}
 	return outcome, nil
@@ -111,11 +121,15 @@ func (s *Server) handleServiceClubMemberGold(w http.ResponseWriter, r *http.Requ
 	if quotaSyncError != "" {
 		auditAfter["quotaSyncError"] = quotaSyncError
 		auditMessage = "客服托管上下分成功，盟主额度同步失败"
+	} else if outcome.QuotaSyncSkipped {
+		auditAfter["quotaSyncSkipped"] = true
+		auditMessage = "客服托管上下分成功，俱乐部额度全局停用已跳过盟主额度同步"
 	}
 	s.audit(r.Context(), nil, "game.club.member_gold_adjust", "game_club_member", clubID+":"+userID,
 		auditRequest, nil, auditAfter, 0, auditMessage, clientIP(r))
 	writeData(w, http.StatusOK, map[string]any{
 		"retCode": outcome.RetCode, "message": "上下分成功", "quotaSyncError": quotaSyncError,
+		"quotaSyncSkipped": outcome.QuotaSyncSkipped,
 	})
 }
 

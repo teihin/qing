@@ -30,6 +30,7 @@ const iconText: Record<string, string> = {
   rank: "榜",
   contribution: "贡",
   configuration: "配",
+  "global-settings": "设",
   announcement: "公",
   notifications: "通",
   "reward-pools": "池",

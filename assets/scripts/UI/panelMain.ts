@@ -382,6 +382,7 @@ export default class panelMain extends UIPanelViewBase {
         KBEngine.Event.register("ClubMyUnion", this, "OnClubMyUnion");
 
         KBEngine.Event.register("UserHashInfo",this, "OnUserHashInfo");
+        KBEngine.Event.register("ClubQuotaEnabledUpdated",this, "OnClubQuotaEnabledUpdated");
         KBEngine.Event.register("UserHash2Info",this, "UserHash2Info");
         KBEngine.Event.register("set_client_status", this, "set_client_status");
 
@@ -1333,8 +1334,18 @@ export default class panelMain extends UIPanelViewBase {
         this.RefreshClubFinanceMenuVisibility();
     }
 
+    /** 后台全局设置「是否启用俱乐部额度」通知到达：即时刷新常用功能入口与已打开的盟友管理。 */
+    public OnClubQuotaEnabledUpdated():void
+    {
+        this.RefreshAgentMenuVisibility();
+        if(this.clubManagement)
+            this.clubManagement.RefreshClubQuotaVisibility();
+    }
+
     private RefreshClubFinanceMenuVisibility():void
     {
+        // 打开/刷新「我的」页时补拉额度全局开关（节流），收到变化由 OnClubQuotaEnabledUpdated 再刷新菜单。
+        ConfigManager.getInstance().RefreshClubQuotaEnabled();
         const clubId = this.ResolveRoomClub();
         const hasClub = clubId !== "";
         const paths = [
@@ -6514,6 +6525,9 @@ export default class panelMain extends UIPanelViewBase {
      */
     private CanViewQuotaGrantRecord(clubId:string):boolean
     {
+        // 全局关闭俱乐部额度时，额度授信已整体停用，常用功能入口和点击兜底一起隐藏。
+        if(!ConfigManager.getInstance().IsClubQuotaEnabled())
+            return false;
         if(!this.IsClubOwner(clubId))
             return false;
         if(this.ResolveClubUnionId(clubId) !== "")

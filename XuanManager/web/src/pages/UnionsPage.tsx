@@ -50,6 +50,9 @@ export default function UnionsPage({
   const [earningsUnion, setEarningsUnion] = useState<UnionListItem | null>(null);
   const [cleanupUnion, setCleanupUnion] = useState<UnionListItem | null>(null);
   const canAdjust = can("game.union.quota_adjust");
+  // 全局设置「是否启用俱乐部额度」关闭时，联盟池加/减额度相关入口全部隐藏；兼容旧后端默认启用。
+  const quotaEnabled = data?.clubQuotaEnabled !== false;
+  const canAdjustQuota = canAdjust && quotaEnabled;
   const canSetDark = can("game.union.dark_setting");
   const canSetLeaderboardEntry = can("game.union.leaderboard_entry");
   const canSetSeatStoneForce = can("game.union.seat_stone_force");
@@ -90,11 +93,13 @@ export default function UnionsPage({
       <PageHeader
         eyebrow="UNION OPERATIONS"
         title="联盟管理"
-        description="联盟模式 V2：查看联盟总群主、联盟池与俱乐部数量；行内可给联盟池加/减额度，详情进入俱乐部管理查看该联盟下的全部俱乐部。"
+        description={quotaEnabled
+          ? "联盟模式 V2：查看联盟总群主、联盟池与俱乐部数量；行内可给联盟池加/减额度，详情进入俱乐部管理查看该联盟下的全部俱乐部。"
+          : "全局设置已停用俱乐部额度：联盟与俱乐部额度仅作只读查看，加/减额度入口已隐藏。"}
         actions={
           <span className="readonly-badge">
             <i />
-            {canAdjust ? "联盟池以游戏服为准，可加/减额度" : "只读：无联盟池调整权限"}
+            {!quotaEnabled ? "全局已停用俱乐部额度 · 只读" : canAdjust ? "联盟池以游戏服为准，可加/减额度" : "只读：无联盟池调整权限"}
           </span>
         }
       />
@@ -103,7 +108,7 @@ export default function UnionsPage({
         <div className="toolbar player-toolbar">
           <div>
             <strong>全部联盟</strong>
-            <span>联盟池额度由平台注资，俱乐部额度由总群主在游戏内授信</span>
+            <span>{quotaEnabled ? "联盟池额度由平台注资，俱乐部额度由总群主在游戏内授信" : "全局设置「是否启用俱乐部额度」已关闭，联盟池与俱乐部额度仅展示"}</span>
           </div>
           <span className="toolbar__count">当前筛选 {data?.total ?? 0} 个联盟</span>
         </div>
@@ -233,7 +238,7 @@ export default function UnionsPage({
                       </td>
                       <td>
                         <div className="row-actions">
-                          {canAdjust && (
+                          {canAdjustQuota && (
                             <>
                               <button
                                 type="button"
@@ -344,7 +349,7 @@ export default function UnionsPage({
         )}
       </section>
 
-      {adjustTarget && (
+      {adjustTarget && quotaEnabled && (
         <UnionQuotaModal
           union={adjustTarget.union}
           action={adjustTarget.action}

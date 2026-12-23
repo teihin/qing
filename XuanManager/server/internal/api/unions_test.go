@@ -80,3 +80,16 @@ func TestAdjustUnionQuotaValidatesInputBeforeTouchingGameServer(t *testing.T) {
 		}
 	}
 }
+
+func TestAdjustUnionQuotaBlockedWhenClubQuotaDisabled(t *testing.T) {
+	state := &gsFakeState{rows: []gsFakeRow{{1, globalSettingKeyClubQuotaEnabled, "0"}}}
+	server := newGlobalSettingsTestServer(t, state)
+	request := httptest.NewRequest(http.MethodPost, "/api/game/unions/123456/quota-adjustments",
+		strings.NewReader(`{"action":"add","amountYuan":100,"reason":"运营注资","confirm":true}`))
+	request.SetPathValue("unionId", "123456")
+	response := httptest.NewRecorder()
+	server.handleAdjustUnionQuota(response, request, principal{IsSuper: true})
+	if response.Code != http.StatusForbidden || !strings.Contains(response.Body.String(), "CLUB_QUOTA_DISABLED") {
+		t.Fatalf("expected disabled guard, got %d %s", response.Code, response.Body.String())
+	}
+}

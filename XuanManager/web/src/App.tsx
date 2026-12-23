@@ -34,6 +34,7 @@ import PaymentConfigurationPage from "./pages/PaymentConfigurationPage";
 import ActivityConfigurationPage from "./pages/ActivityConfigurationPage";
 import StoneConsumePricePage from "./pages/StoneConsumePricePage";
 import PromotionDownloadPage from "./pages/PromotionDownloadPage";
+import GlobalSettingsPage from "./pages/GlobalSettingsPage";
 import PayWebPage from "./pages/PayWebPage";
 import PlayerOptimizationPage from "./pages/PlayerOptimizationPage";
 import AutoBalancePage from "./pages/AutoBalancePage";
@@ -171,6 +172,7 @@ export default function App() {
     if (route === "/configuration/activities" && can("configuration.activity.view")) return <ActivityConfigurationPage can={can} notify={notify} />;
     if (route === "/configuration/stone-consume" && can("configuration.stone_consume.view")) return <StoneConsumePricePage can={can} notify={notify} />;
     if (route === "/configuration/promotion-download" && can("configuration.promotion_download.view")) return <PromotionDownloadPage can={can} notify={notify} />;
+    if (route === "/configuration/global-settings" && can("configuration.global_settings.view")) return <GlobalSettingsPage can={can} notify={notify} />;
     if (route === "/automation/deploy" && can("automation.deploy.view")) return <AutomationDeployPage can={can} notify={notify} />;
     if (route === "/automation/overview" && can("automation.overview.view")) return <AutomationOverviewPage can={can} notify={notify} />;
     if (route === "/automation/clubs" && can("automation.club.view")) return <AutomationClubsPage can={can} notify={notify} />;
