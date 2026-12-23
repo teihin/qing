@@ -14,7 +14,10 @@ import { normalizeRoomClubId, resolveMyRoomClubId } from "../logic/RoomClubConte
 var KBEngine = require("kbengine");
 const {ccclass, property} = cc._decorator;
 
+type StyleCode = "calm" | "cold" | "enterprising" | "hotblooded" | "unknown";
+
 interface PersonalityDef {
+    code:StyleCode;
     key:string;
     label:string;
     title:string;
@@ -23,17 +26,50 @@ interface PersonalityDef {
     b:number;
 }
 
-/** 4 种性格：当前口径先随机展示一种，文案/配色/图标/雷达图随性格切换。 */
+interface StyleChartData {
+    code:StyleCode;
+    name:string;
+    foldRate:number;
+    activeRate:number;
+    callRate:number;
+    participation:number;
+}
+
 /** 玩家信息备注：存服务端既有哈希表，key 按「自己ID_玩家备注_目标ID」隔离，只由自己的客户端读取。 */
 const PERSONAL_REMARK_MAX:number = 30;
 const PERSONAL_REMARK_TAG:string = "_玩家备注_";
 
+/** 性格定稿色板与显示名；数据由服务端 `查询_玩家_性格` 返回，图表按返回比率动态绘制。 */
 const PERSONALITIES:PersonalityDef[] = [
-    {key:"冷静", label:"冷静", title:"冷静玩家", r:86, g:170, b:255},
-    {key:"冷酷", label:"冷酷", title:"冷酷玩家", r:196, g:108, b:255},
-    {key:"进取", label:"进取", title:"进取玩家", r:255, g:160, b:64},
-    {key:"热血", label:"热血", title:"热血玩家", r:255, g:82, b:90},
+    {code:"calm", key:"冷静", label:"冷静", title:"冷静玩家", r:86, g:170, b:255},
+    {code:"cold", key:"冷酷", label:"冷酷", title:"冷酷玩家", r:196, g:108, b:255},
+    {code:"enterprising", key:"进取", label:"进取", title:"进取玩家", r:255, g:160, b:64},
+    {code:"hotblooded", key:"热血", label:"热血", title:"热血玩家", r:255, g:82, b:90},
 ];
+
+const UNKNOWN_PERSONALITY:PersonalityDef = {
+    code:"unknown", key:"", label:"", title:"未评估玩家", r:150, g:160, b:175
+};
+
+const STYLE_NAMES:{[code:string]:string} = {
+    calm:"冷静",
+    cold:"冷酷",
+    enterprising:"进取",
+    hotblooded:"热血",
+    unknown:"未评估"
+};
+
+function BuildEmptyStyleData(code:StyleCode = "unknown", name:string = ""):StyleChartData
+{
+    return {
+        code,
+        name:name !== "" ? name : STYLE_NAMES[code],
+        foldRate:0,
+        activeRate:0,
+        callRate:0,
+        participation:0
+    };
+}
 
 @ccclass
 export default class panelUserInfo extends UIPanelViewBase {
@@ -45,6 +81,9 @@ export default class panelUserInfo extends UIPanelViewBase {
     /** 仅自己可见的玩家备注，存服务端哈希表 usr_hash_info。 */
     private personalRemark:string = "";
     private personalRemarkKey:string = "";
+    /** 本次「查询_玩家_性格」的请求关联信息，回包按 context + guuid 校验。 */
+    private styleRequestContext:string = "";
+    private styleRequestUserId:string = "";
 
     /** 牌局里的俱乐部以玩家自己的结算俱乐部为准；联盟共享房不能读房间归属的 club_id。 */
     private CurrentRoomClubId():string
@@ -119,8 +158,7 @@ export default class panelUserInfo extends UIPanelViewBase {
             goldLabel.getComponent(cc.Label).string = Number.isFinite(nGold) ? String(nGold) : "0";
         }
 
-        const personality = PERSONALITIES[Math.floor(Math.random() * PERSONALITIES.length)];
-        this.ApplyPersonality(personality);
+        this.RequestPlayerStyle();
 
         this.UpdateInfo();
         this.RefreshViewButton();
@@ -224,22 +262,103 @@ export default class panelUserInfo extends UIPanelViewBase {
         GameDataManager.getAccount().reqAccountCommand(strParam,"");
     }
 
-    /** 切换性格：标题/图标/雷达图/底部四项高亮同步。 */
-    private ApplyPersonality(p:PersonalityDef)
+    /** 打开他人资料页时按目标玩家 ID 单次查询服务端性格接口，不轮询、不批量查询。 */
+    private RequestPlayerStyle()
+    {
+        const info:any = this.player && this.player.info ? this.player.info : null;
+        const userId = info && info.strUserID != null ? String(info.strUserID).trim() : "";
+        this.styleRequestUserId = userId;
+        this.styleRequestContext = (userId === "" || userId === "init") ? "" : "player-style:" + userId;
+        // 查询回包前先显示中性未评估，避免闪烁旧版默认性格。
+        this.ApplyPersonality(UNKNOWN_PERSONALITY, BuildEmptyStyleData());
+        if(this.styleRequestContext === "")
+            return;
+        const strParam = JSON.stringify({
+            header:"查询_玩家_性格",
+            user_id:userId,
+            context:this.styleRequestContext
+        });
+        const account:any = GameDataManager.getAccount();
+        if(account != null && account.reqHallCommand != null)
+            account.reqHallCommand(strParam, "P@" + this.styleRequestContext);
+    }
+
+    /** 处理 `查询_玩家_性格` 回包；0x200 直接展示服务端 style/style_name，不在客户端重算。 */
+    private OnPlayerStyleResponse(nCode:number, param:string)
+    {
+        if(!cc.isValid(this.node))
+            return;
+        let data:any = null;
+        try { data = JSON.parse(param); } catch(error) { return; }
+        if(data == null || typeof data !== "object")
+            return;
+        const context = data["context"] == null ? "" : String(data["context"]);
+        if(context !== "" && context !== this.styleRequestContext)
+            return;
+        const result:any = data["result"] != null ? data["result"] : data["ret_result"];
+
+        if(nCode === 0x200 && result != null)
+        {
+            const guuid = result["guuid"] == null ? "" : String(result["guuid"]);
+            if(guuid !== "" && guuid !== this.styleRequestUserId)
+                return;
+            this.styleRequestContext = "";
+            const rawCode = result["style"] == null ? "" : String(result["style"]);
+            const code:StyleCode = (rawCode === "calm" || rawCode === "cold"
+                || rawCode === "enterprising" || rawCode === "hotblooded" || rawCode === "unknown")
+                ? rawCode as StyleCode : "unknown";
+            const rawName = result["style_name"] == null ? "" : String(result["style_name"]);
+            const name = rawName !== "" ? rawName : STYLE_NAMES[code];
+            const readRate = (key:string):number => {
+                const n = Number(result[key]);
+                return isFinite(n) ? n : 0;
+            };
+            const chartData:StyleChartData = {
+                code,
+                name,
+                foldRate:readRate("fold_rate"),
+                activeRate:readRate("active_rate"),
+                callRate:readRate("call_rate"),
+                participation:readRate("participation")
+            };
+            let def = UNKNOWN_PERSONALITY;
+            for(let one of PERSONALITIES)
+            {
+                if(one.code === code)
+                {
+                    def = one;
+                    break;
+                }
+            }
+            this.ApplyPersonality(def, chartData);
+            return;
+        }
+
+        this.styleRequestContext = "";
+        let errorText = "玩家性格查询失败，请稍后重试！";
+        if(result != null && result["error"] != null && String(result["error"]) !== "")
+            errorText = String(result["error"]);
+        UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,errorText);
+        this.ApplyPersonality(UNKNOWN_PERSONALITY, BuildEmptyStyleData());
+    }
+
+    /** 切换性格：标题/图标/底部四项高亮同步，雷达图按接口返回的比率动态重绘。 */
+    private ApplyPersonality(p:PersonalityDef, data:StyleChartData)
     {
         for(let def of PERSONALITIES)
         {
             let icon = Tool.GetChild(this.node,"面板/性格图标_" + def.label);
             if(icon != null)
-                icon.active = def.key === p.key;
+                icon.active = def.code === p.code;
+            // 4 张静态雷达图全部隐藏，统一由「雷达图动态」按接口结果实时绘制。
             let radar = Tool.GetChild(this.node,"面板/雷达图_" + def.label);
             if(radar != null)
-                radar.active = def.key === p.key;
+                radar.active = false;
 
             let item = Tool.GetChild(this.node,"面板/性格_" + def.label);
             if(item != null)
             {
-                const active = def.key === p.key;
+                const active = def.code === p.code;
                 let dot = item.getChildByName("点");
                 if(dot != null)
                 {
@@ -266,9 +385,140 @@ export default class panelUserInfo extends UIPanelViewBase {
             let label = titleNode.getComponent(cc.Label);
             if(label != null)
             {
-                label.string = p.title;
+                const styleName = data.name !== "" ? data.name : p.title.replace("玩家","");
+                label.string = styleName.indexOf("玩家") >= 0 ? styleName : styleName + "玩家";
                 titleNode.color = new cc.Color(p.r,p.g,p.b);
             }
+        }
+        this.DrawStyleChart(data, p);
+    }
+
+    private SetChartLabel(chart:cc.Node, name:string, r:number, g:number, b:number)
+    {
+        let labelNode = chart.getChildByName(name);
+        if(labelNode == null)
+            return;
+        labelNode.color = new cc.Color(r,g,b,255);
+        let label = labelNode.getComponent(cc.Label);
+        if(label != null)
+            label.string = name;
+    }
+
+    /** 动态雷达图：丢=弃牌率、跟=跟牌率、敲=主动率、大=参与度；未知样本绘制中性灰图。 */
+    private DrawStyleChart(data:StyleChartData, p:PersonalityDef)
+    {
+        let chart = Tool.GetChild(this.node,"面板/雷达图动态");
+        if(chart == null)
+            return;
+        let g = chart.getComponent(cc.Graphics);
+        if(g == null)
+            return;
+        chart.active = true;
+
+        const rx = 58;
+        const ry = 50;
+        const dim = p.code === "unknown";
+        const textAlpha = dim ? 200 : 245;
+        this.SetChartLabel(chart,"大",255,255,255);
+        this.SetChartLabel(chart,"丢",255,255,255);
+        this.SetChartLabel(chart,"跟",255,255,255);
+        this.SetChartLabel(chart,"敲",255,255,255);
+
+        g.clear();
+
+        // 底网格：4 层菱形刻度
+        const levels = [0.25, 0.5, 0.75, 1];
+        for(let i = 0; i < levels.length; i++)
+        {
+            const k = levels[i];
+            g.lineWidth = i === levels.length - 1 ? 1.6 : 1;
+            g.strokeColor = new cc.Color(p.r, p.g, p.b, i === levels.length - 1 ? 120 : 62);
+            g.moveTo(0, ry * k);
+            g.lineTo(rx * k, 0);
+            g.lineTo(0, -ry * k);
+            g.lineTo(-rx * k, 0);
+            g.close();
+            g.stroke();
+        }
+        // 十字轴线
+        g.lineWidth = 1;
+        g.strokeColor = new cc.Color(p.r, p.g, p.b, 135);
+        g.moveTo(0, -ry);
+        g.lineTo(0, ry);
+        g.moveTo(-rx, 0);
+        g.lineTo(rx, 0);
+        g.stroke();
+
+        if(!dim)
+        {
+            const clamp = (v:number):number => Math.max(0, Math.min(1, isFinite(v) ? v : 0));
+            const topVal = clamp(data.participation);
+            const rightVal = clamp(data.activeRate);
+            const bottomVal = clamp(data.foldRate);
+            const leftVal = clamp(data.callRate);
+            const top = {x:0, y:ry * topVal};
+            const right = {x:rx * rightVal, y:0};
+            const bottom = {x:0, y:-ry * bottomVal};
+            const left = {x:-rx * leftVal, y:0};
+
+            // 外层光晕
+            g.lineWidth = 8;
+            g.strokeColor = new cc.Color(p.r, p.g, p.b, 46);
+            g.moveTo(top.x, top.y);
+            g.lineTo(right.x, right.y);
+            g.lineTo(bottom.x, bottom.y);
+            g.lineTo(left.x, left.y);
+            g.close();
+            g.stroke();
+
+            // 内层填充
+            g.fillColor = new cc.Color(p.r, p.g, p.b, 105);
+            g.moveTo(top.x, top.y);
+            g.lineTo(right.x, right.y);
+            g.lineTo(bottom.x, bottom.y);
+            g.lineTo(left.x, left.y);
+            g.close();
+            g.fill();
+
+            // 内层描边
+            g.strokeColor = new cc.Color(p.r, p.g, p.b, 255);
+            g.lineWidth = 2.4;
+            g.moveTo(top.x, top.y);
+            g.lineTo(right.x, right.y);
+            g.lineTo(bottom.x, bottom.y);
+            g.lineTo(left.x, left.y);
+            g.close();
+            g.stroke();
+
+            const dots = [top, right, bottom, left];
+            for(let dot of dots)
+            {
+                g.fillColor = new cc.Color(255,255,255,255);
+                g.circle(dot.x, dot.y, 4);
+                g.fill();
+                g.strokeColor = new cc.Color(p.r, p.g, p.b, 255);
+                g.lineWidth = 2;
+                g.circle(dot.x, dot.y, 4);
+                g.stroke();
+            }
+        }
+        else
+        {
+            // 未评估：中心点与灰色中性提示，不伪装成四类之一。
+            g.fillColor = new cc.Color(150,160,175,70);
+            g.circle(0, 0, 4);
+            g.fill();
+            g.strokeColor = new cc.Color(150,160,175,200);
+            g.lineWidth = 1.5;
+            g.circle(0, 0, 4);
+            g.stroke();
+        }
+        // 标签统一提亮/降亮
+        for(let name of ["大","丢","跟","敲"])
+        {
+            let node = chart.getChildByName(name);
+            if(node != null)
+                node.opacity = textAlpha;
         }
     }
 
@@ -472,6 +722,18 @@ export default class panelUserInfo extends UIPanelViewBase {
 
     public onHallCommand(nCode:number, param:string)
     {
+        if(param == null)
+            return;
+        if(typeof param !== "string")
+        {
+            try { param = JSON.stringify(param); }
+            catch(error) { return; }
+        }
+        if(this.styleRequestContext !== "" && param.indexOf(this.styleRequestContext) >= 0)
+        {
+            this.OnPlayerStyleResponse(nCode, param);
+            return;
+        }
         if (param.indexOf("玩家_查询_VIP") >= 0)
         {
             if (nCode == 0x200)

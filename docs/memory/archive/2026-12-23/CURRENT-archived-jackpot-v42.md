@@ -6,3 +6,10 @@
 ## 2026-12-22 表情弹窗六道具 V35（已落地，待 Creator/真机验证）
 - 按确认效果图把表情弹窗 6 个道具改为 亲嘴、机枪、炸弹、Nice、抓鸡、鲨鱼：新增 `assets/V10/78-表情道具V35/` 六枚切图及 `.meta`（kiss/gun/bomb/nice/chicken/shark）；更新 `assets/V10/21-玩家信息弹窗/userinfo_v11_emote_panel.png` 去除旧烘焙名并烘焙新名称；`panelEmote.prefab` 重命名六个卡片节点（脚本按节点名派发点击）、替换图标 SpriteFrame 并调整尺寸位置；`panelEmote.ts` 的 `EMOTE_PROP_NAMES` 改为新六项，点击后动画直接指向 `DaojuManager` 已有 `亲嘴1/2、机枪1/2/3、炸弹1/2、Nice1/2/3、抓鸡1/2、鲨鱼1/2`。TS 转译 0 诊断、Prefab JSON/引用校验通过，按 Prefab 参数静态合成图与预览一致；待 Creator 导入、真机点击与实际动画播放验证；未提交。见[交接](handoffs/2026-12-22-emote-props-v35.md)。
 
+
+## 2026-12-21 玩家信息查看胜率
+- `panelUserInfo` 的 `查看` 换 `assets/V10/60-玩家信息-V20/user_winrate_btn_v20.png`；旧钻石/标题隐藏，`查看价格` 显示价格/已解锁。未提交。
+
+## 2026-12-21 延时按钮
+- 新增 340×340 圆钮金钟带指针切图 `hud_icon_delay.png`；Prefab/场景延时节点 85×85，x=324 对齐盾牌上方、间距 14（底锚定）。待 Creator/真机确认，未提交。见[交接](handoffs/2026-12-21-delay-btn.md)。
+

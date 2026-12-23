@@ -1,5 +1,8 @@
 # qing 当前状态
 
+## 2026-12-23 玩家性格接口接入（查询_玩家_性格，待 Creator/联调验证）
+- `panelUserInfo` 打开时调用 `reqHallCommand`，`header=查询_玩家_性格`、`context=player-style:<user_id>`；`0x200` 直接展示服务端 `style/style_name` 与返回比率，`0x301` 弹错误；`雷达图动态` 用 `cc.Graphics` 按接口比率绘制，`unknown` 显示未评估灰图；不再本地计算性格。底图默认雷达线字已清理，旧静态图禁用；未提交。见[交接](handoffs/2026-12-23-player-style-v1.md)。
+
 ## 2026-12-23 静态协议表停用：恢复服务器动态下发
 
 - `kbengine.js` 置 `__USE_STATIC_PROTOCOL=false`：登录/进房恢复由服务器动态下发 `importClientMessages`/`importClientEntityDef`，不再校验本地静态摘要；内嵌 raw 仅备用，发布脱敏重新清掉，后续协议变更不改客户端表。
@@ -84,14 +87,8 @@
 ## 2026-12-21 游戏内回座按钮
 - `assets/ImagesLuck/游戏内/回座.png` 换新素材 3x 582×192。未提交。
 
-## 2026-12-21 延时按钮
-- 新增 340×340 圆钮金钟带指针切图 `hud_icon_delay.png`；Prefab/场景延时节点 85×85，x=324 对齐盾牌上方、间距 14（底锚定）。待 Creator/真机确认，未提交。见[交接](handoffs/2026-12-21-delay-btn.md)。
-
 ## 2026-12-21 切牌确认弹窗
 - 隐藏 `RoomFrame/切牌/label` 价签；`panelGameView.prefab`/`drh8.fire` 新增 `切牌确认弹窗`（新切图 `assets/V10/62-切牌确认弹窗/cut_confirm_popup_bg_v21.png`，1020×720，擦除正文；PingFF 40# 粗体动态显示「是否消耗{N}钻石，开启本次切牌？」；透明按钮 `切牌取消`/`切牌确认`）；`panelGameView.ts` 点击切牌先弹窗、确认后才发 `玩家_切牌_命令`/`玩家_消费_命令`。预览 `62-切牌确认弹窗/`；16:13 修正弹窗组件 `_node`→`node`，Creator 已导入；待进房实测及真机确认，未提交。见[交接](handoffs/2026-12-21-cut-confirm-popup.md)。
-
-## 2026-12-21 玩家信息查看胜率
-- `panelUserInfo` 的 `查看` 换 `assets/V10/60-玩家信息-V20/user_winrate_btn_v20.png`；旧钻石/标题隐藏，`查看价格` 显示价格/已解锁。未提交。
 
 ## 2026-12-21 牌局回顾翻页组件 / 翻牌提示 V13
 - 新增 `assets/V10/20-牌局回顾与文字牌谱/review_*_v13.png` 等 3x 切图；Prefab/场景/脚本同步分页 0.91 缩放、翻牌提示与已翻牌态、价格 x 12.7。待 Creator/真机确认，未提交。见[交接](handoffs/2026-12-21-review-v13.md)。
