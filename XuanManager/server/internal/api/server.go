@@ -295,6 +295,7 @@ func (s *Server) routes() {
 	s.mux.Handle("GET /api/game/players/manage-scope/options", s.authorized("game.player.manage_scope", false, s.handlePlayerManageScopeOptions))
 	s.mux.Handle("POST /api/game/players/{playerId}/manage-scope", s.authorized("game.player.manage_scope", true, s.handleSetPlayerManageScope))
 	s.mux.Handle("GET /api/game/players/{playerId}/clubs", s.authorized("game.player.view", false, s.handleGetPlayerClubs))
+	s.mux.Handle("GET /api/game/players/{playerId}/line-points", s.authorized("game.player.view", false, s.handleGetPlayerLinePoints))
 	s.mux.Handle("GET /api/game/players/{playerId}/clubs/{clubId}/subordinates", s.authorized("game.player.view", false, s.handleGetPlayerClubSubordinates))
 	s.mux.Handle("GET /api/game/players/{playerId}/rooms", s.authorized("game.room_record.view", false, s.handlePlayerRoomHistory))
 	// 靓号拆成两个独立入口：账号ID靓号（uid）与俱乐部邀请码靓号（invite），

@@ -3,7 +3,7 @@ import { api, ApiError, jsonBody } from "../api";
 import { Button, EmptyState, Field, formatDate, LoadingBlock, Modal, PageHeader } from "../components/ui";
 import { useQueryRefresh } from "../queryRefresh";
 import { formatBeijingDateTime } from "../time";
-import type { ManageScopeName, ManageScopeOption, ManageScopeOptions, PlayerClubChainNode, PlayerClubGoldAdjustmentResult, PlayerClubMembership, PlayerClubSubordinate, PlayerItem, PlayerManageScopeResult, PlayerPasswordResetResult, PlayerRelationsResponse, PlayerRoomHistoryItem, PlayerRoomHistoryResponse, PlayerSensitiveInfo, PlayerStoneGrantRecordsResponse, PlayerStoneGrantResult } from "../types";
+import type { ManageScopeName, ManageScopeOption, ManageScopeOptions, PlayerClubChainNode, PlayerClubGoldAdjustmentResult, PlayerClubMembership, PlayerClubSubordinate, PlayerItem, PlayerLinePointsSummary, PlayerManageScopeResult, PlayerPasswordResetResult, PlayerRelationsResponse, PlayerRoomHistoryItem, PlayerRoomHistoryResponse, PlayerSensitiveInfo, PlayerStoneGrantRecordsResponse, PlayerStoneGrantResult } from "../types";
 
 interface PlayerResponse {
   items: PlayerItem[];
@@ -91,6 +91,7 @@ const balanceFormatter = new Intl.NumberFormat("zh-CN", { minimumFractionDigits:
 const clubGoldFormatter = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
 const clubModeLabels: Record<string, string> = { "1": "普通模式", "2": "茶楼模式", "3": "带分模式" };
 const clubStatusLabels: Record<string, string> = { used: "正常", init: "未启用", del: "已解散" };
+const clubRoleFallbackLabels: Record<string, string> = { owner: "群主", leader: "盟主", agent: "代理", manager: "管理员", member: "成员" };
 const relationTypeLabels: Record<string, string> = { device: "同设备", gps: "同GPS网格" };
 
 function relationStrength(score: number): { label: string; className: string } {
@@ -113,6 +114,7 @@ export default function PlayersPage({ can, canViewSensitive, notify }: { can: (p
   const [adjustingClubGold, setAdjustingClubGold] = useState<PlayerItem | null>(null);
   const [configuringScope, setConfiguringScope] = useState<PlayerItem | null>(null);
   const [viewingRelations, setViewingRelations] = useState<PlayerItem | null>(null);
+  const [viewingLinePoints, setViewingLinePoints] = useState<PlayerItem | null>(null);
   const [showGrantRecords, setShowGrantRecords] = useState(false);
   const [queryRevision, refreshQuery] = useQueryRefresh();
   const canViewPassword = Boolean(data?.canViewPassword);
@@ -231,12 +233,12 @@ export default function PlayersPage({ can, canViewSensitive, notify }: { can: (p
                     <td><code>{player.loginName || "—"}</code>{player.accountName && player.accountName !== player.loginName && <small className="cell-subtitle">KBE：{player.accountName}</small>}</td>
                     {canViewPassword && <td><PlayerPasswordCell player={player} /></td>}
                     <td><strong className="stone-value">{player.stone.toLocaleString("zh-CN")}</strong><small className="cell-subtitle">钻石</small></td>
-                    <td>{player.clubs.length > 0 ? <div className="club-chip-list">{player.clubs.map((club) => <span className="club-chip" key={club.clubId} title={`俱乐部ID：${club.clubId} · 俱乐部金币：${clubGoldFormatter.format(club.clubGold ?? 0)} 元`}>{club.name || club.clubId}<b className="club-chip__gold">{clubGoldFormatter.format(club.clubGold ?? 0)}</b></span>)}</div> : <span className="muted">未加入俱乐部</span>}</td>
+                    <td>{player.clubs.length > 0 ? <div className="club-chip-list">{player.clubs.map((club) => { const roleLabel = club.roleLabel || clubRoleFallbackLabels[club.role] || "成员"; return <span className="club-chip" key={club.clubId} title={`俱乐部ID：${club.clubId} · 角色：${roleLabel} · 俱乐部金币：${clubGoldFormatter.format(club.clubGold ?? 0)} 元`}><em className={`club-chip__role is-${club.role || "member"}`}>{roleLabel}</em>{club.name || club.clubId}<b className="club-chip__gold">{clubGoldFormatter.format(club.clubGold ?? 0)}</b></span>; })}</div> : <span className="muted">未加入俱乐部</span>}</td>
                     <td><strong>{player.roomId > 0 ? `房间 ${player.roomId}` : "未在房间"}</strong><small className="cell-subtitle">{player.clientStatus || "状态未上报"}{player.clientVersion ? ` · ${player.clientVersion}` : ""}</small></td>
                     <td><code>{player.ipCode || "—"}</code>{canViewSensitive && player.ip && <small className="cell-subtitle">{player.ip}</small>}</td>
                     <td>{formatDate(player.registrationTime)}</td>
                     <td>{formatDate(player.lastLoginAt)}</td>
-                    <td><div className="row-actions">{can("game.player.balance_adjust") && <button className="success-link" disabled={player.clubs.length === 0} title={player.clubs.length === 0 ? "该玩家未加入启用中的俱乐部" : "按客服同款流程为玩家所在俱乐部上下分"} onClick={() => setAdjustingClubGold(player)}>上下分</button>}{can("game.player.grant_stone") && <button className="success-link" onClick={() => setGrantingStone(player)}>发放钻石</button>}{can("game.player.manage_scope") && <button onClick={() => setConfiguringScope(player)}>设置管理员</button>}{can("game.player.reset_password") && <button onClick={() => setResettingPassword(player)}>重置密码</button>}<button onClick={() => setViewingRelations(player)}>关联账号</button><button onClick={() => setSelected(player)}>查看详情</button></div></td>
+                    <td><div className="row-actions">{can("game.player.balance_adjust") && <button className="success-link" disabled={player.clubs.length === 0} title={player.clubs.length === 0 ? "该玩家未加入启用中的俱乐部" : "按客服同款流程为玩家所在俱乐部上下分"} onClick={() => setAdjustingClubGold(player)}>上下分</button>}{player.clubs.some((club) => club.role === "agent") && <button className="success-link" title="查询本人及全部下级的俱乐部积分总和（包含自己）" onClick={() => setViewingLinePoints(player)}>整线积分</button>}{can("game.player.grant_stone") && <button className="success-link" onClick={() => setGrantingStone(player)}>发放钻石</button>}{can("game.player.manage_scope") && <button onClick={() => setConfiguringScope(player)}>设置管理员</button>}{can("game.player.reset_password") && <button onClick={() => setResettingPassword(player)}>重置密码</button>}<button onClick={() => setViewingRelations(player)}>关联账号</button><button onClick={() => setSelected(player)}>查看详情</button></div></td>
                   </tr>
                 ))}</tbody>
               </table>
@@ -260,6 +262,7 @@ export default function PlayersPage({ can, canViewSensitive, notify }: { can: (p
       {grantingStone && <GrantPlayerStoneModal player={grantingStone} onClose={() => setGrantingStone(null)} onDone={async (message) => { setGrantingStone(null); notify(message); await load(); }} />}
       {configuringScope && <ManageScopeModal player={configuringScope} onClose={() => setConfiguringScope(null)} onDone={async (message) => { setConfiguringScope(null); notify(message); await load(); }} />}
       {viewingRelations && <PlayerRelationsModal player={viewingRelations} onClose={() => setViewingRelations(null)} notify={notify} />}
+      {viewingLinePoints && <PlayerLinePointsModal player={viewingLinePoints} onClose={() => setViewingLinePoints(null)} />}
       {showGrantRecords && <PlayerStoneGrantRecordsModal onClose={() => setShowGrantRecords(false)} notify={notify} />}
     </div>
   );
@@ -453,6 +456,59 @@ function PlayerClubGoldModal({ player, onClose, onDone }: { player: PlayerItem; 
 
 function formatClubPoints(value: number | null | undefined): string {
   return value == null ? "暂无记录" : value.toLocaleString("zh-CN");
+}
+
+function PlayerLinePointsModal({ player, onClose }: { player: PlayerItem; onClose: () => void }) {
+  const [items, setItems] = useState<PlayerLinePointsSummary[] | null>(null);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setItems(null);
+    setError("");
+    api<{ items: PlayerLinePointsSummary[] }>(`/api/game/players/${encodeURIComponent(player.playerId)}/line-points`).then((result) => {
+      if (cancelled) return;
+      setItems(Array.isArray(result.items) ? result.items : []);
+    }).catch((reason) => {
+      if (cancelled) return;
+      setError(reason instanceof ApiError ? reason.message : "读取整线积分失败");
+    });
+    return () => { cancelled = true; };
+  }, [player.playerId, reloadKey]);
+
+  const loading = items === null && !error;
+  return <Modal title={`整线积分 · ${player.name || player.playerId}`} eyebrow="AGENT LINE POINTS" onClose={onClose} wide>
+    <div className="balance-adjust-player">
+      <span>{player.name.slice(0, 1) || "玩"}</span>
+      <div>
+        <strong>{player.name || "未设置昵称"}</strong>
+        <p>玩家ID {player.playerId} · 仅统计当前有效的代理身份 · 查询为只读</p>
+      </div>
+      <em>含本人</em>
+    </div>
+    {error && <div className="form-error"><span>!</span><div>{error} <button type="button" className="player-profile-link" onClick={() => setReloadKey((value) => value + 1)}>重试</button></div></div>}
+    {loading && <LoadingBlock label="正在读取本人及全部下级的整线积分" />}
+    {!loading && !error && items && items.length === 0 && <EmptyState title="当前不是代理" description="该玩家在启用中的俱乐部里没有有效的代理身份，无法统计整线积分。" />}
+    {!error && items && items.length > 0 && <div className="line-points-list">
+      {items.map((item) => <section className="line-points-card" key={item.clubId}>
+        <header>
+          <div><span>俱乐部</span><h3>{item.clubName || item.clubId}</h3><small>俱乐部ID {item.clubId}</small></div>
+          <span className="club-role-badge">{item.roleLabel || "代理"}</span>
+        </header>
+        <div className="line-points-total"><span>整线积分（含自己）</span><strong>{formatClubPoints(item.totalPoints)}</strong></div>
+        <div className="line-points-equation" aria-label="本人积分加全部下级积分等于整线积分">
+          <div><span>自己</span><strong>{formatClubPoints(item.selfPoints)}</strong></div>
+          <i>+</i>
+          <div><span>下级 {item.downlineCount} 人</span><strong>{formatClubPoints(item.downlinePoints)}</strong></div>
+          <i>=</i>
+          <div><span>整线合计</span><strong>{formatClubPoints(item.totalPoints)}</strong></div>
+        </div>
+        <p className="field__hint">口径：本人在该俱乐部的当前积分，加本人以下所有层级的下级成员（代理和普通成员）的当前俱乐部积分；没有积分记录的成员按 0 计，积分可为负。</p>
+      </section>)}
+    </div>}
+    <div className="form-actions"><Button type="button" variant="secondary" disabled={loading} onClick={() => setReloadKey((value) => value + 1)}>重新查询</Button><Button type="button" onClick={onClose}>关闭</Button></div>
+  </Modal>;
 }
 
 function parseScopeIDs(raw: string): string[] {

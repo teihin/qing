@@ -265,6 +265,9 @@ export interface PlayerStoneGrantRecordsResponse {
 export interface PlayerClubRef {
   clubId: string;
   name: string;
+  /** 玩家在该俱乐部的角色：owner 群主 / agent 代理 / member 成员。 */
+  role: string;
+  roleLabel: string;
   /** 该玩家在这个俱乐部里的金币余额；后端未取到时为 null。 */
   clubGold: number | null;
 }
@@ -303,6 +306,18 @@ export interface PlayerClubSubordinate {
   upperId: string;
   upperName: string;
   depth: number;
+}
+
+// 代理整线积分：本人 + 本俱乐部代理树下全部层级的下级成员当前积分合计。
+export interface PlayerLinePointsSummary {
+  clubId: string;
+  clubName: string;
+  role: string;
+  roleLabel: string;
+  selfPoints: number;
+  downlinePoints: number;
+  totalPoints: number;
+  downlineCount: number;
 }
 
 export interface PlayerPasswordResetResult {

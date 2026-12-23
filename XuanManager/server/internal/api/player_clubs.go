@@ -12,6 +12,10 @@ import (
 type playerClubSummary struct {
 	ClubID string `json:"clubId"`
 	Name   string `json:"name"`
+	// Role / RoleLabel 是该玩家在这个俱乐部的身份：owner 群主、agent 代理、member 成员。
+	// 与玩家详情「所在俱乐部」、俱乐部成员列表使用同一套 readClubMembers 口径。
+	Role      string `json:"role"`
+	RoleLabel string `json:"roleLabel"`
 	// ClubGold 是该玩家在这个俱乐部里的金币余额（tbl_Account.sm_club_gold 对应项），
 	// 列表直接展示，免得每次点开玩家信息才能看到。
 	ClubGold *int64 `json:"clubGold"`
@@ -123,6 +127,16 @@ func (s *Server) attachPlayerClubs(ctx context.Context, items []playerItem) erro
 	if err != nil {
 		return err
 	}
+	// 角色与 readClubMembers 保持一致：创建者列 club_make/club_make2 优先为群主；
+	// 其次看 club_agent_info 的有效代理关系（邀请码已 used）；其余为成员。
+	relationsByClub := make(map[string]map[string]clubAgentRelation, len(allIDs))
+	for _, clubID := range allIDs {
+		relations, err := s.clubAgentRelations(ctx, clubID)
+		if err != nil {
+			return err
+		}
+		relationsByClub[clubID] = relations
+	}
 	for index := range items {
 		clubGold := parseUserDataClubGold(items[index].rawClubGold)
 		for _, clubID := range clubIDsFromMembershipColumns(playerMembershipColumns(items[index])...) {
@@ -131,7 +145,16 @@ func (s *Server) attachPlayerClubs(ctx context.Context, items []playerItem) erro
 				continue
 			}
 			amount := int64(clubGold[clubID])
-			items[index].Clubs = append(items[index].Clubs, playerClubSummary{ClubID: meta.ClubID, Name: meta.Name, ClubGold: &amount})
+			role := "member"
+			switch {
+			case containsClubID(items[index].clubMake, clubID) || containsClubID(items[index].clubMake2, clubID):
+				role = "owner"
+			case relationsByClub[clubID][items[index].PlayerID].IsAgent:
+				role = "agent"
+			}
+			items[index].Clubs = append(items[index].Clubs, playerClubSummary{
+				ClubID: meta.ClubID, Name: meta.Name, Role: role, RoleLabel: clubRoleLabel(role), ClubGold: &amount,
+			})
 		}
 	}
 	return nil
