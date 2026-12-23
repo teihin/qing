@@ -139661,8 +139661,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 608,
-      "height": 404
+      "width": 650,
+      "height": 450
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -139714,7 +139714,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "d2f47b1d-97e2-406f-bdde-cb6a9b3d7989"
+      "__uuid__": "7dd3dc71-5b91-4082-823a-9c1f45a46376"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -139761,9 +139761,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 246,
-      "g": 222,
-      "b": 186,
+      "r": 250,
+      "g": 218,
+      "b": 163,
       "a": 255
     },
     "_contentSize": {
@@ -139781,7 +139781,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        46,
+        48.1,
         0,
         0,
         0,
@@ -139822,8 +139822,8 @@
     "_dstBlendFactor": 771,
     "_string": "",
     "_N$string": "",
-    "_fontSize": 40,
-    "_lineHeight": 50,
+    "_fontSize": 46,
+    "_lineHeight": 56,
     "_enableWrapText": true,
     "_N$file": {
       "__uuid__": "fd7307b2-666e-4c26-963d-59f787cad6fb"
@@ -139995,8 +139995,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 254,
-      "height": 84
+      "width": 285.625,
+      "height": 112.5
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -140007,8 +140007,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        128,
-        -104,
+        139.7,
+        -88.1,
         0,
         0,
         0,
@@ -140158,9 +140158,9 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "b8d2e0f3-5c7a-4d4b-8e3f-9a6c2d8b7f32"
+      "__uuid__": "fc25a2dc-5c0b-414c-8891-05455bb9a17a"
     },
-    "_type": 1,
+    "_type": 0,
     "_sizeMode": 0,
     "_fillType": 0,
     "_fillCenter": {
@@ -140287,8 +140287,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 254,
-      "height": 84
+      "width": 281.25,
+      "height": 112.5
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -140299,8 +140299,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -129,
-        -104,
+        -137.5,
+        -88.1,
         0,
         0,
         0,
@@ -140450,9 +140450,9 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "33a57d67-cdd7-4e1a-adf5-075f76499fd3"
+      "__uuid__": "c126640c-08aa-4611-9e05-b8915075c966"
     },
-    "_type": 1,
+    "_type": 0,
     "_sizeMode": 0,
     "_fillType": 0,
     "_fillCenter": {
@@ -140557,7 +140557,7 @@
         "__id__": 3906
       }
     ],
-    "_active": true,
+    "_active": false,
     "_components": [
       {
         "__id__": 3909
