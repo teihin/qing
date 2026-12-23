@@ -140052,9 +140052,9 @@
     "_opacity": 255,
     "_color": {
       "__type__": "cc.Color",
-      "r": 5,
-      "g": 40,
-      "b": 64,
+      "r": 244,
+      "g": 226,
+      "b": 192,
       "a": 255
     },
     "_contentSize": {
@@ -140158,7 +140158,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "0918bbd7-eefe-41e3-99bf-162b53155635"
+      "__uuid__": "b8d2e0f3-5c7a-4d4b-8e3f-9a6c2d8b7f32"
     },
     "_type": 1,
     "_sizeMode": 0,
