@@ -1,5 +1,8 @@
 # qing 当前状态
-- 2026-12-23 补芒弹窗换 `mango_*_v11` 切图并调 Prefab/fire 布局，待 Creator 验证，未提交。[交接](handoffs/2026-12-23-mango-popup-v11.md)。
+- 12-23 补芒V11、俱乐部玩家信息「屏蔽房间」开关、数据统计封号弹窗，见[交接1](handoffs/2026-12-23-club-room-shield.md)、[交接2](handoffs/2026-12-23-boss-ban-popup.md)，待 Creator 验证。
+
+## 2026-12-23 数据统计封号弹窗黑红金换肤（待 Creator 验证）
+- 数据统计行内「封号」改为与补芒同风格 `封号弹窗`（`ban_popup_v1`/`ban_input_bg_v1` + 复用补芒取消/确定按钮）；输入非空=封号（`client_status` 为输入文本），留空=解封（`client_status:""`）；成功/失败按操作提示「封号/解封」。列表按返回 `client_status` 显示红「封号」/绿「解封」双态按钮（`row_btn_ban_v1`/`row_btn_unban_v1`），成功后即时同步行状态并静默重查当前列表（回包 context 按 `数据统计_封号` 匹配）；兼容旧分组 ban 兜底文案；未改分组弹窗其他模式。见[交接](handoffs/2026-12-23-boss-ban-popup.md)。
 
 ## 2026-12-23 修改交易密码错误提示改回服务器原文透传
 - 线上8~64拒绝来自KBE；我方原17:54后端把其具体错误替换成通用「修改失败，请稍后再试」。已移除客户端/后台所有自造的交易密码长度、空白、格式提示，非空即交给服务器判；KBE拒绝时原样返回`ret_result.error`并审计，WS失败弹该服务器文案。
@@ -22,10 +25,6 @@
 
 ## 2026-12-22 牌局回顾房间号
 - 右上角新增房间号 Label，`UpdateReviewChrome` 刷新账号/牌桌/界面房间号；改 prefab/场景，见[交接](handoffs/2026-12-22-review-room-number.md)。
-
-## 2026-12-22 牌局回顾/结算回顾与返回修正（待 Creator/真机验证）
-- 牌桌内回顾：`drh8.fire` 内嵌列表 Layout `spacingY`=2（覆盖预制体，必须改场景）；`回顾对象.prefab` 行高160、牌80×106；`牌组1/2` Layout `spacingX`=6，组中心 -77/+95、卡 ±43（间距均6）。结算内回顾：`回顾对象2.prefab` 牌80×106、Layout `spacingX`=6、组中心 ±86、`line` y=-57；`panelGameView.ts` 宽行分支 ±86。
-- `panelRecordInfo.prefab` 回顾返回热区校准到烘焙箭头中心 (-315,-54)、84×84；非牌桌场景 `关闭`/`关闭上上层` 统一 `closePanelByName`（不再只隐藏回顾子页把结算主页留在上面），并给战绩/回顾异步回调加面板销毁保护。TS 转译与 Prefab 数值检查通过，未提交。见[交接1](handoffs/2026-12-22-review-hand-card-v35d.md)、[交接2](handoffs/2026-12-22-review-settle-return-v36.md)。
 
 ## 2026-12-22 游戏推广母版删两行说明（已改图，待 Creator/真机验证）
 - 按用户截图要求删除游戏推广弹窗中两行说明文字：`assets/V10/42-新一批/pm_plate.png` 中用 OpenCV inpainting 擦除「长按识别二维码 · 自动绑定邀请关系」「保存图片后，可直接发送好友，扫码自动绑定」，其余区域未动；`panelMain.prefab` 的 `推广二维码/V7游戏推广母版` 自动生效，无需改 Prefab/脚本。已做局部裁剪确认无残留；待 Creator 导入与真机确认。见[交接](handoffs/2026-12-22-promo-plate-v35b.md)。

@@ -3647,10 +3647,15 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		}
 		else
 		{
-			// 静态模式：消息定义已在本地装载，直接进入后续流程
+			// 消息定义已在本次会话导入过（或静态表已装载），直接进入后续流程。
+			// 注意：loginappMessageImported 在 reset() 后不会清零，二次登录/断线重连也会走到这里；
+			// 此时若 __staticReady=false，说明协议是首次连接时由服务器动态下发并导入的，不是静态表。
 			KBEngine.app.loginappMessageImported = true;
 			KBEngine.app.socket.onmessage = KBEngine.app.onmessage;
-			KBEngine.INFO_MSG("KBEngineApp::onOpenLoginapp_login: 使用静态协议表，跳过 importClientMessages");
+			if(KBEngine.__staticReady)
+				KBEngine.INFO_MSG("KBEngineApp::onOpenLoginapp_login: 使用静态协议表，跳过 importClientMessages");
+			else
+				KBEngine.INFO_MSG("KBEngineApp::onOpenLoginapp_login: 协议消息已由服务器动态下发并导入过，跳过重复 importClientMessages（静态协议表未启用）");
 			KBEngine.app.onImportClientMessagesCompleted();
 		}
 	}
@@ -3677,7 +3682,10 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		{
 			KBEngine.app.loginappMessageImported = true;
 			KBEngine.app.socket.onmessage = KBEngine.app.onmessage;
-			KBEngine.INFO_MSG("KBEngineApp::onOpenLoginapp_createAccount: 使用静态协议表，跳过 importClientMessages");
+			if(KBEngine.__staticReady)
+				KBEngine.INFO_MSG("KBEngineApp::onOpenLoginapp_createAccount: 使用静态协议表，跳过 importClientMessages");
+			else
+				KBEngine.INFO_MSG("KBEngineApp::onOpenLoginapp_createAccount: 协议消息已由服务器动态下发并导入过，跳过重复 importClientMessages（静态协议表未启用）");
 			KBEngine.app.onImportClientMessagesCompleted();
 		}
 	}
@@ -3723,7 +3731,10 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 			else
 			{
 				KBEngine.app.entitydefImported = true;
-				KBEngine.INFO_MSG("KBEngineApp::onImportClientMessagesCompleted: 使用静态协议表，跳过 importClientEntityDef");
+				if(KBEngine.__staticReady)
+					KBEngine.INFO_MSG("KBEngineApp::onImportClientMessagesCompleted: 使用静态协议表，跳过 importClientEntityDef");
+				else
+					KBEngine.INFO_MSG("KBEngineApp::onImportClientMessagesCompleted: 实体定义已由服务器动态下发并导入过，跳过重复 importClientEntityDef（静态协议表未启用）");
 				KBEngine.app.onImportEntityDefCompleted();
 			}
 		}
@@ -4303,7 +4314,10 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		{
 			KBEngine.app.loginappMessageImported = true;
 			KBEngine.app.socket.onmessage = KBEngine.app.onmessage;
-			KBEngine.INFO_MSG("KBEngineApp::onOpenLoginapp_resetpassword: 使用静态协议表，跳过 importClientMessages");
+			if(KBEngine.__staticReady)
+				KBEngine.INFO_MSG("KBEngineApp::onOpenLoginapp_resetpassword: 使用静态协议表，跳过 importClientMessages");
+			else
+				KBEngine.INFO_MSG("KBEngineApp::onOpenLoginapp_resetpassword: 协议消息已由服务器动态下发并导入过，跳过重复 importClientMessages（静态协议表未启用）");
 			KBEngine.app.onImportClientMessagesCompleted();
 		}
 	}
@@ -4353,7 +4367,10 @@ KBEngine.KBEngineApp = function(kbengineArgs)
 		{
 			KBEngine.app.baseappMessageImported = true;
 			KBEngine.app.socket.onmessage = KBEngine.app.onmessage;
-			KBEngine.INFO_MSG("KBEngineApp::onOpenBaseapp: 使用静态协议表，跳过 importClientMessages");
+			if(KBEngine.__staticReady)
+				KBEngine.INFO_MSG("KBEngineApp::onOpenBaseapp: 使用静态协议表，跳过 importClientMessages");
+			else
+				KBEngine.INFO_MSG("KBEngineApp::onOpenBaseapp: Baseapp 协议消息已由服务器动态下发并导入过，跳过重复 importClientMessages（静态协议表未启用）");
 			KBEngine.app.onImportClientMessagesCompleted();
 		}
 	}

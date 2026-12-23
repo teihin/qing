@@ -307,6 +307,8 @@ export default class panelClubPlayerInfo extends UIPanelViewBase {
             return;
         this.Finish();
         const item = this.ToPlayer(target);
+        if(this.context && !this.context.id && item.clubId)
+            this.context.id = item.clubId;
         if(this.view)
             this.view.OpenPlayerCard(item, this.context);
         this.HideActions();
@@ -427,6 +429,7 @@ export default class panelClubPlayerInfo extends UIPanelViewBase {
             agentPercent:text(row.percent),
             status:text(row.status),
             note:text(row.note),
+            roomShield:text(row.room_shield) === "1" || row.room_shield === true || Number(row.room_shield) === 1,
             teamCount:text(row.team_count),
             points:text(row.gold),
             online:text(row.status) === "在线",

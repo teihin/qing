@@ -129,6 +129,8 @@ interface BossListRow {
     totalBonusFen:string;
     /** 已加入的分组名（接口随行下发 `groups[]` / `group_name`，与其他接口同结构）；空串=未分组。 */
     groupName:string;
+    /** 账号封禁提示文本：非空=已封号，空串=正常（解封时服务端清空）。 */
+    clientStatus:string;
     /**
      * 身份：服务端随行下发 `is_agent` / `is_leader`（"1"/"0"）。
      * **必须按行判断**——同一玩家在不同俱乐部身份可以不同（A 俱乐部是盟主、B 俱乐部只是普通玩家），
@@ -298,13 +300,6 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
     /** 一级过滤：俱乐部 ID，空串=全服（对应接口的 `club_id`，只看该俱乐部成员）。 */
     private clubFilter:string = "";
 
-    /**
-     * 行头像的节流队列：头像要按 ID 单独问 `查询_用户_头像`，一页 20 条同时发会把连接打满，
-     * 所以攒起来每 60ms 放 2 个。
-     */
-    private avatarQueue:{row:cc.Node, id:string}[] = [];
-    private avatarTimer:any = null;
-
     // ---- 分组管理（《俱乐部玩家分组》接口文档 2.x/3.x/4.x）----
     /** 当前管理域的全部分组。 */
     private groups:ClubGroupRow[] = [];
@@ -326,6 +321,13 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
     private dialogGroupId:string = "";
     private dialogUserId:string = "";
     private pickedGroupId:string = "";
+    /** 封号专用黑红金弹窗（独立于分组弹窗）：输入非空=封号，留空=解封。 */
+    private banOpen:boolean = false;
+    private banUserId:string = "";
+    private banUserName:string = "";
+    private banPendingUnban:boolean = false;
+    private banPendingUserId:string = "";
+    private banPendingReason:string = "";
 
     // ---- 组内成员（接口文档 3.2 / 4.2）----
     private members:ClubGroupMember[] = [];
@@ -392,6 +394,15 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
         this.BindTap(this.At("整线设置弹窗/面板/整线关闭"), ()=>this.CloseLineControlDialog());
         this.BindTap(this.At("整线设置弹窗/面板/整线开关"), ()=>this.ToggleLineControl());
         this.BindTap(this.At("整线设置弹窗/面板/整线确定"), ()=>this.SubmitLineControl());
+        const banMask = this.At("封号弹窗/遮罩");
+        if(banMask) {
+            banMask.on(cc.Node.EventType.TOUCH_END, ()=>{
+                if(this.banOpen)
+                    this.CloseBanDialog();
+            }, this);
+        }
+        this.BindTap(this.At("封号弹窗/面板/封号取消"), ()=>this.CloseBanDialog());
+        this.BindTap(this.At("封号弹窗/面板/封号确定"), ()=>this.SubmitBanDialog());
     }
 
     start () {
@@ -419,7 +430,6 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
         }
         this.ClearListTimer();
         this.ClearMemberTimer();
-        this.ClearRowAvatarQueue();
         this.ClearLineCtrlTimer();
         super.onDestroy();
     }
@@ -984,13 +994,23 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
     /** 封号账号命令回包：只认自己发起的上下文，避免和其他面板的封号回调互相提示。 */
     public onAccountCommand(nCode:number, param:string):void {
         const text = param == null ? "" : String(param);
-        if(text.indexOf("P@数据统计_封号") < 0)
+        // 服务端回包 context 会去掉请求里的 P@ 前缀，例如 "数据统计_封号"；
+        // 同时兼容本地/旧回包带 P@ 的写法。
+        if(text.indexOf("数据统计_封号") < 0)
             return;
+        const unban = this.banPendingUnban;
         if(nCode === 0x200) {
-            this.Toast("封号操作成功");
+            this.banPendingUnban = false;
+            const doneUser = this.banPendingUserId;
+            const doneStatus = this.banPendingReason;
+            this.banPendingUserId = "";
+            this.banPendingReason = "";
+            this.ApplyBanState(doneUser, doneStatus);
+            this.RefreshListAfterBan();
+            this.Toast(unban ? "解封成功" : "封号成功");
             return;
         }
-        let error = "封号失败，请稍后重试";
+        let error = unban ? "解封失败，请稍后重试" : "封号失败，请稍后重试";
         try {
             const msg:any = JSON.parse(text);
             const data:any = msg && msg.result !== undefined ? msg.result : msg;
@@ -1000,6 +1020,9 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
                 error = String(data.error);
         }
         catch(e) {}
+        this.banPendingUnban = false;
+        this.banPendingUserId = "";
+        this.banPendingReason = "";
         this.Toast(error);
     }
 
@@ -1700,7 +1723,7 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
      * 两条列表命令的公共实现：只有 header 与 sort 枚举不同。
      * 默认不带 `club_id`（全服）；选了「一级过滤：俱乐部」才带上，只看该俱乐部成员。
      */
-    private QueryAll(kind:string, page:number):void {
+    private QueryAll(kind:string, page:number, silent:boolean = false):void {
         const isAgent = kind === "agents";
         const account:any = GameDataManager.getAccount();
         if(account == null) {
@@ -1722,7 +1745,13 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
 
         this.listRetry = 0;
         this.ClearListTimer();
-        this.ShowLoading();
+        if(silent) {
+            // 封号/解封后的同步刷新：保留当前列表，不切加载态。
+            this.Active("错误", false);
+        }
+        else {
+            this.ShowLoading();
+        }
         this.listTimer = setTimeout(()=>{
             if((isAgent ? this.agentContext : this.playerContext) !== ctx)
                 return;
@@ -1730,6 +1759,10 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
                 this.agentContext = "";
             else
                 this.playerContext = "";
+            if(silent) {
+                this.Toast("列表刷新超时，请稍后重试");
+                return;
+            }
             this.ShowError("查询超时，请稍后重试");
         }, 12000);
 
@@ -1828,6 +1861,7 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
             yesterdayBonusFen:text(raw && raw.yesterday_bonus_fen),
             totalBonusFen:text(raw && raw.total_bonus_fen),
             groupName:this.GroupText(raw),
+            clientStatus:text(raw && raw.client_status),
             // 兼容 "1" / 1 / true 三种写法；缺键=false。
             isAgent:text(raw && raw.is_agent) === "1" || (raw && raw.is_agent) === true,
             isLeader:text(raw && raw.is_leader) === "1" || (raw && raw.is_leader) === true
@@ -1849,7 +1883,6 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
             return;
         }
         const prefix = isAgent ? "全代理_" : "全玩家_";
-        this.ClearRowAvatarQueue();
         for(const child of content.children.slice()) {
             if(child.name.indexOf(prefix) === 0)
                 child.destroy();
@@ -1913,7 +1946,7 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
 
     /** 玩家列表行：玩家本人口径，只有输赢三项有数据，贡献/红利接口未下发。 */
     private FillPlayerListRow(row:cc.Node, item:BossListRow):void {
-        this.QueueRowAvatar(row, item.id);
+        this.BindRowAvatar(row, item.id);
         this.Text("姓名", item.name || ("玩家 " + item.id), row);
         this.Text("玩家ID", "ID: " + item.id, row);
         // 「所有玩家」里也会出现代理和盟主（服务端按俱乐部逐行下发），身份必须看行上的 is_agent/is_leader。
@@ -1939,7 +1972,7 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
 
     /** 代理列表行：整条下线口径，输赢 + 贡献都有，红利接口未下发。 */
     private FillAgentListRow(row:cc.Node, item:BossListRow):void {
-        this.QueueRowAvatar(row, item.id);
+        this.BindRowAvatar(row, item.id);
         this.Text("姓名", item.name || ("代理 " + item.id), row);
         this.Text("玩家ID", "ID: " + item.id, row);
         // 代理列表里俱乐部创建者显示「盟主」，其余仍是「代理」（身份颜色同为金色）。
@@ -2030,50 +2063,21 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
         }
 
         this.BindRecordButton(row, id, item.name);
-        this.BindBanButton(row, id, item.name);
+        this.BindBanButton(row, id, item.name, item.clientStatus);
     }
 
-    /** 行内头像：和「玩家信息 / 代理链」同一套，按玩家 ID 取真实头像（经节流队列，避免一页 20 条并发）。 */
-    private QueueRowAvatar(row:cc.Node, id:string):void {
-        if(id === "")
-            return;
-        this.avatarQueue.push({row:row, id:id});
-        if(this.avatarTimer == null)
-            this.avatarTimer = setTimeout(()=>this.DrainRowAvatar(), 0);
-    }
-
-    private DrainRowAvatar():void {
-        this.avatarTimer = null;
-        if(!cc.isValid(this.node)) {
-            this.avatarQueue = [];
-            return;
-        }
-        for(let i = 0; i < 2; i++) {
-            const task = this.avatarQueue.shift();
-            if(task == null)
-                return;
-            if(cc.isValid(task.row))
-                this.BindRowAvatar(task.row, task.id);
-        }
-        if(this.avatarQueue.length > 0)
-            this.avatarTimer = setTimeout(()=>this.DrainRowAvatar(), 60);
-    }
-
-    private ClearRowAvatarQueue():void {
-        if(this.avatarTimer != null) {
-            clearTimeout(this.avatarTimer);
-            this.avatarTimer = null;
-        }
-        this.avatarQueue = [];
-    }
-
+    /**
+     * 行内头像：`查询_俱乐部_所有_玩家 / 所有_代理` 的列表行统一走 ImageManager 的批量头像队列
+     * （查询_用户_头像_批量，去抖合并、每片 100 个、串行发送）；不再逐行调用单查 查询_用户_头像。
+     * 同一帧渲染的整页行会合并成一次批量请求，避免一页十几行同时打单查把连接打满断网。
+     */
     private BindRowAvatar(row:cc.Node, id:string):void {
         if(id === "")
             return;
         const avatar = this.At("头像", row);
         const sprite = avatar ? avatar.getComponent(cc.Sprite) : null;
         if(sprite != null)
-            ImageManager.getInstance().BindPlayerListAvatar(id, sprite);
+            ImageManager.getInstance().BindBatchListAvatar(id, sprite);
     }
 
     /** 一级过滤按钮文案：全服 / 只看某俱乐部。 */
@@ -3542,12 +3546,119 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
             ok.y = by;
     }
 
-    /** 行内「封号」：复用输入弹窗，输入封号文本后对当前玩家发起封号。 */
-    private OpenBanDialog(userId:string, userName:string):void {
+    /**
+     * 行内「封号」：打开补芒同风格黑红金弹窗。
+     * 输入框有内容 = 封号（内容作为封号提示文本），留空 = 解封（client_status 传空串）。
+     */
+    private OpenBanDialog(userId:string, userName:string, banned:boolean = false):void {
         if(userId === "")
             return;
         const who = userName !== "" ? userName : ("玩家 " + userId);
-        this.OpenDialog("ban", "", userId, "封号", "玩家：" + who + "（ID: " + userId + "）");
+        const modal = this.At("封号弹窗");
+        if(modal == null) {
+            // 旧预制体兜底：仍走分组弹窗的 ban 输入模式。
+            this.OpenDialog("ban", "", userId, "封号", "玩家：" + who + "（ID: " + userId + "）");
+            return;
+        }
+        if(this.dialogMode !== "")
+            this.CloseDialog();
+        if(this.lineCtrlOpen)
+            this.CloseLineControlDialog();
+        this.banUserId = userId;
+        this.banUserName = who;
+        this.Text("封号弹窗/面板/玩家", "玩家：" + who + "（ID: " + userId + "）");
+        // 先显示弹窗：EditBox 在 onEnable 里才把 textLabel/placeholder 绑到节点上。
+        modal.active = true;
+        modal.zIndex = 20;
+        this.banOpen = true;
+        const input = this.At("封号弹窗/面板/输入框");
+        const box = input ? input.getComponent(cc.EditBox) : null;
+        if(box) {
+            box.string = "";
+            box.inputMode = cc.EditBox.InputMode.ANY;
+            box.maxLength = 120;
+        }
+        this.Text("封号弹窗/面板/输入框/提示",
+            banned ? "当前已封号，留空点击确定解封" : "请输入封号内容（留空表示解封）");
+    }
+
+    private CloseBanDialog():void {
+        const modal = this.At("封号弹窗");
+        if(modal && modal.active) {
+            const input = this.At("封号弹窗/面板/输入框");
+            const box = input ? input.getComponent(cc.EditBox) : null;
+            if(box)
+                box.blur();
+            modal.active = false;
+        }
+        this.banOpen = false;
+        this.banUserId = "";
+        this.banUserName = "";
+    }
+
+    private SubmitBanDialog():void {
+        const userId = this.banUserId;
+        if(!/^\d{6}$/.test(userId)) {
+            this.Toast("请输入正确的玩家ID");
+            return;
+        }
+        const account:any = GameDataManager.getAccount();
+        if(account == null) {
+            this.Toast("网络未就绪，请稍后重试");
+            return;
+        }
+        const input = this.At("封号弹窗/面板/输入框");
+        const box = input ? input.getComponent(cc.EditBox) : null;
+        const reason = box ? String(box.string || "").trim() : "";
+        if(box)
+            box.blur();
+        const unban = reason === "";
+        this.CloseBanDialog();
+        this.banPendingUnban = unban;
+        this.banPendingUserId = userId;
+        this.banPendingReason = unban ? "" : reason;
+        const payload = JSON.stringify({
+            header: "设置_玩家_属性",
+            target_guuid: userId,
+            client_status: unban ? "" : reason
+        });
+        account.reqAccountCommand(payload, "P@数据统计_封号");
+    }
+
+    /** 封号/解封成功后同步刷新当前列表，以服务端返回的 client_status 为准。 */
+    private RefreshListAfterBan():void {
+        if(this.currentTab === "players")
+            this.QueryAll("players", this.playerPage, true);
+        else if(this.currentTab === "agents")
+            this.QueryAll("agents", this.agentPage, true);
+    }
+
+    /** 封号/解封成功后本地同步行状态：更新数据并原地重绑当前可见行按钮（不重置滚动位置）。 */
+    private ApplyBanState(userId:string, status:string):void {
+        if(userId === "")
+            return;
+        const next = String(status || "").trim();
+        for(const row of this.playerRows) {
+            if(row.id === userId)
+                row.clientStatus = next;
+        }
+        for(const row of this.agentRows) {
+            if(row.id === userId)
+                row.clientStatus = next;
+        }
+        const content = this.At("列表/view/content");
+        if(content == null)
+            return;
+        for(const kind of ["players", "agents"]) {
+            const prefix = kind === "agents" ? "全代理_" : "全玩家_";
+            const rowNode = content.getChildByName(prefix + userId);
+            if(rowNode == null)
+                continue;
+            const list = kind === "agents" ? this.agentRows : this.playerRows;
+            const item = list.find(one=>one.id === userId);
+            if(item)
+                this.BindBanButton(rowNode, item.id, item.name, item.clientStatus);
+        }
     }
 
     private OpenDialog(mode:string, groupId:string, userId:string, title:string, hint:string):void {
@@ -3589,7 +3700,7 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
                 box.maxLength = mode === "ban" ? 120 : (mode === "create" ? 20 : 12);
             }
             this.Text("分组弹窗/面板/输入框/提示",
-                mode === "ban" ? "请输入封号文本（留空使用默认提示）" :
+                mode === "ban" ? "请输入封号内容（留空表示解封）" :
                 (mode === "create" ? "分组名称" : (mode === "club" ? "俱乐部ID（可留空）" : "玩家ID")));
         }
         if(mode === "pick")
@@ -3667,19 +3778,21 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
                 this.Toast("请输入正确的玩家ID");
                 return;
             }
-            let reason = this.DialogInput();
-            if(reason === "")
-                reason = "你的账号已被暂停使用！";
+            const reason = this.DialogInput();
+            const unban = reason === "";
             const account:any = GameDataManager.getAccount();
             if(account == null) {
                 this.Toast("网络未就绪，请稍后重试");
                 return;
             }
             this.CloseDialog();
+            this.banPendingUnban = unban;
+            this.banPendingUserId = userId;
+            this.banPendingReason = unban ? "" : reason;
             const payload = JSON.stringify({
                 header: "设置_玩家_属性",
                 target_guuid: userId,
-                client_status: reason
+                client_status: unban ? "" : reason
             });
             account.reqAccountCommand(payload, "P@数据统计_封号");
             return;
@@ -3816,16 +3929,31 @@ export default class panelBossPlayerInfo extends UIPanelViewBase {
         });
     }
 
-    /** 行内「封号」：打开封号文本弹窗。 */
-    private BindBanButton(row:cc.Node, userId:string, userName:string):void {
+    /**
+     * 行内「封号/解封」：列表返回 client_status 非空=已封号，按钮显示绿色「解封」；
+     * 空串=正常，按钮显示红色「封号」；点击后打开封号弹窗，输入内容=封号、留空=解封。
+     */
+    private BindBanButton(row:cc.Node, userId:string, userName:string, clientStatus:string = ""):void {
         const btn = row.getChildByName("封号");
         if(btn == null)
             return;
         btn.active = userId !== "";
         if(!btn.active)
             return;
+        const banned = String(clientStatus || "").trim() !== "";
+        const banSkin = btn.getChildByName("封禁底");
+        if(banSkin)
+            banSkin.active = !banned;
+        const unbanSkin = btn.getChildByName("解封底");
+        if(unbanSkin)
+            unbanSkin.active = banned;
+        const labelNode = btn.getChildByName("文字");
+        if(labelNode) {
+            labelNode.color = banned ? new cc.Color(132,245,180) : new cc.Color(255,150,136);
+            this.Text("文字", banned ? "解封" : "封号", btn);
+        }
         this.BindTap(btn, ()=>{
-            this.OpenBanDialog(userId, userName);
+            this.OpenBanDialog(userId, userName, banned);
         });
     }
 

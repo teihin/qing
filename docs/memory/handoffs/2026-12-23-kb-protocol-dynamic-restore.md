@@ -34,3 +34,11 @@
 - 已安装旧原生客户端：此前依赖静态表、本地表为旧摘要时登录会失败；它们收到含本次开关的新版热更 JS 后即回退动态下发，之后服务器协议再变也不再需要客户端重编/重装或更新静态表。
 - 真机/网页登录是否成功、动态 `importClientMessages`/`importClientEntityDef` 经网关的完整链路仍需实际联调确认。
 - 服务端、协议 JSON、原生代码本轮未改。
+
+## 附：为什么动态模式下日志仍打印「使用静态协议表，跳过 importClientMessages」
+
+- 现象：`__USE_STATIC_PROTOCOL=false`（源码与 8.0.97/98/99 热更包均已确认），但登录日志仍出现 `KBEngineApp::onOpenLoginapp_login: 使用静态协议表，跳过 importClientMessages`。
+- 根因：`onOpenLoginapp_login` / `createAccount` / `resetpassword` / `onOpenBaseapp` / `onImportClientMessagesCompleted` 的 `else` 分支条件是 `loginappMessageImported || __staticReady`（或 baseapp/entitydef 对应标记）。`loginappMessageImported` 在首次动态导入完成后置 true，且 `reset()` 不清零 → 同一次 App 进程内的二次登录、断线重连都会进 `else`，但日志文案写死为「使用静态协议表」。实际协议仍是首次连接时由服务器动态下发。
+- 修复（源码 `assets/scripts/kbe_scripts/kbengine.js`）：五处 `else` 改为按 `KBEngine.__staticReady` 区分文案——true 才打印「使用静态协议表」；false 打印「协议消息已由服务器动态下发并导入过，跳过重复 import…（静态协议表未启用）」。
+- 说明：只改日志文案，不改行为（不重新 import，沿用本次会话已导入的协议定义）。该改动需重新 Creator 构建 JS 并出新热更版本才生效；8.0.99 及更早热更包内仍是旧文案。
+- 区分方法：若设备 `Remote/version.manifest` ≤ 8.0.96，则该包确实是静态表启用（`USE=!0`）；若已是 8.0.97+（8.0.99 线上），则首次连接会打印 `start importClientMessages ...`，后续重复登录/重连打印的是上述误导文案。

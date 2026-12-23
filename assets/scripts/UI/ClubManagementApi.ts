@@ -356,7 +356,7 @@ export default class HallClubManagementApi implements ClubManagementApi {
             }
         };
     }
-    public async act(club:string,action:ClubAction,user:string,value?:string):Promise<{message?:string}> {
+    public async act(club:string,action:ClubAction,user:string,value?:string):Promise<{message?:string; roomShield?:boolean}> {
         const commands={
             leave:"申请_退出_俱乐部",dissolve:"删除_俱乐部",approve:"添加_俱乐部_玩家",
             reject:"删除_俱乐部_加入申请",remove:"删除_俱乐部_玩家",promote:"添加_俱乐部_管理员",
@@ -365,7 +365,7 @@ export default class HallClubManagementApi implements ClubManagementApi {
             setAgentDark:"设置_俱乐部_代理_暗抽",
             setNote:"设置_俱乐部_成员_备注",grantQuota:"授信_俱乐部_额度",
             increaseQuota:"授信_俱乐部_额度",decreaseQuota:"授信_俱乐部_额度",
-            setUnionPercent:"设置_联盟_盟主_比例"
+            setUnionPercent:"设置_联盟_盟主_比例",setRoomShield:"设置_俱乐部_成员_屏蔽房间"
         };
         const extra:any = user ? {user_id:user} : {};
         if(action === "adjustScore") extra.user_modify_gold = Number(value);
@@ -377,6 +377,8 @@ export default class HallClubManagementApi implements ClubManagementApi {
         if(action === "decreaseQuota") extra.quota_fen = -Math.abs(Number(value));
         // 备注空串 = 清空；服务端上限 30 字、超出直接报错。
         if(action === "setNote") extra.note = value === undefined || value === null ? "" : String(value);
+        // 只能传字符串 "1"/"0"；屏蔽只隐藏房间列表，不拦进房。
+        if(action === "setRoomShield") extra.room_shield = String(value) === "1" ? "1" : "0";
         const outcome = await this.request(club,action,commands[action],extra);
         if(action === "promote") return {message:outcome.accepted ? "设置管理员请求已受理，请刷新确认" : "已设为管理员"};
         if(action === "remove") return {message:"已删除俱乐部成员"};
@@ -390,6 +392,12 @@ export default class HallClubManagementApi implements ClubManagementApi {
         if(action === "decreaseQuota") return {message:"额度已减少"};
         if(action === "setNote") return {message:extra.note ? "备注已更新" : "备注已清空"};
         if(action === "setUnionPercent") return {message:"盟主比例已调整为 " + Number(value) + "%"};
+        if(action === "setRoomShield") {
+            const raw = outcome && outcome.room_shield !== undefined && outcome.room_shield !== null ?
+                String(outcome.room_shield) : extra.room_shield;
+            const shielded = raw === "1";
+            return {message:shielded ? "已屏蔽该玩家房间列表" : "已取消屏蔽该玩家房间",roomShield:shielded};
+        }
         if(action === "approve") {
             // 审批的最终 0x200 已表示入会完成。成员列表是独立推送，不能用它阻塞
             // 审批弹窗；否则 NumberList 缺失时会把已成功的操作误报成超时。
@@ -777,7 +785,8 @@ export default class HallClubManagementApi implements ClubManagementApi {
             if(candidates.length === 1) { key=candidates[0];p=this.pending[key]; }
         }
         if(!p)return;
-        const error=data.error || (data.result && data.result.error);
+        const resultBody:any = typeof data.result === "string" ? this.parse(data.result) : data.result;
+        const error=data.error || (resultBody && resultBody.error);
         if(error || (code !== 0x200 && code !== 0x500)) {
             this.finish(key,new Error(String(error ||
                 (p.kind === "unionAct" ? "联盟审批失败，请稍后重试" : p.kind === "unionQuota" ? "联盟额度调整失败，请稍后重试" : "俱乐部操作失败"))));return;
@@ -807,7 +816,13 @@ export default class HallClubManagementApi implements ClubManagementApi {
         if(code !== 0x200) {
             this.finish(key,new Error("请求已受理，操作结果尚未确认，请刷新后确认"));return;
         }
-        this.finish(key,null,{accepted:false});
+        const outcome:any = {accepted:false};
+        if(resultBody && typeof resultBody === "object" && !Array.isArray(resultBody)) {
+            outcome.result = resultBody;
+            if(resultBody.room_shield !== undefined && resultBody.room_shield !== null)
+                outcome.room_shield = String(resultBody.room_shield);
+        }
+        this.finish(key,null,outcome);
     }
     /** ClubUnionApply：{ClubUnionApply:[{club_id,club_name,owner_guuid,owner_name}]}，无 context。 */
     public OnUnionApply(raw:any,secondaryRaw?:any):void {
@@ -1016,6 +1031,8 @@ export default class HallClubManagementApi implements ClubManagementApi {
                 darkPercent:displayNumber(field(row,["dark_percent","dark","agent_dark_percent","agentDarkPercent","darkPercent"])),
                 // note 为 2026-10-30 新增的成员备注，服务端恒下发（无值为空串）。
                 note:optionalText(row,["note"]),
+                // 屏蔽房间：俱乐部模式恒下发 "1"/"0"，缺省/大厅按未屏蔽处理。
+                roomShield:optionalFlag(row,["room_shield"]) === true,
                 // 分组归属：只有管理域管理者/平台 boss 拿到真实值，其余恒为空。
                 groupName:groupNameOf(row),
                 status:optionalText(row,["status"]),

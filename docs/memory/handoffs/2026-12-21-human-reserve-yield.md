@@ -166,3 +166,12 @@
   - `queryAgentAssignments`：robot.personality 为空时先解析绑定 StrategyConfig 的 `personality` 作为生效性格；策略也为空才沿用原随机兜底并回填。新创建机器人不再随机写死 personality，留空以继承策略默认；旧机器人已写入的单独性格保持不变（可在投放管理批量选「跟随策略默认性格」清除）。
 - 前端：`AutomationDeployPage` 机器人表新增「性格」列（显示生效性格 + 单独设置/跟随策略/默认来源），行操作加「设置性格」，表头加「批量设置性格（N）」；`RobotPersonalityModal` 选择选项（跟随策略默认/激进/保守/老树子），调用新 API 后刷新。`StrategyConfigForm.tsx` 新增「策略默认性格」。
 - 验证/部署：`go test ./internal/api` 通过、`npm run build` 通过；`xuanmanager` md5 `232af32d8dc0a33522f44704e01de8c8`（备份 `xuanmanager.bak-personality-20261223`）重启 health 200；web 新 dist（备份 `web.bak-personality`）bundle 已含「策略默认性格/批量设置性格/跟随策略默认性格/设置机器人性格」；新接口未登录返回 401（路由存在）。xuanagent 无需改（已支持 personality config 热推送）。
+
+## 2026-12-23 19:26 机器人全部没进房：服务器根盘 /tmp 写满（ENOSPC）
+
+- 现象：3 个 xuanagent 在跑但 client.js=0，worker stderr `Error: ENOSPC: no space left on device, write`；根因 `/dev/nvme0n1p1` 99G 用满（100%），`/tmp/xuanagent-game/worker*-YYYY-MM-DD.log` 累积 **85G**（每个 worker 每天约 200~330MB，按日分文件但从不清理）；`/tmp/s1.txt` 481M 等也占空间。`/www` 独立 nvme 仅 59%，XuanManager 本身正常。
+- 处理：
+  1. 删除 `/tmp/xuanagent-game` 中 2026-12-23 之前的旧 worker 日志及 `/tmp/s1.txt`，根盘立刻降为 14G/99G（空余 81G，15%）；
+  2. 等待后 34 个 client 全部恢复，机器人从 0 在房逐步恢复（19:28 已有 26 台 playing/seated，另 10 idle 正在重连/入场、2 shortage 等补分）；
+  3. `agent-client/client.js` 新增 `GAME_LOG_KEEP_DAYS`（默认 3，`XUAN_GAME_LOG_KEEP_DAYS` 可调 1~30）及 `pruneOldGameLogs(today)`：日轮转时删除 `*-YYYY-MM-DD.log` 中早于 cutoff 的旧日志；新 `client.js` md5 `8bdc2f6599b86e4898c93c3677207845`（备份 `client.js.bak-logret-20261223`）已上传生产，**未重启正在运行的 xuanagent**（旧进程仍跑上一版，下次滚动重启加载新清理逻辑）；
+  4. 立即加用户 crontab：`17 * * * * find /tmp/xuanagent-game -maxdepth 1 -type f -name "worker*-*.log" -mtime +3 -delete # qing-agent-game-log-retention`，每小时清理超过 3 天的旧日志，避免复发。

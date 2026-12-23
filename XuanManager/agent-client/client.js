@@ -17,8 +17,9 @@ const vm = require('vm');
 const crypto = require('crypto');
 
 // 每个机器人一份「原始游戏消息」日志：排查问题时直接看这个文件，不用再靠截图。
-// 目录可用 XUAN_GAME_LOG_DIR 覆盖；按账号 + 日期分文件，老文件不自动删（运营自己清理）。
+// 目录可用 XUAN_GAME_LOG_DIR 覆盖；按账号 + 日期分文件；自动清理 N 天前的按日日志，避免 /tmp 写满。
 const GAME_LOG_DIR = process.env.XUAN_GAME_LOG_DIR || '/tmp/xuanagent-game';
+const GAME_LOG_KEEP_DAYS = Math.max(1, Math.min(30, Number(process.env.XUAN_GAME_LOG_KEEP_DAYS || '3') || 3));
 const DECISION_LOG_PATH = process.env.XUAN_DECISION_LOG_PATH
   || (fs.existsSync('/www/.xuanmanager/policy/data')
     ? '/www/.xuanmanager/policy/data/real_decisions.jsonl'
@@ -75,11 +76,28 @@ function logRealDecision(payload, seatNo) {
   }
 }
 
+function pruneOldGameLogs(today) {
+  try {
+    const cutoff = new Date(Date.now() - GAME_LOG_KEEP_DAYS * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const pattern = /^(.*)-(\d{4}-\d{2}-\d{2})\.log$/;
+    for (const name of fs.readdirSync(GAME_LOG_DIR)) {
+      if (name === '.' || name === '..') continue;
+      const match = pattern.exec(name);
+      if (!match) continue;
+      // 文件名日期为 UTC 日；保留 cutoff 当天及之后（当天+最近 N 天），其余按日日志删除。
+      if (match[2] < cutoff && match[2] !== today) {
+        try { fs.unlinkSync(path.join(GAME_LOG_DIR, name)); } catch (error) { /* 下次轮转再删 */ }
+      }
+    }
+  } catch (error) { /* 清理失败不能影响机器人运行 */ }
+}
+
 function gameLog(name, args) {
   try {
     const day = new Date().toISOString().slice(0, 10);
     if (!gameLogStream || day !== gameLogDay) {
       fs.mkdirSync(GAME_LOG_DIR, { recursive: true });
+      if (day !== gameLogDay) pruneOldGameLogs(day);
       const account = String((cfg && cfg.account) || 'unknown').replace(/[^A-Za-z0-9_.-]/g, '_');
       gameLogStream = fs.createWriteStream(path.join(GAME_LOG_DIR, account + '-' + day + '.log'), { flags: 'a' });
       gameLogDay = day;
