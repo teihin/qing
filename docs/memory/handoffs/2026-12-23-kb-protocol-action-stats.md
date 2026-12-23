@@ -32,3 +32,7 @@
 - 未重新在 Creator 中编译脚本、未重新构建/上传热更、未安装 APK/IPA，也**未实际重新登录**；需按现有发布流程重新构建客户端/热更后用同一账号复测。
 - 网页/预发布若走缓存或热更包，要确认新 `kbengine.js` 已重新发布并刷新缓存；原生包必须重新编译，内置表来自 `native/gateway/qing_gateway_table.c`（若发布流程执行 `strip_web_gateway.py`，JS 明文会被清空，只走原生表）。
 - 未修改服务端、未修改协议消息表、未执行 git commit/push。
+
+## 最终状态（同日后续决定，覆盖以上方案）
+
+- 用户决定不再维护静态协议表；已将 `KBEngine.__USE_STATIC_PROTOCOL=false`，恢复连接时由服务器动态下发 `importClientMessages` / `importClientEntityDef`。此前的 JS 主路径工具改造已撤销，协议变更不再需要更新本表或重编客户端。详见 [动态协议恢复交接](2026-12-23-kb-protocol-dynamic-restore.md)。

@@ -305,7 +305,7 @@ export default class GameDataManager extends cc.Component {
         var args = new KBEngine.KBEngineArgs();
         const useWebWss = false//cc.sys.isBrowser;
         // 安全网关引导：
-        //   原生（APK/IPA）—— 协议表、公钥、Noise 全在 so/framework，JS 只收发字节
+        //   原生（APK/IPA）—— 网关公钥、Noise 在 so/framework；协议由服务器动态下发，JS 只收发字节
         //   网页调试     —— 注入纯 JS 的 Noise 实现（构建时由 strip 脚本移除）
         if (cc.sys.isNative) {
             setupNativeGateway(KBEngine, "prod");

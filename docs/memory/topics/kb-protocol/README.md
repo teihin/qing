@@ -2,6 +2,8 @@
 
 更新：2026-12-23。配套文件 `kb-protocol-ABE51B27.json`（约 63 KB）。
 
+> **现行状态（2026-12-23 后续决定）**：静态协议表已停用。`kbengine.js` 置 `KBEngine.__USE_STATIC_PROTOCOL=false`，连接/进房恢复由服务器动态下发 `importClientMessages` / `importClientEntityDef`。本 JSON、生成/校验脚本及原生表仅作离线参考与备用，不参与登录；后续协议变更不再维护静态表、无需因此重编/重装客户端。
+
 ## 一、数据来源
 
 2026-12-16 及以前的版本从运行中的客户端内存导出，**不是从源码推断**。

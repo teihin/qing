@@ -6081,7 +6081,10 @@ KBEngine.__printProtocol = function (chunkSize)
 };
 
 // ============================================================================
-// 静态协议表（L1）
+// 静态协议表（L1）—— 已停用，仅保留代码/参考表备用
+// 2026-12-23 决策：恢复 KBEngine 原生的服务器动态下发，避免维护/重编静态表。
+// 当前 __USE_STATIC_PROTOCOL=false：连接时向服务器 importClientMessages / importClientEntityDef 读取协议；
+// 下方内嵌 raw 不参与运行，发布脱敏脚本会将其清理；协议更新无需再改客户端静态表。
 //
 // 目的：替代 KBEngine 连接时下发的三个动态协议导入
 //   Loginapp::importClientMessages
@@ -6094,9 +6097,9 @@ KBEngine.__printProtocol = function (chunkSize)
 //   2. 消息按导出时的 argtype 原值分派，按 length 判断变长，不据此修改发送逻辑；
 //   3. 初始化顺序：基础类型 → 别名 → 字典/数组 → 实体引用。
 //
-// 关闭方式：把 KBEngine.__USE_STATIC_PROTOCOL 置 false，即回落到动态下发。
+// 关闭方式：把 KBEngine.__USE_STATIC_PROTOCOL 置 false，即回落到动态下发（当前即关闭状态）。
 // ============================================================================
-KBEngine.__USE_STATIC_PROTOCOL = true;
+KBEngine.__USE_STATIC_PROTOCOL = false;
 
 // 网络诊断开关：打印每条收发的 msgId 与字节数。
 // 排查握手/分片问题时置 true；正常游戏保持 false，否则每帧都会刷屏。

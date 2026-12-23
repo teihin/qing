@@ -1,8 +1,10 @@
 # qing 当前状态
 
-## 2026-12-23 登录实体定义摘要修复（action_stats，待重编译/实测）
+## 2026-12-23 静态协议表停用：恢复服务器动态下发
 
-- 按服务端新 `Account.def` 增量更新静态协议：新增 `action_stats`（utype48/aliasID3/typeUid10/flags32/default `0,0,0,0,0,0`），原客户端可见属性 utype 从原 48 起顺延、aliasID 全 +1；`serverEntityDefMD5` 改为 `E38850871521C4A1100734885CFB6E32`，属性数 70→71，消息/方法表不变。已重生成 JS 内嵌表、native C 表并同步 build-templates/build 副本；协议两校验与 `node --check` 通过，JS/native 载荷一致。未 Creator 重编译/上传热更/真机重登录，未提交。见[交接](handoffs/2026-12-23-kb-protocol-action-stats.md)。
+- `kbengine.js` 置 `__USE_STATIC_PROTOCOL=false`：登录/进房恢复由服务器动态下发 `importClientMessages`/`importClientEntityDef`，不再校验本地静态摘要；内嵌 raw 仅备用，发布脱敏重新清掉，后续协议变更不改客户端表。
+- 上一轮 JS 主路径工具/文档改动已回滚：发布/热更脚本恢复原版（`strip_build_output.py` 恢复为清表并复检），不再校验/保留内嵌表；HEAD 已提交的协议 JSON/native 表仅作离线参考。旧包收到含开关的 JS 热更后即走动态，后续协议更新免重编重装。
+- 验证：node --check、py_compile、Node VM 确认静态停用/不调 native/摘要放行、脱敏重新清表通过。现有 build 与并发 8.0.95/96 包仍为旧代码，需重新 Creator 构建 JS→生成/上传热更实测；未提交。见[交接](handoffs/2026-12-23-kb-protocol-dynamic-restore.md)。
 
 ## 2026-12-23 奖池面板 V42 黑金三页（待 Creator/真机验证）
 - 切图重建 `panelGameView.prefab`、`drh8.fire` 奖池面板与 `奖池记录对象.prefab`，`panelGameView.ts` 适配空态/赢家/单行时间；页签切图改不透明本体修复选中文字，条件层置顶+恢复 ToggleContainer；根因修复 3 个 Toggle 的 `checkMark` 指向 `cc.Sprite` 组件（原误指向节点导致 Toggle.onEnable 抛错中断后续 onEnable，渲染报 `_assembler` 为空且页签不能切换）；遗留 `OnJCTabSelected`/`BindJackpotTabClicks` 兜底。未编译上传、未提交。见[交接](handoffs/2026-12-23-jackpot-panel-v42.md)。
