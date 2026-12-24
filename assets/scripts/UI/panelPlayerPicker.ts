@@ -50,6 +50,8 @@ export default class panelPlayerPicker extends UIPanelViewBase {
     private options:PlayerPickerOptions = {};
     private mode:string = "player";
     private onPick:(item:PlayerPickerItem)=>void = null;
+    /** 搜索框关键词：玩家模式过滤 ID/昵称，分组模式过滤分组名/分组 ID。 */
+    private searchKeyword:string = "";
 
     private rowTemplate:cc.Node = null;
     private rowContent:cc.Node = null;
@@ -103,7 +105,10 @@ export default class panelPlayerPicker extends UIPanelViewBase {
 
         this.SetActive("面板/手动区", this.mode === "player");
         this.SetActive("面板/手动提示", false);
-        this.SetScrollTop(this.mode === "player" ? 180 : 100);
+        this.SetScrollTop(this.mode === "player" ? 230 : 150);
+        this.searchKeyword = "";
+        this.SetSearchInputText("");
+        this.BindSearchInputs();
 
         if(this.mode === "player" && this.options.presetId != null &&
             String(this.options.presetId) !== "") {
@@ -133,11 +138,77 @@ export default class panelPlayerPicker extends UIPanelViewBase {
             this.ConfirmManualId();
             return;
         }
+        if(name === "搜索查询") {
+            this.ApplySearchKeyword(this.InputText("面板/搜索输入"));
+            return;
+        }
+        if(name === "搜索清空") {
+            this.searchKeyword = "";
+            this.SetSearchInputText("");
+            this.RenderCurrent();
+            return;
+        }
         if(name === "关闭" || name === "返回") {
             UIManager.getInstance().closePanelByName(this.node.name);
             return;
         }
         super.onButtonClick(button);
+    }
+
+    private BindSearchInputs():void {
+        const input = this.At("面板/搜索输入");
+        if(input == null)
+            return;
+        input.on("editing-did-ended", ()=>{
+            this.ApplySearchKeyword(this.InputText("面板/搜索输入"));
+        }, this);
+        input.on("text-changed", ()=>{
+            const text = this.InputText("面板/搜索输入");
+            if(text !== this.searchKeyword)
+                this.ApplySearchKeyword(text);
+        }, this);
+    }
+
+    private InputText(path:string):string {
+        const node = this.At(path);
+        if(node == null)
+            return "";
+        const edit = node.getComponent(cc.EditBox);
+        return edit == null ? "" : String(edit.string == null ? "" : edit.string).trim();
+    }
+
+    private SetSearchInputText(text:string):void {
+        const node = this.At("面板/搜索输入");
+        if(node == null)
+            return;
+        const edit = node.getComponent(cc.EditBox);
+        if(edit != null && edit.string !== text)
+            edit.string = text;
+    }
+
+    private ApplySearchKeyword(keyword:string):void {
+        const next = keyword == null ? "" : String(keyword).trim();
+        if(next === this.searchKeyword) {
+            this.SetSearchInputText(next);
+            return;
+        }
+        this.searchKeyword = next;
+        this.SetSearchInputText(next);
+        this.RenderCurrent();
+    }
+
+    private RenderCurrent():void {
+        if(this.mode === "group")
+            this.RenderGroups();
+        else
+            this.RenderPlayers();
+    }
+
+    private MatchKeyword(values:string[]):boolean {
+        const keyword = this.searchKeyword.toLowerCase();
+        if(keyword === "")
+            return true;
+        return values.some((value)=>String(value == null ? "" : value).toLowerCase().indexOf(keyword) >= 0);
     }
 
     private ConfirmManualId():void {
@@ -169,9 +240,10 @@ export default class panelPlayerPicker extends UIPanelViewBase {
             return;
         }
         this.ClearRows();
-        const players = this.SeatedPlayers();
+        const allPlayers = this.SeatedPlayers();
+        const players = allPlayers.filter((player)=>this.MatchKeyword([player.id, player.name]));
         if(players.length === 0) {
-            this.ShowMessage("本房暂无可选玩家，可直接输入ID");
+            this.ShowMessage(this.searchKeyword !== "" ? "未找到匹配玩家，可直接输入ID" : "本房暂无可选玩家，可直接输入ID");
             return;
         }
         this.SetActive("面板/空状态", false);
@@ -295,10 +367,15 @@ export default class panelPlayerPicker extends UIPanelViewBase {
             this.ShowMessage("当前俱乐部还没有分组");
             return;
         }
+        const visibleGroups = this.groups.filter((group)=>this.MatchKeyword([group.id, group.name]));
+        if(visibleGroups.length === 0) {
+            this.ShowMessage("未找到匹配的分组");
+            return;
+        }
         this.SetActive("面板/空状态", false);
         this.SetActive("面板/加载", false);
         this.ShowContent(true);
-        this.groups.forEach((group, index)=>{
+        visibleGroups.forEach((group, index)=>{
             const row = this.CreateRow();
             if(row == null)
                 return;
@@ -308,7 +385,7 @@ export default class panelPlayerPicker extends UIPanelViewBase {
                 this.Pick({id:group.id, name:group.name, extra:{memberCount:group.memberCount}});
             });
         });
-        this.ResizeContent(this.groups.length);
+        this.ResizeContent(visibleGroups.length);
     }
 
     public OnHallCommand(nCode:number, param:any):void {

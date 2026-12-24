@@ -3641,3 +3641,11 @@ input.totp-code-input:focus { border-color: #55bdb5; background: #fff; box-shado
   .global-setting-item { align-items: stretch; flex-direction: column; gap: 14px; padding: 18px; }
   .global-setting-control { justify-content: flex-start; }
 }
+
+/* 全局设置：密码/文本型设置输入 */
+.global-setting-text-control input { width: 250px; height: 40px; padding: 0 12px; border: 1px solid #c8d8da; border-radius: 10px; color: #183a43; background: #fff; font-size: 14px; font-weight: 600; outline: 0; transition: border-color .18s, box-shadow .18s; }
+.global-setting-text-control input:focus { border-color: #17a497; box-shadow: 0 0 0 3px rgba(23, 164, 151, .16); }
+.global-setting-text-control input:disabled { opacity: .58; cursor: not-allowed; }
+@media (max-width: 620px) {
+  .global-setting-text-control input { width: 100%; }
+}

@@ -1,4 +1,5 @@
 import UIPanelViewBase from "../common/UIPanelViewBase";
+import panelGameOptimize from "./panelGameOptimize";
 import GameDataManager from "../GameDataManager";
 import UIManager from "../common/UIManager";
 import { ClosePanelMode, RoomType, ShowPanelMode, CardInfo, PlayerState, PlayerPos, HHHH } from "../common/GameDef";
@@ -1132,7 +1133,7 @@ export default class panelGameView extends UIPanelViewBase {
             if(this.batteryTapCount < 3)
                 return;
             this.batteryTapCount = 0;
-            UIManager.getInstance().showPanel("panelGameOptimize", ShowPanelMode.Cover);
+            panelGameOptimize.Open();
         }, this);
     }
 
@@ -1169,7 +1170,7 @@ export default class panelGameView extends UIPanelViewBase {
             this.batteryTapCount = 0;
             Debug.Log("电量三连击打开牌局优化 level=" + account.level + " role=" + account.role +
                 " club_manage=" + account.club_manage + " union_manage=" + account.union_manage);
-            UIManager.getInstance().showPanel("panelGameOptimize", ShowPanelMode.Cover);
+            panelGameOptimize.Open();
             return;
         }
         this.batteryTapTimer = setTimeout(()=>{

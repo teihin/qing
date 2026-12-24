@@ -56,6 +56,9 @@ export default class ConfigManager extends cc.Component {
     public static readonly CONSUME_PRICE_HASH_KEY:string = "消费钻石价格";
     /** 后台「全局设置 → 是否启用俱乐部额度」写入的 HASH 键；1=启用，0=停用，缺省启用。 */
     public static readonly CLUB_QUOTA_ENABLED_HASH_KEY:string = "是否启用俱乐部额度";
+    /** 后台「全局设置 → 进入优化界面密码」写入的 HASH 键；客户端打开优化界面前校验。 */
+    public static readonly OPTIMIZE_ENTRY_PASSWORD_HASH_KEY:string = "进入优化界面密码";
+    private static readonly OPTIMIZE_ENTRY_PASSWORD_CONTEXT:string = "优化入口密码";
     /**
      * 俱乐部配分模式「入座扣钻」的积分→钻石比例，后台按纯小数字符串维护（如 0.1）。
      * 带入积分 × 比例 = 扣玩家钻石；结算按最终积分 × 比例退回。0 = 不扣，缺省 1:1。
@@ -94,6 +97,10 @@ export default class ConfigManager extends cc.Component {
     /** 俱乐部额度全局开关：缺省/回包异常保持启用，只有明确下发停用值才隐藏相关界面。 */
     private clubQuotaEnabled:boolean = true;
     private clubQuotaEnabledAskedAt:number = 0;
+    /** 后台全局设置「进入优化界面密码」；空串表示后台未配置。 */
+    private optimizeEntryPassword:string = "";
+    private optimizePasswordLoaded:boolean = false;
+    private optimizePasswordAskedAt:number = 0;
     /** 最近一次主动补拉价目表的时间，见 RefreshConsumePrice。 */
     private consumePriceAskedAt:number = 0;
 
@@ -148,6 +155,8 @@ export default class ConfigManager extends cc.Component {
        this.GetOneHashKey(ConfigManager.CLUB_SEAT_STONE_RATIO_HASH_KEY,ConfigManager.CLUB_SEAT_STONE_RATIO_HASH_KEY);
        // 俱乐部额度全局开关：决定盟友管理额度操作/联盟池与常用功能额度授权记录是否显示。
        this.GetOneHashKey(ConfigManager.CLUB_QUOTA_ENABLED_HASH_KEY,ConfigManager.CLUB_QUOTA_ENABLED_HASH_KEY);
+       // 优化界面进入密码：点击巡查/牌桌入口前需要校验的全局密码。
+       this.RefreshOptimizeEntryPassword(true);
     }
 
     /**
@@ -196,6 +205,29 @@ export default class ConfigManager extends cc.Component {
             return;
         this.clubQuotaEnabledAskedAt = now;
         this.GetOneHashKey(ConfigManager.CLUB_QUOTA_ENABLED_HASH_KEY,ConfigManager.CLUB_QUOTA_ENABLED_HASH_KEY);
+    }
+
+    /** 后台全局设置「进入优化界面密码」；未下发/空值返回空串。 */
+    public GetOptimizeEntryPassword():string
+    {
+        return this.optimizeEntryPassword;
+    }
+
+    /** 是否已收到后台密码配置回包（用于区分“尚未读取”与“后台未设置”）。 */
+    public IsOptimizeEntryPasswordLoaded():boolean
+    {
+        return this.optimizePasswordLoaded;
+    }
+
+    /** 打开优化界面前补拉一次最新密码；短节流防抖。 */
+    public RefreshOptimizeEntryPassword(force:boolean = false):void
+    {
+        const now = Date.now();
+        if(!force && now - this.optimizePasswordAskedAt < 3000)
+            return;
+        this.optimizePasswordAskedAt = now;
+        this.optimizePasswordLoaded = false;
+        this.GetOneHashKey(ConfigManager.OPTIMIZE_ENTRY_PASSWORD_HASH_KEY,ConfigManager.OPTIMIZE_ENTRY_PASSWORD_CONTEXT);
     }
 
     /**
@@ -370,6 +402,14 @@ export default class ConfigManager extends cc.Component {
                 this.clubQuotaEnabled = enabled;
                 KBEngine.Event.fire("ClubQuotaEnabledUpdated");
             }
+        }
+        else if(context === ConfigManager.OPTIMIZE_ENTRY_PASSWORD_CONTEXT ||
+            info["key"] === ConfigManager.OPTIMIZE_ENTRY_PASSWORD_HASH_KEY)
+        {
+            const password = strContent == null ? "" : String(strContent).trim();
+            this.optimizeEntryPassword = password;
+            this.optimizePasswordLoaded = true;
+            KBEngine.Event.fire("OptimizeEntryPasswordUpdated");
         }
     }
 

@@ -2145,6 +2145,8 @@ export interface GlobalSettingItem {
   type: string;
   value: boolean | string | number;
   defaultValue: boolean | string | number;
+  maxLength?: number;
+  secret?: boolean;
   rawValue: string;
   configured: boolean;
   rowCount: number;

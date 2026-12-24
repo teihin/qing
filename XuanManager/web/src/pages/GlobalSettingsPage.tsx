@@ -10,15 +10,16 @@ import type { GlobalSettingItem, GlobalSettingsState } from "../types";
  */
 export default function GlobalSettingsPage({ can, notify }: { can: (permission: string) => boolean; notify: (message: string, kind?: "success" | "error" | "warning") => void }) {
   const [original, setOriginal] = useState<GlobalSettingsState | null>(null);
-  const [draft, setDraft] = useState<Record<string, boolean>>({});
+  const [draft, setDraft] = useState<Record<string, boolean | string>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
 
-  const makeDraft = (state: GlobalSettingsState): Record<string, boolean> => {
-    const next: Record<string, boolean> = {};
+  const makeDraft = (state: GlobalSettingsState): Record<string, boolean | string> => {
+    const next: Record<string, boolean | string> = {};
     for (const item of state.items) {
       if (item.type === "bool") next[item.id] = item.value === true;
+      else if (item.type === "string") next[item.id] = String(item.value ?? "");
     }
     return next;
   };
@@ -42,8 +43,15 @@ export default function GlobalSettingsPage({ can, notify }: { can: (permission: 
 
   const canUpdate = can("configuration.global_settings.update");
   const boolItems = useMemo(() => (original?.items ?? []).filter((item) => item.type === "bool"), [original]);
-  const dirtyItems = useMemo(() => boolItems.filter((item) => draft[item.id] !== (item.value === true)), [boolItems, draft]);
+  const stringItems = useMemo(() => (original?.items ?? []).filter((item) => item.type === "string"), [original]);
+  const isDirty = useCallback((item: GlobalSettingItem): boolean => {
+    if (item.type === "bool") return (draft[item.id] === true) !== (item.value === true);
+    if (item.type === "string") return String(draft[item.id] ?? "") !== String(item.value ?? "");
+    return false;
+  }, [draft]);
+  const dirtyItems = useMemo(() => [...boolItems, ...stringItems].filter(isDirty), [boolItems, stringItems, isDirty]);
   const enabledCount = boolItems.filter((item) => draft[item.id] === true).length;
+  const configuredPasswordCount = stringItems.filter((item) => String(draft[item.id] ?? "").trim() !== "").length;
 
   const updateBool = (id: string, value: boolean) => {
     setDraft((current) => ({ ...current, [id]: value }));
@@ -63,10 +71,10 @@ export default function GlobalSettingsPage({ can, notify }: { can: (permission: 
     let saved = 0;
     try {
       for (const item of dirtyItems) {
-        const target = draft[item.id] === true;
+        const target = item.type === "string" ? String(draft[item.id] ?? "").trim() : draft[item.id] === true;
         latest = await api<GlobalSettingsState>(`/api/configuration/global-settings/${encodeURIComponent(item.id)}`, {
           method: "PUT",
-          ...jsonBody({ value: target, expectedValue: item.value === true, confirm: confirmed }),
+          ...jsonBody({ value: target, expectedValue: item.type === "string" ? String(item.value ?? "") : item.value === true, confirm: confirmed }),
         });
         saved++;
       }
@@ -104,6 +112,7 @@ export default function GlobalSettingsPage({ can, notify }: { can: (permission: 
     <section className="configuration-summary-strip">
       <div><span>全局设置项</span><strong>{original.items.length}</strong></div>
       <div><span>开关当前启用</span><strong>{enabledCount} / {boolItems.length}</strong></div>
+      <div><span>进入密码</span><strong>{configuredPasswordCount} / {stringItems.length}</strong></div>
       <div><span>待保存变更</span><strong>{dirtyItems.length}</strong></div>
       <div><span>存储方式</span><strong>HASH</strong></div>
     </section>
@@ -112,28 +121,34 @@ export default function GlobalSettingsPage({ can, notify }: { can: (permission: 
       <div className="global-settings-list">
         {original.items.length === 0 && <EmptyState title="暂无全局设置" description="后端还没有登记全局设置项。" />}
         {original.items.map((item: GlobalSettingItem) => {
-          const supported = item.type === "bool";
-          const checked = supported && draft[item.id] === true;
-          const dirty = supported && checked !== (item.value === true);
+          const isBool = item.type === "bool";
+          const isString = item.type === "string";
+          const supported = isBool || isString;
+          const checked = isBool && draft[item.id] === true;
+          const textValue = isString ? String(draft[item.id] ?? "") : "";
+          const dirty = supported && isDirty(item);
+          const hasValue = textValue.trim() !== "";
           return <article className={`global-setting-item${dirty ? " is-dirty" : ""}`} key={item.id}>
             <div className="global-setting-copy">
               <div className="global-setting-title">
                 <h3>{item.name}</h3>
-                {supported && <span className={`global-setting-state ${checked ? "is-on" : "is-off"}`}>{checked ? "已启用" : "已停用"}</span>}
+                {isBool && <span className={`global-setting-state ${checked ? "is-on" : "is-off"}`}>{checked ? "已启用" : "已停用"}</span>}
+                {isString && <span className={`global-setting-state ${hasValue ? "is-on" : "is-off"}`}>{hasValue ? "已设置" : "未设置"}</span>}
                 {dirty && <span className="global-setting-dirty">待保存</span>}
                 {!item.configured && <span className="global-setting-default">未写入 · 使用默认值</span>}
               </div>
               <p className="global-setting-desc">{item.description}</p>
               <div className="global-setting-meta">
                 <span>HASH 键 <code>{item.hashKey}</code></span>
-                <span>类型：{supported ? "开关（1/0）" : item.type}</span>
-                {supported && <span>默认：{boolText(item.defaultValue)}</span>}
-                <span>HASH 值：<code>{item.rawValue !== "" ? item.rawValue : "未写入"}</code></span>
+                <span>类型：{isBool ? "开关（1/0）" : isString ? (item.secret ? "密码文本" : "文本") : item.type}</span>
+                {isBool && <span>默认：{boolText(item.defaultValue)}</span>}
+                {isString && <span>长度：1~{item.maxLength ?? 32} 个字符</span>}
+                <span>HASH 值：<code>{item.secret && item.rawValue !== "" ? "已配置（不回显）" : (item.rawValue !== "" ? item.rawValue : "未写入")}</code></span>
               </div>
               {item.parseError && <div className="form-error global-setting-warning"><span>!</span>HASH 中的值无法识别（{item.parseError}），当前按默认值显示；保存会覆盖成合法值。</div>}
               {item.duplicateRows > 0 && <div className="form-error global-setting-warning"><span>!</span>HASH 表有 {item.rowCount} 条同名记录，保存会把它们统一成同一个值。</div>}
             </div>
-            {supported && <div className="global-setting-control">
+            {isBool && <div className="global-setting-control">
               <span>{checked ? "开" : "关"}</span>
               <button
                 type="button"
@@ -146,6 +161,21 @@ export default function GlobalSettingsPage({ can, notify }: { can: (permission: 
               >
                 <i />
               </button>
+            </div>}
+            {isString && <div className="global-setting-control global-setting-text-control">
+              <input
+                type={item.secret ? "password" : "text"}
+                aria-label={item.name}
+                value={textValue}
+                maxLength={item.maxLength ?? 32}
+                placeholder="请输入进入密码"
+                disabled={!canUpdate || busy}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setDraft((current) => ({ ...current, [item.id]: value }));
+                  setConfirmed(false);
+                }}
+              />
             </div>}
           </article>;
         })}

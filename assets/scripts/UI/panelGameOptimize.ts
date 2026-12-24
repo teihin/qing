@@ -6,6 +6,7 @@ import Tool from "../common/Tool";
 import DrhLogicMgr from "../logic/DrhLogicMgr";
 import panelPlayerPicker from "./panelPlayerPicker";
 import { resolveMyRoomClubId, resolveRoomSettingClubId } from "../logic/RoomClubContext";
+import ConfigManager from "../logic/ConfigManager";
 
 var KBEngine = require("kbengine");
 
@@ -46,13 +47,62 @@ interface OptimizeRow {
  * 分组选择复用 查询_俱乐部_分组列表（推送 ClubPlayerGroupList）。
  * 列表区勾选「只看当前房间」后查询带 room_id（按查询时实时所在房间过滤），默认不勾。
  */
+export interface OptimizeOpenOptions {
+    /** 巡查入口带入的玩家 ID：打开后预填并过滤到该玩家。 */
+    playerId?:string;
+    playerName?:string;
+    /** 巡查入口带入的俱乐部 ID：对象选择优先按该俱乐部。 */
+    clubId?:string | number;
+    /** 是否来自玩家设置弹窗的巡查入口（该入口自带管理员/BOSS 显示权限，最终仍由服务端鉴权）。 */
+    fromPatrol?:boolean;
+}
+
 @ccclass
 export default class panelGameOptimize extends UIPanelViewBase {
 
     private static serial:number = 0;
+    /** 进入密码本次会话是否已解锁；切后台超过 5 分钟会重置。 */
+    private static unlocked:boolean = false;
+    private static lifecycleBound:boolean = false;
+    private static hiddenAt:number = 0;
+    private static readonly RELOCK_HIDE_MS:number = 5 * 60 * 1000;
 
-    public static Open():void {
-        UIManager.getInstance().showPanel("panelGameOptimize", ShowPanelMode.Cover);
+    private static BindLifecycle():void {
+        if(panelGameOptimize.lifecycleBound || cc.game == null)
+            return;
+        panelGameOptimize.lifecycleBound = true;
+        cc.game.on(cc.game.EVENT_HIDE, ()=>{
+            if(panelGameOptimize.hiddenAt <= 0)
+                panelGameOptimize.hiddenAt = Date.now();
+        });
+        cc.game.on(cc.game.EVENT_SHOW, ()=>{
+            const hiddenAt = panelGameOptimize.hiddenAt;
+            panelGameOptimize.hiddenAt = 0;
+            if(hiddenAt > 0 && Date.now() - hiddenAt >= panelGameOptimize.RELOCK_HIDE_MS) {
+                panelGameOptimize.unlocked = false;
+                KBEngine.Event.fire("OptimizeGateLocked");
+            }
+        });
+    }
+
+    /** 巡查/牌桌统一入口：先弹独立密码框，认证通过后才打开优化界面。 */
+    public static Open(options?:OptimizeOpenOptions):void {
+        panelGameOptimize.BindLifecycle();
+        panelGameOptimize.unlocked = false;
+        UIManager.getInstance().showPanel("panelOptimizeEntry", ShowPanelMode.Cover, "", [options || {}]);
+    }
+
+    /** 仅由密码弹窗校验通过后调用，直接进入已解锁的优化界面。 */
+    public static OpenAuthenticated(options?:OptimizeOpenOptions):void {
+        panelGameOptimize.BindLifecycle();
+        panelGameOptimize.unlocked = true;
+        UIManager.getInstance().showPanel("panelGameOptimize", ShowPanelMode.Cover, "", [options || {}]);
+    }
+
+    /** 外部（如切后台超时事件）主动锁定会话。 */
+    public static LockSession():void {
+        panelGameOptimize.unlocked = false;
+        KBEngine.Event.fire("OptimizeGateLocked");
     }
 
     private static readonly LIST_HEADER:string = "异步_查询_胜率目标_列表";
@@ -94,6 +144,20 @@ export default class panelGameOptimize extends UIPanelViewBase {
     private stopContext:string = "";
     private stopTimer:any = null;
 
+    /** 当前打开参数，后台超时重新锁定时用于恢复巡查上下文。 */
+    private openOptions:OptimizeOpenOptions = null;
+    /** 巡查带入的俱乐部，优先级高于账号当前俱乐部。 */
+    private presetClubId:number = 0;
+    private presetPlayerId:string = "";
+    private presetPlayerName:string = "";
+
+    /** 列表区 ID/昵称过滤关键词（客户端过滤，服务端列表不支持 keyword）。 */
+    private searchKeyword:string = "";
+    /** 当前优化会话是否已解锁并启动（决定列表请求与轮询开关）。 */
+    private sessionStarted:boolean = false;
+    private pollScheduled:boolean = false;
+    private passwordLoaded:boolean = false;
+
     private rowTemplate:cc.Node = null;
     private rowContent:cc.Node = null;
     private listScroll:cc.ScrollView = null;
@@ -101,14 +165,32 @@ export default class panelGameOptimize extends UIPanelViewBase {
     onLoad () {
         super.onLoad();
         KBEngine.Event.register("onHallCommand", this, "OnHallCommand");
+        KBEngine.Event.register("OptimizeEntryPasswordUpdated", this, "OnPasswordUpdated");
+        KBEngine.Event.register("OptimizeGateLocked", this, "OnGateLocked");
     }
 
     start () {
-        // 入口口径与电量三连击一致：当前俱乐部的管理员；服务端仍按自己的名单鉴权。
-        if(!GameDataManager.IsCurrentClubAdmin()) {
+        const options:any = this.arrayEx != null && this.arrayEx.length > 0 ? this.arrayEx[0] : null;
+        this.openOptions = options == null ? null : Object.assign({}, options);
+        // 入口口径：当前俱乐部管理员/平台 BOSS，或从玩家设置弹窗巡查入口进入；服务端仍按自己的名单鉴权。
+        if(!(options != null && options.fromPatrol === true) &&
+            !GameDataManager.IsCurrentClubAdmin() && !GameDataManager.IsBossAccount()) {
             this.ShowStatus("当前账号没有牌局优化权限", true);
             UIManager.getInstance().closePanelByName(this.node.name);
             return;
+        }
+        if(options != null) {
+            const presetId = options.playerId == null ? "" : String(options.playerId).trim();
+            if(presetId !== "" && presetId !== "0") {
+                this.presetPlayerId = presetId;
+                this.presetPlayerName = options.playerName == null ? "" : String(options.playerName).trim();
+                this.selectedPlayerId = this.presetPlayerId;
+                this.selectedPlayerName = this.presetPlayerName;
+                this.mode = "player";
+            }
+            const presetClub = Number(options.clubId);
+            if(isFinite(presetClub) && presetClub > 0)
+                this.presetClubId = Math.floor(presetClub);
         }
 
         const content = this.At("列表区/列表/view/content");
@@ -133,21 +215,290 @@ export default class panelGameOptimize extends UIPanelViewBase {
         this.RefreshObjectLabel();
         this.ShowStatus("", false);
         this.LayoutList();
-        this.QueryList(true, true);
-        this.schedule(()=>{
-            // 历史表是静态快照，不需要轮询；轮询还会把用户滚动/翻页位置打回顶部。
-            if(this.historyMode)
+        this.BindSearchInputs();
+        // 巡查入口：默认把关键词预填为玩家 ID，打开即只看到该玩家；用户可清空查看全部。
+        if(this.presetPlayerId !== "") {
+            this.ApplySearchKeyword(this.presetPlayerId, false);
+        }
+        else {
+            this.searchKeyword = "";
+            this.SetSearchInputText("");
+        }
+        ConfigManager.getInstance().RefreshOptimizeEntryPassword(true);
+        this.passwordLoaded = false;
+        if(!panelGameOptimize.unlocked) {
+            // 未认证不展示优化界面，退回独立密码弹窗。
+            const opts = this.openOptions;
+            UIManager.getInstance().closePanelByName(this.node.name);
+            panelGameOptimize.Open(opts);
+            return;
+        }
+        this.HidePasswordLock();
+        this.StartSession();
+    }
+
+    private IsPasswordLockShown():boolean {
+        const lock = this.At("密码锁");
+        return lock != null && lock.activeInHierarchy;
+    }
+
+    private HitPasswordButton(touch:any):string {
+        if(touch == null || !this.IsPasswordLockShown())
+            return "";
+        const location = touch.getLocation();
+        for(const name of ["密码确定","密码取消"]) {
+            const node = this.At("密码锁/密码面板/" + name);
+            if(node == null || !node.activeInHierarchy)
+                continue;
+            const local = node.convertToNodeSpaceAR(cc.v2(location.x, location.y));
+            const left = -node.width * node.anchorX;
+            const right = node.width * (1 - node.anchorX);
+            const bottom = -node.height * node.anchorY;
+            const top = node.height * (1 - node.anchorY);
+            if(local.x >= left && local.x <= right && local.y >= bottom && local.y <= top)
+                return name;
+        }
+        return "";
+    }
+
+    private BindPasswordTouch():void {
+        // 密码按钮禁用 cc.Button 并移除基类 click，由密码面板统一接收 TOUCH_END 后按按钮矩形命中。
+        // 不使用全局 eventManager 监听，避免拦截/吞掉优化界面其他按钮的触摸。
+        for(const name of ["密码锁/密码面板/密码确定","密码锁/密码面板/密码取消"]) {
+            const buttonNode = this.At(name);
+            if(buttonNode == null)
+                continue;
+            buttonNode.targetOff(this);
+            const button = buttonNode.getComponent(cc.Button);
+            if(button != null)
+                button.enabled = false;
+        }
+        const panel = this.At("密码锁/密码面板");
+        if(panel == null)
+            return;
+        panel.targetOff(this);
+        panel.on(cc.Node.EventType.TOUCH_END, (event:cc.Event.EventTouch)=>{
+            if(!this.IsPasswordLockShown())
                 return;
-            if(!this.listBusy)
-                this.QueryList(false, false);
-        }, panelGameOptimize.POLL_SECONDS);
+            const hit = this.HitPasswordButton(event.touch);
+            if(hit === "密码确定")
+                this.ConfirmPassword();
+            else if(hit === "密码取消")
+                UIManager.getInstance().closePanelByName(this.node.name);
+        }, this);
     }
 
     onDestroy () {
+        if(this.pollScheduled) {
+            this.unschedule(this.PollTick);
+            this.pollScheduled = false;
+        }
+        KBEngine.Event.deregister("OptimizeEntryPasswordUpdated", this);
+        KBEngine.Event.deregister("OptimizeGateLocked", this);
         this.ClearListTimer();
         this.ClearSetTimer();
         this.ClearStopTimer();
         super.onDestroy();
+    }
+
+    private PollTick = ():void => {
+        if(!this.sessionStarted || !panelGameOptimize.unlocked)
+            return;
+        // 历史表是静态快照，不需要轮询；轮询还会把用户滚动/翻页位置打回顶部。
+        if(this.historyMode)
+            return;
+        if(!this.listBusy)
+            this.QueryList(false, false);
+    };
+
+    /** 解锁后才允许发列表请求与开启轮询，锁定状态不泄露任何数据。 */
+    private StartSession():void {
+        if(this.sessionStarted)
+            return;
+        this.sessionStarted = true;
+        this.QueryList(true, true);
+        if(!this.pollScheduled) {
+            this.schedule(this.PollTick, panelGameOptimize.POLL_SECONDS);
+            this.pollScheduled = true;
+        }
+    }
+
+    private StopSession():void {
+        this.sessionStarted = false;
+        if(this.pollScheduled) {
+            this.unschedule(this.PollTick);
+            this.pollScheduled = false;
+        }
+        this.ClearListTimer();
+        this.listBusy = false;
+        this.listContext = "";
+        this.listLoadingShown = false;
+        this.ClearSetTimer();
+        this.setBusy = false;
+        this.setContext = "";
+        this.ClearStopTimer();
+        this.stopContext = "";
+    }
+
+    // ------------------------------------------------------------------
+    // 进入密码锁
+    // ------------------------------------------------------------------
+    private ShowPasswordLock():void {
+        this.StopSession();
+        this.passwordLoaded = false;
+        for(const child of this.node.children) {
+            if(child != null && child.name !== "密码锁")
+                child.active = false;
+        }
+        this.SetActive("密码锁", true);
+        this.SetPasswordError("");
+        this.SetPasswordInput("");
+        // 顶部只保留标题「巡查」，副标题提示行不再显示。
+        this.SetActive("密码锁/密码提示", false);
+        this.BindPasswordTouch();
+    }
+
+    private HidePasswordLock():void {
+        this.SetActive("密码锁", false);
+        for(const child of this.node.children) {
+            if(child != null && child.name !== "密码锁")
+                child.active = true;
+        }
+    }
+
+    private OnGateLocked():void {
+        if(this.node == null || !this.node.activeInHierarchy)
+            return;
+        panelGameOptimize.unlocked = false;
+        ConfigManager.getInstance().RefreshOptimizeEntryPassword(true);
+        const opts = this.openOptions;
+        UIManager.getInstance().closePanelByName(this.node.name);
+        panelGameOptimize.Open(opts);
+    }
+
+    private OnPasswordUpdated():void {
+        this.passwordLoaded = true;
+        if(!panelGameOptimize.unlocked || !this.node.activeInHierarchy)
+            return;
+        if(!this.sessionStarted) {
+            this.HidePasswordLock();
+            this.StartSession();
+        }
+    }
+
+    private SetPasswordInput(text:string):void {
+        const node = this.At("密码锁/密码面板/密码输入");
+        if(node == null)
+            return;
+        const edit = node.getComponent(cc.EditBox);
+        if(edit != null)
+            edit.string = text;
+    }
+
+    private PasswordInput():string {
+        return this.InputText("密码锁/密码面板/密码输入");
+    }
+
+    private SetPasswordError(text:string):void {
+        const labelNode = this.At("密码锁/密码面板/密码错误");
+        if(labelNode == null)
+            return;
+        labelNode.active = text !== "";
+        const label = labelNode.getComponent(cc.Label);
+        if(label != null)
+            label.string = text;
+    }
+
+    private ConfirmPassword():void {
+        if(panelGameOptimize.unlocked) {
+            this.HidePasswordLock();
+            this.StartSession();
+            return;
+        }
+        const input = this.PasswordInput();
+        if(input === "") {
+            this.SetPasswordError("请输入进入密码");
+            return;
+        }
+        const config = ConfigManager.getInstance();
+        if(!this.passwordLoaded || !config.IsOptimizeEntryPasswordLoaded()) {
+            this.SetPasswordError("正在读取密码配置，请稍后再试");
+            config.RefreshOptimizeEntryPassword(true);
+            return;
+        }
+        const expected = config.GetOptimizeEntryPassword();
+        if(expected === "") {
+            this.SetPasswordError("后台未设置进入优化界面密码，请联系管理员");
+            return;
+        }
+        if(input !== expected) {
+            this.SetPasswordError("密码错误，请重新输入");
+            this.SetPasswordInput("");
+            return;
+        }
+        panelGameOptimize.unlocked = true;
+        this.passwordLoaded = true;
+        this.SetPasswordError("");
+        this.SetPasswordInput("");
+        this.HidePasswordLock();
+        this.StartSession();
+    }
+
+    // ------------------------------------------------------------------
+    // 列表搜索过滤（用户 ID / 昵称）
+    // ------------------------------------------------------------------
+    private BindSearchInputs():void {
+        const search = this.At("列表区/搜索输入");
+        if(search != null) {
+            search.on("editing-did-ended", ()=>{
+                this.ApplySearchKeyword(this.InputText("列表区/搜索输入"), true);
+            }, this);
+            search.on("text-changed", ()=>{
+                const text = this.InputText("列表区/搜索输入");
+                if(text !== this.searchKeyword)
+                    this.ApplySearchKeyword(text, true);
+            }, this);
+        }
+        const pwd = this.At("密码锁/密码面板/密码输入");
+        if(pwd != null) {
+            pwd.on("editing-return", ()=>{
+                this.ConfirmPassword();
+            }, this);
+        }
+    }
+
+    private SetSearchInputText(text:string):void {
+        const node = this.At("列表区/搜索输入");
+        if(node == null)
+            return;
+        const edit = node.getComponent(cc.EditBox);
+        if(edit != null && edit.string !== text)
+            edit.string = text;
+    }
+
+    private ApplySearchKeyword(keyword:string, refresh:boolean):void {
+        const next = keyword == null ? "" : String(keyword).trim();
+        if(next === this.searchKeyword) {
+            this.SetSearchInputText(next);
+            return;
+        }
+        this.searchKeyword = next;
+        this.listPage = 0;
+        this.SetSearchInputText(next);
+        if(refresh && this.sessionStarted && panelGameOptimize.unlocked)
+            this.RefreshListNow();
+    }
+
+    /** 按用户 ID 或昵称模糊匹配；关键词为空返回原列表。 */
+    private FilterRows(rows:OptimizeRow[]):OptimizeRow[] {
+        const keyword = this.searchKeyword.toLowerCase();
+        if(keyword === "")
+            return rows;
+        return rows.filter((row)=>{
+            const id = row == null || row.guuid == null ? "" : String(row.guuid).toLowerCase();
+            const name = row == null || row.name == null ? "" : String(row.name).toLowerCase();
+            return id.indexOf(keyword) >= 0 || name.indexOf(keyword) >= 0;
+        });
     }
 
     // ------------------------------------------------------------------
@@ -157,6 +508,26 @@ export default class panelGameOptimize extends UIPanelViewBase {
         const name = button.node.name;
         if(name === "返回") {
             UIManager.getInstance().closePanelByName(this.node.name);
+            return;
+        }
+        if(name === "密码确定") {
+            this.ConfirmPassword();
+            return;
+        }
+        if(name === "密码取消") {
+            UIManager.getInstance().closePanelByName(this.node.name);
+            return;
+        }
+        if(name === "搜索查询") {
+            this.ApplySearchKeyword(this.InputText("列表区/搜索输入"), true);
+            return;
+        }
+        if(name === "搜索清空") {
+            this.searchKeyword = "";
+            this.listPage = 0;
+            this.SetSearchInputText("");
+            if(this.sessionStarted && panelGameOptimize.unlocked)
+                this.RefreshListNow();
             return;
         }
         if(name === "范围_个人") {
@@ -471,6 +842,8 @@ export default class panelGameOptimize extends UIPanelViewBase {
     }
 
     private GroupClubId():string {
+        if(this.presetClubId > 0)
+            return String(this.presetClubId);
         const account:any = GameDataManager.getAccount();
         return resolveRoomSettingClubId(account) || resolveMyRoomClubId(account, "");
     }
@@ -488,7 +861,7 @@ export default class panelGameOptimize extends UIPanelViewBase {
     }
 
     private QueryList(showLoading:boolean, scrollTop:boolean = false):void {
-        if(this.listBusy)
+        if(this.listBusy || !this.sessionStarted || !panelGameOptimize.unlocked)
             return;
         const account:any = GameDataManager.getAccount();
         if(account == null) {
@@ -531,8 +904,9 @@ export default class panelGameOptimize extends UIPanelViewBase {
             }
             if(this.historyMode) {
                 param.history = 1;
-                param.count = this.pageSize;
-                param.page = this.listPage;
+                // 有关键词时客户端要在返回集合上过滤，历史表一次多取一些再本地分页。
+                param.count = this.searchKeyword !== "" ? 200 : this.pageSize;
+                param.page = this.searchKeyword !== "" ? 0 : this.listPage;
             }
             account.reqHallCommand(JSON.stringify(param), "P@" + this.listContext);
         }
@@ -839,15 +1213,27 @@ export default class panelGameOptimize extends UIPanelViewBase {
                 this.ShowStatus(error !== "" ? error : "目标列表查询失败，请稍后重试", true);
                 return;
             }
-            // 当前目标表接口没有 count/page（一次返回全量），这里按页切片；历史表由服务端分页。
-            const rows:any[] = Array.isArray(data.list) ? data.list : [];
-            this.listTotal = this.historyMode ? Math.max(Number(data.total) || 0, rows.length) : rows.length;
-            const totalPages = this.TotalPages();
-            if(this.listPage > totalPages - 1)
-                this.listPage = totalPages - 1;
-            const start = this.listPage * this.pageSize;
-            const pageRows = this.historyMode ? rows : rows.slice(start, start + this.pageSize);
-            this.RenderList(pageRows.map((raw:any)=>this.ParseRow(raw)));
+            // 当前目标表接口没有 count/page（一次返回全量），这里按页切片；历史表无关键词时由服务端分页。
+            const rawRows:any[] = Array.isArray(data.list) ? data.list : [];
+            const parsedRows:OptimizeRow[] = rawRows.map((raw:any)=>this.ParseRow(raw));
+            const filteredRows = this.FilterRows(parsedRows);
+            let pageRows:OptimizeRow[] = [];
+            if(this.historyMode && this.searchKeyword === "") {
+                this.listTotal = Math.max(Number(data.total) || 0, rawRows.length);
+                const totalPages = this.TotalPages();
+                if(this.listPage > totalPages - 1)
+                    this.listPage = totalPages - 1;
+                pageRows = filteredRows;
+            }
+            else {
+                this.listTotal = filteredRows.length;
+                const totalPages = this.TotalPages();
+                if(this.listPage > totalPages - 1)
+                    this.listPage = totalPages - 1;
+                const start = this.listPage * this.pageSize;
+                pageRows = filteredRows.slice(start, start + this.pageSize);
+            }
+            this.RenderList(pageRows);
             return;
         }
 

@@ -52,19 +52,36 @@ func TestParseGlobalBoolSetting(t *testing.T) {
 }
 
 func TestValidateUpdateGlobalSettingRequest(t *testing.T) {
+	def, _ := findGlobalSettingDefinition(globalSettingIDClubQuotaEnabled)
 	target, expected := false, true
-	gotTarget, gotExpected, err := validateUpdateGlobalSettingRequest(updateGlobalSettingRequest{Value: &target, ExpectedValue: &expected, Confirm: true})
-	if err != nil || gotTarget || !gotExpected {
+	gotTarget, gotExpected, err := validateUpdateGlobalSettingRequest(def, updateGlobalSettingRequest{Value: target, ExpectedValue: expected, Confirm: true})
+	if err != nil || gotTarget != false || gotExpected != true {
 		t.Fatalf("unexpected validation result: %v %v %v", gotTarget, gotExpected, err)
 	}
-	if _, _, err := validateUpdateGlobalSettingRequest(updateGlobalSettingRequest{ExpectedValue: &expected, Confirm: true}); err == nil {
+	if _, _, err := validateUpdateGlobalSettingRequest(def, updateGlobalSettingRequest{ExpectedValue: expected, Confirm: true}); err == nil {
 		t.Fatal("missing value should be rejected")
 	}
-	if _, _, err := validateUpdateGlobalSettingRequest(updateGlobalSettingRequest{Value: &target, Confirm: true}); err == nil {
+	if _, _, err := validateUpdateGlobalSettingRequest(def, updateGlobalSettingRequest{Value: target, Confirm: true}); err == nil {
 		t.Fatal("missing expectedValue should be rejected")
 	}
-	if _, _, err := validateUpdateGlobalSettingRequest(updateGlobalSettingRequest{Value: &target, ExpectedValue: &expected}); err == nil {
+	if _, _, err := validateUpdateGlobalSettingRequest(def, updateGlobalSettingRequest{Value: target, ExpectedValue: expected}); err == nil {
 		t.Fatal("missing confirm should be rejected")
+	}
+}
+
+func TestValidateOptimizePasswordSetting(t *testing.T) {
+	def, ok := findGlobalSettingDefinition(globalSettingIDOptimizeEntryPassword)
+	if !ok || def.Type != "string" || def.HashKey != "进入优化界面密码" || !def.Secret {
+		t.Fatalf("unexpected optimize password definition: %+v", def)
+	}
+	target, expected, err := validateUpdateGlobalSettingRequest(def, updateGlobalSettingRequest{Value: " abcd1234 ", ExpectedValue: "", Confirm: true})
+	if err != nil || target != "abcd1234" || expected != "" {
+		t.Fatalf("unexpected validation: %v %v %v", target, expected, err)
+	}
+	for _, value := range []any{"", "   ", 123, strings.Repeat("x", 33), "ab\ncd"} {
+		if _, _, err := validateUpdateGlobalSettingRequest(def, updateGlobalSettingRequest{Value: value, ExpectedValue: "", Confirm: true}); err == nil {
+			t.Fatalf("value %#v should be rejected", value)
+		}
 	}
 }
 
@@ -211,12 +228,16 @@ func TestGlobalSettingsListDefaultAndStoredValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(listed.Items) != 1 || listed.Storage != "kbedm.usr_hash_info" {
+	if len(listed.Items) != 2 || listed.Storage != "kbedm.usr_hash_info" {
 		t.Fatalf("unexpected list: %+v", listed)
 	}
 	item := listed.Items[0]
 	if item.Configured || item.Value != true || item.HashKey != "是否启用俱乐部额度" {
 		t.Fatalf("unexpected default item: %+v", item)
+	}
+	passwordItem := listed.Items[1]
+	if passwordItem.ID != globalSettingIDOptimizeEntryPassword || passwordItem.Value != "" || passwordItem.HashKey != "进入优化界面密码" {
+		t.Fatalf("unexpected default password item: %+v", passwordItem)
 	}
 	state.rows = []gsFakeRow{{1, globalSettingKeyClubQuotaEnabled, "0"}, {2, globalSettingKeyClubQuotaEnabled, "1"}}
 	item, err = s.queryGlobalSetting(context.Background(), globalSettingDefinitions[0])
@@ -250,7 +271,7 @@ func TestGlobalSettingUpdateWritesHashAndAudits(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil {
 		t.Fatal(err)
 	}
-	if !response.Ok || len(response.Data.Items) != 1 || response.Data.Items[0].Value != false || !response.Data.Items[0].Configured {
+	if !response.Ok || len(response.Data.Items) != 2 || response.Data.Items[0].Value != false || !response.Data.Items[0].Configured {
 		t.Fatalf("unexpected response: %+v", response)
 	}
 	if len(state.audits) != 1 || !strings.Contains(state.audits[0], "configuration.global_setting.update|是否启用俱乐部额度") {
@@ -307,5 +328,35 @@ func TestGlobalSettingUpdateGuardsAndFailureAudit(t *testing.T) {
 	rec = putGlobalSetting(t, s, "not_exists", `{"value":true,"expectedValue":true,"confirm":true}`)
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("unknown id status=%d", rec.Code)
+	}
+}
+
+func TestGlobalSettingUpdatePasswordWritesHashAndAudits(t *testing.T) {
+	state := &gsFakeState{}
+	s := newGlobalSettingsTestServer(t, state)
+	rec := putGlobalSetting(t, s, globalSettingIDOptimizeEntryPassword, `{"value":"abc12345","expectedValue":"","confirm":true}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if len(state.rows) != 1 || state.rows[0].key != globalSettingKeyOptimizeEntryPassword || state.rows[0].content != "abc12345" {
+		t.Fatalf("unexpected hash rows: %+v", state.rows)
+	}
+	var response struct {
+		Ok   bool                `json:"ok"`
+		Data globalSettingsState `json:"data"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil {
+		t.Fatal(err)
+	}
+	if !response.Ok || len(response.Data.Items) != 2 || response.Data.Items[1].Value != "abc12345" || !response.Data.Items[1].Configured {
+		t.Fatalf("unexpected response: %+v", response)
+	}
+	if len(state.audits) != 1 || strings.Contains(state.audits[0], "abc12345") {
+		t.Fatalf("audit should mask password: %+v", state.audits)
+	}
+	// 更新已有密码
+	rec = putGlobalSetting(t, s, globalSettingIDOptimizeEntryPassword, `{"value":"newpass99","expectedValue":"abc12345","confirm":true}`)
+	if rec.Code != http.StatusOK || state.rows[0].content != "newpass99" || len(state.rows) != 1 {
+		t.Fatalf("unexpected password update: code=%d rows=%+v body=%s", rec.Code, state.rows, rec.Body.String())
 	}
 }

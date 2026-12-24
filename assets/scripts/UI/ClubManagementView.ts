@@ -5,6 +5,7 @@ import UIManager from "../common/UIManager";
 import DirectChatManager from "../logic/DirectChatManager";
 import MobileManager from "../mobile/MobileManager";
 import GameDataManager from "../GameDataManager";
+import panelGameOptimize from "./panelGameOptimize";
 
 export type ClubRole = "owner" | "manager" | "agent" | "member";
 export type ClubListKind = "members" | "applications" | "union" | "allies";
@@ -681,7 +682,7 @@ export default class ClubManagementView {
             "管理第一页","管理最后一页","管理刷新","管理查询成员","管理重置成员搜索",
             "管理退出","管理解散","管理收益","创建联盟","加入联盟","入盟申请","盟友管理","联盟红利","管理取消","管理确认",
             "玩家设置关闭","玩家设置返回","玩家设置复制ID","玩家设置赠送金币","玩家设置上下分","玩家设置调整分数","玩家设置踢出俱乐部",
-            "玩家设置调整比例","玩家设置代理开关","玩家设置取消代理","玩家设置屏蔽房间开关",
+            "玩家设置调整比例","玩家设置代理开关","玩家设置取消代理","玩家设置屏蔽房间开关","玩家设置巡查",
             "玩家设置备注","玩家设置开通额度","玩家设置增加额度","玩家设置减少额度","玩家设置禁止游戏","玩家设置禁止账号",
             "玩家设置调整盟主比例","玩家设置调整暗扣","玩家IP复制",
             "成员设置","成员设置非激活","下级成员","下级成员激活",
@@ -693,6 +694,7 @@ export default class ClubManagementView {
         if(["玩家设置赠送金币","玩家设置上下分","玩家设置调整分数","玩家设置踢出俱乐部","玩家设置调整比例",
             "玩家设置代理开关","玩家设置取消代理","玩家设置备注","玩家设置开通额度","玩家设置增加额度","玩家设置减少额度","玩家设置禁止游戏",
             "玩家设置禁止账号"].indexOf(name) >= 0 && this.blockReadOnlyPlayer()) return true;
+        if(name === "玩家设置巡查" && !this.canPatrolEntry()) return true;
         if(["玩家设置赠送金币","玩家设置代理开关","玩家设置取消代理"].indexOf(name) >= 0 &&
             this.isUnionLeaderPlayer()) return true;
         if(name === "玩家设置调整盟主比例" && !this.isUnionLeaderPlayer()) return true;
@@ -742,6 +744,8 @@ export default class ClubManagementView {
             if(this.selectedPlayer) this.confirm("cancelAgent",this.selectedPlayer.id,this.selectedPlayer.name);
         } else if(name === "玩家设置屏蔽房间开关") {
             if(this.selectedPlayer && this.canManageRoomShield(this.selectedPlayer)) this.toggleRoomShield();
+        } else if(name === "玩家设置巡查") {
+            this.openPatrol();
         } else if(name === "玩家设置备注") {
             if(this.selectedPlayer) this.openPlayerInput("remark");
         } else if(name === "玩家设置开通额度") {
@@ -1464,6 +1468,26 @@ export default class ClubManagementView {
         const rowVisible = !!(anchor && anchor.active);
         this.syncToggleSprite("代理开关文字","代理开关开图",this.isAgentPlayer(this.selectedPlayer),rowVisible,panel);
     }
+    /** 巡查入口权限：仅当前俱乐部管理员（含平台配置的本俱乐部管理账号）或 BOSS 可见。 */
+    private canPatrolEntry():boolean {
+        if(GameDataManager.IsBossAccount() || GameDataManager.IsCurrentClubAdmin()) return true;
+        const c = this.context;
+        return !!c && !!c.id && c.role === "manager";
+    }
+    /** 巡查按钮：打开牌局优化面板，并带入当前玩家与所在俱乐部，默认只显示该玩家。 */
+    private openPatrol():void {
+        const player = this.selectedPlayer;
+        if(!player || !this.canPatrolEntry()) return;
+        const context = this.context;
+        const clubId = this.resolvePlayerClubId(player) || (context && context.id) || "";
+        this.active("俱乐部玩家设置弹窗",false);
+        panelGameOptimize.Open({
+            playerId:player.id,
+            playerName:player.name || "",
+            clubId:clubId,
+            fromPatrol:true
+        });
+    }
     /** 成员设置页的「屏蔽房间」开关：默认关闭，按服务端行字段 room_shield 回显。 */
     private syncRoomShieldRow(panel:cc.Node = null):void {
         if(!panel) panel = this.at("面板",this.at("俱乐部玩家设置弹窗"));
@@ -1474,6 +1498,17 @@ export default class ClubManagementView {
         this.button("玩家设置屏蔽房间开关",show,panel);
         const shielded = !!(this.selectedPlayer && this.selectedPlayer.roomShield === true);
         this.syncToggleSprite("屏蔽房间状态","屏蔽房间开图",shielded,show,panel);
+    }
+    /** 成员设置页的「巡查」按钮：仅当前俱乐部管理员/BOSS 可见；跨级只读也可进入查看。 */
+    private syncPatrolRow(panel:cc.Node = null):void {
+        if(!panel) panel = this.at("面板",this.at("俱乐部玩家设置弹窗"));
+        if(!panel) return;
+        const show = this.settingsTab === "member" && !!this.selectedPlayer && this.canPatrolEntry();
+        // 巡查改为单个按钮：旧的整行底板/左侧标题节点一律隐藏，只显示并启用「玩家设置巡查」。
+        this.active("巡查底",false,panel);
+        this.active("巡查",false,panel);
+        this.active("玩家设置巡查",show,panel);
+        this.button("玩家设置巡查",show,panel);
     }
     /**
      * 设置_俱乐部_成员_屏蔽房间：只隐藏目标玩家的房间列表，不踢房。
@@ -1592,6 +1627,7 @@ export default class ClubManagementView {
             ["比例底","比例","比例值","玩家设置调整比例"],
             ["代理底","代理","代理开关文字","代理开关开图","玩家设置代理开关"],
             ["屏蔽房间底","屏蔽房间","屏蔽房间状态","屏蔽房间开图","玩家设置屏蔽房间开关"],
+            ["玩家设置巡查"],
             ["盟主比例底","盟主比例","盟主比例值","玩家设置调整盟主比例"],
             ["暗扣底","暗扣","暗扣值","玩家设置调整暗扣"],
             ["开通额度底","开通额度","玩家设置开通额度"],
@@ -2323,7 +2359,8 @@ export default class ClubManagementView {
     }
     private settingsMemberNodes():string[] {
         return ["备注","备注底","备注值","比例","比例底","比例值","玩家设置调整比例","代理","代理底",
-            "代理开关文字","代理开关开图","玩家设置代理开关","屏蔽房间底","屏蔽房间","屏蔽房间状态","屏蔽房间开图","玩家设置屏蔽房间开关"];
+            "代理开关文字","代理开关开图","玩家设置代理开关","屏蔽房间底","屏蔽房间","屏蔽房间状态","屏蔽房间开图","玩家设置屏蔽房间开关",
+            "玩家设置巡查"];
     }
     private roleText(item:ClubPlayer):string {
         return this.roleDisplay(item && item.role);
@@ -2401,6 +2438,8 @@ export default class ClubManagementView {
         this.syncDarkRow();
         // 屏蔽房间开关：默认关闭，成员页签且操作者有权限、目标非创建者时显示。
         this.syncRoomShieldRow(panel);
+        // 巡查按钮：仅当前俱乐部管理员/BOSS 可见。
+        this.syncPatrolRow(panel);
         // BOSS 的 IP / 最后登录两行跟着成员页签走（extInfoVisible 由查询结果决定）。
         this.syncExtRows(panel);
         // 所有显隐都确定后再统一排位，隐藏行不占空位。
