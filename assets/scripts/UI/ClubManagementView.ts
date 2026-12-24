@@ -1939,7 +1939,8 @@ export default class ClubManagementView {
         const avatar = this.at("头像",row);
         if(v10Row && avatar) avatar.setPosition(-295,28);
         const avatarSprite = avatar && avatar.getComponent(cc.Sprite);
-        if(avatarSprite) ImageManager.getInstance().BindPlayerListAvatar(item.id,avatarSprite);
+        // 直属成员与下级成员一页会连续渲染多行，头像统一走批量查询（50ms 合并、每片最多100个、串行）。
+        if(avatarSprite) ImageManager.getInstance().BindBatchListAvatar(item.id,avatarSprite);
         if(!v10Row) this.rowText(row,["身份"],roleName);
         this.active("盟主底色",false,row);
         const tagBg = this.at("身份牌底",row);
@@ -2245,7 +2246,8 @@ export default class ClubManagementView {
                 this.text("玩家ID","ID: "+item.id,row);
                 const avatar = this.at("头像",row);
                 const avatarSprite = avatar && avatar.getComponent(cc.Sprite);
-                if(avatarSprite) ImageManager.getInstance().BindPlayerListAvatar(item.id,avatarSprite);
+                // 入会申请列表同样一次渲染多行，头像与成员列表一致走批量接口。
+                if(avatarSprite) ImageManager.getInstance().BindBatchListAvatar(item.id,avatarSprite);
                 for(const pair of [["管理同意","approve"],["管理拒绝","reject"]])
                     if(this.at(pair[0],row)) this.at(pair[0],row).on("click",()=>{
                         if(!this.sameContext(context,this.getContext())) { this.Refresh();return; }

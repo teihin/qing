@@ -15,7 +15,7 @@ export default class ImageManager extends cc.Component {
     private readonly AVATAR_ROOT:string = "avatars/头像";
 
     // 服务端批量头像接口：单次最多 100 个，超出由客户端分片串行发送。
-    // 排行榜、盟友管理等大列表共用；其它尚未迁移的入口保持原来的单查，不动。
+    // 排行榜、盟友管理、俱乐部成员/下级成员/入会申请等列表共用；其它零散单人头像保持单查。
     private readonly AVATAR_BATCH_COMMAND:string = "查询_用户_头像_批量";
     private readonly AVATAR_BATCH_SIZE:number = 100;
     /** 同一帧内连续绑定（排行榜整页）合并成一次请求。 */

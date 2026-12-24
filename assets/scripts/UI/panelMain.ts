@@ -231,6 +231,12 @@ export default class panelMain extends UIPanelViewBase {
     }
     // 登录进大厅的默认分页只决定一次，之后用户手动切换或俱乐部关系变化都不再自动跳转。
     private lobbyEntryResolved:boolean = false;
+    /** 登录/重连时关系属性会逐条到达，静默窗口内合并成一次俱乐部刷新。 */
+    private clubMembershipRefreshPending:boolean = false;
+    private readonly clubMembershipRefreshHandler = ()=>{
+        this.clubMembershipRefreshPending = false;
+        this.ApplyClubMembershipChanged();
+    };
     /**
      * 刚创建 / 刚申请加入俱乐部时记下当时的俱乐部 ID 列表。等服务端把新俱乐部写进
      * club_make / club_join 并推送 set_club_* 后，把「多出来的那一家」设为默认俱乐部
@@ -607,6 +613,7 @@ export default class panelMain extends UIPanelViewBase {
         if(this.defaultClubTimer != null) { clearTimeout(this.defaultClubTimer);this.defaultClubTimer = null; }
         this.unschedule(this.roomRemarkTickHandler);
         this.unschedule(this.roomListFilteredRefreshHandler);
+        this.unschedule(this.clubMembershipRefreshHandler);
         super.onDestroy();
     }
 
@@ -4743,7 +4750,20 @@ export default class panelMain extends UIPanelViewBase {
             node.active = GameDataManager.HasManageScope();
     }
 
-    public OnClubMembershipChanged()
+    public OnClubMembershipChanged():void
+    {
+        // KBE 登录/重连会逐条下发 make/join/manage/union_manage 多个关系属性。
+        // 旧逻辑每来一条就清缓存并强刷俱乐部信息、联盟状态、排行榜哈希，启动时对同一俱乐部
+        // 连续发多轮完全相同的请求。按 0.25 秒静默窗口合并，属性到齐后只刷新一次。
+        if(this.clubMembershipRefreshPending)
+            this.unschedule(this.clubMembershipRefreshHandler);
+        else
+            this.clubMembershipRefreshPending = true;
+        this.scheduleOnce(this.clubMembershipRefreshHandler,0.25);
+    }
+
+    /** 关系属性静默窗口结束后的实际刷新，保留原刷新内容，仅在最后一条属性到达后执行。 */
+    private ApplyClubMembershipChanged():void
     {
         this.RefreshBossEntryVisibility();
         this.clubAgentInfo = {};
@@ -5646,8 +5666,8 @@ export default class panelMain extends UIPanelViewBase {
                 "isManager=",isManager,"图标=",!!adminIcon);
             if(requestDetails && !info)
             {
-                const request = {header:"查询_俱乐部_信息",club_id:id};
-                GameDataManager.getAccount().reqHallCommand(JSON.stringify(request),"p@club:info:" + id);
+                // 统一走 RequestClubInfo 的 5 秒节流，避免多入口/连续推送重复补拉同一俱乐部。
+                this.RequestClubInfo(id);
             }
             if(requestDetails && !agent)
             {

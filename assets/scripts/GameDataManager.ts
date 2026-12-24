@@ -32,6 +32,14 @@ export default class GameDataManager extends cc.Component {
     public strLastPass:string = ""; //最后一次密码
     public bLoginSuccess:boolean = false; //是否已经成功连接到服务器，成功则发送心跳
     private _loginAttempt:number = 0;
+    /** 自动重连只保留一个等待任务：多入口失败事件会同时调用 loginDelay，不能重复排登录。 */
+    private _reconnectDelayPending:boolean = false;
+    private readonly reconnectDelayHandler = ()=>{
+        this._reconnectDelayPending = false;
+        if(this._antiTheftLoginStopped || this._automaticReconnectStoppedByKick || this._loginTicketStopped)
+            return;
+        this.loginGame(this.strLastUserName,this.strLastPass,"重连");
+    };
     private _antiTheftLoginStopped:boolean = false;
     /** 本次登录是否已经处理过防盗号自动绑定（登录后只尝试一次，进出牌桌/大厅面板重建不重复发送）。 */
     public antiTheftAutoBindDoneThisLogin:boolean = false;
@@ -90,6 +98,7 @@ export default class GameDataManager extends cc.Component {
     }
 
     onDestroy(){
+        this.cancelReconnectDelay();
         WebWakeLockManager.shutdown();
         KBEngine.Event.deregisterAll(this);
         // GameDataManager 是常驻节点，热更新完成调用 cc.game.restart() 时也会被销毁。
@@ -330,6 +339,13 @@ export default class GameDataManager extends cc.Component {
         KBEngine.create(args);
     }
 
+    private cancelReconnectDelay():void {
+        if(!this._reconnectDelayPending)
+            return;
+        this._reconnectDelayPending = false;
+        this.unschedule(this.reconnectDelayHandler);
+    }
+
     loginDelay(){
         // 静态协议表摘要不匹配：协议版本已变，自动重连只会无限重试，
         // 必须让玩家更新客户端，因此这里直接放弃重连。
@@ -337,11 +353,11 @@ export default class GameDataManager extends cc.Component {
             return;
         if(this._antiTheftLoginStopped || this._automaticReconnectStoppedByKick || this._loginTicketStopped)
             return;
-        this.scheduleOnce(()=>{
-            if(this._antiTheftLoginStopped || this._automaticReconnectStoppedByKick || this._loginTicketStopped)
-                return;
-            this.loginGame(this.strLastUserName,this.strLastPass,"重连");
-        },3);
+        // onDisconnected 与连接失败事件可能同批到达，只保留一个3秒重连任务。
+        if(this._reconnectDelayPending)
+            return;
+        this._reconnectDelayPending = true;
+        this.scheduleOnce(this.reconnectDelayHandler,3);
     }
 
     onConnectionState(success) {
@@ -444,6 +460,10 @@ export default class GameDataManager extends cc.Component {
 
      onDisconnected() {
         KBEngine.INFO_MSG("onDisconnected：");
+        // 1006 等异常关闭后原 socket 已不可用：立即停心跳和在线校验，避免往死连接发包并二次触发重连。
+        this.bLoginSuccess = false;
+        this.unschedule(this.callbackSendHeart);
+        this.unschedule(this.callbackCheckConnectState);
         this.loginDelay();
      }
 
@@ -455,6 +475,7 @@ export default class GameDataManager extends cc.Component {
         // onKicked表示本次连接已经被服务端终止，与普通断网分开处理。
         // 多设备互踢时若旧客户端继续自动重连，会造成两个客户端循环互踢。
         this._automaticReconnectStoppedByKick = true;
+        this.cancelReconnectDelay();
         this._loginAttempt++;
         this.bLoginSuccess = false;
         this.unschedule(this.callbackSendHeart);
@@ -712,6 +733,8 @@ export default class GameDataManager extends cc.Component {
      onLoginSuccessfully(){
         KBEngine.INFO_MSG("登陆服务器成功！");
         
+        // 成功登录后取消任何尚未触发的延迟重连，避免旧定时器再次发起登录。
+        this.cancelReconnectDelay();
         //登陆成功，启动心跳校验
         this.dtLastSuccess = new Date().getTime();
         this.bLoginSuccess = true;
@@ -781,6 +804,7 @@ export default class GameDataManager extends cc.Component {
         {
             Debug.Log("网络校验异常，准备重新连接!");
             this.bLoginSuccess = false;
+            this.cancelReconnectDelay();
             UIManager.getInstance().showPanel("panelLoading",ShowPanelMode.Top);
 
             //超时，直接重连
@@ -886,6 +910,7 @@ export default class GameDataManager extends cc.Component {
         }
         if(this._antiTheftLoginStopped || this._automaticReconnectStoppedByKick || this._loginTicketStopped)
             return;
+        this.cancelReconnectDelay();
         // 手动登录被锁定时直接拦在本地，不再发包；重连不拦（重连用的是上次成功的密码）。
         if(this._lastLoginManual && this.loginPasswordLockRemainMs(strUserName) > 0)
         {
@@ -1055,6 +1080,7 @@ export default class GameDataManager extends cc.Component {
         // 仅清空密码字段；unionid 等账号信息保留。
         cc.sys.localStorage.setItem("pass","");
         this.strLastPass = "";
+        this.cancelReconnectDelay();
         this.bLoginSuccess = false;
         // cc.game.restart() 只重跑场景、不重置模块，KBEngine.app 是模块级单例，
         // 旧实例不清掉会在新场景 initKBE() 时命中
@@ -1209,6 +1235,7 @@ export default class GameDataManager extends cc.Component {
         this._banKickInProgress = true;
         this._antiTheftLoginStopped = true;
         this._automaticReconnectStoppedByKick = true;
+        this.cancelReconnectDelay();
         this._loginAttempt++;
         this.bLoginSuccess = false;
         try { this.unschedule(this.callbackSendHeart); } catch(error) {}
