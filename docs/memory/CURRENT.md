@@ -1,5 +1,5 @@
 # qing 当前状态
-- 12-23 补芒V11、俱乐部玩家信息「屏蔽房间」开关、数据统计封号弹窗，见[交接1](handoffs/2026-12-23-club-room-shield.md)、[交接2](handoffs/2026-12-23-boss-ban-popup.md)，待 Creator 验证。
+- 12-23 补芒V11、俱乐部屏蔽房间开关（大盟主/盟主/独立群主含下钻）、数据统计封号弹窗，见[交接1](handoffs/2026-12-23-club-room-shield.md)、[交接2](handoffs/2026-12-23-boss-ban-popup.md)，待 Creator 验证。
 
 ## 2026-12-23 数据统计封号弹窗黑红金换肤（待 Creator 验证）
 - 数据统计行内「封号」改为与补芒同风格 `封号弹窗`（`ban_popup_v1`/`ban_input_bg_v1` + 复用补芒取消/确定按钮）；输入非空=封号（`client_status` 为输入文本），留空=解封（`client_status:""`）；成功/失败按操作提示「封号/解封」。列表按返回 `client_status` 显示红「封号」/绿「解封」双态按钮（`row_btn_ban_v1`/`row_btn_unban_v1`），成功后即时同步行状态并静默重查当前列表（回包 context 按 `数据统计_封号` 匹配）；兼容旧分组 ban 兜底文案；未改分组弹窗其他模式。见[交接](handoffs/2026-12-23-boss-ban-popup.md)。
@@ -9,7 +9,7 @@
 - 客户端新密码框maxLength255/inputMode ANY支持中英文（源码已改待热更）；Go全测/TS转译/Prefab校验过；18:33已仅部署后台二进制255f0816…（web未变），旧客户端可直接弹KBE原文；客户端热更待做/未提交。6位/中文能否成功取决于KBE规则，我方不操作KBE。见[交接](handoffs/2026-12-23-pay-password-length-fix.md)。
 
 ## 2026-12-23 玩家性格接口接入（查询_玩家_性格，待 Creator/联调验证）
-- `panelUserInfo` 打开时调用 `reqHallCommand`，`header=查询_玩家_性格`、`context=player-style:<user_id>`；`0x200` 直接展示服务端 `style/style_name` 与返回比率，`0x301` 弹错误；`雷达图动态` 用 `cc.Graphics` 按接口比率绘制，`unknown` 显示未评估灰图；不再本地计算性格。底图默认雷达线字已清理，旧静态图禁用；未提交。见[交接](handoffs/2026-12-23-player-style-v1.md)。
+- `panelUserInfo` 打开时调用 `reqHallCommand`，`header=查询_玩家_性格`、`context=player-style:<user_id>`；`0x200` 直接展示服务端 `style/style_name` 与返回比率，`0x301` 弹错误；`雷达图动态` 用 `cc.Graphics` 绘制五维（大/敲/跟/丢/休）正五边形雷达图，按 `action_stats` 五类动作占比并以 0.5 为视觉满格基准，`unknown` 显示未评估灰图；不再本地计算性格。底图默认雷达线字已清理，旧静态图禁用；未提交。见[交接](handoffs/2026-12-23-player-style-v1.md)。
 
 ## 2026-12-23 奖池面板 V42 黑金三页（待 Creator/真机验证）
 - 切图重建 `panelGameView.prefab`、`drh8.fire` 奖池面板与 `奖池记录对象.prefab`，`panelGameView.ts` 适配空态/赢家/单行时间；页签切图改不透明本体修复选中文字，条件层置顶+恢复 ToggleContainer；根因修复 3 个 Toggle 的 `checkMark` 指向 `cc.Sprite` 组件（原误指向节点导致 Toggle.onEnable 抛错中断后续 onEnable，渲染报 `_assembler` 为空且页签不能切换）；遗留 `OnJCTabSelected`/`BindJackpotTabClicks` 兜底。未编译上传、未提交。见[交接](handoffs/2026-12-23-jackpot-panel-v42.md)。

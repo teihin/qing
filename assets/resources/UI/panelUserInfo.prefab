@@ -9662,6 +9662,9 @@
       },
       {
         "__id__": 278
+      },
+      {
+        "__id__": 285
       }
     ],
     "_active": true,
@@ -9686,8 +9689,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 228,
-      "height": 159
+      "width": 200,
+      "height": 176
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -9698,8 +9701,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -123,
-        -214.5,
+        -134,
+        -228,
         0,
         0,
         0,
@@ -9754,7 +9757,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 40,
-      "height": 30
+      "height": 26
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -9766,7 +9769,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        68,
+        74,
         0,
         0,
         0,
@@ -9807,8 +9810,8 @@
     "_dstBlendFactor": 771,
     "_string": "大",
     "_N$string": "大",
-    "_fontSize": 22,
-    "_lineHeight": 26,
+    "_fontSize": 21,
+    "_lineHeight": 25,
     "_enableWrapText": false,
     "_N$file": null,
     "_isSystemFontUsed": true,
@@ -9838,7 +9841,7 @@
     "_right": 0,
     "_top": 0,
     "_bottom": 0,
-    "_verticalCenter": 68,
+    "_verticalCenter": 74,
     "_horizontalCenter": 0,
     "_isAbsLeft": true,
     "_isAbsRight": true,
@@ -9847,7 +9850,7 @@
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
     "_originalWidth": 40,
-    "_originalHeight": 30,
+    "_originalHeight": 26,
     "_id": ""
   },
   {
@@ -9892,7 +9895,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 40,
-      "height": 30
+      "height": 26
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -9903,8 +9906,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -91,
-        0,
+        48,
+        -58,
         0,
         0,
         0,
@@ -9945,8 +9948,8 @@
     "_dstBlendFactor": 771,
     "_string": "跟",
     "_N$string": "跟",
-    "_fontSize": 22,
-    "_lineHeight": 26,
+    "_fontSize": 21,
+    "_lineHeight": 25,
     "_enableWrapText": false,
     "_N$file": null,
     "_isSystemFontUsed": true,
@@ -9976,8 +9979,8 @@
     "_right": 0,
     "_top": 0,
     "_bottom": 0,
-    "_verticalCenter": 0,
-    "_horizontalCenter": -91,
+    "_verticalCenter": -58,
+    "_horizontalCenter": 48,
     "_isAbsLeft": true,
     "_isAbsRight": true,
     "_isAbsTop": true,
@@ -9985,7 +9988,7 @@
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
     "_originalWidth": 40,
-    "_originalHeight": 30,
+    "_originalHeight": 26,
     "_id": ""
   },
   {
@@ -10030,7 +10033,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 40,
-      "height": 30
+      "height": 26
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -10041,8 +10044,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        91,
-        0,
+        72,
+        25,
         0,
         0,
         0,
@@ -10083,8 +10086,8 @@
     "_dstBlendFactor": 771,
     "_string": "敲",
     "_N$string": "敲",
-    "_fontSize": 22,
-    "_lineHeight": 26,
+    "_fontSize": 21,
+    "_lineHeight": 25,
     "_enableWrapText": false,
     "_N$file": null,
     "_isSystemFontUsed": true,
@@ -10114,8 +10117,8 @@
     "_right": 0,
     "_top": 0,
     "_bottom": 0,
-    "_verticalCenter": 0,
-    "_horizontalCenter": 91,
+    "_verticalCenter": 25,
+    "_horizontalCenter": 72,
     "_isAbsLeft": true,
     "_isAbsRight": true,
     "_isAbsTop": true,
@@ -10123,7 +10126,7 @@
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
     "_originalWidth": 40,
-    "_originalHeight": 30,
+    "_originalHeight": 26,
     "_id": ""
   },
   {
@@ -10168,7 +10171,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 40,
-      "height": 30
+      "height": 26
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -10179,8 +10182,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        0,
-        -66,
+        -48,
+        -58,
         0,
         0,
         0,
@@ -10221,8 +10224,8 @@
     "_dstBlendFactor": 771,
     "_string": "丢",
     "_N$string": "丢",
-    "_fontSize": 22,
-    "_lineHeight": 26,
+    "_fontSize": 21,
+    "_lineHeight": 25,
     "_enableWrapText": false,
     "_N$file": null,
     "_isSystemFontUsed": true,
@@ -10252,8 +10255,8 @@
     "_right": 0,
     "_top": 0,
     "_bottom": 0,
-    "_verticalCenter": -66,
-    "_horizontalCenter": 0,
+    "_verticalCenter": -58,
+    "_horizontalCenter": -48,
     "_isAbsLeft": true,
     "_isAbsRight": true,
     "_isAbsTop": true,
@@ -10261,7 +10264,7 @@
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
     "_originalWidth": 40,
-    "_originalHeight": 30,
+    "_originalHeight": 26,
     "_id": ""
   },
   {
@@ -10323,16 +10326,16 @@
     "_right": 0,
     "_top": 0,
     "_bottom": 0,
-    "_verticalCenter": -214.5,
-    "_horizontalCenter": -123,
+    "_verticalCenter": -228,
+    "_horizontalCenter": -134,
     "_isAbsLeft": true,
     "_isAbsRight": true,
     "_isAbsTop": true,
     "_isAbsBottom": true,
     "_isAbsHorizontalCenter": true,
     "_isAbsVerticalCenter": true,
-    "_originalWidth": 228,
-    "_originalHeight": 159,
+    "_originalWidth": 200,
+    "_originalHeight": 176,
     "_id": ""
   },
   {
@@ -10344,6 +10347,144 @@
       "__id__": 0
     },
     "fileId": "btEkbYY8S5CWZ/aDyHL57g",
+    "sync": false
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "休",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 265
+    },
+    "_children": [],
+    "_active": true,
+    "_components": [
+      {
+        "__id__": 286
+      },
+      {
+        "__id__": 287
+      }
+    ],
+    "_prefab": {
+      "__id__": 288
+    },
+    "_opacity": 255,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_contentSize": {
+      "__type__": "cc.Size",
+      "width": 40,
+      "height": 26
+    },
+    "_anchorPoint": {
+      "__type__": "cc.Vec2",
+      "x": 0.5,
+      "y": 0.5
+    },
+    "_trs": {
+      "__type__": "TypedArray",
+      "ctor": "Float64Array",
+      "array": [
+        -72,
+        25,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "_eulerAngles": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_skewX": 0,
+    "_skewY": 0,
+    "_is3DNode": false,
+    "_groupIndex": 0,
+    "groupIndex": 0,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.Label",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 285
+    },
+    "_enabled": true,
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_srcBlendFactor": 770,
+    "_dstBlendFactor": 771,
+    "_string": "休",
+    "_N$string": "休",
+    "_fontSize": 21,
+    "_lineHeight": 25,
+    "_enableWrapText": false,
+    "_N$file": null,
+    "_isSystemFontUsed": true,
+    "_spacingX": 0,
+    "_batchAsBitmap": false,
+    "_styleFlags": 0,
+    "_underlineHeight": 0,
+    "_N$horizontalAlign": 1,
+    "_N$verticalAlign": 1,
+    "_N$fontFamily": "Arial",
+    "_N$overflow": 0,
+    "_N$cacheMode": 0,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.Widget",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 285
+    },
+    "_enabled": true,
+    "alignMode": 1,
+    "_target": null,
+    "_alignFlags": 18,
+    "_left": 0,
+    "_right": 0,
+    "_top": 0,
+    "_bottom": 0,
+    "_verticalCenter": 25,
+    "_horizontalCenter": -72,
+    "_isAbsLeft": true,
+    "_isAbsRight": true,
+    "_isAbsTop": true,
+    "_isAbsBottom": true,
+    "_isAbsHorizontalCenter": true,
+    "_isAbsVerticalCenter": true,
+    "_originalWidth": 40,
+    "_originalHeight": 26,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 1
+    },
+    "asset": {
+      "__id__": 0
+    },
+    "fileId": "Bo76vS87YGKqi1Dveb4TTg",
     "sync": false
   }
 ]

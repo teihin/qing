@@ -29,10 +29,12 @@ interface PersonalityDef {
 interface StyleChartData {
     code:StyleCode;
     name:string;
+    /** 五维动作占比：丢、休、敲、大、跟；优先由服务端 action_stats 各段/总动作数得到。 */
     foldRate:number;
-    activeRate:number;
+    restRate:number;
+    knockRate:number;
+    bigRate:number;
     callRate:number;
-    participation:number;
 }
 
 /** 玩家信息备注：存服务端既有哈希表，key 按「自己ID_玩家备注_目标ID」隔离，只由自己的客户端读取。 */
@@ -65,9 +67,10 @@ function BuildEmptyStyleData(code:StyleCode = "unknown", name:string = ""):Style
         code,
         name:name !== "" ? name : STYLE_NAMES[code],
         foldRate:0,
-        activeRate:0,
-        callRate:0,
-        participation:0
+        restRate:0,
+        knockRate:0,
+        bigRate:0,
+        callRate:0
     };
 }
 
@@ -313,13 +316,21 @@ export default class panelUserInfo extends UIPanelViewBase {
                 const n = Number(result[key]);
                 return isFinite(n) ? n : 0;
             };
+            // 服务端 action_stats 固定六段「丢,休,敲,跟,大,滚」；雷达展示前五维，
+            // 有原始统计时按各动作 / 总动作数计算占比，缺失或异常时回退到返回比率。
+            const stats = this.ParseStyleActionStats(result["action_stats"]);
+            let totalActions = 0;
+            for(let i = 0; i < stats.length; i++)
+                totalActions += stats[i];
+            const hasStats = totalActions > 0;
             const chartData:StyleChartData = {
                 code,
                 name,
-                foldRate:readRate("fold_rate"),
-                activeRate:readRate("active_rate"),
-                callRate:readRate("call_rate"),
-                participation:readRate("participation")
+                foldRate:hasStats ? stats[0] / totalActions : readRate("fold_rate"),
+                restRate:hasStats ? stats[1] / totalActions : readRate("rest_rate"),
+                knockRate:hasStats ? stats[2] / totalActions : readRate("active_rate"),
+                callRate:hasStats ? stats[3] / totalActions : readRate("call_rate"),
+                bigRate:hasStats ? stats[4] / totalActions : readRate("participation")
             };
             let def = UNKNOWN_PERSONALITY;
             for(let one of PERSONALITIES)
@@ -340,6 +351,23 @@ export default class panelUserInfo extends UIPanelViewBase {
             errorText = String(result["error"]);
         UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,errorText);
         this.ApplyPersonality(UNKNOWN_PERSONALITY, BuildEmptyStyleData());
+    }
+
+    /** 解析 action_stats 六段原始累计串「丢,休,敲,跟,大,滚」；异常项按 0 处理。 */
+    private ParseStyleActionStats(raw:any):number[]
+    {
+        let parts:string[] = [];
+        if(Array.isArray(raw))
+            parts = raw;
+        else if(raw != null && String(raw) !== "")
+            parts = String(raw).split(",");
+        const stats:number[] = [0,0,0,0,0,0];
+        for(let i = 0; i < stats.length && i < parts.length; i++)
+        {
+            const n = Number(String(parts[i]).trim());
+            stats[i] = isFinite(n) && n > 0 ? n : 0;
+        }
+        return stats;
     }
 
     /** 切换性格：标题/图标/底部四项高亮同步，雷达图按接口返回的比率动态重绘。 */
@@ -404,7 +432,7 @@ export default class panelUserInfo extends UIPanelViewBase {
             label.string = name;
     }
 
-    /** 动态雷达图：丢=弃牌率、跟=跟牌率、敲=主动率、大=参与度；未知样本绘制中性灰图。 */
+    /** 动态五维雷达图：大、敲、跟、丢、休按服务端动作占比绘制；未知样本绘制中性灰图。 */
     private DrawStyleChart(data:StyleChartData, p:PersonalityDef)
     {
         let chart = Tool.GetChild(this.node,"面板/雷达图动态");
@@ -415,83 +443,93 @@ export default class panelUserInfo extends UIPanelViewBase {
             return;
         chart.active = true;
 
-        const rx = 58;
-        const ry = 50;
+        // 正五边形雷达：顶部大，顺时针敲、跟、丢、休，五轴到中心距离一致。
+        const radius = 64;
+        const axes = [
+            {name:"大", value:data.bigRate,    cx:0,       sy:1},
+            {name:"敲", value:data.knockRate,  cx:0.95106, sy:0.30902},
+            {name:"跟", value:data.callRate,   cx:0.58779, sy:-0.80902},
+            {name:"丢", value:data.foldRate,   cx:-0.58779,sy:-0.80902},
+            {name:"休", value:data.restRate,   cx:-0.95106,sy:0.30902}
+        ];
         const dim = p.code === "unknown";
         const textAlpha = dim ? 200 : 245;
-        this.SetChartLabel(chart,"大",255,255,255);
-        this.SetChartLabel(chart,"丢",255,255,255);
-        this.SetChartLabel(chart,"跟",255,255,255);
-        this.SetChartLabel(chart,"敲",255,255,255);
+        for(let axis of axes)
+            this.SetChartLabel(chart,axis.name,255,255,255);
 
         g.clear();
 
-        // 底网格：4 层菱形刻度
+        // 底网格：4 层五边形刻度
         const levels = [0.25, 0.5, 0.75, 1];
         for(let i = 0; i < levels.length; i++)
         {
             const k = levels[i];
             g.lineWidth = i === levels.length - 1 ? 1.6 : 1;
             g.strokeColor = new cc.Color(p.r, p.g, p.b, i === levels.length - 1 ? 120 : 62);
-            g.moveTo(0, ry * k);
-            g.lineTo(rx * k, 0);
-            g.lineTo(0, -ry * k);
-            g.lineTo(-rx * k, 0);
+            for(let j = 0; j < axes.length; j++)
+            {
+                const axis = axes[j];
+                const x = radius * axis.cx * k;
+                const y = radius * axis.sy * k;
+                if(j === 0)
+                    g.moveTo(x, y);
+                else
+                    g.lineTo(x, y);
+            }
             g.close();
             g.stroke();
         }
-        // 十字轴线
+        // 五条轴线
         g.lineWidth = 1;
         g.strokeColor = new cc.Color(p.r, p.g, p.b, 135);
-        g.moveTo(0, -ry);
-        g.lineTo(0, ry);
-        g.moveTo(-rx, 0);
-        g.lineTo(rx, 0);
+        for(let axis of axes)
+        {
+            g.moveTo(0, 0);
+            g.lineTo(radius * axis.cx, radius * axis.sy);
+        }
         g.stroke();
 
         if(!dim)
         {
             const clamp = (v:number):number => Math.max(0, Math.min(1, isFinite(v) ? v : 0));
-            const topVal = clamp(data.participation);
-            const rightVal = clamp(data.activeRate);
-            const bottomVal = clamp(data.foldRate);
-            const leftVal = clamp(data.callRate);
-            const top = {x:0, y:ry * topVal};
-            const right = {x:rx * rightVal, y:0};
-            const bottom = {x:0, y:-ry * bottomVal};
-            const left = {x:-rx * leftVal, y:0};
+            // 五类动作占比合计约 1，单维通常 0.1~0.4；以 0.5 为满格视觉基准放大图形，
+            // 避免数据点都挤在中心一小团，同时保持各玩家之间的相对大小。
+            const VISUAL_FULL_RATE = 0.5;
+            const points:{x:number,y:number}[] = [];
+            for(let axis of axes)
+            {
+                const v = clamp(axis.value / VISUAL_FULL_RATE);
+                points.push({x:radius * axis.cx * v, y:radius * axis.sy * v});
+            }
+            const TracePath = ():void => {
+                for(let i = 0; i < points.length; i++)
+                {
+                    if(i === 0)
+                        g.moveTo(points[i].x, points[i].y);
+                    else
+                        g.lineTo(points[i].x, points[i].y);
+                }
+                g.close();
+            };
 
             // 外层光晕
             g.lineWidth = 8;
             g.strokeColor = new cc.Color(p.r, p.g, p.b, 46);
-            g.moveTo(top.x, top.y);
-            g.lineTo(right.x, right.y);
-            g.lineTo(bottom.x, bottom.y);
-            g.lineTo(left.x, left.y);
-            g.close();
+            TracePath();
             g.stroke();
 
             // 内层填充
             g.fillColor = new cc.Color(p.r, p.g, p.b, 105);
-            g.moveTo(top.x, top.y);
-            g.lineTo(right.x, right.y);
-            g.lineTo(bottom.x, bottom.y);
-            g.lineTo(left.x, left.y);
-            g.close();
+            TracePath();
             g.fill();
 
             // 内层描边
             g.strokeColor = new cc.Color(p.r, p.g, p.b, 255);
             g.lineWidth = 2.4;
-            g.moveTo(top.x, top.y);
-            g.lineTo(right.x, right.y);
-            g.lineTo(bottom.x, bottom.y);
-            g.lineTo(left.x, left.y);
-            g.close();
+            TracePath();
             g.stroke();
 
-            const dots = [top, right, bottom, left];
-            for(let dot of dots)
+            for(let dot of points)
             {
                 g.fillColor = new cc.Color(255,255,255,255);
                 g.circle(dot.x, dot.y, 4);
@@ -514,9 +552,9 @@ export default class panelUserInfo extends UIPanelViewBase {
             g.stroke();
         }
         // 标签统一提亮/降亮
-        for(let name of ["大","丢","跟","敲"])
+        for(let axis of axes)
         {
-            let node = chart.getChildByName(name);
+            let node = chart.getChildByName(axis.name);
             if(node != null)
                 node.opacity = textAlpha;
         }

@@ -691,7 +691,7 @@ export default class ClubManagementView {
             "玩家设置输入关闭","玩家设置输入取消","玩家设置输入确认"].indexOf(name) < 0) return false;
         this.Refresh();
         if(["玩家设置赠送金币","玩家设置上下分","玩家设置调整分数","玩家设置踢出俱乐部","玩家设置调整比例",
-            "玩家设置代理开关","玩家设置取消代理","玩家设置屏蔽房间开关","玩家设置备注","玩家设置开通额度","玩家设置增加额度","玩家设置减少额度","玩家设置禁止游戏",
+            "玩家设置代理开关","玩家设置取消代理","玩家设置备注","玩家设置开通额度","玩家设置增加额度","玩家设置减少额度","玩家设置禁止游戏",
             "玩家设置禁止账号"].indexOf(name) >= 0 && this.blockReadOnlyPlayer()) return true;
         if(["玩家设置赠送金币","玩家设置代理开关","玩家设置取消代理"].indexOf(name) >= 0 &&
             this.isUnionLeaderPlayer()) return true;
@@ -1423,11 +1423,17 @@ export default class ClubManagementView {
     private darkRowNodes():string[] {
         return ["暗扣底","暗扣","暗扣值","玩家设置调整暗扣"];
     }
-    /** 屏蔽房间入口权限：沿用管理入口（创建者/管理员/联盟总群主/union_manage/平台 boss），跨级只读不显示。 */
+    /**
+     * 屏蔽房间入口权限：
+     * - 大盟主（联盟总群主）
+     * - 盟主 / 未加入联盟的独立俱乐部创建者（当前俱乐部 owner）
+     * - 管理员 / union_manage / 平台 boss（接口文档 §1.3 复用现有管理权限）
+     * 大盟主/盟主沿下级成员列表继续下钻时也允许设置，不按跨级只读收起。
+     */
     private canShieldEntry():boolean {
         const c = this.context;
-        if(!c || !c.id || this.readOnlyPlayer()) return false;
-        if(this.manager(c) || this.canReviewUnion(c)) return true;
+        if(!c || !c.id) return false;
+        if(c.role === "owner" || this.manager(c) || this.canReviewUnion(c)) return true;
         if(GameDataManager.IsBossAccount()) return true;
         const account:any = GameDataManager.getAccount();
         if(!account) return false;
@@ -1435,10 +1441,10 @@ export default class ClubManagementView {
         const unionId = String(c.unionId || "").trim();
         return unions.length > 0 && (unionId === "" || unions.indexOf(unionId) >= 0);
     }
-    /** 目标必须是直属下级成员，不能是自己、俱乐部创建者或盟主虚拟行。 */
+    /** 目标不能是自己、俱乐部创建者或盟主/大盟主行；普通/代理/管理员成员可设置。 */
     private canManageRoomShield(player:ClubPlayer = this.selectedPlayer):boolean {
         const c = this.context;
-        if(!player || !c || !c.id || this.readOnlyPlayer()) return false;
+        if(!player || !c || !c.id) return false;
         const id = String(player.id || "").trim();
         if(id === "" || id === String(c.accountId || "") || id === String(c.ownerId || "")) return false;
         if(GameDataManager.IsSelfPlayerId(id)) return false;
@@ -1480,6 +1486,14 @@ export default class ClubManagementView {
         if(!player || !club || !club.id || !this.canManageRoomShield(player)) return;
         if(!this.api) { this.message("该功能暂未开放");return; }
         if(!this.sameContext(club,this.getContext())) { this.Refresh();return; }
+        // 大盟主查看属下俱乐部的下级成员时，命令的 club_id 必须是目标成员所在俱乐部；
+        // 行里没有 club_id 且处于下钻态时不能拿当前俱乐部兜底。
+        const resolvedClub = this.resolvePlayerClubId(player);
+        if(!resolvedClub && this.settingsDepth > 0) {
+            this.message("未获取到目标俱乐部，请刷新后重试");
+            return;
+        }
+        const targetClubId = resolvedClub || club.id;
         const version = this.version;
         const want = !(player.roomShield === true);
         const panel = this.at("面板",this.at("俱乐部玩家设置弹窗"));
@@ -1487,7 +1501,7 @@ export default class ClubManagementView {
         this.button("玩家设置屏蔽房间开关",false,panel);
         let changed = false;
         try {
-            const result = await this.api.act(club.id,"setRoomShield",player.id,want ? "1" : "0");
+            const result = await this.api.act(targetClubId,"setRoomShield",player.id,want ? "1" : "0");
             if(!this.valid(version,club)) return;
             changed = true;
             const next = result && result.roomShield !== undefined ? !!result.roomShield : want;
@@ -2385,7 +2399,7 @@ export default class ClubManagementView {
         this.syncAgentToggle(panel);
         // 暗扣只有成员页签、非普通玩家目标且操作者够权限时才显示。
         this.syncDarkRow();
-        // 屏蔽房间开关：默认关闭，仅成员页签且操作者有权限、目标为直属下级时显示。
+        // 屏蔽房间开关：默认关闭，成员页签且操作者有权限、目标非创建者时显示。
         this.syncRoomShieldRow(panel);
         // BOSS 的 IP / 最后登录两行跟着成员页签走（extInfoVisible 由查询结果决定）。
         this.syncExtRows(panel);
