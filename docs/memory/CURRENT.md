@@ -5,12 +5,9 @@
 ## 2026-12-23 数据统计封号弹窗黑红金换肤（待 Creator 验证）
 - 数据统计行内「封号」改为与补芒同风格 `封号弹窗`（`ban_popup_v1`/`ban_input_bg_v1` + 复用补芒取消/确定按钮）；输入非空=封号（`client_status` 为输入文本），留空=解封（`client_status:""`）；成功/失败按操作提示「封号/解封」。列表按返回 `client_status` 显示红「封号」/绿「解封」双态按钮（`row_btn_ban_v1`/`row_btn_unban_v1`），成功后即时同步行状态并静默重查当前列表（回包 context 按 `数据统计_封号` 匹配）；兼容旧分组 ban 兜底文案；未改分组弹窗其他模式。见[交接](handoffs/2026-12-23-boss-ban-popup.md)。
 
-## 2026-12-24 客户端请求去抖/成员头像/1006重连修复（待热更）
-- `panelMain.ts` 关系属性0.25秒静默去抖，列表缺信息统一RequestClubInfo节流；直属成员/下级成员/入会申请头像改BindBatchListAvatar；单人头像保持单查。见[交接1](handoffs/2026-12-24-startup-club-request-burst.md)、[交接2](handoffs/2026-12-24-club-member-avatar-batch.md)。
-- 13:29:38 KBE重启致baseapp1006；`GameDataManager.ts` 断线停心跳/校验，loginDelay单一3秒重连任务，登录/踢线/封号/退出/销毁清理；TS转译0、VM去重过；未Creator/真机/提交。见[交接3](handoffs/2026-12-24-kbe-socket-1006-reconnect.md)。
-
-## 2026-12-23 修改交易密码错误提示透传（后台已部署）
-- 去自造限制与提示，服务器拒绝原文透传；18:33仅部署后端255f0816…（客户端热更另待）。详见[交接](handoffs/2026-12-23-pay-password-length-fix.md)。
+## 2026-12-24 客户端请求去抖/头像/重连/钻石池余额（已提交，待热更）
+- 已提交6206d13a：关系属性0.25秒去抖、成员/下级/入会头像批量查询、断线停心跳/校验并去重重连（13:29:38 KBE重启致1006）；见[交接1](handoffs/2026-12-24-startup-club-request-burst.md)、[2](handoffs/2026-12-24-club-member-avatar-batch.md)、[3](handoffs/2026-12-24-kbe-socket-1006-reconnect.md)。
+- 未提交：`panelMain.ts` 我的页钻石池余额改走v2.20 `查询_俱乐部_钻石池余额`同步result.owner_stone，不再用钻石流水count100探余额；加载失败保留旧值/0为合法余额；流水查询仅独立消耗页保留。TS0、VM协议断言通过；未热更/真机。见[交接](handoffs/2026-12-24-stone-pool-balance-api.md)。
 
 ## 2026-12-23 玩家性格接口接入（查询_玩家_性格，待 Creator/联调验证）
 - `panelUserInfo` 打开时调用 `reqHallCommand`，`header=查询_玩家_性格`、`context=player-style:<user_id>`；`0x200` 直接展示服务端 `style/style_name` 与返回比率，`0x301` 弹错误；`雷达图动态` 用 `cc.Graphics` 绘制五维（大/敲/跟/丢/休）正五边形雷达图，按 `action_stats` 五类动作占比并以 0.5 为视觉满格基准，`unknown` 显示未评估灰图；不再本地计算性格。底图默认雷达线字已清理，旧静态图禁用；未提交。见[交接](handoffs/2026-12-23-player-style-v1.md)。

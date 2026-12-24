@@ -183,8 +183,8 @@ export default class panelMain extends UIPanelViewBase {
     private clubStonePools:{[clubId:string]:number} = {};
     /** 钻石池查询节流，避免每次卡片刷新都重复发请求。 */
     private clubStonePoolAsked:{[clubId:string]:number} = {};
-    /** 最近一次钻石池查询对应的俱乐部；ClubStoneWater 推送不带 club_id。 */
-    private clubStonePoolRequestClubId:string = "";
+    /** 专用余额查询按俱乐部记录在途 context，只接受最新请求的同步回包，失败不清零旧值。 */
+    private clubStonePoolBalanceContexts:{[clubId:string]:string} = {};
     /** 「我的」页停留时每 30 秒补查一次，服务端不推送也能保持数字更新。 */
     private clubStonePoolPoll = ():void=>{
         if(this.currentMainTab !== "我的")
@@ -4780,7 +4780,7 @@ export default class panelMain extends UIPanelViewBase {
         this.unionCreateName = "";
         this.clubStonePools = {};
         this.clubStonePoolAsked = {};
-        this.clubStonePoolRequestClubId = "";
+        this.clubStonePoolBalanceContexts = {};
         if(!this.lobbyEntryResolved)
             this.ResolveLobbyEntryTab();
         // 刚创建 / 刚入会的俱乐部在这里落成默认俱乐部，后面的卡片、列表、房间筛选都取新值。
@@ -6053,14 +6053,14 @@ export default class panelMain extends UIPanelViewBase {
             return false;
         if(context.indexOf("club:stone:pool:") === 0)
         {
-            // 同步回包通常是空壳，正式数据走 ClubStoneWater；有 result 时也兼容处理。
-            if(nCode === 0x200 && response.result)
-                this.OnClubStoneWater(response.result);
-            else if(nCode !== 0x200)
-            {
-                this.clubStonePoolRequestClubId = "";
-                if(this.clubManagement) this.clubManagement.Refresh();
-            }
+            // 专用余额查询是 onHallCommand 同步回包（不是 ClubStoneWater 推送）：
+            // 成功 result={club_id,owner_stone}；失败（无权/代理数据加载中）保留旧缓存，不能当作余额 0。
+            const match = context.match(/^club:stone:pool:([^:]+)/);
+            const clubId = match ? match[1] : "";
+            if(nCode === 0x200 && response.result && typeof response.result === "object")
+                this.OnClubStonePoolBalance(response.result,context);
+            else if(nCode !== 0x200 && clubId !== "")
+                this.clubStonePoolBalanceContexts[clubId] = "";
             return true;
         }
         if(context.indexOf("club:info:") === 0)
@@ -6650,8 +6650,9 @@ export default class panelMain extends UIPanelViewBase {
     }
 
     /**
-     * 群主钻石池只有群主/boss 能查；用流水最新一条的 remark「前→后」取当前池子。
-     * count 直接要 100（服务端总条数封顶 100），避免再翻页找最后一条。
+     * 刷新群主钻石池当前余额：走 2026-12-24 专用同步接口 `查询_俱乐部_钻石池余额`，
+     * 不再把「查询_俱乐部_钻石流水」count=100 当余额探针。
+     * 仅群主/管理者需要展示；失败保留旧缓存，不把加载中/无权限误写成 0。
      */
     public RequestClubStonePool(clubId:string,force:boolean = false):void
     {
@@ -6665,16 +6666,41 @@ export default class panelMain extends UIPanelViewBase {
         if(account == null)
             return;
         this.clubStonePoolAsked[id] = now;
-        this.clubStonePoolRequestClubId = id;
         const context = "club:stone:pool:" + id + ":" + now;
-        const strParam = JSON.stringify({
-            header:"查询_俱乐部_钻石流水",
+        this.clubStonePoolBalanceContexts[id] = context;
+        account.reqHallCommand(JSON.stringify({
+            header:"查询_俱乐部_钻石池余额",
             club_id:id,
-            count:100,
-            page:0,
             context
-        });
-        account.reqHallCommand(strParam,"P@" + context);
+        }),"P@" + context);
+    }
+
+    /** 专用余额接口成功回包：`result={club_id,owner_stone}`，单位个、0 为合法真实余额。 */
+    private OnClubStonePoolBalance(result:any,context:string):void
+    {
+        if(!result || result.club_id === undefined || result.club_id === null)
+            return;
+        if(result.owner_stone === undefined || result.owner_stone === null)
+            return;
+        const valueText = String(result.owner_stone).trim();
+        if(valueText === "")
+            return;
+        const value = Number(valueText);
+        if(!isFinite(value))
+            return;
+        const id = String(result.club_id).trim();
+        if(id === "")
+            return;
+        const contextMatch = context.match(/^club:stone:pool:([^:]+)/);
+        if(contextMatch && contextMatch[1] !== id)
+            return;
+        const pending = this.clubStonePoolBalanceContexts[id] || "";
+        if(pending !== "" && context !== "" && context !== pending)
+            return;
+        this.clubStonePoolBalanceContexts[id] = "";
+        this.clubStonePools[id] = Math.max(0,Math.trunc(value));
+        if(this.ResolveRoomClub() === id && this.clubManagement)
+            this.clubManagement.Refresh();
     }
 
     private ClubOwnerId(clubId:string):string
@@ -6706,26 +6732,20 @@ export default class panelMain extends UIPanelViewBase {
             return;
 
         const rows = data["ClubStoneWater"];
-        let clubId = this.clubStonePoolRequestClubId;
-        if(clubId === "")
-        {
-            // 没有待配对的查询时，只接受当前俱乐部群主的推送；推送本身不带 club_id。
-            clubId = this.ResolveRoomClub();
-            if(clubId === "" || !this.IsClubOwner(clubId))
-                return;
-            const ownerId = this.ClubOwnerId(clubId);
-            const rowOwner = rows.length > 0 && rows[0] && rows[0].guuid != null ?
-                String(rows[0].guuid).trim() : "";
-            if(ownerId !== "" && rowOwner !== "" && ownerId !== rowOwner)
-                return;
-        }
-        if(this.ResolveRoomClub() !== clubId)
+        // 余额已改走专用同步接口；这里只被动兼容「钻石池消耗」流水页的 ClubStoneWater 推送，
+        // 推送不带 club_id，只接受当前俱乐部且流水归属人确为该俱乐部群主的数据。
+        const clubId = this.ResolveRoomClub();
+        if(clubId === "" || !this.IsClubOwner(clubId))
+            return;
+        const ownerId = this.ClubOwnerId(clubId);
+        const rowOwner = rows.length > 0 && rows[0] && rows[0].guuid != null ?
+            String(rows[0].guuid).trim() : "";
+        if(ownerId !== "" && rowOwner !== "" && ownerId !== rowOwner)
             return;
 
         if(rows.length === 0)
         {
             this.clubStonePools[clubId] = 0;
-            this.clubStonePoolRequestClubId = "";
             if(this.clubManagement) this.clubManagement.Refresh();
             return;
         }
@@ -6753,7 +6773,6 @@ export default class panelMain extends UIPanelViewBase {
             return;
 
         this.clubStonePools[clubId] = Math.max(0,Math.trunc(pool));
-        this.clubStonePoolRequestClubId = "";
         if(this.clubManagement) this.clubManagement.Refresh();
     }
 
