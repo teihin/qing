@@ -2158,3 +2158,41 @@ export interface GlobalSettingsState {
   items: GlobalSettingItem[];
   storage: string;
 }
+
+export interface ReportRequestPlayerRef {
+  playerId: string;
+  playerName: string;
+}
+
+export interface ReportRequestListItem {
+  id: number;
+  roomId: string;
+  round: number;
+  reporterId: string;
+  reporterName: string;
+  reportedPlayerIds: string[];
+  reportedPlayers: ReportRequestPlayerRef[];
+  reportedPlayerNames: string[];
+  description: string;
+  createdAt: string;
+}
+
+export interface ReportRequestListResponse {
+  items: ReportRequestListItem[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface ReportRequestDetailInfo extends ReportRequestListItem {
+  playerCount: number;
+}
+
+export interface ReportRequestDetail {
+  report: ReportRequestDetailInfo;
+  room?: RoomRecordOverview;
+  players: RoomRecordRoundPlayer[];
+  actions: RoomRecordAction[];
+  textLog: string[];
+  roomName: string;
+}

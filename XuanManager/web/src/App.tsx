@@ -23,6 +23,7 @@ import TransactionsPage from "./pages/TransactionsPage";
 import PlatformRevenuePage from "./pages/PlatformRevenuePage";
 import TransactionBlacklistPage from "./pages/TransactionBlacklistPage";
 import RoomRecordsPage from "./pages/RoomRecordsPage";
+import ReportRequestsPage from "./pages/ReportRequestsPage";
 import GameAnnouncementPage from "./pages/GameAnnouncementPage";
 import GameNotificationsPage from "./pages/GameNotificationsPage";
 import RewardPoolsPage from "./pages/RewardPoolsPage";
@@ -158,6 +159,7 @@ export default function App() {
     if ((route === "/configuration/platform-revenue" || route === "/game/platform-revenue") && session?.user.isSuper) return <PlatformRevenuePage notify={notify} />;
     if (route === "/game/transaction-blacklist" && can("game.transaction_blacklist.view")) return <TransactionBlacklistPage can={can} notify={notify} />;
     if (route === "/game/room-records" && can("game.room_record.view")) return <RoomRecordsPage notify={notify} />;
+    if (route === "/game/report-requests" && can("game.report_request.view")) return <ReportRequestsPage notify={notify} />;
     if (route === "/game/bans" && can("game.ban.view")) return <BansPage can={can} notify={notify} />;
     if (route === "/game/anti-theft" && can("game.anti_theft.view")) return <AntiTheftPage can={can} notify={notify} />;
     if (route === "/game/room-maintenance" && session?.user.isSuper) return <RoomMaintenancePage can={can} notify={notify} />;

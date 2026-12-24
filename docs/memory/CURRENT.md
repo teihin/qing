@@ -1,6 +1,12 @@
 # qing 当前状态
+- 12-24 伙牌举报+后台举报申请（提交已改公开接口并部署；待 Creator、联调），见[交接](handoffs/2026-12-24-ally-report.md)。
 - 12-24 优化界面进入密码后台已部署正式服；客户端未热更，见[交接](handoffs/2026-12-24-optimize-entry-password.md)。
 - 12-23 补芒V11、俱乐部屏蔽房间开关（大盟主/盟主/独立群主含下钻）、数据统计封号弹窗，见[交接1](handoffs/2026-12-23-club-room-shield.md)、[交接2](handoffs/2026-12-23-boss-ban-popup.md)，待 Creator 验证。
+
+## 2026-12-24 安全卫士 V44（未提交）
+- `assets/动画/安全卫士/` 落地 `safe.skel/atlas/png`（Spine 3.8.99，默认动画 `animation` 循环）；Prefab/场景 `安全卫士入口/盾牌` 改 `sp.Skeleton`（96×96、scale 0.71）。
+- 新稿 614×770 安全卫士/封禁名单：`assets/V10/83-安全卫士V44/` 切图、主界面静态图+动态标题/数字、行模板 `头像/昵称/日期/状态/原因`；兼容后端无日期、状态「冻结」、原因归一「伙牌」；遮罩空白/透明热区可关闭。脚本 `tools/build_security_guard_v44.py`、`tools/patch_security_guard_v44.py`，预览 `design-previews/安全卫士动画/`。
+- 静态校验通过；待 Creator/真机验证。见[交接](handoffs/2026-12-24-security-guard-v44.md)。
 
 ## 2026-12-23 数据统计封号弹窗黑红金换肤（待 Creator 验证）
 - 数据统计行内「封号」改为与补芒同风格 `封号弹窗`（`ban_popup_v1`/`ban_input_bg_v1` + 复用补芒取消/确定按钮）；输入非空=封号（`client_status` 为输入文本），留空=解封（`client_status:""`）；成功/失败按操作提示「封号/解封」。列表按返回 `client_status` 显示红「封号」/绿「解封」双态按钮（`row_btn_ban_v1`/`row_btn_unban_v1`），成功后即时同步行状态并静默重查当前列表（回包 context 按 `数据统计_封号` 匹配）；兼容旧分组 ban 兜底文案；未改分组弹窗其他模式。见[交接](handoffs/2026-12-23-boss-ban-popup.md)。
@@ -21,17 +27,10 @@
 ## 2026-12-22 俱乐部成员清理
 - 俱乐部/联盟管理新增「成员清理」：默认超 3 天未登录；第一类（无游戏记录+积分为0）可勾选或一键踢出，第二类（有游戏记录或有积分）单列排查；可搜索任意成员踢出；踢出先清积分与钻石并回读，失败回滚。读沿用原权限，踢出需 `game.club.member_kick`（迁移 087）。已部署 12-22 19:02（二进制 b59519c0…，迁移 087），未提交。见[交接](handoffs/2026-12-22-club-member-cleanup.md)。
 
+- 2026-12-22 推广母版、成员四态、回顾房间号条目已归档：[2026-12-24 归档](archive/2026-12-24/CURRENT-trimmed.md)。
+
 ## 2026-12-22 封号/启动动画
 - 数据统计封号弹窗；启动先播Spine再热更，预览已通；待真机，未提交。[动画交接](handoffs/2026-12-22-launch-spine-animation.md)
-
-## 2026-12-22 牌局回顾房间号
-- 右上角新增房间号 Label，`UpdateReviewChrome` 刷新账号/牌桌/界面房间号；改 prefab/场景，见[交接](handoffs/2026-12-22-review-room-number.md)。
-
-## 2026-12-22 游戏推广母版删两行说明（已改图，待 Creator/真机验证）
-- 按用户截图要求删除游戏推广弹窗中两行说明文字：`assets/V10/42-新一批/pm_plate.png` 中用 OpenCV inpainting 擦除「长按识别二维码 · 自动绑定邀请关系」「保存图片后，可直接发送好友，扫码自动绑定」，其余区域未动；`panelMain.prefab` 的 `推广二维码/V7游戏推广母版` 自动生效，无需改 Prefab/脚本。已做局部裁剪确认无残留；待 Creator 导入与真机确认。见[交接](handoffs/2026-12-22-promo-plate-v35b.md)。
-
-## 2026-12-22 成员列表四态状态 V34（已落地；位置已由 V41 调整）
-- `assets/V10/77-成员状态V34/` 12 张四态切图与行模板隐藏引用、`statusSkin`/`statusRefFrame` 逻辑；待 Creator/真机验证，未提交。见[交接](handoffs/2026-12-22-member-status-colors-v33.md)。
 
 ## 2026-12-22 港片真实截图头像 V32（71-100，已替换到游戏）
 - 沿用真实港片剧照与角色映射，放大裁切框保留完整脸部/发型/肩，30 个 256×256 RGBA 圆形透明 PNG 已原地替换 `assets/resources/avatars/头像71.png`～`头像100.png`，原 `.meta`/UUID 未改；预览与候选在 `design-previews/效果图V10-new/75-港片真实截图头像V32/`；待 Creator 导入与真机确认，未提交。见[交接](handoffs/2026-12-22-hk-film-avatar-v32.md)。

@@ -39,7 +39,7 @@ var stoneConsumePriceCatalog = []stoneConsumePriceItem{
 	{Code: "强制秀牌", Name: "强制秀牌", Scene: "牌桌 · 强制看所有人牌", Default: 5, LegacyMoney: 500, LegacyUnit: "分"},
 	{Code: "看下一张牌", Name: "看下一张牌", Scene: "牌桌 · 看剩余牌", Default: 1, LegacyMoney: 10, LegacyUnit: "分"},
 	{Code: "切牌", Name: "切牌", Scene: "牌桌 · 切牌", Default: 1, LegacyMoney: 100, LegacyUnit: "分"},
-	{Code: "举报", Name: "举报玩家", Scene: "牌桌 · 举报", Default: 50, LegacyMoney: 5000, LegacyUnit: "分"},
+	{Code: "举报", Name: "举报玩家（牌桌 / 伙牌举报）", Scene: "牌桌 · 举报 / 牌局回顾 · 伙牌举报", Default: 50, LegacyMoney: 5000, LegacyUnit: "分"},
 	// 翻牌是新增收费点（原来免费），没有对应金币价，LegacyMoney 留 0。
 	{Code: "翻牌", Name: "牌局回顾一键翻牌", Scene: "牌桌 · 牌局回顾 · 翻牌", Default: 500, LegacyMoney: 0, LegacyUnit: ""},
 	// 创建俱乐部是新增收费点（原来免费），没有对应金币价，LegacyMoney 留 0。

@@ -1,5 +1,6 @@
 import UIPanelViewBase from "../common/UIPanelViewBase";
 import panelGameOptimize from "./panelGameOptimize";
+import panelReportPlayers from "./panelReportPlayers";
 import GameDataManager from "../GameDataManager";
 import UIManager from "../common/UIManager";
 import { ClosePanelMode, RoomType, ShowPanelMode, CardInfo, PlayerState, PlayerPos, HHHH } from "../common/GameDef";
@@ -47,6 +48,7 @@ export default class panelGameView extends UIPanelViewBase {
 
     /** 安全卫士弹窗（仅展示后台「封号管理」里配置的封禁人数与封禁名单）。 */
     private securityGuardRoot:cc.Node = null;
+    private securityGuardMask:cc.Node = null;
     private securityGuardMainTab:cc.Node = null;
     private securityGuardListTab:cc.Node = null;
     private securityGuardTab0:cc.Node = null;
@@ -774,6 +776,14 @@ export default class panelGameView extends UIPanelViewBase {
         this.securityGuardRoot = Tool.GetChild(this.node, "安全卫士");
         if (this.securityGuardRoot == null)
             return;
+        this.securityGuardMask = Tool.GetChild(this.securityGuardRoot, "遮罩");
+        if (this.securityGuardMask != null)
+        {
+            this.securityGuardMask.on(cc.Node.EventType.TOUCH_END, (event:cc.Event.EventTouch)=>{
+                if (event.target === this.securityGuardMask)
+                    this.CloseSecurityGuard();
+            }, this);
+        }
         this.securityGuardMainTab = Tool.GetChild(this.securityGuardRoot, "面板/主Tab");
         this.securityGuardListTab = Tool.GetChild(this.securityGuardRoot, "面板/名单Tab");
         this.securityGuardTab0 = Tool.GetChild(this.securityGuardRoot, "面板/安全卫士Tab0");
@@ -799,6 +809,49 @@ export default class panelGameView extends UIPanelViewBase {
         this.SelectSecurityGuardTab(0);
         this.RefreshSecurityGuardView();
         this.RequestSecurityGuardData();
+    }
+
+    private CloseSecurityGuard():void
+    {
+        if (this.securityGuardRoot != null)
+            this.securityGuardRoot.active = false;
+    }
+
+    private FormatSecurityGuardDate(value:any):string
+    {
+        if (value == null || value === "")
+            return "";
+        if (typeof value === "number")
+        {
+            const date = new Date(value < 100000000000 ? value * 1000 : value);
+            if (Number.isNaN(date.getTime()))
+                return "";
+            const mm = ("0" + (date.getMonth() + 1)).slice(-2);
+            const dd = ("0" + date.getDate()).slice(-2);
+            return date.getFullYear() + "-" + mm + "-" + dd;
+        }
+        const text = String(value).trim();
+        const matched = text.match(/^\d{4}-\d{2}-\d{2}/);
+        if (matched != null)
+            return matched[0];
+        const parsed = new Date(text);
+        if (Number.isNaN(parsed.getTime()))
+            return "";
+        const mm = ("0" + (parsed.getMonth() + 1)).slice(-2);
+        const dd = ("0" + parsed.getDate()).slice(-2);
+        return parsed.getFullYear() + "-" + mm + "-" + dd;
+    }
+
+    private FormatSecurityGuardReason(value:any):string
+    {
+        const text = value != null ? String(value).trim() : "";
+        if (text === "")
+            return "伙牌";
+        if (text.indexOf("伙牌") >= 0)
+            return "伙牌";
+        if (text.indexOf("作弊") >= 0)
+            return "作弊";
+        return text.length > 4 ? text.slice(0, 4) : text;
     }
 
     private SelectSecurityGuardTab(index:number):void
@@ -862,14 +915,19 @@ export default class panelGameView extends UIPanelViewBase {
             row.parent = this.securityGuardContent;
             row.active = true;
             const nameLabel = Tool.GetChild(row, "昵称").getComponent(cc.Label);
-            const idLabel = Tool.GetChild(row, "ID").getComponent(cc.Label);
+            const dateNode = Tool.GetChild(row, "日期");
+            const statusNode = Tool.GetChild(row, "状态");
             const reasonLabel = Tool.GetChild(row, "原因").getComponent(cc.Label);
-            const daysLabel = Tool.GetChild(row, "封禁天数").getComponent(cc.Label);
+            const dateLabel = dateNode != null ? dateNode.getComponent(cc.Label) : null;
+            const statusLabel = statusNode != null ? statusNode.getComponent(cc.Label) : null;
             if (nameLabel != null) nameLabel.string = raw && raw.name != null ? String(raw.name) : "";
-            if (idLabel != null) idLabel.string = raw && raw.playerId != null ? String(raw.playerId) : "";
-            if (reasonLabel != null) reasonLabel.string = raw && raw.reason != null ? String(raw.reason) : "";
-            const days = raw ? this.ParseSecurityGuardCount(raw.days) : 0;
-            if (daysLabel != null) daysLabel.string = days > 0 ? ("封禁 " + days.toString() + " 天") : "";
+            if (reasonLabel != null) reasonLabel.string = this.FormatSecurityGuardReason(raw ? raw.reason : "");
+            if (dateLabel != null)
+            {
+                const rawDate = raw ? (raw.date != null ? raw.date : (raw.banDate != null ? raw.banDate : (raw.banTime != null ? raw.banTime : (raw.createTime != null ? raw.createTime : raw.createdAt)))) : null;
+                dateLabel.string = this.FormatSecurityGuardDate(rawDate);
+            }
+            if (statusLabel != null) statusLabel.string = "冻结";
         }
         const layout = this.securityGuardContent.getComponent(cc.Layout);
         if (layout != null)
@@ -1890,8 +1948,7 @@ export default class panelGameView extends UIPanelViewBase {
         }
         if(button.node.name === "安全卫士关闭")
         {
-            if(this.securityGuardRoot != null)
-                this.securityGuardRoot.active = false;
+            this.CloseSecurityGuard();
             return;
         }
         if(button.node.name === "安全卫士Tab0")
@@ -2628,6 +2685,11 @@ export default class panelGameView extends UIPanelViewBase {
             Tool.GetChild(this.node,"奖池面板").active = true;
             this.scheduleOnce(()=>{ this.BindJackpotTabClicks(); }, 0);
             this.switchJC("奖池");
+        }
+        else if(button.node.name === "伙牌举报")
+        {
+            this.OpenReportWindow();
+            return;
         }
         else if(button.node.name === "举报")
         {
@@ -4016,6 +4078,10 @@ export default class panelGameView extends UIPanelViewBase {
 
     
     private nCurPage = 1;
+    /** 伙牌举报：最近一次收到的本局玩家原始数据与所属局号。 */
+    private latestReviewPlayers:any[] = [];
+    private reviewPlayersRound:number = 0;
+    private pendingReportRound:number = 0;
     private OnReviewTouch(event:cc.Event.EventTouch)
     {
         const drawer = Tool.GetChild(this.node,"牌局回顾/BG2");
@@ -4104,6 +4170,9 @@ export default class panelGameView extends UIPanelViewBase {
         const tipEntry = root.getChildByName("翻牌提示");
         if (tipEntry != null)
             tipEntry.active = total > 0 && !showText;
+        const reportEntry = root.getChildByName("伙牌举报");
+        if (reportEntry != null)
+            reportEntry.active = total > 0 && !showText;
         const tipDeco = root.getChildByName("翻牌提示装饰");
         if (tipDeco != null)
             tipDeco.active = false;
@@ -4635,6 +4704,23 @@ export default class panelGameView extends UIPanelViewBase {
         dialog.active = true;
     }
 
+    /** 牌局回顾底部「伙牌举报」：取当前回顾局的所有玩家打开举报弹窗。 */
+    private OpenReportWindow(nRound?:number)
+    {
+        const round = nRound != null && nRound > 0 ? nRound : this.nCurPage;
+        const account = GameDataManager.getAccount();
+        const roomId = account == null ? "" : String(account.roomID || "");
+        if (this.reviewPlayersRound === round && this.latestReviewPlayers.length > 0)
+        {
+            panelReportPlayers.Open({ roomId: roomId, round: round, players: this.latestReviewPlayers.slice() });
+            return;
+        }
+        // 当前停留在文字牌谱翻页时，先用同一协议拉取本局玩家数据，回包后再弹举报窗口。
+        this.pendingReportRound = round;
+        const strParam = "{\"header\":\"查询_房间_玩家_战绩_信息\",\"room_id\":\"" + roomId + "\",\"round_id\":\"" + round.toString() + "\"}";
+        account.reqAccountCommand(strParam, "@查询_房间_玩家_战绩_信息");
+    }
+
     public ShowHistoryInfo(nRound:number)
     {
         //如果当前是查看牌谱则掉查询牌谱
@@ -4722,9 +4808,23 @@ export default class panelGameView extends UIPanelViewBase {
             }
         }
 
+        this.latestReviewPlayers = jPlayers != null ? jPlayers.slice() : [];
+        this.reviewPlayersRound = this.nCurPage;
+
         this.UpdateReviewMangChi(jPlayers);
         this.UpdateReviewChrome();
 
+        if (this.pendingReportRound > 0 && this.pendingReportRound === this.nCurPage)
+        {
+            const targetRound = this.pendingReportRound;
+            this.pendingReportRound = 0;
+            const account = GameDataManager.getAccount();
+            panelReportPlayers.Open({
+                roomId: account == null ? "" : String(account.roomID || ""),
+                round: targetRound,
+                players: this.latestReviewPlayers.slice()
+            });
+        }
     }
 
     /** 本局芒池在 remark 第 12 段（index 11）；V10 拆成静态「芒果」+ 动态数值，老记录没有这段就隐藏。 */
@@ -6595,7 +6695,7 @@ export default class panelGameView extends UIPanelViewBase {
             if(data && (data["reward_balance"] || data["rewards"] || data["all_rewards"])) this.ApplyJackpotInfo(data);
             else this.ShowJackpotFallback();
         }
-        else if(param.indexOf("举报_玩家_信息")>=0)
+        else if(param.indexOf("举报_玩家_信息")>=0 && Tool.GetChild(this.node,"举报窗口") != null && Tool.GetChild(this.node,"举报窗口").active)
         {
             if (nCode == 0x200)
             {

@@ -253,6 +253,9 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/public/promotion-links", s.handlePublicPromotionSiteLinks)
 	// 游戏内「安全卫士」弹窗的公开只读配置：不登录、不带 Cookie。
 	s.mux.HandleFunc("GET /api/game/security-guard", s.handlePublicSecurityGuard)
+	// 游戏内「伙牌举报」提交：公开接口，客户端直接请求，后台校验并扣钻后写入 kbedm.usr_report_info。
+	s.mux.HandleFunc("OPTIONS /api/game/report-requests", s.handlePublicSubmitReportOptions)
+	s.mux.HandleFunc("POST /api/game/report-requests", s.handlePublicSubmitReportRequest)
 	s.mux.HandleFunc("POST /api/auth/login", s.handleLogin)
 	s.mux.HandleFunc("POST /api/auth/login/totp", s.handleTOTPLogin)
 	s.mux.Handle("GET /api/auth/totp/status", s.authorized("", false, s.handleTOTPStatus))
@@ -424,6 +427,8 @@ func (s *Server) routes() {
 	s.mux.Handle("DELETE /api/game/transaction-blacklist/{playerId}", s.authorized("game.transaction_blacklist.delete", true, s.handleDeleteTransactionBlacklist))
 	s.mux.Handle("GET /api/game/room-records", s.authorized("game.room_record.view", false, s.handleRoomRecord))
 	s.mux.Handle("GET /api/game/room-records/{roomId}/rounds/{round}", s.authorized("game.room_record.view", false, s.handleRoomRecordRound))
+	s.mux.Handle("GET /api/game/report-requests", s.authorized("game.report_request.view", false, s.handleListReportRequests))
+	s.mux.Handle("GET /api/game/report-requests/{id}", s.authorized("game.report_request.view", false, s.handleReportRequestDetail))
 	s.mux.Handle("GET /api/game/bans", s.authorized("game.ban.view", false, s.handleListBannedPlayers))
 	s.mux.Handle("GET /api/game/bans/public-config", s.authorized("game.ban.view", false, s.handleGetSecurityGuardConfig))
 	s.mux.Handle("PUT /api/game/bans/public-config", s.authorized("game.ban.create", true, s.handleUpdateSecurityGuardConfig))

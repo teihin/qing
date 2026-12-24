@@ -234,10 +234,10 @@ export default class ConfigManager extends cc.Component {
      * 重新拉一次价目表。客户端只在登录时读价，后台调价后不重登会一直显示旧价；
      * 打开创建规则弹窗前补拉一次，节流避免反复请求。
      */
-    public RefreshConsumePrice()
+    public RefreshConsumePrice(force:boolean = false)
     {
         const now = Date.now();
-        if(now - this.consumePriceAskedAt < 60000)
+        if(!force && now - this.consumePriceAskedAt < 60000)
             return;
         this.consumePriceAskedAt = now;
         this.GetOneHashKey(ConfigManager.CONSUME_PRICE_HASH_KEY,ConfigManager.CONSUME_PRICE_HASH_KEY);

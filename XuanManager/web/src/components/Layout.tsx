@@ -20,6 +20,7 @@ const iconText: Record<string, string> = {
   "platform-revenue": "收",
   "transaction-blacklist": "禁",
   "room-records": "绩",
+  "report-requests": "举",
   bans: "封",
   "anti-theft": "盾",
   "room-maintenance": "房",

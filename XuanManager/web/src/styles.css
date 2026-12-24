@@ -3649,3 +3649,34 @@ input.totp-code-input:focus { border-color: #55bdb5; background: #fff; box-shado
 @media (max-width: 620px) {
   .global-setting-text-control input { width: 100%; }
 }
+
+/* 举报申请（后台） */
+.report-name-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.report-name-chip { display: inline-flex; align-items: center; padding: 3px 9px; border: 1px solid #d7e2e3; border-radius: 999px; background: #f4f8f8; color: #31535a; font-size: 12px; font-weight: 600; line-height: 1.35; }
+.report-name-chip--reported { border-color: #e6b7b7; background: #fff3f3; color: #a53a44; }
+.report-description-cell { max-width: 330px; margin: 0; color: #435d63; font-size: 12px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.report-detail-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 0 18px 18px; }
+.report-detail-grid > div { min-width: 0; padding: 12px 14px; border: 1px solid #e4ecec; border-radius: 10px; background: #fafcfc; }
+.report-detail-grid > div > span { display: block; margin-bottom: 5px; color: #819499; font-size: 11px; }
+.report-detail-grid > div > strong { display: block; color: #2d4d54; font-size: 15px; word-break: break-all; }
+.report-detail-grid > div > small { display: block; margin-top: 4px; color: #819499; font-size: 11px; }
+.report-detail-description { grid-column: 1 / -1; }
+.report-detail-description > p { margin: 4px 0 0; color: #2d4d54; font-size: 14px; line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
+.report-link-button { margin-top: 6px; padding: 0; border: 0; background: none; color: #2a7f8c; font-size: 12px; font-weight: 600; cursor: pointer; }
+.report-link-button:hover { text-decoration: underline; }
+.report-player-card--reported { border-color: #dfa5a8; border-top-color: #c55561; box-shadow: 0 0 0 2px rgba(197, 85, 97, .08); }
+.report-flag { display: inline-block; margin-left: 5px; padding: 1px 7px; border-radius: 999px; background: #f8dfe1; color: #a53a44; font-size: 10px; font-style: normal; font-weight: 700; vertical-align: 1px; }
+.report-card-cell { position: relative; display: inline-flex; flex-direction: column; align-items: center; padding-bottom: 9px; }
+.report-card-line { display: block; width: 34px; height: 4px; margin-top: 4px; border-radius: 2px; }
+.report-card-line--yellow { background: #e7b92f; box-shadow: 0 0 6px rgba(231, 185, 47, .35); }
+.report-card-line--red { background: #dd4a55; box-shadow: 0 0 6px rgba(221, 74, 85, .35); }
+.report-card-groups.is-compact .report-card-cell { padding-bottom: 7px; }
+.report-card-groups.is-compact .report-card-line { width: 28px; height: 3px; margin-top: 3px; }
+.report-request-table td { vertical-align: top; }
+.report-log-actions { display: flex; align-items: center; gap: 10px; }
+.report-log-actions button { padding: 7px 13px; border: 1px solid #cfdedf; border-radius: 8px; background: #fff; color: #2b5a63; font-size: 12px; font-weight: 600; cursor: pointer; }
+.report-log-actions button:hover:not(:disabled) { border-color: #8cb4bb; background: #f3f9f9; }
+.report-log-actions button:disabled { opacity: .5; cursor: not-allowed; }
+.report-text-log { margin: 0 18px 18px; padding: 16px 18px; border: 1px solid #dfe8e9; border-radius: 10px; background: #f7fafa; color: #2c4f56; font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, "PingFang SC", monospace; font-size: 12px; line-height: 1.85; white-space: pre-wrap; word-break: break-word; max-height: 520px; overflow: auto; }
+@media (max-width: 1080px) { .report-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .report-detail-grid { grid-template-columns: minmax(0, 1fr); } .report-description-cell { max-width: 220px; } }
