@@ -3680,3 +3680,64 @@ input.totp-code-input:focus { border-color: #55bdb5; background: #fff; box-shado
 .report-text-log { margin: 0 18px 18px; padding: 16px 18px; border: 1px solid #dfe8e9; border-radius: 10px; background: #f7fafa; color: #2c4f56; font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, "PingFang SC", monospace; font-size: 12px; line-height: 1.85; white-space: pre-wrap; word-break: break-word; max-height: 520px; overflow: auto; }
 @media (max-width: 1080px) { .report-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .report-detail-grid { grid-template-columns: minmax(0, 1fr); } .report-description-cell { max-width: 220px; } }
+
+@font-face {
+  font-family: "PingFF";
+  src: url("/fonts/PingFF.ttf") format("truetype");
+  font-display: swap;
+}
+
+/* 秩序规则（游戏内「秩序规则」）后台配置页 */
+.persistent-rules-grid { grid-template-columns: minmax(0, 1.14fr) minmax(360px, .86fr); }
+.persistent-rules-field { display: grid; gap: 6px; margin-bottom: 14px; }
+.persistent-rules-field > label { color: #31565d; font-size: 13px; font-weight: 800; }
+.persistent-rules-field > input { width: min(360px, 100%); height: 40px; padding: 0 12px; border: 1px solid #d5e3e4; border-radius: 10px; outline: 0; color: #29464d; background: #fbfdfd; font-size: 14px; transition: .18s; }
+.persistent-rules-field > input:focus { border-color: #5bbcb5; background: #fff; box-shadow: 0 0 0 4px rgba(32,156,147,.08); }
+.persistent-rules-field > input:disabled { color: #71858a; background: #f4f7f7; }
+.persistent-rules-field > span { color: #819397; font-size: 11px; }
+.persistent-rules-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; padding: 10px 11px; border: 1px solid #e1ebeb; border-radius: 11px; background: #f6fafa; }
+.persistent-rules-toolbar > button, .persistent-rules-toolbar__group > button { min-height: 32px; padding: 0 10px; border: 1px solid #cfe0e0; border-radius: 7px; color: #31565d; background: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+.persistent-rules-toolbar > button:hover:not(:disabled), .persistent-rules-toolbar__group > button:hover:not(:disabled) { border-color: #5bbcb5; color: #117e76; background: #f1fbf9; }
+.persistent-rules-toolbar button:disabled, .persistent-rules-toolbar select:disabled, .persistent-rules-toolbar input:disabled { opacity: .5; cursor: not-allowed; }
+.persistent-rules-toolbar__group { display: inline-flex; align-items: center; gap: 5px; }
+.persistent-rules-toolbar__sep { width: 1px; height: 22px; margin: 0 2px; background: #d8e5e5; }
+.persistent-rules-toolbar__field { display: inline-flex; align-items: center; gap: 6px; color: #526f75; font-size: 12px; font-weight: 700; }
+.persistent-rules-toolbar__field > select { height: 32px; min-width: 66px; padding: 0 7px; border: 1px solid #cfe0e0; border-radius: 7px; outline: 0; color: #31565d; background: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+.persistent-rules-toolbar__field > select:focus { border-color: #5bbcb5; box-shadow: 0 0 0 3px rgba(32,156,147,.08); }
+.persistent-rules-swatches { display: inline-flex; align-items: center; gap: 5px; padding: 3px 5px; border: 1px solid #d5e3e4; border-radius: 8px; background: #fff; }
+.persistent-rules-swatch { width: 22px; height: 22px; padding: 0; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #cadbdc; cursor: pointer; transition: transform .12s, box-shadow .12s; }
+.persistent-rules-swatch:hover:not(:disabled) { transform: scale(1.1); }
+.persistent-rules-swatch.is-active { box-shadow: 0 0 0 2px #15978d; }
+.persistent-rules-color-picker { display: inline-flex; width: 22px; height: 22px; overflow: hidden; border: 1px dashed #9fb9bb; border-radius: 50%; background: conic-gradient(#ff6b6b, #ffd98a, #6fe3d4, #8fc8ff, #ff6b6b); cursor: pointer; }
+.persistent-rules-color-picker input[type="color"] { width: 40px; height: 40px; margin: -9px; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.persistent-rules-editor-viewport { padding: 14px; }
+.persistent-rules-editor-canvas { width: fit-content; min-width: min-content; margin: 0 auto; }
+.persistent-rules-editor { display: block; box-sizing: border-box; width: 622px; min-height: 540px; max-height: 660px; overflow-y: auto; padding: 18px 12px; border: 1px solid rgba(226,190,140,.28); border-radius: 12px; outline: 0; color: #e8d7b4; background: rgba(20,13,14,.62); font-family: "PingFF", "PingFang SC", sans-serif; font-size: 24px; font-weight: 400; line-height: 38px; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; caret-color: #71d8cd; scrollbar-width: thin; transition: border-color .18s, box-shadow .18s; }
+.persistent-rules-editor:focus { border-color: rgba(226,190,140,.7); box-shadow: 0 0 0 4px rgba(226,190,140,.1); }
+.persistent-rules-editor.is-disabled { color: #a9bbb5; background: rgba(25,47,50,.5); }
+.persistent-rules-editor:empty::before { content: attr(data-placeholder); color: #9b8b7c; pointer-events: none; }
+.persistent-rules-editor b, .persistent-rules-editor strong { font-weight: 700; }
+.persistent-rules-preview-panel { padding-bottom: 18px; overflow: hidden; }
+.persistent-rules-preview-panel > header { padding: 20px 21px 14px; }
+.persistent-rules-preview-panel > header > span { color: #15978d; font-size: 12px; font-weight: 900; letter-spacing: .15em; }
+.persistent-rules-preview-panel > header h2 { margin-top: 3px; color: #203d45; font-family: Georgia, "Songti SC", serif; font-size: 19px; font-weight: 600; }
+.persistent-rules-preview-panel > header p { margin-top: 4px; color: #7d9195; font-size: 12px; line-height: 1.6; }
+.persistent-rules-device-wrap { display: flex; justify-content: center; width: 100%; margin: 4px auto 0; padding: 0 12px; box-sizing: border-box; overflow-x: auto; }
+.persistent-rules-device-scale { position: relative; flex: none; width: 345px; height: 747px; }
+.persistent-rules-device { position: absolute; left: 0; top: 0; width: 750px; height: 1624px; box-sizing: border-box; transform: scale(.46); transform-origin: top left; overflow: hidden; color: #e8d7b4; background: linear-gradient(180deg, #190a0a 0%, #0c0809 16%, #100b0c 100%); box-shadow: 0 22px 55px rgba(10,8,8,.35), inset 0 0 0 1px rgba(226,190,140,.18); font-family: "PingFF", "PingFang SC", sans-serif; }
+.persistent-rules-device::after { content: ""; position: absolute; right: -180px; bottom: -90px; width: 560px; height: 560px; border-radius: 50%; border: 3px solid rgba(255,80,70,.32); box-shadow: 0 0 55px rgba(255,70,60,.2); pointer-events: none; }
+.persistent-rules-device__top { position: absolute; left: 0; top: 0; width: 750px; height: 176px; background: linear-gradient(180deg, #261113 0%, #160c0e 74%, rgba(22,12,14,0) 100%); }
+.persistent-rules-device__top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(226,190,140,.55), rgba(255,90,70,.35), transparent); }
+.persistent-rules-device__back { position: absolute; left: 38px; top: 42px; width: 96px; height: 96px; border: 2px solid rgba(226,190,140,.65); border-radius: 50%; color: #f4dfb8; background: radial-gradient(circle at 35% 30%, #4b3a32, #1b1212 62%, #0a0808); box-shadow: inset 0 0 16px rgba(0,0,0,.7), 0 4px 10px rgba(0,0,0,.5); font-size: 62px; line-height: 86px; text-align: center; }
+.persistent-rules-device__title { position: absolute; left: 150px; right: 112px; top: 28px; height: 108px; line-height: 108px; text-align: center; color: #f1d7a0; font-family: "PingFF", "PingFang SC", sans-serif; font-size: 50px; font-weight: 700; letter-spacing: 6px; text-shadow: 0 2px 0 rgba(0,0,0,.7), 0 0 12px rgba(255,190,110,.18); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.persistent-rules-device__panel { position: absolute; left: 24px; right: 24px; top: 200px; bottom: 36px; box-sizing: border-box; border: 2px solid rgba(226,190,140,.44); border-radius: 24px; background: linear-gradient(160deg, rgba(32,22,22,.92), rgba(14,11,12,.96) 45%, rgba(18,9,10,.96)); box-shadow: inset 0 1px 0 rgba(255,230,190,.12), 0 16px 40px rgba(0,0,0,.35); overflow: hidden; }
+.persistent-rules-device__panel::before { content: ""; position: absolute; left: 28px; right: 28px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(226,190,140,.4), transparent); }
+.persistent-rules-device__paper { position: absolute; left: 28px; right: 28px; top: 28px; bottom: 24px; box-sizing: border-box; padding: 0 12px; overflow-y: auto; scrollbar-width: thin; }
+.persistent-rules-device__rich { width: 622px; color: #e8d7b4; font-family: "PingFF", "PingFang SC", sans-serif; font-size: 24px; font-weight: 400; line-height: 38px; letter-spacing: 0; text-align: left; white-space: normal; overflow-wrap: break-word; word-break: normal; }
+.persistent-rules-device__empty { padding-top: 460px; color: #8f7b6a; font-size: 24px; line-height: 38px; text-align: center; }
+.persistent-rules-preview-panel .configuration-meta { margin: 0 20px; }
+.persistent-rules-preview-panel .configuration-note { margin: 12px 20px 0; }
+.persistent-rules-preview-panel code, .configuration-note code { padding: 1px 4px; border-radius: 4px; color: #115f59; background: #eaf6f4; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+@media (max-width: 1180px) {
+  .persistent-rules-grid { grid-template-columns: 1fr; }
+}

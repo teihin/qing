@@ -1,7 +1,12 @@
 # qing 当前状态
 - 12-24 伙牌举报+后台举报申请（提交已改公开接口并部署；待 Creator、联调），见[交接](handoffs/2026-12-24-ally-report.md)。
+- 12-24 持续规则/我的界面秩序规则（后台已部署正式服，客户端弹窗与入口已实现；未 Creator 验证），见[交接](handoffs/2026-12-24-persistent-rules.md)。
 - 12-24 优化界面进入密码后台已部署正式服；客户端未热更，见[交接](handoffs/2026-12-24-optimize-entry-password.md)。
 - 12-23 补芒V11、俱乐部屏蔽房间开关（大盟主/盟主/独立群主含下钻）、数据统计封号弹窗，见[交接1](handoffs/2026-12-23-club-room-shield.md)、[交接2](handoffs/2026-12-23-boss-ban-popup.md)，待 Creator 验证。
+
+## 2026-12-24 持续规则 / 我的界面秩序规则（后台已部署，未提交）
+- 后台 `mgr_persistent_rules`（迁移091，gzip+校验+版本）、公开接口 `GET /api/game/persistent-rules`、所见即所得配置页（PingFF 等比预览、特殊字符转义、100000字上限）已部署（`index-C3D7mgAA.js`）；Go/前端构建通过。
+- 客户端「我的→常用功能」新增「秩序规则」（`my_fn_13.png` 黑红金圆球），`panelPersistentRules` 为 750×1624 全屏页（标题栏+面板+滚动区宽622，RichText 24/38/PingFF），入口仅已加入俱乐部账号显示；后台可视化+全屏页迭代记录见[交接](handoffs/2026-12-24-persistent-rules.md)。未 Creator/真机验证。
 
 ## 2026-12-24 安全卫士 V44（未提交）
 - `assets/动画/安全卫士/` 落地 `safe.skel/atlas/png`（Spine 3.8.99，默认动画 `animation` 循环）；Prefab/场景 `安全卫士入口/盾牌` 改 `sp.Skeleton`（96×96、scale 0.71）。
@@ -28,6 +33,7 @@
 - 俱乐部/联盟管理新增「成员清理」：默认超 3 天未登录；第一类（无游戏记录+积分为0）可勾选或一键踢出，第二类（有游戏记录或有积分）单列排查；可搜索任意成员踢出；踢出先清积分与钻石并回读，失败回滚。读沿用原权限，踢出需 `game.club.member_kick`（迁移 087）。已部署 12-22 19:02（二进制 b59519c0…，迁移 087），未提交。见[交接](handoffs/2026-12-22-club-member-cleanup.md)。
 
 - 2026-12-22 推广母版、成员四态、回顾房间号条目已归档：[2026-12-24 归档](archive/2026-12-24/CURRENT-trimmed.md)。
+- 2026-12-21 结算页牌局回顾 V19、带入积分 V23 条目已归档：[2026-12-24 持续规则归档](archive/2026-12-24/CURRENT-rules-trimmed.md)。
 
 ## 2026-12-22 封号/启动动画
 - 数据统计封号弹窗；启动先播Spine再热更，预览已通；待真机，未提交。[动画交接](handoffs/2026-12-22-launch-spine-animation.md)
@@ -68,19 +74,12 @@
 ## 2026-12-21 牌局回顾翻牌确认弹窗 V24 1:1 落地
 - 新增 `assets/V10/66-翻牌确认弹窗V24/` 切图；`panelGameView.prefab`/`drh8.fire` 新增 `翻牌确认弹窗`（遮罩+585×398面板+两行动态文案+透明`翻牌取消`/`翻牌确认`命中）；`panelGameView.ts` 翻牌改开新弹窗，确定后 `ConsumeAndFlipReviewCards`，取消仅关闭。预览 `design-previews/效果图V10-new/67-翻牌确认弹窗V24/`，静态校验通过，待 Creator 导入与真机验证，未提交。见[交接](handoffs/2026-12-21-flip-confirm-v24.md)。
 
-## 2026-12-21 带入积分弹窗 V23 1:1 落地
-- 按 1111×1416 效果图新增 `assets/V10/65-带入积分V23/` 10 张切图（底图烘焙标题/关闭/固定美术字并擦动态区、金额框、落座胶囊、汇总卡、取消/确认、滑杆底/填充/旋钮、钻石前缀），同步改造 `panelGameView.prefab` 与 `drh8.fire` 的 `带入窗口`，重排动态 Label/滑块/按钮并加 LabelOutline；`BuyinDisplay.ts` 钻石余额/落座钻石 Label 改为仅输出数字（前缀烘焙进切图）。JSON/引用静态校验通过，PIL 预览见 `design-previews/效果图V10-new/66-带入积分V23/`；滑块 Fill 已改左端对齐滑轨并加深圆头切图（SLICED），待 Creator 导入、TS 编译与真机确认，未提交。见[交接](handoffs/2026-12-21-buyin-v23.md)。
-
 ## 2026-12-21 盟友管理按钮美术字与列表内边距修复
 - 盟友行按钮原误显入盟申请模板的「拒绝 / 同意」美术字：新增 `a_减少额度_25.png`、`a_增加额度_25.png` 并在 `panelMain.prefab` 行模板两颗按钮下追加默认隐藏的额度美术字节点；`ClubManagementView.ts` 的 `fillUnionMemberRow` 按盟友行切换显示额度美术字、隐藏原拒绝/同意美术字，入盟申请行保持原样。
 - 盟友列表原 `pitch=236`/首行 y=-100 使行顶压出列表 view 10px：改为 `pitch=232`、`topPad=12`、行 y=-(topPad+110)-index*pitch、`content.height=max(view.height, items*pitch+topPad)`，5 行完整落在列表背景框内。PIL 预览见 `design-previews/效果图V10-new/65-盟友管理修复/盟友管理-修复预览.png`；待 Creator 导入与真机确认，未提交。见[交接](handoffs/2026-12-21-escape-quota-union-v22.md)。
 
 ## 2026-12-21 逃跑惩罚统计 / 额度授权记录 / 联盟红利与输入弹窗 V22 1:1 落地
 - 按 3 张整屏 + 2 张输入弹窗效果图新增 `assets/V10/64-逃跑惩罚与联盟红利V22/` 切图并重建相关 Prefab 与 `panelMain.prefab` 输入弹窗；动态 Label 与分页命中区按切图对齐，仅静态校验待真机确认。预览 `design-previews/效果图V10-new/64-逃跑惩罚与联盟红利V22/`，见[交接](handoffs/2026-12-21-escape-quota-union-v22.md)。
-
-## 2026-12-21 结算页牌局回顾 / 文字牌谱 V19 1:1 落地
-- 按两张参考图切出 25 张 3x 贴图（`assets/V10/59-牌局结算回顾-V19/`）及 4 张决策徽章（`resources/other/牌谱V19/`）；重建 `panelRecordInfo.prefab` 的 `牌局回顾`（背景/标题/徽标/信息条/回顾列表/文字牌谱/分页，Widget 兼容 1334/1624），重做 `回顾对象2.prefab` 与 `文字牌谱对象2.prefab`。
-- `panelRecordInfo.ts` 增加 V19 双态视觉切换、牌谱手风琴、信息条刷新与徽章路径；`panelGameView.ts` 增加结算行状态文字/手牌布局/`LayoutSettlePaipu`。轮次盒 `settle_paipu_round_bg_v19.png` 改为 1x 704×160 九宫格（meta border 40/40/36/36，保留原图左右红边/圆角/底部红光，擦净“▶ 第二轮”）；Cocos 2.4 SLICED 按逻辑像素用 border，3x/2x 贴图配同倍率 border 会放大圆角，故改 1x。文字牌谱三轮固定全展开。游戏内（`panelGameView`）文字牌谱轮次框 `assets/V10/20-牌局回顾与文字牌谱/review_round_bg_v10.png` 同样由 2x 1198×240 改 1x 599×120（border 26/27），修复运行时圆角放大。赢家正分颜色改为红色 `(255,74,84)`。待 Creator 导入与实机确认；未提交。见[交接](handoffs/2026-12-21-settle-review-v19.md)。
 
 ## 2026-12-21 游戏内回座按钮
 - `assets/ImagesLuck/游戏内/回座.png` 换新素材 3x 582×192。未提交。
@@ -112,3 +111,10 @@
 ## 待核实项与工作边界
 
 - 2026-09 原文见[归档](archive/2026-11-06/current-sep-consolidation.md)；待验证项不构成执行授权，动手前重新核实未提交差异。
+
+- 2026-12-24：牌局回顾「翻牌提示」文字图片已隐藏（prefab `_active=false`，脚本不再激活）；未 Creator 编译/真机验证。
+
+- 2026-12-24：牌桌「跟」按钮换新图（去 675），数字改用 `gen_btn_digits.fnt/png`，节点保持 103×103；prefab/`drh8.fire` 已改引用；伙牌举报按钮 `report_tab_report.png` 换新胶囊金红图（透明边已清）。
+
+- 2026-12-26：左侧牌局菜单换新美术：`assets/V10/13-牌局菜单/menu/` 8 个按钮图与 `menu_panel_4/5.png` 替换，prefab 与 `drh8.fire` 同步；沿用旧「解散房间」图。按 Cocos Grid 公式重排后收窄面板为 440×683、内部黑色半透明圆角底（源外框 849 宽、标题居中），Widget `_left=24`、x=-131、padding L/R=45、按钮中心 ±99.63。预览 `design-previews/牌局菜单/牌局菜单-窄版黑底预览.jpg`；未 Creator 编译/真机验证，未提交推送。
+- 2026-12-26：实时战绩文字「接牌」改「搓牌」；战绩列表拉伸，围观卡片与搓牌行下移贴底，空态居中；prefab/场景同步，未编译验证，未提交。

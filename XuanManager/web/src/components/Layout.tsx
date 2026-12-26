@@ -33,6 +33,7 @@ const iconText: Record<string, string> = {
   configuration: "配",
   "global-settings": "设",
   announcement: "公",
+  rules: "规",
   notifications: "通",
   "reward-pools": "池",
   payments: "支",

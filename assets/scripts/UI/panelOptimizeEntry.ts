@@ -19,6 +19,9 @@ export default class panelOptimizeEntry extends UIPanelViewBase {
 
     onLoad () {
         super.onLoad();
+        // 巡查密码框必须压在打开它的玩家资料卡/数据统计等弹窗之上：
+        // 它们多数带全屏 BlockInputEvents，层级不够会被挡住输入，表现像界面卡死。
+        this.node.zIndex = Tool.PanelBaseZ(this.node) + 3;
         KBEngine.Event.register("OptimizeEntryPasswordUpdated", this, "OnPasswordUpdated");
     }
 

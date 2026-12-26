@@ -1359,7 +1359,8 @@ export default class panelMain extends UIPanelViewBase {
             "Main/我的/滚动区/view/content/操作/赠送",
             "Main/我的/滚动区/view/content/操作/兑换钻石",
             "Main/我的/滚动区/view/content/操作/上下分记录",
-            "Main/我的/滚动区/view/content/操作/钻石池消耗"
+            "Main/我的/滚动区/view/content/操作/钻石池消耗",
+            "Main/我的/滚动区/view/content/操作/秩序规则"
         ];
         for(const path of paths)
         {
@@ -1806,6 +1807,17 @@ export default class panelMain extends UIPanelViewBase {
                 return;
             }
             UIManager.getInstance().showPanel("panelStonePoolCost",ShowPanelMode.Cover);
+        }
+        else if(button.node.name === "秩序规则")
+        {
+            // 秩序规则只对已加入俱乐部的账号显示；热更后节点状态残留时再挡一道。
+            if(this.ResolveRoomClub() === "")
+            {
+                this.RefreshClubFinanceMenuVisibility();
+                return;
+            }
+            // 游戏内规则说明由 XuanManager 后台「秩序规则」模块配置，走公开只读接口，不依赖游戏服协议。
+            UIManager.getInstance().showPanel("panelPersistentRules",ShowPanelMode.Cover);
         }
         else if(button.node.name === "逃跑惩罚统计")
         {

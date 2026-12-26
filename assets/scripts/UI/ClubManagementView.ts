@@ -1480,7 +1480,8 @@ export default class ClubManagementView {
         if(!player || !this.canPatrolEntry()) return;
         const context = this.context;
         const clubId = this.resolvePlayerClubId(player) || (context && context.id) || "";
-        this.active("俱乐部玩家设置弹窗",false);
+        // 不要隐藏玩家资料卡弹窗：它的外层 panelClubPlayerInfo 带全屏 BlockInputEvents，
+        // 只藏内部面板会留下透明拦截层；巡查页返回后资料卡还在原位，按钮可继续点击。
         panelGameOptimize.Open({
             playerId:player.id,
             playerName:player.name || "",

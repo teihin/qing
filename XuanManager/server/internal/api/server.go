@@ -253,6 +253,8 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/public/promotion-links", s.handlePublicPromotionSiteLinks)
 	// 游戏内「安全卫士」弹窗的公开只读配置：不登录、不带 Cookie。
 	s.mux.HandleFunc("GET /api/game/security-guard", s.handlePublicSecurityGuard)
+	// 游戏内「我的 → 秩序规则」弹窗的公开只读富文本：不登录、不带 Cookie。
+	s.mux.HandleFunc("GET /api/game/persistent-rules", s.handlePublicPersistentRules)
 	// 游戏内「伙牌举报」提交：公开接口，客户端直接请求，后台校验并扣钻后写入 kbedm.usr_report_info。
 	s.mux.HandleFunc("OPTIONS /api/game/report-requests", s.handlePublicSubmitReportOptions)
 	s.mux.HandleFunc("POST /api/game/report-requests", s.handlePublicSubmitReportRequest)
@@ -452,6 +454,8 @@ func (s *Server) routes() {
 	s.mux.Handle("POST /api/game/room-maintenance/robots/redirect-batch", s.superAuthorized("game.room_maintenance.view", true, s.handleRedirectRoomRobotsBatch))
 	s.mux.Handle("GET /api/configuration/announcement", s.authorized("configuration.announcement.view", false, s.handleGetGameAnnouncement))
 	s.mux.Handle("PUT /api/configuration/announcement", s.authorized("configuration.announcement.update", true, s.handleUpdateGameAnnouncement))
+	s.mux.Handle("GET /api/configuration/persistent-rules", s.authorized("configuration.persistent_rules.view", false, s.handleGetPersistentRules))
+	s.mux.Handle("PUT /api/configuration/persistent-rules", s.authorized("configuration.persistent_rules.update", true, s.handleUpdatePersistentRules))
 	s.mux.Handle("GET /api/configuration/notifications", s.authorized("configuration.notification.view", false, s.handleListGameNotifications))
 	s.mux.Handle("POST /api/configuration/notifications", s.authorized("configuration.notification.send", true, s.handleSendGameNotification))
 	s.mux.Handle("GET /api/configuration/notification-carousel", s.authorized("configuration.notification.view", false, s.handleGetNotificationCarousel))

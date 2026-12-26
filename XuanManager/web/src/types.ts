@@ -2196,3 +2196,22 @@ export interface ReportRequestDetail {
   textLog: string[];
   roomName: string;
 }
+
+export interface PersistentRulesAdmin {
+  title: string;
+  content: string;
+  format: string;
+  encoding: string;
+  version: number;
+  contentChars: number;
+  contentBytes: number;
+  compressedBytes: number;
+  compressionRatio: number;
+  sha256: string;
+  enabled: boolean;
+  empty: boolean;
+  updatedBy: string;
+  updatedAt: string | null;
+  maxChars: number;
+  maxBytes: number;
+}

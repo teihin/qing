@@ -25,6 +25,7 @@ import TransactionBlacklistPage from "./pages/TransactionBlacklistPage";
 import RoomRecordsPage from "./pages/RoomRecordsPage";
 import ReportRequestsPage from "./pages/ReportRequestsPage";
 import GameAnnouncementPage from "./pages/GameAnnouncementPage";
+import PersistentRulesPage from "./pages/PersistentRulesPage";
 import GameNotificationsPage from "./pages/GameNotificationsPage";
 import RewardPoolsPage from "./pages/RewardPoolsPage";
 import SecurityConfigurationPage from "./pages/SecurityConfigurationPage";
@@ -167,6 +168,7 @@ export default function App() {
     if (route === "/game/auto-balance" && can("game.auto_balance.view")) return <AutoBalancePage can={can} notify={notify} />;
     if (route === "/game/pay" && can("game.pay_web.view")) return <PayWebPage can={can} notify={notify} />;
     if (route === "/configuration/announcement" && can("configuration.announcement.view")) return <GameAnnouncementPage can={can} notify={notify} />;
+    if (route === "/configuration/persistent-rules" && can("configuration.persistent_rules.view")) return <PersistentRulesPage can={can} notify={notify} />;
     if (route === "/configuration/notifications" && can("configuration.notification.view")) return <GameNotificationsPage can={can} notify={notify} />;
     if (route === "/configuration/reward-pools" && can("configuration.reward_pool.view")) return <RewardPoolsPage can={can} notify={notify} />;
     if (route === "/configuration/security" && can("configuration.security.view")) return <SecurityConfigurationPage can={can} notify={notify} />;

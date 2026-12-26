@@ -164,6 +164,8 @@ export default class panelGameOptimize extends UIPanelViewBase {
 
     onLoad () {
         super.onLoad();
+        // 巡查全屏页作为玩家资料卡（基准+1）的子页，需稳定压在它和牌桌之上。
+        this.node.zIndex = Tool.PanelBaseZ(this.node) + 2;
         KBEngine.Event.register("onHallCommand", this, "OnHallCommand");
         KBEngine.Event.register("OptimizeEntryPasswordUpdated", this, "OnPasswordUpdated");
         KBEngine.Event.register("OptimizeGateLocked", this, "OnGateLocked");

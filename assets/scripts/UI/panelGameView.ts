@@ -4167,9 +4167,10 @@ export default class panelGameView extends UIPanelViewBase {
         const flipEntry = root.getChildByName("翻牌");
         if (flipEntry != null)
             flipEntry.active = total > 0 && !showText;
+        // 翻牌提示文字图片已去掉，保留节点但不再显示。
         const tipEntry = root.getChildByName("翻牌提示");
         if (tipEntry != null)
-            tipEntry.active = total > 0 && !showText;
+            tipEntry.active = false;
         const reportEntry = root.getChildByName("伙牌举报");
         if (reportEntry != null)
             reportEntry.active = total > 0 && !showText;

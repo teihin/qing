@@ -2,7 +2,7 @@
 """实时战绩 V11（严格对照参考图 849×1851 逐项测量）：左侧 580×1492 半透黑玻璃 + 红金霓虹边框。
 参考量测（849×1851）：面板 x19..676 y39..1739；标题中心 (354,115)，黑桃 x≈160/532；关闭中心 (627,80) r≈24；
 表头 y217..283 x40..655；行高 75、行距 10，首行 y302；结算行 y799..874；两分隔文字中心 y≈762/914；
-围观卡 y1273..1437；接牌行中心 y≈1503，开关轨道 x≈402..516。"""
+围观卡 y1273..1437；搓牌行中心 y≈1503，开关轨道 x≈402..516。"""
 import os, sys, math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -360,7 +360,7 @@ def build_close():
 def build_cuo_title():
     W, H = 88, 48
     cv = canvas(W, H)
-    title = "接牌"
+    title = "搓牌"
     f = ImageFont.truetype(SONGTI, int(33 * S), index=1)
     tx, ty = (W / 2) * S, (H / 2 - 0.5) * S
     mask = Image.new("L", cv.size, 0); ImageDraw.Draw(mask).text((tx, ty), title, font=f, fill=255, anchor="mm")
