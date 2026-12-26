@@ -11929,8 +11929,8 @@
         0,
         0,
         1,
-        0.8,
-        0.8,
+        0.5,
+        0.5,
         1
       ]
     },
@@ -11960,8 +11960,8 @@
         "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
       }
     ],
-    "_armatureName": "armatureName",
-    "_animationName": "newAnimation",
+    "_armatureName": "knock_red",
+    "_animationName": "play",
     "_preCacheMode": 0,
     "_cacheMode": 0,
     "playTimes": 0,
@@ -25718,8 +25718,8 @@
         0,
         0,
         1,
-        0.8,
-        0.8,
+        0.5,
+        0.5,
         0.8
       ]
     },
@@ -25749,8 +25749,8 @@
         "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
       }
     ],
-    "_armatureName": "armatureName",
-    "_animationName": "newAnimation",
+    "_armatureName": "knock_red",
+    "_animationName": "play",
     "_preCacheMode": 0,
     "_cacheMode": 0,
     "playTimes": 0,
@@ -34640,8 +34640,8 @@
         0,
         0,
         1,
-        0.8,
-        0.8,
+        0.5,
+        0.5,
         0.8
       ]
     },
@@ -34671,8 +34671,8 @@
         "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
       }
     ],
-    "_armatureName": "armatureName",
-    "_animationName": "newAnimation",
+    "_armatureName": "knock_red",
+    "_animationName": "play",
     "_preCacheMode": 0,
     "_cacheMode": 0,
     "playTimes": 0,
@@ -43575,8 +43575,8 @@
         0,
         0,
         1,
-        0.8,
-        0.8,
+        0.5,
+        0.5,
         0.8
       ]
     },
@@ -43606,8 +43606,8 @@
         "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
       }
     ],
-    "_armatureName": "armatureName",
-    "_animationName": "newAnimation",
+    "_armatureName": "knock_red",
+    "_animationName": "play",
     "_preCacheMode": 0,
     "_cacheMode": 0,
     "playTimes": 0,
@@ -52497,8 +52497,8 @@
         0,
         0,
         1,
-        0.8,
-        0.8,
+        0.5,
+        0.5,
         0.8
       ]
     },
@@ -52528,8 +52528,8 @@
         "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
       }
     ],
-    "_armatureName": "armatureName",
-    "_animationName": "newAnimation",
+    "_armatureName": "knock_red",
+    "_animationName": "play",
     "_preCacheMode": 0,
     "_cacheMode": 0,
     "playTimes": 0,
@@ -61419,8 +61419,8 @@
         0,
         0,
         1,
-        0.8,
-        0.8,
+        0.5,
+        0.5,
         0.8
       ]
     },
@@ -61450,8 +61450,8 @@
         "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
       }
     ],
-    "_armatureName": "armatureName",
-    "_animationName": "newAnimation",
+    "_armatureName": "knock_red",
+    "_animationName": "play",
     "_preCacheMode": 0,
     "_cacheMode": 0,
     "playTimes": 0,
@@ -70341,8 +70341,8 @@
         0,
         0,
         1,
-        0.8,
-        0.8,
+        0.5,
+        0.5,
         0.8
       ]
     },
@@ -70372,8 +70372,8 @@
         "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
       }
     ],
-    "_armatureName": "armatureName",
-    "_animationName": "newAnimation",
+    "_armatureName": "knock_red",
+    "_animationName": "play",
     "_preCacheMode": 0,
     "_cacheMode": 0,
     "playTimes": 0,
@@ -79263,8 +79263,8 @@
         0,
         0,
         1,
-        0.8,
-        0.8,
+        0.5,
+        0.5,
         0.8
       ]
     },
@@ -79294,8 +79294,8 @@
         "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
       }
     ],
-    "_armatureName": "armatureName",
-    "_animationName": "newAnimation",
+    "_armatureName": "knock_red",
+    "_animationName": "play",
     "_preCacheMode": 0,
     "_cacheMode": 0,
     "playTimes": 0,

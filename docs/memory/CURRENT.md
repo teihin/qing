@@ -116,5 +116,4 @@
 
 - 2026-12-24：牌桌「跟」按钮换新图（去 675），数字改用 `gen_btn_digits.fnt/png`，节点保持 103×103；prefab/`drh8.fire` 已改引用；伙牌举报按钮 `report_tab_report.png` 换新胶囊金红图（透明边已清）。
 
-- 2026-12-26：左侧牌局菜单换新美术：`assets/V10/13-牌局菜单/menu/` 8 个按钮图与 `menu_panel_4/5.png` 替换，prefab 与 `drh8.fire` 同步；沿用旧「解散房间」图。按 Cocos Grid 公式重排后收窄面板为 440×683、内部黑色半透明圆角底（源外框 849 宽、标题居中），Widget `_left=24`、x=-131、padding L/R=45、按钮中心 ±99.63。预览 `design-previews/牌局菜单/牌局菜单-窄版黑底预览.jpg`；未 Creator 编译/真机验证，未提交推送。
-- 2026-12-26：实时战绩文字「接牌」改「搓牌」；战绩列表拉伸，围观卡片与搓牌行下移贴底，空态居中；prefab/场景同步，未编译验证，未提交。
+- 2026-12-26：牌局菜单收窄并改黑底；实时战绩列表拉满、「接牌」改「搓牌」；敲牌骨骼换新 `knock_red/play` 红环并缩至 0.5 贴头像外沿（`assets/ImagesXYPK/动画/敲2/`，16 个组件同步）。均未编译/真机验证，未提交。见[交接](handoffs/2026-12-26-realtime-record-bottom.md)、[敲牌交接](handoffs/2026-12-26-knock-animation.md)。
