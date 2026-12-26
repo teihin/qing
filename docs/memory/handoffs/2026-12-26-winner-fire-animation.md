@@ -9,4 +9,4 @@
   - `assets/scripts/logic/DrhLogicMgr.ts`：`StartGameCompare` 收集 `is_win == "True"` 且 `GetRoundWinScore() > 0` 的赢家，先清掉所有火焰，再在 `UpdateRoundScore(true)` 同一时刻为这些赢家 `SetWinnerFire(true)`；`StartGame` 与 `HideRoundCardsOnTable` 中收起所有火焰。
 - 对齐：`Head` 90×90、头像 `img` 86×86；火焰 aabb 218×216 与 `敲` 的 206×202 同量级，沿用 `敲` 的 scale 0.5，亮带半径约 45–46px，正好贴头像圈。
 - 验证：Creator 已重新导入 prefab/scene（library 内各 8 个 `赢家火焰`）；headless 预览实例化 `UI/panelGameView` 确认 8 个节点位置/缩放正确，激活后火焰环贴合 90px 头像；`GetRoundWinScore` 对正/负/0 分别返回 100/-50/0，`SetWinnerFire(true)` 后 0.5 秒仍显示、1.3 秒自动隐藏，手动隐藏后不受旧定时器影响。预览图 `design-previews/赢家火焰/牌桌赢家头像火焰预览.jpg`。
-- 未完成：未编译/热更/真机验证当局结算实际触发与多局切换；未提交推送。
+- 未完成：未编译/热更/真机验证当局结算实际触发与多局切换；代码已提交推送 `b8651617`。
