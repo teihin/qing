@@ -117,3 +117,4 @@
 - 2026-12-24：牌桌「跟」按钮换新图（去 675），数字改用 `gen_btn_digits.fnt/png`，节点保持 103×103；prefab/`drh8.fire` 已改引用；伙牌举报按钮 `report_tab_report.png` 换新胶囊金红图（透明边已清）。
 
 - 2026-12-26：牌局菜单收窄并改黑底；实时战绩列表拉满、「接牌」改「搓牌」；敲牌骨骼换新 `knock_red/play` 红环并缩至 0.5 贴头像外沿（`assets/ImagesXYPK/动画/敲2/`，16 个组件同步）。均未编译/真机验证，未提交。见[交接](handoffs/2026-12-26-realtime-record-bottom.md)、[敲牌交接](handoffs/2026-12-26-knock-animation.md)。
+- 2026-12-26：牌桌当局赢家头像新增火焰环 `winner_fire`（8 个头像 `赢家火焰`，scale 0.5 贴头像圈），`StartGameCompare` 仅给 `is_win` 且本局赢分 >0 的赢家播放一遍（约 1 秒）后自动隐藏，新一手/清桌也收起；已回退结算详情页误加改动。预览通过，未编译/提交。

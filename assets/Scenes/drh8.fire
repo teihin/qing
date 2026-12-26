@@ -11648,6 +11648,9 @@
       },
       {
         "__id__": 308
+      },
+      {
+        "__id__": 4813
       }
     ],
     "_active": true,
@@ -25029,6 +25032,9 @@
       },
       {
         "__id__": 693
+      },
+      {
+        "__id__": 4816
       }
     ],
     "_active": true,
@@ -33951,6 +33957,9 @@
       },
       {
         "__id__": 948
+      },
+      {
+        "__id__": 4819
       }
     ],
     "_active": true,
@@ -42886,6 +42895,9 @@
       },
       {
         "__id__": 1204
+      },
+      {
+        "__id__": 4822
       }
     ],
     "_active": true,
@@ -51808,6 +51820,9 @@
       },
       {
         "__id__": 1459
+      },
+      {
+        "__id__": 4825
       }
     ],
     "_active": true,
@@ -60730,6 +60745,9 @@
       },
       {
         "__id__": 1714
+      },
+      {
+        "__id__": 4828
       }
     ],
     "_active": true,
@@ -69652,6 +69670,9 @@
       },
       {
         "__id__": 1969
+      },
+      {
+        "__id__": 4831
       }
     ],
     "_active": true,
@@ -78574,6 +78595,9 @@
       },
       {
         "__id__": 2224
+      },
+      {
+        "__id__": 4834
       }
     ],
     "_active": true,
@@ -174710,5 +174734,925 @@
     "_originalWidth": 0,
     "_originalHeight": 0,
     "_id": "61/HsTumJMGJjEA3CPq/5/"
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "赢家火焰",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 290
+    },
+    "_children": [],
+    "_active": false,
+    "_components": [
+      {
+        "__id__": 4814
+      }
+    ],
+    "_prefab": {
+      "__id__": 4815
+    },
+    "_opacity": 255,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_contentSize": {
+      "__type__": "cc.Size",
+      "width": 218,
+      "height": 216
+    },
+    "_anchorPoint": {
+      "__type__": "cc.Vec2",
+      "x": 0.5,
+      "y": 0.5
+    },
+    "_trs": {
+      "__type__": "TypedArray",
+      "ctor": "Float64Array",
+      "array": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0.5,
+        0.5,
+        1
+      ]
+    },
+    "_eulerAngles": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_skewX": 0,
+    "_skewY": 0,
+    "_is3DNode": false,
+    "_groupIndex": 0,
+    "groupIndex": 0,
+    "_id": "8fpM1aMdJKW42W5y1ZRPLx"
+  },
+  {
+    "__type__": "dragonBones.ArmatureDisplay",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 4813
+    },
+    "_enabled": true,
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_armatureName": "winner_fire",
+    "_animationName": "play",
+    "_preCacheMode": 0,
+    "_cacheMode": 0,
+    "playTimes": 0,
+    "premultipliedAlpha": false,
+    "_armatureKey": "c0860ac4-ff07-46a5-82a2-632ca1b5675c#efb7320d-878c-42e1-9d57-4a8e4a324463",
+    "_accTime": 0,
+    "_playCount": 0,
+    "_frameCache": null,
+    "_curFrame": null,
+    "_playing": false,
+    "_armatureCache": null,
+    "_N$dragonAsset": {
+      "__uuid__": "c0860ac4-ff07-46a5-82a2-632ca1b5675c"
+    },
+    "_N$dragonAtlasAsset": {
+      "__uuid__": "efb7320d-878c-42e1-9d57-4a8e4a324463"
+    },
+    "_N$_defaultArmatureIndex": 0,
+    "_N$_animationIndex": 1,
+    "_N$_defaultCacheMode": 0,
+    "_N$timeScale": 1,
+    "_N$debugBones": false,
+    "_N$enableBatch": false,
+    "_id": "02IGxPxlZIeI5eila/LxTX"
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 6
+    },
+    "asset": {
+      "__uuid__": "1c485fb2-99c7-499b-a5e1-395955406b76"
+    },
+    "fileId": "d2JKSlhyVFHbReTAbqvKbp",
+    "sync": false
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "赢家火焰",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 667
+    },
+    "_children": [],
+    "_active": false,
+    "_components": [
+      {
+        "__id__": 4817
+      }
+    ],
+    "_prefab": {
+      "__id__": 4818
+    },
+    "_opacity": 255,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_contentSize": {
+      "__type__": "cc.Size",
+      "width": 218,
+      "height": 216
+    },
+    "_anchorPoint": {
+      "__type__": "cc.Vec2",
+      "x": 0.5,
+      "y": 0.5
+    },
+    "_trs": {
+      "__type__": "TypedArray",
+      "ctor": "Float64Array",
+      "array": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0.5,
+        0.5,
+        0.8
+      ]
+    },
+    "_eulerAngles": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_skewX": 0,
+    "_skewY": 0,
+    "_is3DNode": false,
+    "_groupIndex": 0,
+    "groupIndex": 0,
+    "_id": "90pbAaUi9LIKER8KQGu8NN"
+  },
+  {
+    "__type__": "dragonBones.ArmatureDisplay",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 4816
+    },
+    "_enabled": true,
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_armatureName": "winner_fire",
+    "_animationName": "play",
+    "_preCacheMode": 0,
+    "_cacheMode": 0,
+    "playTimes": 0,
+    "premultipliedAlpha": false,
+    "_armatureKey": "c0860ac4-ff07-46a5-82a2-632ca1b5675c#efb7320d-878c-42e1-9d57-4a8e4a324463",
+    "_accTime": 0,
+    "_playCount": 0,
+    "_frameCache": null,
+    "_curFrame": null,
+    "_playing": false,
+    "_armatureCache": null,
+    "_N$dragonAsset": {
+      "__uuid__": "c0860ac4-ff07-46a5-82a2-632ca1b5675c"
+    },
+    "_N$dragonAtlasAsset": {
+      "__uuid__": "efb7320d-878c-42e1-9d57-4a8e4a324463"
+    },
+    "_N$_defaultArmatureIndex": 0,
+    "_N$_animationIndex": 1,
+    "_N$_defaultCacheMode": 0,
+    "_N$timeScale": 1,
+    "_N$debugBones": false,
+    "_N$enableBatch": false,
+    "_id": "7dGOE1DudHE6uKaQt9uwuS"
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 6
+    },
+    "asset": {
+      "__uuid__": "1c485fb2-99c7-499b-a5e1-395955406b76"
+    },
+    "fileId": "b6U+D5X2ZEBpXGUa/zl+tE",
+    "sync": false
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "赢家火焰",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 922
+    },
+    "_children": [],
+    "_active": false,
+    "_components": [
+      {
+        "__id__": 4820
+      }
+    ],
+    "_prefab": {
+      "__id__": 4821
+    },
+    "_opacity": 255,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_contentSize": {
+      "__type__": "cc.Size",
+      "width": 218,
+      "height": 216
+    },
+    "_anchorPoint": {
+      "__type__": "cc.Vec2",
+      "x": 0.5,
+      "y": 0.5
+    },
+    "_trs": {
+      "__type__": "TypedArray",
+      "ctor": "Float64Array",
+      "array": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0.5,
+        0.5,
+        0.8
+      ]
+    },
+    "_eulerAngles": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_skewX": 0,
+    "_skewY": 0,
+    "_is3DNode": false,
+    "_groupIndex": 0,
+    "groupIndex": 0,
+    "_id": "0dpso3YkVCZ7POjJOf0Szj"
+  },
+  {
+    "__type__": "dragonBones.ArmatureDisplay",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 4819
+    },
+    "_enabled": true,
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_armatureName": "winner_fire",
+    "_animationName": "play",
+    "_preCacheMode": 0,
+    "_cacheMode": 0,
+    "playTimes": 0,
+    "premultipliedAlpha": false,
+    "_armatureKey": "c0860ac4-ff07-46a5-82a2-632ca1b5675c#efb7320d-878c-42e1-9d57-4a8e4a324463",
+    "_accTime": 0,
+    "_playCount": 0,
+    "_frameCache": null,
+    "_curFrame": null,
+    "_playing": false,
+    "_armatureCache": null,
+    "_N$dragonAsset": {
+      "__uuid__": "c0860ac4-ff07-46a5-82a2-632ca1b5675c"
+    },
+    "_N$dragonAtlasAsset": {
+      "__uuid__": "efb7320d-878c-42e1-9d57-4a8e4a324463"
+    },
+    "_N$_defaultArmatureIndex": 0,
+    "_N$_animationIndex": 1,
+    "_N$_defaultCacheMode": 0,
+    "_N$timeScale": 1,
+    "_N$debugBones": false,
+    "_N$enableBatch": false,
+    "_id": "855zA4iVJPp7K9ekl98mAW"
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 6
+    },
+    "asset": {
+      "__uuid__": "1c485fb2-99c7-499b-a5e1-395955406b76"
+    },
+    "fileId": "a6gh5zzjtEpYOZfcCgV4tS",
+    "sync": false
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "赢家火焰",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 1178
+    },
+    "_children": [],
+    "_active": false,
+    "_components": [
+      {
+        "__id__": 4823
+      }
+    ],
+    "_prefab": {
+      "__id__": 4824
+    },
+    "_opacity": 255,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_contentSize": {
+      "__type__": "cc.Size",
+      "width": 218,
+      "height": 216
+    },
+    "_anchorPoint": {
+      "__type__": "cc.Vec2",
+      "x": 0.5,
+      "y": 0.5
+    },
+    "_trs": {
+      "__type__": "TypedArray",
+      "ctor": "Float64Array",
+      "array": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0.5,
+        0.5,
+        0.8
+      ]
+    },
+    "_eulerAngles": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_skewX": 0,
+    "_skewY": 0,
+    "_is3DNode": false,
+    "_groupIndex": 0,
+    "groupIndex": 0,
+    "_id": "74HCUmLzxClIdyX+pWKh1K"
+  },
+  {
+    "__type__": "dragonBones.ArmatureDisplay",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 4822
+    },
+    "_enabled": true,
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_armatureName": "winner_fire",
+    "_animationName": "play",
+    "_preCacheMode": 0,
+    "_cacheMode": 0,
+    "playTimes": 0,
+    "premultipliedAlpha": false,
+    "_armatureKey": "c0860ac4-ff07-46a5-82a2-632ca1b5675c#efb7320d-878c-42e1-9d57-4a8e4a324463",
+    "_accTime": 0,
+    "_playCount": 0,
+    "_frameCache": null,
+    "_curFrame": null,
+    "_playing": false,
+    "_armatureCache": null,
+    "_N$dragonAsset": {
+      "__uuid__": "c0860ac4-ff07-46a5-82a2-632ca1b5675c"
+    },
+    "_N$dragonAtlasAsset": {
+      "__uuid__": "efb7320d-878c-42e1-9d57-4a8e4a324463"
+    },
+    "_N$_defaultArmatureIndex": 0,
+    "_N$_animationIndex": 1,
+    "_N$_defaultCacheMode": 0,
+    "_N$timeScale": 1,
+    "_N$debugBones": false,
+    "_N$enableBatch": false,
+    "_id": "27UPlqLEhF/5rEXyRL6yfz"
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 6
+    },
+    "asset": {
+      "__uuid__": "1c485fb2-99c7-499b-a5e1-395955406b76"
+    },
+    "fileId": "ffIB//B1VOc7McQrDgNt6H",
+    "sync": false
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "赢家火焰",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 1433
+    },
+    "_children": [],
+    "_active": false,
+    "_components": [
+      {
+        "__id__": 4826
+      }
+    ],
+    "_prefab": {
+      "__id__": 4827
+    },
+    "_opacity": 255,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_contentSize": {
+      "__type__": "cc.Size",
+      "width": 218,
+      "height": 216
+    },
+    "_anchorPoint": {
+      "__type__": "cc.Vec2",
+      "x": 0.5,
+      "y": 0.5
+    },
+    "_trs": {
+      "__type__": "TypedArray",
+      "ctor": "Float64Array",
+      "array": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0.5,
+        0.5,
+        0.8
+      ]
+    },
+    "_eulerAngles": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_skewX": 0,
+    "_skewY": 0,
+    "_is3DNode": false,
+    "_groupIndex": 0,
+    "groupIndex": 0,
+    "_id": "e2YJePk9pGPrpkT0NBkka8"
+  },
+  {
+    "__type__": "dragonBones.ArmatureDisplay",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 4825
+    },
+    "_enabled": true,
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_armatureName": "winner_fire",
+    "_animationName": "play",
+    "_preCacheMode": 0,
+    "_cacheMode": 0,
+    "playTimes": 0,
+    "premultipliedAlpha": false,
+    "_armatureKey": "c0860ac4-ff07-46a5-82a2-632ca1b5675c#efb7320d-878c-42e1-9d57-4a8e4a324463",
+    "_accTime": 0,
+    "_playCount": 0,
+    "_frameCache": null,
+    "_curFrame": null,
+    "_playing": false,
+    "_armatureCache": null,
+    "_N$dragonAsset": {
+      "__uuid__": "c0860ac4-ff07-46a5-82a2-632ca1b5675c"
+    },
+    "_N$dragonAtlasAsset": {
+      "__uuid__": "efb7320d-878c-42e1-9d57-4a8e4a324463"
+    },
+    "_N$_defaultArmatureIndex": 0,
+    "_N$_animationIndex": 1,
+    "_N$_defaultCacheMode": 0,
+    "_N$timeScale": 1,
+    "_N$debugBones": false,
+    "_N$enableBatch": false,
+    "_id": "eekdpdmvBKTb+7JR4EYN9S"
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 6
+    },
+    "asset": {
+      "__uuid__": "1c485fb2-99c7-499b-a5e1-395955406b76"
+    },
+    "fileId": "01oTyv+XdGIrs1tEQTcCxG",
+    "sync": false
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "赢家火焰",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 1688
+    },
+    "_children": [],
+    "_active": false,
+    "_components": [
+      {
+        "__id__": 4829
+      }
+    ],
+    "_prefab": {
+      "__id__": 4830
+    },
+    "_opacity": 255,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_contentSize": {
+      "__type__": "cc.Size",
+      "width": 218,
+      "height": 216
+    },
+    "_anchorPoint": {
+      "__type__": "cc.Vec2",
+      "x": 0.5,
+      "y": 0.5
+    },
+    "_trs": {
+      "__type__": "TypedArray",
+      "ctor": "Float64Array",
+      "array": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0.5,
+        0.5,
+        0.8
+      ]
+    },
+    "_eulerAngles": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_skewX": 0,
+    "_skewY": 0,
+    "_is3DNode": false,
+    "_groupIndex": 0,
+    "groupIndex": 0,
+    "_id": "4ft9mcAzRAIKtRygPombw0"
+  },
+  {
+    "__type__": "dragonBones.ArmatureDisplay",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 4828
+    },
+    "_enabled": true,
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_armatureName": "winner_fire",
+    "_animationName": "play",
+    "_preCacheMode": 0,
+    "_cacheMode": 0,
+    "playTimes": 0,
+    "premultipliedAlpha": false,
+    "_armatureKey": "c0860ac4-ff07-46a5-82a2-632ca1b5675c#efb7320d-878c-42e1-9d57-4a8e4a324463",
+    "_accTime": 0,
+    "_playCount": 0,
+    "_frameCache": null,
+    "_curFrame": null,
+    "_playing": false,
+    "_armatureCache": null,
+    "_N$dragonAsset": {
+      "__uuid__": "c0860ac4-ff07-46a5-82a2-632ca1b5675c"
+    },
+    "_N$dragonAtlasAsset": {
+      "__uuid__": "efb7320d-878c-42e1-9d57-4a8e4a324463"
+    },
+    "_N$_defaultArmatureIndex": 0,
+    "_N$_animationIndex": 1,
+    "_N$_defaultCacheMode": 0,
+    "_N$timeScale": 1,
+    "_N$debugBones": false,
+    "_N$enableBatch": false,
+    "_id": "d4jkQ/ZoxNWKegssflcRAO"
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 6
+    },
+    "asset": {
+      "__uuid__": "1c485fb2-99c7-499b-a5e1-395955406b76"
+    },
+    "fileId": "cez9oFdQxER4+HMIab+lwk",
+    "sync": false
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "赢家火焰",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 1943
+    },
+    "_children": [],
+    "_active": false,
+    "_components": [
+      {
+        "__id__": 4832
+      }
+    ],
+    "_prefab": {
+      "__id__": 4833
+    },
+    "_opacity": 255,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_contentSize": {
+      "__type__": "cc.Size",
+      "width": 218,
+      "height": 216
+    },
+    "_anchorPoint": {
+      "__type__": "cc.Vec2",
+      "x": 0.5,
+      "y": 0.5
+    },
+    "_trs": {
+      "__type__": "TypedArray",
+      "ctor": "Float64Array",
+      "array": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0.5,
+        0.5,
+        0.8
+      ]
+    },
+    "_eulerAngles": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_skewX": 0,
+    "_skewY": 0,
+    "_is3DNode": false,
+    "_groupIndex": 0,
+    "groupIndex": 0,
+    "_id": "9ay8mD02RDGJhzScBE2omU"
+  },
+  {
+    "__type__": "dragonBones.ArmatureDisplay",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 4831
+    },
+    "_enabled": true,
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_armatureName": "winner_fire",
+    "_animationName": "play",
+    "_preCacheMode": 0,
+    "_cacheMode": 0,
+    "playTimes": 0,
+    "premultipliedAlpha": false,
+    "_armatureKey": "c0860ac4-ff07-46a5-82a2-632ca1b5675c#efb7320d-878c-42e1-9d57-4a8e4a324463",
+    "_accTime": 0,
+    "_playCount": 0,
+    "_frameCache": null,
+    "_curFrame": null,
+    "_playing": false,
+    "_armatureCache": null,
+    "_N$dragonAsset": {
+      "__uuid__": "c0860ac4-ff07-46a5-82a2-632ca1b5675c"
+    },
+    "_N$dragonAtlasAsset": {
+      "__uuid__": "efb7320d-878c-42e1-9d57-4a8e4a324463"
+    },
+    "_N$_defaultArmatureIndex": 0,
+    "_N$_animationIndex": 1,
+    "_N$_defaultCacheMode": 0,
+    "_N$timeScale": 1,
+    "_N$debugBones": false,
+    "_N$enableBatch": false,
+    "_id": "29rKzYK8FL9JNSbsklb5kh"
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 6
+    },
+    "asset": {
+      "__uuid__": "1c485fb2-99c7-499b-a5e1-395955406b76"
+    },
+    "fileId": "91ly3hV+dEi5a0gDUIkf5Y",
+    "sync": false
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "赢家火焰",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 2198
+    },
+    "_children": [],
+    "_active": false,
+    "_components": [
+      {
+        "__id__": 4835
+      }
+    ],
+    "_prefab": {
+      "__id__": 4836
+    },
+    "_opacity": 255,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_contentSize": {
+      "__type__": "cc.Size",
+      "width": 218,
+      "height": 216
+    },
+    "_anchorPoint": {
+      "__type__": "cc.Vec2",
+      "x": 0.5,
+      "y": 0.5
+    },
+    "_trs": {
+      "__type__": "TypedArray",
+      "ctor": "Float64Array",
+      "array": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0.5,
+        0.5,
+        0.8
+      ]
+    },
+    "_eulerAngles": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_skewX": 0,
+    "_skewY": 0,
+    "_is3DNode": false,
+    "_groupIndex": 0,
+    "groupIndex": 0,
+    "_id": "2aZSbKmxlNoI5epTblryZP"
+  },
+  {
+    "__type__": "dragonBones.ArmatureDisplay",
+    "_name": "",
+    "_objFlags": 0,
+    "node": {
+      "__id__": 4834
+    },
+    "_enabled": true,
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
+    "_armatureName": "winner_fire",
+    "_animationName": "play",
+    "_preCacheMode": 0,
+    "_cacheMode": 0,
+    "playTimes": 0,
+    "premultipliedAlpha": false,
+    "_armatureKey": "c0860ac4-ff07-46a5-82a2-632ca1b5675c#efb7320d-878c-42e1-9d57-4a8e4a324463",
+    "_accTime": 0,
+    "_playCount": 0,
+    "_frameCache": null,
+    "_curFrame": null,
+    "_playing": false,
+    "_armatureCache": null,
+    "_N$dragonAsset": {
+      "__uuid__": "c0860ac4-ff07-46a5-82a2-632ca1b5675c"
+    },
+    "_N$dragonAtlasAsset": {
+      "__uuid__": "efb7320d-878c-42e1-9d57-4a8e4a324463"
+    },
+    "_N$_defaultArmatureIndex": 0,
+    "_N$_animationIndex": 1,
+    "_N$_defaultCacheMode": 0,
+    "_N$timeScale": 1,
+    "_N$debugBones": false,
+    "_N$enableBatch": false,
+    "_id": "2ejTaZIAtCM4Ep6MEucR75"
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 6
+    },
+    "asset": {
+      "__uuid__": "1c485fb2-99c7-499b-a5e1-395955406b76"
+    },
+    "fileId": "22i281+qpGHozM/W+MbGab",
+    "sync": false
   }
 ]

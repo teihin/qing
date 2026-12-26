@@ -77,6 +77,10 @@ export default class DrhPlayerLogic extends cc.Component {
     // onLoad () {}
 
     private transOverCount:cc.Node = null; //小节分
+    /** 当局结算时赢家头像上播放的火焰环（PlayerInfo/Head/赢家火焰），播放一遍后自动隐藏。 */
+    private transWinnerFire:cc.Node = null;
+    /** 火焰环播放序号：重新显示或隐藏时自增，避免上一轮的延时隐藏误收新一轮的火焰。 */
+    private winnerFireSerial:number = 0;
     onLoad(){
         this.transOverCount = Tool.GetChild(this.node,"PlayerInfo/小结分");
     }
@@ -1318,6 +1322,7 @@ export default class DrhPlayerLogic extends cc.Component {
     {
         if(this.info.strUserID == "init")
         {
+            this.SetWinnerFire(false);
             this.node.active = false;
             return;
         }
@@ -1359,6 +1364,7 @@ export default class DrhPlayerLogic extends cc.Component {
                 this.transHand.opacity = 0;
                 this.ShowHideHandshow(false);
                 Tool.GetChild(this.node,"PlayerInfo/Head/敲").active = false;
+                this.SetWinnerFire(false);
                 this.ModifyNodeOp(255);
                 
 
@@ -1415,6 +1421,7 @@ export default class DrhPlayerLogic extends cc.Component {
                 this.UpdateDiFenShow(false);
                 this.UpdateRoundScore(false);
                 Tool.GetChild(this.node,"PlayerInfo/Head/敲").active = false;                
+                this.SetWinnerFire(false);
             }
             else if(this.gameLogic.strGameState == "ready")
             {
@@ -1426,6 +1433,7 @@ export default class DrhPlayerLogic extends cc.Component {
                 this.transHand.opacity = 0;
                 this.ShowHideHandshow(false);
                 Tool.GetChild(this.node,"PlayerInfo/Head/敲").active = false;
+                this.SetWinnerFire(false);
                 Tool.GetChild(this.node,"handstop/丢牌余牌").active = false;
             }
 
@@ -1503,6 +1511,7 @@ export default class DrhPlayerLogic extends cc.Component {
                 this.transOverCount.active = false;
                 Tool.GetChild(this.node,"三花").active = false;
                 Tool.GetChild(this.node,"PlayerInfo/Head/敲").active = false;
+                this.SetWinnerFire(false);
                 return;
             }
 
@@ -2113,6 +2122,49 @@ export default class DrhPlayerLogic extends cc.Component {
                 },2);              
             }
         }
+    }
+
+    /** 取本局小结分（round_score 第 4 段，正数表示赢分）。 */
+    public GetRoundWinScore():number
+    {
+        if(this.info == null || !this.info.round_score)
+            return 0;
+        let arrayScore = this.info.round_score.split(',');
+        if(arrayScore.length <= 3)
+            return 0;
+        let nScore = Number(arrayScore[3].trim());
+        return isNaN(nScore) ? 0 : nScore;
+    }
+
+    /** 当局结算赢家头像火焰环：显示后播放一遍（约 1 秒）自动收起，同时收起敲牌环。 */
+    public SetWinnerFire(bShow:boolean)
+    {
+        if(this.transWinnerFire == null || !cc.isValid(this.transWinnerFire))
+            this.transWinnerFire = Tool.GetChild(this.node,"PlayerInfo/Head/赢家火焰");
+        if(this.transWinnerFire == null || !cc.isValid(this.transWinnerFire))
+            return;
+        this.winnerFireSerial++;
+        if(!bShow)
+        {
+            if(this.transWinnerFire.active)
+                this.transWinnerFire.active = false;
+            return;
+        }
+        this.transWinnerFire.active = true;
+        let transKnock = Tool.GetChild(this.node,"PlayerInfo/Head/敲");
+        if(transKnock != null)
+            transKnock.active = false;
+        if(typeof dragonBones !== "undefined" && dragonBones.ArmatureDisplay != null)
+        {
+            let display = this.transWinnerFire.getComponent(dragonBones.ArmatureDisplay);
+            if(display != null)
+                display.playAnimation("play", 1);
+        }
+        let serial = this.winnerFireSerial;
+        this.scheduleOnce(()=>{
+            if(serial == this.winnerFireSerial)
+                this.SetWinnerFire(false);
+        }, 1.05);
     }
     //显示隐藏比牌面板
     public ShowHideHandshow(bShow:boolean)

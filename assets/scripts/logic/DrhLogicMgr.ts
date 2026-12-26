@@ -1279,7 +1279,10 @@ export default class DrhLogicMgr extends cc.Component {
        for (let player of this.arrayPlayer)
        {
            if (player != null)
+           {
+               player.SetWinnerFire(false);
                player.ShowRoundCardsHandArea();
+           }
        }
    }
 
@@ -1321,7 +1324,10 @@ export default class DrhLogicMgr extends cc.Component {
        for (let player of this.arrayPlayer)
        {
            if (player != null)
+           {
+               player.SetWinnerFire(false);
                player.HideRoundCards();
+           }
        }
    }
     //状态机消息处理
@@ -1381,6 +1387,13 @@ export default class DrhLogicMgr extends cc.Component {
         this.bShowOverAnimate = true;
         let arrayEnd = new Array<cc.Vec2>();
         let arrayEndPlayer = new Array<DrhPlayerLogic>();
+        let arrayWinnerFire = new Array<DrhPlayerLogic>();
+        //先收起上一局的赢家火焰，再按本局结算结果重新播放
+        for (let player of this.arrayPlayer)
+        {
+            if (player != null)
+                player.SetWinnerFire(false);
+        }
         //收钱到中间
         for (let player of this.arrayPlayer)
         {
@@ -1392,6 +1405,9 @@ export default class DrhLogicMgr extends cc.Component {
             {
                 arrayEnd.push(player.node.convertToWorldSpaceAR(player.node.getChildByName("PlayerInfo").position));
                 arrayEndPlayer.push(player);
+                //只有赢分大于 0 的赢家才播火焰环
+                if (player.GetRoundWinScore() > 0)
+                    arrayWinnerFire.push(player);
             }
         }
         this.PlayAudio("下注");
@@ -1459,7 +1475,14 @@ export default class DrhLogicMgr extends cc.Component {
                     if (one.info.strUserID == "init" || one.info.emState != PlayerState.running)
                         continue;
                     one.UpdateRoundScore(true);
-                }       
+                }
+                //当局赢家头像火焰环：只给赢分大于 0 的赢家，贴着头像播放一遍后自动隐藏
+                for(let one of arrayWinnerFire)
+                {
+                    if (one == null || !cc.isValid(one.node) || one.info.strUserID == "init" || one.info.emState != PlayerState.running)
+                        continue;
+                    one.SetWinnerFire(true);
+                }
         
                 
                 this.GetPlayerCtlByID(0).node.color = cc.color(255,255,255,255);
