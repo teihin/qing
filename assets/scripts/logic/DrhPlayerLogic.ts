@@ -2716,7 +2716,8 @@ export default class DrhPlayerLogic extends cc.Component {
         let trasnCoinTar = Tool.GetChild(this.node,"goldshow/coin");
         let transHead = this.node.getChildByName("PlayerInfo");
 
-        let bPlayAudio = this.info.bei_shu_type == "-3"?false:true;
+        //敲/大/跟使用各自阶段的专门音效，不再叠播通用下注声
+        let bPlayAudio = this.info.bei_shu_type != "-3" && this.info.bei_shu_type != "0" && this.info.bei_shu_type != "-1";
 
         cc.loader.loadRes(strPath,(err,obj)=>{
             if(err||obj==null||obj==undefined)
@@ -2880,7 +2881,7 @@ export default class DrhPlayerLogic extends cc.Component {
 
             if(this.info.bei_shu_type == "-7")
             {
-                this.PlayAudio(0, "丢牌");
+                this.PlayAudio(0, "丢");
 
                 //丢牌动画
                 let transEnd = this.gameLogic.node.getChildByName("发牌点");
@@ -2932,7 +2933,15 @@ export default class DrhPlayerLogic extends cc.Component {
             }
             else if(this.info.bei_shu_type == "-5")
             {
-                this.PlayAudio(0, "休牌");
+                this.PlayAudio(0, "休");
+            }
+            else if(this.info.bei_shu_type == "0")
+            {
+                this.PlayAudio(0, "大");
+            }
+            else if(this.info.bei_shu_type == "-1")
+            {
+                this.PlayAudio(0, "跟");
             }
         }
         else

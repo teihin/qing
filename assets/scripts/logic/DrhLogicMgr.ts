@@ -1410,7 +1410,7 @@ export default class DrhLogicMgr extends cc.Component {
                     arrayWinnerFire.push(player);
             }
         }
-        this.PlayAudio("下注");
+        this.PlayAudio("结算");
 
         this.scheduleOnce(()=>{
             if (arrayEndPlayer.length == 0)
