@@ -61,6 +61,14 @@ const STYLE_NAMES:{[code:string]:string} = {
     unknown:"未评估"
 };
 
+/** 点击性格标题旁「!」时的两条说明；key 与服务端 style 一致，标题按当前性格显示。 */
+const STYLE_INTRO_BODIES:{[code:string]:string} = {
+    calm:"① 牌型较好时，倾向于跟牌或适当发招。\n② 牌型一般时，倾向于观察局势或选择丢牌。",
+    cold:"① 牌型占优时，才会主动发招或跟牌。\n② 牌型较弱时，倾向于果断丢牌，较少冒险。",
+    enterprising:"① 牌型较好时，倾向于主动发招、大牌或敲牌。\n② 牌型一般时，也会根据场上局势选择跟牌或发招。",
+    hotblooded:"① 风格较为激进，倾向于频繁发招、大牌或敲牌。\n② 即使牌型优势不明显，也有较大概率选择跟牌，较少主动丢牌。"
+};
+
 function BuildEmptyStyleData(code:StyleCode = "unknown", name:string = ""):StyleChartData
 {
     return {
@@ -87,6 +95,8 @@ export default class panelUserInfo extends UIPanelViewBase {
     /** 本次「查询_玩家_性格」的请求关联信息，回包按 context + guuid 校验。 */
     private styleRequestContext:string = "";
     private styleRequestUserId:string = "";
+    /** 当前展示的性格，点击「!」时按它取对应说明。 */
+    private currentStyleDef:PersonalityDef = UNKNOWN_PERSONALITY;
 
     /** 牌局里的俱乐部以玩家自己的结算俱乐部为准；联盟共享房不能读房间归属的 club_id。 */
     private CurrentRoomClubId():string
@@ -118,6 +128,19 @@ export default class panelUserInfo extends UIPanelViewBase {
             msk.on(cc.Node.EventType.TOUCH_START,()=>{
                 UIManager.getInstance().closePanelByName(this.node.name,ClosePanelMode.Normal);
             },this);
+        }
+        let tipCatcher = Tool.GetChild(this.node,"面板/点击空白关闭性格提示");
+        if(tipCatcher != null)
+        {
+            tipCatcher.on(cc.Node.EventType.TOUCH_START,()=>{
+                this.CloseStyleDescription();
+            },this);
+        }
+        let tipBg = Tool.GetChild(this.node,"面板/性格介绍悬浮提示/底板");
+        if(tipBg != null)
+        {
+            // 点在悬浮提示框自身上时不触发空白关闭。
+            tipBg.on(cc.Node.EventType.TOUCH_START,()=>{},this);
         }
     }
 
@@ -300,18 +323,37 @@ export default class panelUserInfo extends UIPanelViewBase {
             return;
         const result:any = data["result"] != null ? data["result"] : data["ret_result"];
 
-        if(nCode === 0x200 && result != null)
+        if(Number(nCode) === 0x200 && result != null)
         {
             const guuid = result["guuid"] == null ? "" : String(result["guuid"]);
             if(guuid !== "" && guuid !== this.styleRequestUserId)
                 return;
             this.styleRequestContext = "";
-            const rawCode = result["style"] == null ? "" : String(result["style"]);
-            const code:StyleCode = (rawCode === "calm" || rawCode === "cold"
+            const rawCode = result["style"] == null ? "" : String(result["style"]).trim();
+            const rawName = result["style_name"] == null ? "" : String(result["style_name"]).trim();
+            let code:StyleCode = (rawCode === "calm" || rawCode === "cold"
                 || rawCode === "enterprising" || rawCode === "hotblooded" || rawCode === "unknown")
                 ? rawCode as StyleCode : "unknown";
-            const rawName = result["style_name"] == null ? "" : String(result["style_name"]);
-            const name = rawName !== "" ? rawName : STYLE_NAMES[code];
+            // 兼容服务端只回中文标签的情况：style 缺失/异常时用 style_name 反查固定 code。
+            if(code === "unknown" && rawCode !== "unknown" && rawName !== "")
+            {
+                const shortName = rawName.replace(/玩家/g,"");
+                for(let key in STYLE_NAMES)
+                {
+                    if(key !== "unknown" && STYLE_NAMES[key] === shortName)
+                    {
+                        code = key as StyleCode;
+                        break;
+                    }
+                }
+            }
+            // 标题固定按 style 的映射显示，避免服务端 style_name 偶发不一致时所有玩家都显示同一性格。
+            const name = STYLE_NAMES[code] != null ? STYLE_NAMES[code] : "未评估";
+            if(rawName !== "" && rawName.replace(/玩家/g,"") !== name)
+            {
+                console.warn("[性格查询] style=" + rawCode + " style_name=" + rawName
+                    + " 不一致，已按 style 显示：" + name + " user_id=" + this.styleRequestUserId + " guuid=" + guuid);
+            }
             const readRate = (key:string):number => {
                 const n = Number(result[key]);
                 return isFinite(n) ? n : 0;
@@ -373,6 +415,8 @@ export default class panelUserInfo extends UIPanelViewBase {
     /** 切换性格：标题/图标/底部四项高亮同步，雷达图按接口返回的比率动态重绘。 */
     private ApplyPersonality(p:PersonalityDef, data:StyleChartData)
     {
+        this.CloseStyleDescription();
+        this.currentStyleDef = p;
         for(let def of PERSONALITIES)
         {
             let icon = Tool.GetChild(this.node,"面板/性格图标_" + def.label);
@@ -444,7 +488,8 @@ export default class panelUserInfo extends UIPanelViewBase {
         chart.active = true;
 
         // 正五边形雷达：顶部大，顺时针敲、跟、丢、休，五轴到中心距离一致。
-        const radius = 64;
+        // 外圈放大到 72，配合下方「按最高动作归一」让各性格轮廓铺开，不再挤在中心。
+        const radius = 72;
         const axes = [
             {name:"大", value:data.bigRate,    cx:0,       sy:1},
             {name:"敲", value:data.knockRate,  cx:0.95106, sy:0.30902},
@@ -492,13 +537,20 @@ export default class panelUserInfo extends UIPanelViewBase {
         if(!dim)
         {
             const clamp = (v:number):number => Math.max(0, Math.min(1, isFinite(v) ? v : 0));
-            // 五类动作占比合计约 1，单维通常 0.1~0.4；以 0.5 为满格视觉基准放大图形，
-            // 避免数据点都挤在中心一小团，同时保持各玩家之间的相对大小。
-            const VISUAL_FULL_RATE = 0.5;
+            // 丢/休本身基数大，直接按占比画会让所有玩家都挤成「上左两角大、其余贴中心」。
+            // 改为按本玩家五项中的最高项归一（最高项贴满外圈，其余按相对比例展开），
+            // 再做轻度开方（指数 0.72）放大低占比动作，让不同性格的轮廓差异更明显。
+            const PROFILE_POWER = 0.72;
+            const rates = axes.map(axis => clamp(axis.value));
+            let maxRate = 0;
+            for(let rate of rates)
+                maxRate = Math.max(maxRate, rate);
             const points:{x:number,y:number}[] = [];
-            for(let axis of axes)
+            for(let i = 0; i < axes.length; i++)
             {
-                const v = clamp(axis.value / VISUAL_FULL_RATE);
+                const axis = axes[i];
+                const relative = maxRate > 0 ? rates[i] / maxRate : 0;
+                const v = relative > 0 ? Math.pow(relative, PROFILE_POWER) : 0;
                 points.push({x:radius * axis.cx * v, y:radius * axis.sy * v});
             }
             const TracePath = ():void => {
@@ -687,6 +739,8 @@ export default class panelUserInfo extends UIPanelViewBase {
     public onButtonClick(button:cc.Button)
     {
         let btnName = button.node.name;
+        if(btnName !== "性格说明热区")
+            this.CloseStyleDescription();
         if(btnName === "关闭")
         {
             UIManager.getInstance().closePanelByName(this.node.name,ClosePanelMode.Normal);
@@ -729,6 +783,10 @@ export default class panelUserInfo extends UIPanelViewBase {
             const userData = JSON.stringify({userId:this.player.info.strUserID,clubId});
             UIManager.getInstance().showPanel("panelGivePad",ShowPanelMode.Cover,userData);
         }
+        else if(btnName === "性格说明热区")
+        {
+            this.ToggleStyleDescription();
+        }
         else if(btnName === "编辑备注")
         {
             this.OpenPersonalRemarkModal();
@@ -745,6 +803,52 @@ export default class panelUserInfo extends UIPanelViewBase {
         {
             return;
         }
+    }
+
+    /** 点击性格标题旁「!」：在感叹号右侧切换显示当前性格的悬浮说明。 */
+    private ToggleStyleDescription()
+    {
+        let tip = Tool.GetChild(this.node,"面板/性格介绍悬浮提示");
+        if(tip == null)
+            return;
+        if(tip.active)
+        {
+            this.CloseStyleDescription();
+            return;
+        }
+        const def = this.currentStyleDef;
+        let titleNode = tip.getChildByName("性格标题");
+        if(titleNode != null)
+        {
+            let label = titleNode.getComponent(cc.Label);
+            if(label != null)
+                label.string = def.title;
+            titleNode.color = new cc.Color(def.r,def.g,def.b,255);
+        }
+        let bodyNode = tip.getChildByName("说明内容");
+        if(bodyNode != null)
+        {
+            let label = bodyNode.getComponent(cc.Label);
+            if(label != null)
+            {
+                let body = STYLE_INTRO_BODIES[def.code];
+                label.string = body != null && body !== "" ? body : "该玩家暂无性格评估，完成足够牌局后可查看性格说明。";
+            }
+        }
+        tip.active = true;
+        let catcher = Tool.GetChild(this.node,"面板/点击空白关闭性格提示");
+        if(catcher != null)
+            catcher.active = true;
+    }
+
+    private CloseStyleDescription()
+    {
+        let tip = Tool.GetChild(this.node,"面板/性格介绍悬浮提示");
+        if(tip != null && tip.active)
+            tip.active = false;
+        let catcher = Tool.GetChild(this.node,"面板/点击空白关闭性格提示");
+        if(catcher != null && catcher.active)
+            catcher.active = false;
     }
 
     public onToggleClick(toggle:cc.Toggle)
