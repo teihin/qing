@@ -8,7 +8,7 @@
 - `assets/scripts/common/ScrollItem.ts`
   - 每次 `Refresh` 根据 `main.CanDissolveCurrentClubRoom(room_id)` 控制子节点 `解散房间入口` 显示；active 时绑定 click 调 `main.OnRoomDissolveEntryClick(room_id)`，`targetOff(this)` 防重复绑定。
 - `assets/scripts/UI/panelMain.ts`
-  - 新增 `CanDissolveCurrentClubRoom` / `IsCurrentClubRoomAdmin`（平台 boss、俱乐部创建者/owner、总群主、`club_manage`、`union_manage`；同时校验 `roomListAppliedFilterKey` 与当前 `ResolveRoomClub()` 一致）。
+  - 新增 `CanDissolveCurrentClubRoom` / `IsCurrentClubRoomAdmin`：入口可见性严格只认当前俱乐部的 `club_manage` / `club_make` 包含当前俱乐部 ID（平台 boss、联盟总群主、`union_manage` 不算入口管理身份，避免非管理员看到入口；服务端仍按其权限复验）；同时校验 `roomListAppliedFilterKey` 与当前 `ResolveRoomClub()` 一致。
   - 新增 `OnRoomDissolveEntryClick`、`ShowRoomDissolveDialog`、`OnRoomDissolveModeSelected`、`SendAdminDissolveRoom`、`HandleRoomDissolveHallCommand` 及 8 秒超时处理。
   - `onButtonClick` 增加 `roomDissolveEntryGuardRoomId` 短时拦截（300ms），防根卡片进房点击同帧穿透。
   - `onHallCommand` 入口优先分发带 `room:dissolve:` 上下文的回包：`0x200` 按 `closed_now` / `closing_after_round` / `already_closing` 提示并刷新列表；`0x301` 显示服务端错误，命中「请改用强制解散」给出引导。
@@ -38,7 +38,7 @@
 - 二次确认流程：选强制/友好 → `panelRoomDissolve` 关闭 → `panelMsgView` 显示单层确认弹窗，文案不异常折行；取消 → 回到 `panelRoomDissolve`；确定 → `SendAdminDissolveRoom` 收到 `("619245","force")`；关闭按钮可关闭选择弹窗。
 - 请求参数：临时 stub `reqHallCommand` 验证 JSON 含 `header/room_id/mode/context`，context `P@room:dissolve:619245:friendly`，8 秒超时已排程。
 - 成功回包模拟：`0x200 closing_after_round` → `panelMsgView` 文案「已提交友好解散申请，房间「619245」将在本局结束后关闭。」，busy 清零，列表刷新调用 1 次。
-- 权限分支模拟：boss / club_manage / creator / union_manage / unionOwner 放行，普通成员不放行。
+- 权限分支模拟：仅当前俱乐部 `club_manage` / `club_make` 放行；普通成员、其他俱乐部管理员、`union_manage`、平台 boss（未同时管理/创建当前俱乐部）均返回 false，不显示入口。
 - **未验证**：没有真实登录账号/服务端，尚未在线上大厅真机走真实 `管理员_解散_房间` 回包；真实热点需结合所有 1334/1624 机型再核对图标覆盖范围（当前热区 96×64 设计像素，中心 y=160，对应卡片底图「!」圆心约 y=162）。
 
 ## 未完成 / 下一步

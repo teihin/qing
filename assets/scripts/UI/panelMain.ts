@@ -3339,7 +3339,11 @@ export default class panelMain extends UIPanelViewBase {
         return this.IsCurrentClubRoomAdmin(clubId);
     }
 
-    /** 沿用现有管理身份口径：平台 boss / 俱乐部创建者 / 总群主 / club_manage / union_manage。 */
+    /**
+     * 入口可见性严格按「当前俱乐部的管理员/群主」判断：
+     * 只有 account.club_manage / account.club_make 明确包含当前俱乐部 ID 才显示。
+     * 平台 boss、联盟总群主、union_manage 不是当前俱乐部管理员时不显示入口（服务端仍按其口径复验）。
+     */
     private IsCurrentClubRoomAdmin(clubId:string):boolean
     {
         const id = clubId == null ? "" : String(clubId).trim();
@@ -3348,17 +3352,11 @@ export default class panelMain extends UIPanelViewBase {
         const account:any = GameDataManager.getAccount();
         if(account == null)
             return false;
-        if(GameDataManager.IsBossAccount())
-            return true;
-        const listOf = (value:any)=>String(value || "").split(",").map(item=>item.trim());
-        if(listOf(account.club_manage).indexOf(id) >= 0)
-            return true;
-        if(this.IsClubOwner(id))
-            return true;
-        const unionId = this.ResolveClubUnionId(id);
-        if(unionId !== "" && listOf(account.union_manage).indexOf(unionId) >= 0)
-            return true;
-        return this.IsUnionOwnerOfClub(id);
+        // 统一过滤空值与占位的 0，避免把无管理身份的账号误判进管理员分支。
+        const listOf = (value:any)=>String(value || "").split(",").map(item=>item.trim())
+            .filter(item=>item !== "" && item !== "0");
+        return listOf(account.club_manage).indexOf(id) >= 0 ||
+            listOf(account.club_make).indexOf(id) >= 0;
     }
 
     public OnRoomDissolveEntryClick(roomId:string):void
