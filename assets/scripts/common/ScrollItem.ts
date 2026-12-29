@@ -212,6 +212,28 @@ export default class ScrollItem extends ScrollItemBase {
                 this.main.onButtonClick(btn);
             },this);
         }
+
+        // 房间卡片顶部「!」区域：仅当前俱乐部管理员显示可点热区，打开解散房间弹窗。
+        // 管理员点这里时不能穿透到整张卡片的进房按钮，panelMain 会用短时标记拦下根按钮。
+        const dissolveEntry = this.node.getChildByName("解散房间入口");
+        if(dissolveEntry != null)
+        {
+            const mainAny:any = this.main as any;
+            const canManage = room_id != '-999' && room_status !== "关闭" && mainAny != null &&
+                typeof mainAny.CanDissolveCurrentClubRoom === "function" &&
+                !!mainAny.CanDissolveCurrentClubRoom(room_id);
+            dissolveEntry.active = canManage;
+            dissolveEntry.targetOff(this);
+            if(canManage)
+            {
+                dissolveEntry.on("click",(event:any)=>{
+                    if(event != null && typeof event.stopPropagation === "function")
+                        event.stopPropagation();
+                    if(mainAny != null && typeof mainAny.OnRoomDissolveEntryClick === "function")
+                        mainAny.OnRoomDissolveEntryClick(room_id);
+                },this);
+            }
+        }
     }
 
     public Refresh2(jRoom: any) {        

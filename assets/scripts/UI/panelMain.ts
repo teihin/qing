@@ -117,6 +117,26 @@ export default class panelMain extends UIPanelViewBase {
         this.roomListRuleRefreshScheduled = false;
         this.getAllRooms(0,true);
     };
+    /** 管理员解散房间：同一时间只允许一个请求，回包按 room:dissolve: 上下文匹配。 */
+    private roomDissolveBusy:boolean = false;
+    private roomDissolveRequestRoomId:string = "";
+    private roomDissolveRequestContext:string = "";
+    /** 点中卡片顶部解散热区后短时拦下整张卡片的进房点击，避免事件穿透直接进房。 */
+    private roomDissolveEntryGuardRoomId:string = "";
+    private roomDissolveEntryGuardUntil:number = 0;
+    private readonly roomDissolveTimeoutHandler = ()=>{
+        if(!this.roomDissolveBusy)
+            return;
+        const timedOutRoomId = this.roomDissolveRequestRoomId;
+        this.roomDissolveBusy = false;
+        this.roomDissolveRequestRoomId = "";
+        this.roomDissolveRequestContext = "";
+        // 超时可能实际已关房，刷新房间列表让管理员确认最新状态。
+        this.getAllRooms(0,true);
+        UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,
+            timedOutRoomId === "" ? "解散房间请求超时，请稍后重试！"
+                : "解散房间请求超时，已刷新房间列表，请确认房间「" + timedOutRoomId + "」是否已关闭。");
+    };
 
     private listSet = ['战绩','代理','资金明细','赠送','设置'];
     private walletReturnToCashWater:boolean = false;
@@ -1461,6 +1481,15 @@ export default class panelMain extends UIPanelViewBase {
         Debug.Log("消息:"+button.node.name);
         if(button.node.parent.name === "content")
         {
+            // 点中卡片顶部管理员解散热区时，子按钮与根卡片 Button 可能同帧都触发 click；
+            // 这里拦下根卡片的这次进房点击，弹窗由 OnRoomDissolveEntryClick 打开。
+            if(this.roomDissolveEntryGuardRoomId !== "" && this.roomDissolveEntryGuardRoomId === button.node.name &&
+                Date.now() < this.roomDissolveEntryGuardUntil)
+            {
+                this.roomDissolveEntryGuardRoomId = "";
+                this.roomDissolveEntryGuardUntil = 0;
+                return;
+            }
             //占位房间不能进入
             if(button.node.name == '-999')
             {
@@ -3290,6 +3319,186 @@ export default class panelMain extends UIPanelViewBase {
             this.unschedule(this.roomListRuleRefreshHandler);
         this.roomListRuleRefreshScheduled = true;
         this.scheduleOnce(this.roomListRuleRefreshHandler, seconds);
+    }
+
+    /**
+     * 当前房间卡片顶部「!」解散热区是否可点：只给当前俱乐部具备管理权限的账号，
+     * 且卡片必须属于当前列表已生效的俱乐部，避免切换俱乐部时旧卡片残留误触。
+     */
+    public CanDissolveCurrentClubRoom(roomId:string):boolean
+    {
+        const id = roomId == null ? "" : String(roomId).trim();
+        if(id === "" || id === "-999")
+            return false;
+        const clubId = this.ResolveRoomClub();
+        if(clubId === "")
+            return false;
+        const appliedClubId = this.roomListAppliedFilterKey === "" ? "" : this.roomListAppliedFilterKey.split("|")[0];
+        if(appliedClubId !== "" && appliedClubId !== clubId)
+            return false;
+        return this.IsCurrentClubRoomAdmin(clubId);
+    }
+
+    /** 沿用现有管理身份口径：平台 boss / 俱乐部创建者 / 总群主 / club_manage / union_manage。 */
+    private IsCurrentClubRoomAdmin(clubId:string):boolean
+    {
+        const id = clubId == null ? "" : String(clubId).trim();
+        if(id === "")
+            return false;
+        const account:any = GameDataManager.getAccount();
+        if(account == null)
+            return false;
+        if(GameDataManager.IsBossAccount())
+            return true;
+        const listOf = (value:any)=>String(value || "").split(",").map(item=>item.trim());
+        if(listOf(account.club_manage).indexOf(id) >= 0)
+            return true;
+        if(this.IsClubOwner(id))
+            return true;
+        const unionId = this.ResolveClubUnionId(id);
+        if(unionId !== "" && listOf(account.union_manage).indexOf(unionId) >= 0)
+            return true;
+        return this.IsUnionOwnerOfClub(id);
+    }
+
+    public OnRoomDissolveEntryClick(roomId:string):void
+    {
+        const id = roomId == null ? "" : String(roomId).trim();
+        if(!this.CanDissolveCurrentClubRoom(id))
+            return;
+        if(this.roomDissolveBusy)
+        {
+            UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,"解散房间请求处理中，请稍候…");
+            return;
+        }
+        // 子热区和整张房间卡片的 Button 可能同时收到这次触摸：短时拦下根卡片的进房点击。
+        this.roomDissolveEntryGuardRoomId = id;
+        this.roomDissolveEntryGuardUntil = Date.now() + 300;
+        this.ShowRoomDissolveDialog(id);
+    }
+
+    private ShowRoomDissolveDialog(roomId:string):void
+    {
+        UIManager.getInstance().showPanel("panelRoomDissolve",ShowPanelMode.Cover,roomId,
+            [(mode:string)=>{
+                this.OnRoomDissolveModeSelected(roomId,mode);
+            }]);
+    }
+
+    private OnRoomDissolveModeSelected(roomId:string,mode:string):void
+    {
+        if(this.roomDissolveBusy)
+            return;
+        const isForce = mode === "force";
+        const tip = isForce
+            ? "确认强制解散房间 " + roomId + " 吗？\n将立即结束当前牌局并结算。"
+            : "确认友好解散房间 " + roomId + " 吗？\n不打断手牌，本局结束后关闭。";
+        // 二次确认时先收起选择弹窗，避免两层弹窗叠在一起露出下层关闭按钮。
+        UIManager.getInstance().closePanelByName("panelRoomDissolve",ClosePanelMode.Normal);
+        UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,tip,
+            [(confirmed:boolean)=>{
+                if(!confirmed)
+                {
+                    this.ShowRoomDissolveDialog(roomId);
+                    return;
+                }
+                this.SendAdminDissolveRoom(roomId,isForce ? "force" : "friendly");
+            }]);
+    }
+
+    private SendAdminDissolveRoom(roomId:string,mode:string):void
+    {
+        if(this.roomDissolveBusy)
+            return;
+        const account:any = GameDataManager.getAccount();
+        if(account == null || typeof account.reqHallCommand !== "function")
+        {
+            UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,"游戏连接尚未就绪，请稍后再试！");
+            return;
+        }
+        const context = "room:dissolve:" + roomId + ":" + (mode === "force" ? "force" : "friendly");
+        const param = {
+            header:"管理员_解散_房间",
+            room_id:roomId,
+            mode:mode === "force" ? "force" : "friendly",
+            context:context
+        };
+        this.roomDissolveBusy = true;
+        this.roomDissolveRequestRoomId = roomId;
+        this.roomDissolveRequestContext = context;
+        this.unschedule(this.roomDissolveTimeoutHandler);
+        this.scheduleOnce(this.roomDissolveTimeoutHandler,8);
+        account.reqHallCommand(JSON.stringify(param),"P@" + context);
+    }
+
+    private HandleRoomDissolveHallCommand(nCode:number,param:string):boolean
+    {
+        if(!param || param.indexOf("room:dissolve:") < 0)
+            return false;
+        let response:any = null;
+        try
+        {
+            response = JSON.parse(param);
+        }
+        catch(error)
+        {
+            return false;
+        }
+        const rawContext = response == null || response.context == null ? "" : String(response.context);
+        const index = rawContext.indexOf("room:dissolve:");
+        if(index < 0)
+            return false;
+        const match = rawContext.substring(index).match(/^room:dissolve:([^:]+):(force|friendly)/);
+        if(match == null)
+            return false;
+        const roomId = match[1];
+        const mode = match[2];
+        // 新请求已经发往别的房间时，旧房间延迟回包不能清掉新请求状态。
+        if(this.roomDissolveBusy && this.roomDissolveRequestRoomId !== "" && roomId !== this.roomDissolveRequestRoomId)
+            return true;
+        if(this.roomDissolveBusy)
+        {
+            this.unschedule(this.roomDissolveTimeoutHandler);
+            this.roomDissolveBusy = false;
+            this.roomDissolveRequestRoomId = "";
+            this.roomDissolveRequestContext = "";
+        }
+        const result = response != null && response.result != null && typeof response.result === "object" ? response.result : null;
+        if(nCode === 0x200)
+        {
+            const status = result != null && result.status != null ? String(result.status) : "";
+            let text = "解散房间请求已受理，房间「" + roomId + "」正在关闭。";
+            if(status === "closed_now")
+                text = mode === "force"
+                    ? "房间「" + roomId + "」已强制解散！"
+                    : "房间「" + roomId + "」已友好解散！";
+            else if(status === "closing_after_round")
+                text = "已提交友好解散申请，房间「" + roomId + "」将在本局结束后关闭。";
+            else if(status === "already_closing")
+                text = "房间「" + roomId + "」已在关闭流程中，无需重复操作。";
+            this.getAllRooms(0,true);
+            this.scheduleOnce(()=>{
+                if(cc.isValid(this.node))
+                    this.getAllRooms(0,true);
+            },0.8);
+            UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,text);
+            return true;
+        }
+        const error = this.GetHallCommandError(param,"解散房间失败，请稍后重试！");
+        if(error.indexOf("房间不存在或已关闭") >= 0)
+        {
+            this.getAllRooms(0,true);
+            UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,"房间不存在或已关闭，已刷新房间列表。");
+            return true;
+        }
+        if(error.indexOf("请改用强制解散") >= 0)
+        {
+            UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,
+                "该房间正在玩家解散流程中，友好解散不适用，请重新点击房间顶部图标选择「强制解散」。");
+            return true;
+        }
+        UIManager.getInstance().showPanel("panelMsgView",ShowPanelMode.Cover,error);
+        return true;
     }
 
     // 获取房间列表。请求串行化，避免滚动和快速切换分类产生重复页或串包。
@@ -6314,6 +6523,8 @@ export default class panelMain extends UIPanelViewBase {
             this.OnClubAgentInfo(param,undefined,false);
             return;
         }
+        if(param && this.HandleRoomDissolveHallCommand(nCode,param))
+            return;
         if(this.HandleClubHallCommand(nCode,param))
             return;
         const isUnionCreateChargeReply = param.indexOf("玩家_消费_命令_创建联盟") >= 0 ||
